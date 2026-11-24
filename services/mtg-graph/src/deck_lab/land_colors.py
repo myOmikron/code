@@ -18,13 +18,13 @@ def land_colors(oracle_text: str, type_line: str, identity: list[str]) -> set[st
     """The identity's colours this land produces or fetches."""
     wanted = set(identity)
     text = oracle_text or ""
-    if "any color" in text or "any one color" in text or "basic land card" in text:
+    searched = text.partition("Search your library")[2]
+    if "any color" in text or "any one color" in text or "basic land card" in searched:
         return wanted
     colors: set[str] = set()
     for clause in _ADD.findall(text):
         colors |= set(_SYMBOL.findall(clause))
     subtypes = (type_line or "").partition("—")[2]
-    searched = text.partition("Search your library")[2]
     for color, basic in BASIC_TYPES.items():
         if basic in subtypes or basic in searched:
             colors.add(color)

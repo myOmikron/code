@@ -561,15 +561,33 @@ def _quantities(result):
     return {card.oracle_id: card.quantity for card in result.chosen}
 
 
-def test_a_basic_takes_several_copies_split_evenly_across_its_types():
-    candidates = [_basic("island"), _basic("swamp"), *_pool(4, {}, score=0.1)]
+def test_a_basic_takes_several_copies():
+    candidates = [_basic("island"), *_pool(4, {}, score=0.1)]
 
-    result = _solve(candidates, 12)
+    counts = _quantities(_solve(candidates, 12))
 
-    counts = _quantities(result)
     assert sum(counts.values()) == 12
     assert counts["island"] > 1
-    assert abs(counts["island"] - counts.get("swamp", 0)) <= 1
+
+
+def test_the_basics_go_to_the_colour_the_held_lands_lack():
+    from deck_lab.solver import ColorSources
+
+    island, plains = _basic("island", need=0.7, roles={}), _basic("plains", need=0.7, roles={})
+    island.colors, plains.colors = frozenset({"U"}), frozenset({"W"})
+    held = ColorSources(held={"U": 12, "W": 0}, lands=12, share=0.6)
+
+    counts = _quantities(_solve([island, plains], 10, color_sources=held))
+
+    assert counts["plains"] >= 8
+
+
+def test_a_basic_without_a_land_reason_takes_one_copy_at_most():
+    candidates = [_basic("island", copy=0.0), *_pool(4, {}, score=0.1)]
+
+    counts = _quantities(_solve(candidates, 5))
+
+    assert counts.get("island", 0) <= 1
 
 
 def test_fixing_is_paid_only_for_the_lands_the_deck_is_short():
@@ -635,3 +653,30 @@ def test_every_colour_gets_its_share_of_the_lands():
 
     assert without.get("island", 0) == 0
     assert with_colors["island"] >= 8
+
+
+def test_a_basic_copy_keeps_the_speed_damping_but_not_the_colour_rotation():
+    from deck_lab.solver import BASIC_COPY_SCORE, _fill_candidates
+    from deck_lab.suggestions import ManaBase, Provenance, Suggestion, SuggestionReport
+
+    # The basics channel scored this Island at 0.06: damped to 0.5 by speed
+    # and rotated behind a colour the deck holds fewer basics of.
+    island = Suggestion(
+        oracle_id="island",
+        name="Island",
+        cmc=0.0,
+        type_line="Basic Land — Island",
+        price_usd=0.1,
+        score=0.06,
+        provenance=[Provenance(channel="basic_lands", detail="", score=0.06)],
+    )
+    report = SuggestionReport(
+        commander=None, commander_inferred=False, identity=["U"], considered=1, suggestions=[island]
+    )
+    report._mana_base = ManaBase(land_need=(38.4, 37.0), basic_scale=0.5)
+
+    (candidate,) = _fill_candidates(report, {})
+
+    assert candidate.basic_type == "Island"
+    assert candidate.copy_score == pytest.approx(BASIC_COPY_SCORE * 0.5)
+    assert candidate.need_score == pytest.approx(0.06)

@@ -90,19 +90,13 @@ QUOTA_PENALTY = 3
 QUOTA_SATURATION_CARDS = ROLE_SHORTFALL_SATURATION
 DEEP_SHORTFALL_COST = OVER_TARGET_COST
 
-# What one copy of a basic scores. The deck's land need is paid to every
-# land, per land (`land_need`), not to each basic: at the basic's own score
-# the fill would be all Islands, at zero any filler land beat them (one
-# Island, nine fetches). So a copy is worth the best role-gap land without
-# evidence, scaled by the basic's damping: brackets 4-5 still prefer fetches.
+# What one copy of a basic scores, before the basics' speed damping: the best
+# role-gap land without evidence. The land need itself is paid per land.
 BASIC_COPY_SCORE = WEIGHT_ROLE
 
 # Each colour needs at least this share of the deck's lands making it, by the
-# number of colours. p10 of the worst colour over 284 cached EDHREC pages'
-# average decks (stated basics split evenly, top nonbasics by inclusion):
-# 1: 0.85 (188 pages), 2: 0.60 (80), 3: 0.50 (13), 5: 0.35 (2). Four had one
-# page at 0.48; 0.45 sits between its neighbours. Without it a speed-1.0
-# mono-blue fill ran 27 lands and no Island.
+# number of colours. 1 and 2 are the worst colour's p10 over 188 and 80 EDHREC
+# average decks; 3 to 5 are judgement calls, their samples are too thin.
 COLOR_SOURCE_SHARE = {1: 0.85, 2: 0.60, 3: 0.50, 4: 0.45, 5: 0.35}
 
 
@@ -179,13 +173,9 @@ def _land_need(target: float, count: float) -> float:
     return WEIGHT_BASIC_LAND * min((target - count) / BASIC_LAND_RAMP, BASIC_LAND_CAP)
 
 
-def _copy_score(provenance) -> float:
+def _copy_score(provenance, basic_scale: float) -> float:
     """What one copy of a basic scores: the role-gap ceiling, damped like the basic."""
-    basic = _basic_reason(provenance)
-    if basic is None:
-        return 0.0
-    undamped = _land_need(float(basic.params["target"]), float(basic.params["amount"]))
-    return BASIC_COPY_SCORE * (basic.score / undamped if undamped > 0 else 1.0)
+    return BASIC_COPY_SCORE * basic_scale if _basic_reason(provenance) else 0.0
 
 
 def _fixing_score(provenance) -> float:
@@ -195,6 +185,31 @@ def _fixing_score(provenance) -> float:
         return 0.0
     others = {p.channel for p in provenance if p.score > 0 and p.channel != "fixing_lands"}
     return fixing + (MULTI_CHANNEL_BONUS if others else 0.0)
+
+
+def _fill_candidates(report, roles: dict[str, dict[str, float]]) -> list[Candidate]:
+    """The solver's view of a suggestion report."""
+    from .composition import primary_type
+
+    scale = report.mana_base.basic_scale
+    return [
+        Candidate(
+            oracle_id=s.oracle_id,
+            name=s.name,
+            cmc=s.cmc,
+            is_land="Land" in (s.type_line or ""),
+            score=s.score,
+            roles=roles.get(s.oracle_id, {}),
+            price_usd=s.price_usd,
+            primary_type=primary_type(s.type_line or ""),
+            game_changer=s.game_changer,
+            basic_type=_basic_type(s.name, s.type_line or ""),
+            copy_score=_copy_score(s.provenance, scale),
+            need_score=basic.score if (basic := _basic_reason(s.provenance)) else 0.0,
+            fixing_score=_fixing_score(s.provenance),
+        )
+        for s in report.suggestions
+    ]
 
 
 def _color_sources(
@@ -313,12 +328,12 @@ def solve_fill(
 
     model = cp_model.CpModel()
     picks = [model.NewBoolVar(c.oracle_id) for c in candidates]
-    # A basic's further copies. Not tied to its first copy: that one always
-    # scores higher, and a big-M link stalled the search (200ms to >60s).
+    # A basic's further copies, not tied to its first copy: a big-M link
+    # stalls the search.
     extra = {
         i: model.NewIntVar(0, slots - 1, f"extra_{c.oracle_id}")
         for i, c in enumerate(candidates)
-        if c.basic_type
+        if c.basic_type and c.copy_score > 0
     }
     copies = [picks[i] + extra[i] if i in extra else picks[i] for i in range(len(candidates))]
     model.Add(sum(copies) == slots)
@@ -341,8 +356,7 @@ def solve_fill(
     #
     # Fixing is paid once per land the deck is short, at the mean of the best
     # `fixing_room` fixing scores; each land keeps only its difference from
-    # that mean. One capped count, not a flag per land: the flags stalled the
-    # search past the time limit.
+    # that mean. One capped count, not a flag per land, for solve time.
     fixing = [i for i, c in enumerate(candidates) if c.fixing_score > 0]
     paid = 0.0
     if fixing and fixing_room is not None:
@@ -381,17 +395,6 @@ def solve_fill(
             short = model.NewIntVar(0, 200 * SCALE, f"sources_short_{color}")
             model.Add(short >= share * lands - SCALE * (held + makes))
             objective.append(-QUOTA_PENALTY * short)
-
-    # The basics split evenly across the identity's land types, so an Esper
-    # fill cannot take thirty Plains and one Island. Pips would be finer.
-    by_type: dict[str, list[int]] = {}
-    for index, candidate in enumerate(candidates):
-        if candidate.basic_type:
-            by_type.setdefault(candidate.basic_type, []).append(index)
-    if len(by_type) >= 2:
-        basics = sum(copies[i] for members in by_type.values() for i in members)
-        for members in by_type.values():
-            model.Add(len(by_type) * sum(copies[i] for i in members) <= basics + len(by_type) - 1)
 
     # --- soft quotas ------------------------------------------------------
     for bucket, target in template.buckets.items():
@@ -690,12 +693,11 @@ def _fill_deck(
     from .composition import (
         bucket_coverage_from_cards,
         is_cedh,
-        primary_type,
         type_counts_from_cards,
     )
     from .diagnostics import DeckEntry, _typed_roles, diagnose, read_deck_rows
     from .graph import cards_role_weights
-    from .suggestions import Known, effective_commanders, suggest
+    from .suggestions import DEFAULT_CHANNELS, Known, effective_commanders, suggest
     from .type_targets import conditioned_template, targets_from_report
 
     deck = quantities or dict.fromkeys(deck_oracle_ids, 1)
@@ -772,6 +774,8 @@ def _fill_deck(
         diagnostics=diagnostics,
         known=Known(cold_seats=cold_seats),
         allow_network=allow_network,
+        # The solver charges type shortfalls itself.
+        channels=DEFAULT_CHANNELS - {"type_gap"},
     )
 
     roles = cards_role_weights([s.oracle_id for s in report.suggestions])
@@ -785,32 +789,9 @@ def _fill_deck(
 
     cedh = is_cedh(speed)
 
-    candidates = [
-        Candidate(
-            oracle_id=s.oracle_id,
-            name=s.name,
-            cmc=s.cmc,
-            is_land="Land" in (s.type_line or ""),
-            score=s.score,
-            roles=discount_board_wipe(roles.get(s.oracle_id, {}), cedh=cedh),
-            price_usd=s.price_usd,
-            primary_type=primary_type(s.type_line or ""),
-            game_changer=s.game_changer,
-            basic_type=_basic_type(s.name, s.type_line or ""),
-            copy_score=_copy_score(s.provenance),
-            need_score=basic.score if (basic := _basic_reason(s.provenance)) else 0.0,
-            fixing_score=_fixing_score(s.provenance),
-        )
-        for s in report.suggestions
-    ]
-    fixing_room = next(
-        (
-            int(p.params["target"]) - int(p.params["current"])
-            for s in report.suggestions
-            for p in s.provenance
-            if p.channel == "fixing_lands"
-        ),
-        None,
+    candidates = _fill_candidates(
+        report,
+        {oid: discount_board_wipe(r, cedh=cedh) for oid, r in roles.items()},
     )
     color_sources = _color_sources(cards, commanders, candidates, list(report.identity))
 
@@ -871,17 +852,9 @@ def _fill_deck(
         base_types=base_types,
         budget=budget,
         max_game_changers=max_game_changers,
-        fixing_room=fixing_room,
+        fixing_room=report.mana_base.fixing_room,
         color_sources=color_sources,
-        land_need=next(
-            (
-                (float(p.params["target"]), float(p.params["amount"]))
-                for s in report.suggestions
-                for p in s.provenance
-                if p.channel == "basic_lands"
-            ),
-            None,
-        ),
+        land_need=report.mana_base.land_need,
     )
     result.notes.extend(report.notes)
 

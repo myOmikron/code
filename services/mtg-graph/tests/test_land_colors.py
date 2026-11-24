@@ -31,6 +31,20 @@ UB = ["U", "B"]
             {"U", "B"},
         ),
         ("{T}: Add {C}.\n{T}: Add {G} or {W}.", "Land", set()),
+        (
+            "{T}: Add {C}.\n{T}, Sacrifice Ghost Quarter: Destroy target land. Its controller "
+            "may search their library for a basic land card, put it onto the battlefield, "
+            "then shuffle.",
+            "Land",
+            set(),
+        ),
+        (
+            "{1}, {T}, Sacrifice this land: Search your library for a basic Forest, Island, "
+            "or Swamp card, put it onto the battlefield tapped, then shuffle.",
+            "Land",
+            {"U", "B"},
+        ),
+        ("({T}: Add {U} or {B}.)", "Land — Snow Island Swamp", {"U", "B"}),
         ("You have no maximum hand size.", "Land", set()),
     ],
 )
