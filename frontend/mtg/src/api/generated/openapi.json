@@ -20573,9 +20573,17 @@
                 ]
             },
             "DatingAnswers": {
-                "description": "The dating-profile questions",
+                "description": "The account's own preferences; each one given wins over its decks",
                 "type": "object",
                 "properties": {
+                    "avoided": {
+                        "description": "Theme ids the account said no to",
+                        "default": [],
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MaxStr_64"
+                        }
+                    },
                     "bracket": {
                         "nullable": true,
                         "description": "Preferred bracket, 1 to 5",
@@ -20595,6 +20603,12 @@
                                 "$ref": "#/components/schemas/MaxStr_8"
                             }
                         ]
+                    },
+                    "salt": {
+                        "nullable": true,
+                        "description": "Preferred salt, 0 to 4",
+                        "type": "number",
+                        "format": "double"
                     }
                 },
                 "required": [
@@ -20623,6 +20637,11 @@
                     "image_art_crop": {
                         "nullable": true,
                         "description": "Art crop url",
+                        "type": "string"
+                    },
+                    "image_back_normal": {
+                        "nullable": true,
+                        "description": "The back face's full image url, for two-faced cards",
                         "type": "string"
                     },
                     "image_normal": {
@@ -27695,6 +27714,13 @@
                         "enum": [
                             "Salt"
                         ]
+                    },
+                    {
+                        "description": "A theme the account said no to",
+                        "type": "string",
+                        "enum": [
+                            "Avoided"
+                        ]
                     }
                 ]
             },
@@ -30796,6 +30822,10 @@
                 "description": "How strongly the account plays a theme",
                 "type": "object",
                 "properties": {
+                    "avoided": {
+                        "description": "Whether the account said no to it",
+                        "type": "boolean"
+                    },
                     "label": {
                         "description": "The theme's label",
                         "type": "string"
@@ -30811,6 +30841,7 @@
                     }
                 },
                 "required": [
+                    "avoided",
                     "label",
                     "strength",
                     "theme"

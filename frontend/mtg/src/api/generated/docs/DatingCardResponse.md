@@ -11,6 +11,7 @@ Name | Type
 `commander` | string
 `edhrec_rank` | number
 `image_art_crop` | string
+`image_back_normal` | string
 `image_normal` | string
 `interests` | [Array&lt;InterestResponse&gt;](InterestResponse.md)
 `name` | string

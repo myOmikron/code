@@ -2867,6 +2867,16 @@ def top_commanders(limit: int = 1000) -> list[dict]:
         return [dict(r) for r in session.run(query, limit=limit)]
 
 
+def commander_names() -> list[dict]:
+    """Every legal commander's oracle id and name, for matching EDHREC's list."""
+    query = """
+    MATCH (c:Card) WHERE c.can_be_commander
+    RETURN c.oracle_id AS oracle_id, c.name AS name
+    """
+    with driver() as instance, instance.session(database=settings.neo4j_database) as session:
+        return [dict(r) for r in session.run(query)]
+
+
 def find_commander(deck: list[str]) -> dict | None:
     """Pick the commander from a decklist.
 

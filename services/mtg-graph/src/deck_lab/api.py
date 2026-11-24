@@ -691,7 +691,7 @@ def post_dating_profile(request: DatingProfileRequest) -> DatingProfile:
 @app.post("/dating/stack", response_model=DatingStackResponse)
 def post_dating_stack(request: DatingStackRequest) -> DatingStackResponse:
     """The next commanders of the swipe stack."""
-    pool = _dating_pool()
+    pool = {oid: row for oid, row in _dating_pool().items() if dating.swipeable(row)}
     exclude = set(request.exclude)
     colors = set(request.colors) if request.colors is not None else None
     only = set(request.only) if request.only is not None else None

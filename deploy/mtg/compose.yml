@@ -219,8 +219,8 @@ services:
       timeout: 5s
       retries: 60
 
-  # Re-walks the top 1000 commanders on EDHREC once a week, so the dating pool
-  # stays full and fresh. Throttled to one request per second.
+  # Re-walks the top 1000 commanders plus every commander the dating stack offers
+  # once a week, so the dating pool stays full and fresh. One request per second.
   graph-warm:
     image: ghcr.io/myomikron/mtg/graph:${MTG_VERSION:?}
     restart: unless-stopped

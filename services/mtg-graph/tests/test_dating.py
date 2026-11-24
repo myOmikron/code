@@ -16,6 +16,7 @@ from deck_lab.dating import (
     ProfileAnswers,
     build_profile,
     commander_card,
+    score,
     stack,
     verdict,
 )
@@ -122,6 +123,44 @@ def test_answers_fill_in_for_a_player_without_decks():
     assert result.colors == {"U": 1.0, "R": 1.0}
     assert result.bracket == 2
     assert result.budget_eur == 50
+
+
+def test_answers_win_over_the_decks():
+    decks = [DatingDeck(commanders=["a"], cards={"c1": 1}, bracket=4, price_eur=900, colors=["B"])]
+    answers = ProfileAnswers(colors=["G"], bracket=2, budget_eur=100, salt=0.4, avoided=["tokens"])
+
+    result = build_profile(
+        decks,
+        answers,
+        deck_themes=lambda deck: {"tokens": 0.3, "aristocrats": 0.3},
+        salts=lambda ids: {"a": 3.0},
+    )
+
+    assert result.colors == {"G": 1.0}
+    assert result.bracket == 2
+    assert result.budget_eur == 100
+    assert result.salt == 0.4
+    assert result.themes == {"aristocrats": 1.0}
+    assert result.avoided == ["tokens"]
+    assert result.labels["tokens"]
+
+
+def test_an_avoided_interest_sinks_the_match_and_is_named():
+    teysa = commander_card(row("teysa"))
+
+    answer = verdict(profile(avoided=["aristocrats"]), teysa)
+
+    assert not answer.match
+    assert answer.dimension == "avoided"
+    assert answer.direction is None
+    assert answer.detail == "Aristocrats"
+
+
+def test_avoiding_counts_without_deck_themes():
+    teysa = commander_card(row("teysa"))
+    without = score(profile(themes={}), teysa)
+
+    assert score(profile(themes={}, avoided=["aristocrats"]), teysa) < without
 
 
 def test_a_close_fit_matches_and_names_the_shared_interest():
@@ -235,7 +274,11 @@ def test_excluding_cards_keeps_the_order_of_the_rest():
 
 @pytest.fixture
 def pool(monkeypatch):
-    rows = [row("teysa"), row("toxrill", salt=3.2, color_identity=["U", "B"])]
+    rows = [
+        row("teysa"),
+        row("toxrill", salt=3.2, color_identity=["U", "B"]),
+        row("obscure", decks=12),
+    ]
     from deck_lab import graph
 
     monkeypatch.setattr(graph, "dating_pool", lambda: rows)
@@ -271,6 +314,16 @@ def test_verdict_endpoint_answers_a_like(pool):
 
     assert response.status_code == 200
     assert response.json()["dimension"] == "salt"
+
+
+def test_a_rarely_played_commander_is_not_swiped_but_still_answers(pool):
+    stack = client.post("/dating/stack", json={"profile": profile().model_dump(), "count": 5})
+    verdict = client.post(
+        "/dating/verdict", json={"profile": profile().model_dump(), "commander": "obscure"}
+    )
+
+    assert "obscure" not in [card["oracle_id"] for card in stack.json()["commanders"]]
+    assert verdict.status_code == 200
 
 
 def test_verdict_endpoint_refuses_a_commander_outside_the_pool(pool):

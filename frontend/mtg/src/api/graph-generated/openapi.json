@@ -1914,6 +1914,13 @@
                             }
                         ],
                         "title": "Salt"
+                    },
+                    "avoided": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "title": "Avoided"
                     }
                 },
                 "type": "object",
@@ -1926,7 +1933,7 @@
                     "salt"
                 ],
                 "title": "DatingProfile",
-                "description": "What commanders see of a player. Deck signals win over answers."
+                "description": "What commanders see of a player. Answers win over deck signals."
             },
             "DatingProfileRequest": {
                 "properties": {
@@ -2105,7 +2112,8 @@
                                     "colors",
                                     "bracket",
                                     "budget",
-                                    "salt"
+                                    "salt",
+                                    "avoided"
                                 ]
                             },
                             {
@@ -3517,11 +3525,33 @@
                             }
                         ],
                         "title": "Budget Eur"
+                    },
+                    "salt": {
+                        "anyOf": [
+                            {
+                                "type": "number",
+                                "maximum": 4.0,
+                                "minimum": 0.0
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Salt"
+                    },
+                    "avoided": {
+                        "items": {
+                            "type": "string",
+                            "maxLength": 64
+                        },
+                        "type": "array",
+                        "maxItems": 64,
+                        "title": "Avoided"
                     }
                 },
                 "type": "object",
                 "title": "ProfileAnswers",
-                "description": "The dating-profile questions, for players without decks."
+                "description": "The player's own preferences; each one set wins over the decks."
             },
             "ProtectionWayEntry": {
                 "properties": {

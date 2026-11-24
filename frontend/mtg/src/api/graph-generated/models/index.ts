@@ -797,7 +797,7 @@ export interface DatingPartnersResponse {
     lead: DatingCommander;
 }
 /**
- * What commanders see of a player. Deck signals win over answers.
+ * What commanders see of a player. Answers win over deck signals.
  * @export
  * @interface DatingProfile
  */
@@ -830,6 +830,10 @@ export interface DatingProfile {
      * 
      */
     salt: number | null;
+    /**
+     * 
+     */
+    avoided?: Array<string>;
 }
 /**
  * The player's decks, plus the dating-profile answers.
@@ -979,6 +983,7 @@ export const DatingVerdictDimensionEnum = {
     bracket: 'bracket',
     budget: 'budget',
     salt: 'salt',
+    avoided: 'avoided',
 } as const;
 export type DatingVerdictDimensionEnum = typeof DatingVerdictDimensionEnum[keyof typeof DatingVerdictDimensionEnum];
 
@@ -1826,7 +1831,7 @@ export interface PoolQueryResponse {
     position: number | null;
 }
 /**
- * The dating-profile questions, for players without decks.
+ * The player's own preferences; each one set wins over the decks.
  * @export
  * @interface ProfileAnswers
  */
@@ -1843,6 +1848,14 @@ export interface ProfileAnswers {
      * 
      */
     budget_eur?: number | null;
+    /**
+     * 
+     */
+    salt?: number | null;
+    /**
+     * 
+     */
+    avoided?: Array<string>;
 }
 
 

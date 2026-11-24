@@ -2464,11 +2464,15 @@ export interface DatesResponse {
     shots: Array<DateResponse>;
 }
 /**
- * The dating-profile questions
+ * The account's own preferences; each one given wins over its decks
  * @export
  * @interface DatingAnswers
  */
 export interface DatingAnswers {
+    /**
+     * Theme ids the account said no to
+     */
+    avoided?: Array<string>;
     /**
      * Preferred bracket, 1 to 5
      */
@@ -2481,6 +2485,10 @@ export interface DatingAnswers {
      * Colors as letters of WUBRG
      */
     colors: string;
+    /**
+     * Preferred salt, 0 to 4
+     */
+    salt?: number | null;
 }
 /**
  * A Commander in the stack
@@ -2504,6 +2512,10 @@ export interface DatingCardResponse {
      * Art crop url
      */
     image_art_crop?: string | null;
+    /**
+     * The back face's full image url, for two-faced cards
+     */
+    image_back_normal?: string | null;
     /**
      * Full card image url
      */
@@ -7473,6 +7485,10 @@ export const RejectDimension = {
     * How salty the account&#39;s Commanders are
     */
     Salt: 'Salt',
+    /**
+    * A theme the account said no to
+    */
+    Avoided: 'Avoided',
 } as const;
 export type RejectDimension = typeof RejectDimension[keyof typeof RejectDimension];
 
@@ -9719,6 +9735,10 @@ export interface ThemePrefs {
  * @interface ThemeStrength
  */
 export interface ThemeStrength {
+    /**
+     * Whether the account said no to it
+     */
+    avoided: boolean;
     /**
      * The theme's label
      */
