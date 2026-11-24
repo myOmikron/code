@@ -184,6 +184,7 @@ async fn match_commander(account: AccountUuid, commander: Uuid) {
         account,
         SwipeInsert {
             commander,
+            partner: None,
             status: DateStatus::Matched,
             super_like: false,
             score: 1.0,
@@ -230,5 +231,91 @@ fn the_commander_printing_follows_the_viewers_default_printing_order() {
 
         assert_eq!(matched_printing(&mut cheapest_session).await, json!(cheap));
         assert_eq!(matched_printing(&mut newest_session).await, json!(new));
+    });
+}
+
+#[test]
+fn a_pair_swipe_stands_beside_the_lead_swipe() {
+    run(async {
+        let member = create_account(Role::Member).await;
+        let mut session = TestClient::logged_in(&member).await;
+        let lead = Uuid::new_v4();
+        let partner = Uuid::new_v4();
+
+        for body in [
+            json!({ "commander": lead, "partner": partner, "kind": "Pass" }),
+            json!({ "commander": lead, "kind": "Pass" }),
+        ] {
+            session
+                .json(Method::POST, &api("dating/swipes"), &body)
+                .await
+                .ok_json();
+        }
+
+        let lone = session
+            .json(Method::DELETE, &api("dating/swipes/last"), &json!(null))
+            .await
+            .ok_json();
+        assert_eq!(lone["commander"], json!(lead));
+        assert_eq!(lone["partner"], json!(null));
+
+        let pair = session
+            .json(Method::DELETE, &api("dating/swipes/last"), &json!(null))
+            .await
+            .ok_json();
+        assert_eq!(pair["commander"], json!(lead));
+        assert_eq!(pair["partner"], json!(partner));
+    });
+}
+
+#[test]
+fn a_pair_swiped_the_other_way_round_replaces_the_first_swipe() {
+    run(async {
+        let member = create_account(Role::Member).await;
+        let mut session = TestClient::logged_in(&member).await;
+        let (tymna, thrasios) = (Uuid::new_v4(), Uuid::new_v4());
+
+        for body in [
+            json!({ "commander": tymna, "partner": thrasios, "kind": "Pass" }),
+            json!({ "commander": thrasios, "partner": tymna, "kind": "Pass" }),
+        ] {
+            session
+                .json(Method::POST, &api("dating/swipes"), &body)
+                .await
+                .ok_json();
+        }
+
+        let newest = session
+            .json(Method::DELETE, &api("dating/swipes/last"), &json!(null))
+            .await
+            .ok_json();
+        assert_eq!(newest["commander"], json!(thrasios));
+        let none = session
+            .json(Method::DELETE, &api("dating/swipes/last"), &json!(null))
+            .await
+            .ok_json();
+        assert_eq!(none["commander"], json!(null));
+    });
+}
+
+#[test]
+fn a_second_commander_takes_no_super_like() {
+    run(async {
+        let member = create_account(Role::Member).await;
+        let mut session = TestClient::logged_in(&member).await;
+
+        let response = session
+            .json(
+                Method::POST,
+                &api("dating/swipes"),
+                &json!({
+                    "commander": Uuid::new_v4(),
+                    "partner": Uuid::new_v4(),
+                    "kind": "SuperLike",
+                }),
+            )
+            .await;
+
+        assert_eq!(response.status, StatusCode::BAD_REQUEST);
     });
 }
