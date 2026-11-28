@@ -21,6 +21,12 @@ tools/          # Developer tooling (changed-crates.py, ci-image/)
 .github/        # GitHub Actions workflows + composite actions
 ```
 
+`README.md` describes this layout for people: what each service, library and
+frontend is for, and where things live. Keep it current in the same commit as the
+change: a new, renamed or removed service, library, frontend, top-level directory,
+or a changed getting-started step updates the README too. The README names tools and
+frameworks without versions; those live in the manifests and would go stale there.
+
 ## Tech Stack
 
 - **Backend**: Rust (galvyn web framework, rorm ORM + Postgres, NATS for messaging, protobuf)
@@ -209,6 +215,7 @@ mtg query cost). A review applies all of it; read the sections a change touches 
    entrypoint, config under `dev/<name>/traefik/`, incl. the `swagger` service that
    serves the OpenAPI explorer on `/swagger-ui`) and `docker/<name>.yaml` (release manifest)
 8. Add required env vars to `dev/common/env.common`
+9. Add the service (and its frontend) to the tables in `README.md`
 
 ## Adding a New Library
 
@@ -216,6 +223,7 @@ mtg query cost). A review applies all of it; read the sections a change touches 
 2. Set `[lints] workspace = true`
 3. The workspace glob `libs/*` picks it up automatically
 4. Add to `[workspace.dependencies]` if other crates should depend on it
+5. Add the library to the shared code table in `README.md`
 
 ## Agent skills
 
