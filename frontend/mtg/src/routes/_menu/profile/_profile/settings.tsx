@@ -17,6 +17,7 @@ import type { Lang } from "components";
 import { useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { CardmarketSettings } from "src/components/cardmarket-settings";
+import { DefaultPrintingSettings } from "src/components/default-printing-settings";
 import { PushSettings } from "src/components/push-settings";
 import { useAccount } from "src/context/account";
 import { foilTiltEnabled, foilTiltSupported, setFoilTilt, subscribeFoilTilt } from "src/utils/foil-tilt";
@@ -147,6 +148,8 @@ function RouteComponent() {
 
             {account && (
                 <>
+                    <Divider />
+                    <DefaultPrintingSettings />
                     <Divider />
                     <PushSettings />
                 </>

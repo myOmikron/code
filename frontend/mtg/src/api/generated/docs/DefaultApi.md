@@ -106,6 +106,7 @@ All URIs are relative to *http://localhost*
 | [**getDeckSourcing**](DefaultApi.md#getdecksourcing) | **GET** /api/frontend/v1/decks/{deck}/sourcing | What the deck asks for, what is in it, and where the rest could come from |
 | [**getDeckValues**](DefaultApi.md#getdeckvalues) | **GET** /api/frontend/v1/decks/{deck}/values | What the deck\&#39;s list costs, what its Physical deck is worth and what |
 | [**getDecksSharedWithMe**](DefaultApi.md#getdeckssharedwithme) | **GET** /api/frontend/v1/decks/shared-with-me | The decks other Accounts named the caller on, alphabetically by name |
+| [**getDefaultPrintingOrder**](DefaultApi.md#getdefaultprintingorder) | **GET** /api/frontend/v1/accounts/me/default-printing-order | The logged-in account\&#39;s Default printing order |
 | [**getMatchLifeConflict**](DefaultApi.md#getmatchlifeconflict) | **GET** /api/frontend/v1/tournaments/{tournament}/matches/{match}/life-history/conflicts/{conflict} | Reads one recovered branch without applying it to the Match. |
 | [**getMatchLifeHistory**](DefaultApi.md#getmatchlifehistory) | **GET** /api/frontend/v1/tournaments/{tournament}/matches/{match}/life-history | Observe uploaded history without claiming the recording device. |
 | [**getMpcfillCardbacks**](DefaultApi.md#getmpcfillcardbacks) | **GET** /api/frontend/v1/mpcfill/cardbacks | The card backs MPCFill offers |
@@ -202,6 +203,7 @@ All URIs are relative to *http://localhost*
 | [**setDeckColors**](DefaultApi.md#setdeckcolorsoperation) | **PUT** /api/frontend/v1/decks/{deck}/colors | Overrule which colours the deck may play |
 | [**setDeckFolder**](DefaultApi.md#setdeckfolderoperation) | **POST** /api/frontend/v1/decks/{deck}/folder | File a deck into one of the account\&#39;s folders |
 | [**setDeckRuleZero**](DefaultApi.md#setdeckrulezerooperation) | **PUT** /api/frontend/v1/decks/{deck}/rule-zero | Record the house rules the deck is played under, colours included |
+| [**setDefaultPrintingOrder**](DefaultApi.md#setdefaultprintingorderoperation) | **PUT** /api/frontend/v1/accounts/me/default-printing-order | Change the logged-in account\&#39;s Default printing order |
 | [**setMpcfillFavoriteDrives**](DefaultApi.md#setmpcfillfavoritedrives) | **PUT** /api/frontend/v1/mpcfill/favorites/drives | Set the starred drives, first one first |
 | [**setMyTournamentListSharing**](DefaultApi.md#setmytournamentlistsharing) | **PUT** /api/frontend/v1/tournaments/{tournament}/deck/sharing | Choose whether others may see the logged-in Account\&#39;s list once the |
 | [**setPushSettings**](DefaultApi.md#setpushsettingsoperation) | **PUT** /api/frontend/v1/accounts/me/push | Turn tournament pushes on or off for every device of the logged-in account |
@@ -7430,6 +7432,68 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
 
+## getDefaultPrintingOrder
+
+> DefaultPrintingOrderResponse getDefaultPrintingOrder()
+
+The logged-in account\&#39;s Default printing order
+
+The logged-in account\&#39;s Default printing order
+
+### Example
+
+```ts
+import {
+  Configuration,
+  DefaultApi,
+} from '';
+import type { GetDefaultPrintingOrderRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const api = new DefaultApi();
+
+  try {
+    const data = await api.getDefaultPrintingOrder();
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+This endpoint does not need any parameter.
+
+### Return type
+
+[**DefaultPrintingOrderResponse**](DefaultPrintingOrderResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** |  |  -  |
+| **400** |  |  -  |
+| **500** |  |  -  |
+| **401** |  |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
 ## getMatchLifeConflict
 
 > MatchLifeConflict getMatchLifeConflict(tournament, match, conflict)
@@ -13126,7 +13190,7 @@ No authorization required
 
 Place cards in the catalog
 
-Place cards in the catalog  Takes the rows of an imported collection as the exporter wrote them — an id, a set and a collector number, or a bare name — and answers with the printing each names. Every answer carries the position of the lookup it belongs to; a lookup nothing names is one the catalog holds no card for.  This is the catalog the collection listing and the statistics are already answered from, so nothing can be filed here that those cannot read back.
+Place cards in the catalog  Takes the rows of an imported collection as the exporter wrote them (an id, a set and a collector number, or a bare name) and answers with the printing each names. A bare name gets the card\&#39;s Default printing under the logged-in Account\&#39;s Default printing order. Every answer carries the position of the lookup it belongs to; a lookup nothing names is one the catalog holds no card for.  This is the catalog the collection listing and the statistics are already answered from, so nothing can be filed here that those cannot read back.
 
 ### Example
 
@@ -14263,6 +14327,76 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
 | **SetDeckRuleZeroRequest** | [SetDeckRuleZeroRequest](SetDeckRuleZeroRequest.md) |  | [Optional] |
+
+### Return type
+
+**any**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: `application/json`
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** |  |  -  |
+| **400** |  |  -  |
+| **500** |  |  -  |
+| **401** |  |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## setDefaultPrintingOrder
+
+> any setDefaultPrintingOrder(SetDefaultPrintingOrderRequest)
+
+Change the logged-in account\&#39;s Default printing order
+
+Change the logged-in account\&#39;s Default printing order  Deck entries and collection entries added before keep their printing.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  DefaultApi,
+} from '';
+import type { SetDefaultPrintingOrderOperationRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const api = new DefaultApi();
+
+  const body = {
+    // SetDefaultPrintingOrderRequest (optional)
+    SetDefaultPrintingOrderRequest: ...,
+  } satisfies SetDefaultPrintingOrderOperationRequest;
+
+  try {
+    const data = await api.setDefaultPrintingOrder(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **SetDefaultPrintingOrderRequest** | [SetDefaultPrintingOrderRequest](SetDefaultPrintingOrderRequest.md) |  | [Optional] |
 
 ### Return type
 

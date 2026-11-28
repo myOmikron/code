@@ -37,7 +37,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * @returns a key equal for equal lookups
  */
 function keyOf(lookup: PrintingLookupRequest): string {
-    return [lookup.id, lookup.set_code, lookup.collector_number, lookup.name, lookup.lang]
+    return [lookup.id, lookup.set_code, lookup.collector_number, lookup.name, lookup.lang, lookup.foil ? "foil" : ""]
         .map((part) => (part ?? "").trim().toLowerCase())
         .join("|");
 }

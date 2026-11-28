@@ -9,6 +9,7 @@ Name | Type
 ------------ | -------------
 `collector_number` | string
 `finishes` | Array&lt;string&gt;
+`foil` | boolean
 `id` | string
 `lang` | string
 `lookup` | number

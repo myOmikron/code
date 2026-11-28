@@ -7,7 +7,9 @@ import type { DeckZone } from "src/api/generated";
 import { CardSearchPanel } from "src/components/card-search-panel";
 import type { SearchConstraint } from "src/components/card-search-panel";
 import { useDeckLabels, ZONE_ORDER } from "src/components/deck-labels";
+import { preferOf } from "src/utils/default-printing";
 import type { Printing } from "src/utils/scryfall";
+import { useDefaultPrintingOrder } from "src/utils/use-default-printing-order";
 
 /** How many of the cards just added are named back */
 const RECENT_LIMIT = 12;
@@ -83,6 +85,7 @@ export function AddCardsDialog({
 }: AddCardsDialogProps) {
     const [t] = useTranslation("deck");
     const labels = useDeckLabels();
+    const { order } = useDefaultPrintingOrder();
 
     const [added, setAdded] = useState<Array<string>>([]);
     const [twoColumns, setTwoColumns] = useState(false);
@@ -158,7 +161,7 @@ export function AddCardsDialog({
                         onResults={onResults}
                         markOf={markOf}
                         unique={"cards"}
-                        prefer={"newest"}
+                        prefer={preferOf(order)}
                         twoColumns={twoColumns}
                         stickySearch={true}
                         hideInfoOnMobile={true}

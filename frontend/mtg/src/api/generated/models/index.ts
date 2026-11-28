@@ -3450,6 +3450,38 @@ export const DeckZone = {
 } as const;
 export type DeckZone = typeof DeckZone[keyof typeof DeckZone];
 
+
+/**
+ * Which printing of a card an [`Account`] gets when it adds the card by its name alone
+ * 
+ * The Default printing order of the glossary.
+ * @export
+ */
+export const DefaultPrintingOrder = {
+    /**
+    * The cheapest printing, the newest of equally cheap ones
+    */
+    CheapestFirst: 'CheapestFirst',
+    /**
+    * The newest printing, the cheapest of equally new ones
+    */
+    NewestFirst: 'NewestFirst',
+} as const;
+export type DefaultPrintingOrder = typeof DefaultPrintingOrder[keyof typeof DefaultPrintingOrder];
+
+/**
+ * The account's Default printing order
+ * @export
+ * @interface DefaultPrintingOrderResponse
+ */
+export interface DefaultPrintingOrderResponse {
+    /**
+     * Which printing a card added by its name alone gets
+     */
+    order: DefaultPrintingOrder;
+}
+
+
 /**
  * Why an account could not be deleted
  * @export
@@ -6674,11 +6706,17 @@ export interface PrintingLookupRequest {
      */
     collector_number?: string | null;
     /**
+     * Whether the row is marked foil
+     * 
+     * A row naming the card by its name alone then gets the Default printing among the printings that exist in foil, by their foil price. A card never printed in foil still gets its Default printing, not filed as foil.
+     */
+    foil?: boolean;
+    /**
      * Scryfall's id of the printing, when the export carried one
      */
     id?: string | null;
     /**
-     * The language the row is in, as Scryfall's code — English when absent
+     * The language the row is in, as Scryfall's code, English when absent
      */
     lang?: string | null;
     /**
@@ -7560,6 +7598,12 @@ export interface ResolvedPrintingResponse {
      */
     finishes: Array<string>;
     /**
+     * Whether the row's copies are filed as foil
+     * 
+     * For a row marked foil whose printing exists in foil or etched, and for a printing that exists only in foil or etched.
+     */
+    foil: boolean;
+    /**
      * Scryfall's id of the printing — what a collection entry stores
      */
     id: string;
@@ -8404,6 +8448,19 @@ export interface SetDeckVisibilityRequest {
      * The visibility to switch to
      */
     visibility: Visibility;
+}
+
+
+/**
+ * Changes the account's Default printing order
+ * @export
+ * @interface SetDefaultPrintingOrderRequest
+ */
+export interface SetDefaultPrintingOrderRequest {
+    /**
+     * Which printing a card added by its name alone gets from now on
+     */
+    order: DefaultPrintingOrder;
 }
 
 

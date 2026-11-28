@@ -621,6 +621,18 @@ export type ScryfallPrefer =
     | "atypical"
     | "universesbeyond";
 
+/**
+ * Puts a default `prefer:` in front of a query, so one typed into it still wins
+ *
+ * @param query the query
+ * @param prefer the default, `undefined` for none
+ *
+ * @returns the query to hand to {@link searchPrintingPage}
+ */
+export function preferring(query: string, prefer: ScryfallPrefer | undefined): string {
+    return prefer === undefined ? query : `prefer:${prefer} ${query}`.trim();
+}
+
 /** One page of card-search results and Scryfall's opaque cursor to the next */
 export type PrintingSearchPage = {
     printings: Printing[];

@@ -144,6 +144,8 @@ docs/DeckUndoResponse.md
 docs/DeckValuesResponse.md
 docs/DeckZone.md
 docs/DefaultApi.md
+docs/DefaultPrintingOrder.md
+docs/DefaultPrintingOrderResponse.md
 docs/DeleteAccountErrors.md
 docs/DeleteAccountRequest.md
 docs/DeletePasskeyErrors.md
@@ -387,6 +389,7 @@ docs/SetDeckColorsRequest.md
 docs/SetDeckFolderRequest.md
 docs/SetDeckRuleZeroRequest.md
 docs/SetDeckVisibilityRequest.md
+docs/SetDefaultPrintingOrderRequest.md
 docs/SetListSharingErrors.md
 docs/SetListSharingRequest.md
 docs/SetMpcFillFavoriteDrivesRequest.md
