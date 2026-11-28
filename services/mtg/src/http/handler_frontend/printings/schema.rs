@@ -34,9 +34,16 @@ pub struct PrintingLookupRequest {
     /// The printed name
     #[serde(default)]
     pub name: Option<MaxStr<512>>,
-    /// The language the row is in, as Scryfall's code — English when absent
+    /// The language the row is in, as Scryfall's code, English when absent
     #[serde(default)]
     pub lang: Option<MaxStr<16>>,
+    /// Whether the row is marked foil
+    ///
+    /// A row naming the card by its name alone then gets the Default printing
+    /// among the printings that exist in foil, by their foil price. A card
+    /// never printed in foil still gets its Default printing, not filed as foil.
+    #[serde(default)]
+    pub foil: bool,
 }
 
 /// A list of cards to place in the catalog
@@ -69,6 +76,11 @@ pub struct ResolvedPrintingResponse {
     pub lang: String,
     /// The finishes this printing exists in, as Scryfall spells them
     pub finishes: Vec<String>,
+    /// Whether the row's copies are filed as foil
+    ///
+    /// For a row marked foil whose printing exists in foil or etched, and for a
+    /// printing that exists only in foil or etched.
+    pub foil: bool,
 }
 
 /// What the catalog could place
@@ -91,6 +103,7 @@ impl From<PrintingLookupRequest> for PrintingLookup {
             collector_number: lookup.collector_number.map(|value| value.to_string()),
             name: lookup.name.map(|value| value.to_string()),
             lang: lookup.lang.map(|value| value.to_string()),
+            foil: lookup.foil,
         }
     }
 }
@@ -112,6 +125,7 @@ impl From<(u32, ResolvedPrinting)> for ResolvedPrintingResponse {
                 .filter(|finish| !finish.is_empty())
                 .map(str::to_owned)
                 .collect(),
+            foil: printing.foil,
         }
     }
 }
