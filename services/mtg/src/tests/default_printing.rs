@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use crate::models::account::Role;
 use crate::models::printing::Printing;
+use crate::tests::harness::App;
 use crate::tests::harness::TestClient;
 use crate::tests::harness::api;
 use crate::tests::harness::create_account;
@@ -122,6 +123,7 @@ pub(super) async fn file_of(name: &str, print: Print<'_>, oracle: Uuid) -> Uuid 
         })
         .to_string(),
     );
+    App::get().await;
     let mut tx = Database::global()
         .start_transaction()
         .await
