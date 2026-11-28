@@ -39,10 +39,24 @@ current="$(sed -n 's/^ARG MTG_ASSETS_VERSION=//p' "$dockerfile")"
 [[ -n "$current" ]] || fail "no MTG_ASSETS_VERSION pin in $dockerfile"
 [[ "$current" != "$assets" ]] || fail "$dockerfile already pins $assets"
 
-# The asset image also carries the fine-tuned OCR models, which no build here produces.
-for model in mtg mtgjpn mtgkor mtgrus mtgzhs mtgzht; do
-    [[ -f "$app/public/tesseract/$model.traineddata.gz" ]] || fail "$app/public/tesseract/$model.traineddata.gz is missing"
+# The asset image also carries the fine-tuned OCR models, which no build here produces. A
+# checkout without them takes them from the image currently pinned, so the new image ships the
+# same models the last Release did. The image is FROM scratch: it is created, never started.
+ocr_models=(mtg mtgjpn mtgkor mtgrus mtgzhs mtgzht)
+missing=0
+for model in "${ocr_models[@]}"; do
+    [[ -f "$app/public/tesseract/$model.traineddata.gz" ]] || missing=1
 done
+if ((missing)); then
+    echo "== OCR models from ghcr.io/myomikron/mtg/assets:$current"
+    container="$(docker create "ghcr.io/myomikron/mtg/assets:$current" /none)"
+    mkdir -p "$app/public/tesseract"
+    for model in "${ocr_models[@]}"; do
+        docker cp "$container:/tesseract/$model.traineddata.gz" "$app/public/tesseract/" ||
+            { docker rm "$container" > /dev/null; fail "$model.traineddata.gz is not in assets:$current"; }
+    done
+    docker rm "$container" > /dev/null
+fi
 
 echo "== scanner models"
 pnpm --dir "$app" run --silent scan:assets
