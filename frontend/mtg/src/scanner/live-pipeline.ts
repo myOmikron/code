@@ -23,7 +23,7 @@ import type { Shortcoming } from "./frame-gate";
 import { measureFrame } from "./image-quality";
 import { decideScan } from "./scan-decision";
 import type { ScanOutcome } from "./scan-decision";
-import { DEFAULT_SCANNER_TUNING } from "./scanner-tuning";
+import { DEFAULT_SCANNER_TUNING, readsTitle } from "./scanner-tuning";
 import type { AgreementTuning, DetectionTuning, ScannerTuning } from "./scanner-tuning";
 import type { PreviewReadout, VerificationReadout } from "./scan-readout";
 
@@ -230,6 +230,8 @@ export type FramePreview = {
     attempted: boolean;
     /** Why the gate refused the card, worst first */
     shortcomings: Shortcoming[];
+    /** What the gate found wrong without refusing the card, worst first */
+    hints: Shortcoming[];
     /** What each stage did, for the debug readout */
     readout: PreviewReadout;
     /** What verification found, set by {@link confirmPreview} */
@@ -255,6 +257,8 @@ export function resetFrameGate(): void {
 
 /** Why the title was not read on a device where an Admin switched reading off. */
 const OCR_SWITCHED_OFF = "OCR im Debug-Modus abgeschaltet";
+/** Why the title was not read with a model whose picture path is quick enough on its own. */
+const OCR_NOT_FOR_MODEL = "OCR für dieses Modell standardmäßig aus";
 
 const NO_NAME: NameMatch = { name: "", kind: "none", distance: 0 };
 
@@ -322,7 +326,13 @@ export async function previewFrame(
     });
     // A timed-out read keeps running. On WebKit that would boot a third WASM heap
     // alongside the first inference, defeating the low-memory startup policy.
-    const ocrSkipped = conservativeScanner() ? OCR_DISABLED : reading.enabled ? "" : OCR_SWITCHED_OFF;
+    const ocrSkipped = conservativeScanner()
+        ? OCR_DISABLED
+        : readsTitle(reading, embedder.model)
+          ? ""
+          : reading.mode === "off"
+            ? OCR_SWITCHED_OFF
+            : OCR_NOT_FOR_MODEL;
     const useOcr = !ocrSkipped;
     const readout: PreviewReadout = {
         detection: { pass: card ? pass : "none", areaFraction: card?.areaFraction ?? 0 },
@@ -331,7 +341,7 @@ export async function previewFrame(
         path: "none",
     };
 
-    const unattempted = (shortcomings: Shortcoming[]): FramePreview => ({
+    const unattempted = (shortcomings: Shortcoming[], hints: Shortcoming[] = []): FramePreview => ({
         candidates: [],
         crops: [],
         quad: card ? offsetQuad(card.quad, region) : null,
@@ -345,6 +355,7 @@ export async function previewFrame(
         sightScore: 0,
         attempted: false,
         shortcomings,
+        hints,
         milliseconds: performance.now() - started,
         timings,
         readout,
@@ -363,7 +374,7 @@ export async function previewFrame(
     const verdict = frameGate.judge(quality, card.quad, started, tuning.gate);
     readout.gate = { checks: verdict.checks, rawMotion: verdict.rawMotion, elapsed: verdict.elapsed };
     timings.gate = performance.now() - gateStarted;
-    if (verdict.shortcomings.length > 0) return unattempted(verdict.shortcomings);
+    if (verdict.shortcomings.length > 0) return unattempted(verdict.shortcomings, verdict.hints);
 
     const variant = VARIANTS[variantIndex % VARIANTS.length];
     const quad = variant.inset === 0 ? card.quad : shrinkQuad(card.quad, variant.inset);
@@ -528,6 +539,7 @@ export async function previewFrame(
         sightScore: bySight[0]?.score ?? 0,
         attempted: true,
         shortcomings: [],
+        hints: verdict.hints,
         crops: [crop],
         quad: offsetQuad(card.quad, region),
         areaFraction: card.areaFraction,

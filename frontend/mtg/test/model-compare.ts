@@ -29,12 +29,15 @@ const countFlag = process.argv.indexOf("--count");
 const sampleSize = countFlag === -1 ? 40 : Number(process.argv[countFlag + 1]);
 
 const manifest = JSON.parse(await readFile(join(indexDir, "manifest.json"), "utf8"));
-const index = createEmbeddingIndex({
-    manifest,
-    projection: (await readFile(join(indexDir, "projection.f32"))).buffer as ArrayBuffer,
-    vectors: (await readFile(join(indexDir, "vectors.i8"))).buffer as ArrayBuffer,
-    cards: JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8")),
-});
+const index = createEmbeddingIndex(
+    {
+        manifest,
+        projection: (await readFile(join(indexDir, "projection.f32"))).buffer as ArrayBuffer,
+        vectors: (await readFile(join(indexDir, "vectors.i8"))).buffer as ArrayBuffer,
+        cards: JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8")),
+    },
+    { model: "dinov2-small" },
+);
 
 const faces: { image: string; name: string }[] = [];
 const lines = createInterface({ input: createReadStream(join(cacheDir, "faces.jsonl")), crlfDelay: Infinity });

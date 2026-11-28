@@ -132,6 +132,7 @@ function ensureWorker(): Worker {
                 attempts: message.attempts,
                 embedAverage: message.embedAverage ?? { runs: 0, milliseconds: 0 },
                 shortcomings: message.shortcomings ?? [],
+                hints: message.hints ?? [],
                 readout: message.readout ?? null,
             } as never);
         else if (message.type === "printings") resolver.resolve(message.printings as never);
@@ -198,7 +199,10 @@ const STRATEGY_KEY = "scanner.webgpu-strategy.v2";
 const MODEL_KEY = "scanner.embedding-model";
 
 /**
- * Which embedding model this device scans with
+ * Which embedding model this device scans with.
+ *
+ * Only a choice that differs from the default is stored, so a device that never chose follows the
+ * default when it changes, as it did from DINOv2 to dhv-embed, and one that chose keeps its choice.
  *
  * @returns the stored choice, the default model when none or an unknown one is stored
  */
@@ -233,14 +237,15 @@ export function chooseEmbeddingModel(model: EmbeddingModel): void {
  * Where the WebGPU verdict for one model is kept.
  *
  * Per model, because the verdict is about the inference library's kernels for that model's
- * operators: a transformer failing on a GPU says nothing about a CNN. The default model keeps the
- * key it always had, so no device loses its verdict.
+ * operators: a transformer failing on a GPU says nothing about a CNN. DINOv2 keeps the key it had
+ * as the first model, whatever the default is now, so no device loses its verdict and no model
+ * inherits another's.
  *
  * @param model the model the verdict is about
  * @returns the storage key
  */
 export function strategyKey(model: EmbeddingModel): string {
-    return model === DEFAULT_EMBEDDING_MODEL ? STRATEGY_KEY : `${STRATEGY_KEY}.${model}`;
+    return model === "dinov2-small" ? STRATEGY_KEY : `${STRATEGY_KEY}.${model}`;
 }
 
 /**
@@ -335,6 +340,8 @@ export type LiveFrameResult = {
     embedAverage: { runs: number; milliseconds: number };
     /** Why the gate refused the card, worst first; such a frame has no preview or outcome */
     shortcomings: Shortcoming[];
+    /** What the gate found wrong without refusing the card, worst first */
+    hints: Shortcoming[];
     /** What the title bar read, empty when nothing legible was found */
     title: string;
     /** Why reading failed, empty when it did not */

@@ -39,7 +39,7 @@ afterEach(() => vi.unstubAllGlobals());
 it("uses the non-JSEP runtime and one thread on iPhone, even when WebGPU was requested", async () => {
     vi.stubGlobal("navigator", { userAgent: "iPhone AppleWebKit/605.1.15", hardwareConcurrency: 6 });
     const { loadEmbedder } = await import("./embedder");
-    const model = await loadEmbedder(undefined, "full");
+    const model = await loadEmbedder(undefined, "full", "dinov2-small");
     expect(model.backend).toBe("wasm");
     expect(mocks.wasm).toHaveBeenCalledWith(
         expect.any(String),
@@ -52,7 +52,7 @@ it("uses the non-JSEP runtime and one thread on iPhone, even when WebGPU was req
 it("retains the WebGPU runtime on Android", async () => {
     vi.stubGlobal("navigator", { userAgent: "Android AppleWebKit/537.36 Chrome/130", hardwareConcurrency: 8 });
     const { loadEmbedder } = await import("./embedder");
-    const model = await loadEmbedder();
+    const model = await loadEmbedder(undefined, "full", "dinov2-small");
     expect(model.backend).toBe("webgpu");
     expect(mocks.gpu).toHaveBeenCalledWith(
         expect.any(String),

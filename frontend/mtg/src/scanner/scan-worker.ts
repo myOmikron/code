@@ -9,7 +9,7 @@ import { loadEmbedder } from "./embedder";
 import { conservativeScanner } from "./runtime-policy";
 import type { WebgpuStrategy } from "./webgpu-strategy";
 import type { Embedder } from "./embedder";
-import { DEFAULT_EMBEDDING_MODEL } from "./embedding-models";
+import { DEFAULT_EMBEDDING_MODEL, EMBEDDING_MODELS } from "./embedding-models";
 import type { EmbeddingModel } from "./embedding-models";
 import {
     confirmPreview,
@@ -111,6 +111,8 @@ type OutgoingMessage =
           embedAverage: { runs: number; milliseconds: number };
           /** Why the gate refused the card, worst first */
           shortcomings: Shortcoming[];
+          /** What the gate found wrong without refusing the card, worst first */
+          hints: Shortcoming[];
           /** The leading candidate by embedding alone, shown while the answer is still forming */
           preview: { name: string; set: string; collectorNumber: string; score: number } | null;
           /** The best five candidates, best first */
@@ -178,6 +180,10 @@ let loading: Promise<void> | null = null;
 /**
  * Downloads and prepares everything the scanner needs, once.
  *
+ * The title reader is warmed only for a model that reads titles by default (its `readsTitle`).
+ * With any other model its runtime and models are never fetched, unless an Admin switches reading
+ * on, and then the first frame that reads loads them.
+ *
  * @param strategy which WebGPU arrangement to try, from what earlier loads found out
  * @param language which cards are going to be held up, which picks the reader warmed alongside
  * @param model which embedding model to run, which also picks its index
@@ -210,7 +216,8 @@ async function runLoad(strategy: WebgpuStrategy, language: ScanLanguageChoice, m
     // Failing is not this call's business: both have callers that handle their absence, OpenCV by
     // failing the scan with a message and the reader by identifying the card off the picture alone.
     void loadOpenCv().catch(() => undefined);
-    void loadReader(language === "auto" ? "en" : language).catch(() => undefined);
+    if (EMBEDDING_MODELS[model].readsTitle)
+        void loadReader(language === "auto" ? "en" : language).catch(() => undefined);
 
     // The bar follows the catalogue, which is the half that can be counted, and the model only
     // changes the label beside it. Letting the model post a progress of its own would knock the
@@ -521,6 +528,7 @@ worker.onmessage = async (event) => {
                         attempts,
                         embedAverage: { runs: embedRuns, milliseconds: embedMilliseconds / Math.max(embedRuns, 1) },
                         shortcomings: preview.shortcomings,
+                        hints: preview.hints,
                         timings: preview.timings,
                         readout,
                     },

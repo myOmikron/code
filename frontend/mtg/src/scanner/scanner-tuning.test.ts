@@ -6,6 +6,7 @@ import {
     changedSettings,
     DEFAULT_SCANNER_TUNING,
     loadScannerTuning,
+    readsTitle,
     sanitizeTuning,
     saveScannerTuning,
     TUNING_KEY,
@@ -33,23 +34,23 @@ function memoryStorage() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("scanner tuning defaults", () => {
-    it("are exactly the constants the live scanner shipped with", () => {
+    it("are exactly the production defaults", () => {
         expect(DEFAULT_SCANNER_TUNING).toEqual({
             gate: {
-                closer: true,
-                minArea: 0.3,
-                tilted: true,
+                closer: "refuse",
+                minArea: 0.2,
+                tilted: "hint",
                 minSymmetry: 0.7,
                 minAspect: 0.7,
-                glare: true,
+                glare: "hint",
                 maxClipped: 0.06,
-                dark: true,
+                dark: "hint",
                 minMean: 45,
-                moving: true,
+                moving: "hint",
                 maxMotion: 0.012,
                 motionPerTime: false,
                 motionReferenceMs: 200,
-                blurred: true,
+                blurred: "hint",
                 minSharpness: 40,
                 relativeSharpness: 0.6,
                 absentFrames: 2,
@@ -63,8 +64,8 @@ describe("scanner tuning defaults", () => {
                 frameSpanFraction: 0.95,
                 quickPass: true,
             },
-            ocr: { enabled: true, budgetMs: 350, scriptPatience: 6, fuzzy: true, maxEdits: 0, sightOnFuzzy: false },
-            agreement: { window: 4, hits: 2, key: "printing" },
+            ocr: { mode: "auto", budgetMs: 350, scriptPatience: 6, fuzzy: true, maxEdits: 0, sightOnFuzzy: false },
+            agreement: { window: 4, hits: 1, key: "printing" },
             verification: {
                 shortlist: 6,
                 namedCandidates: 6,
@@ -72,12 +73,13 @@ describe("scanner tuning defaults", () => {
                 minAcceptInliers: 22,
                 minTieInliers: 40,
                 tieRatio: 0.95,
-                prefetch: false,
+                prefetch: true,
             },
             capture: { absentFrames: 2 },
             display: {
                 hintDwellMs: 1200,
                 hintConfirmations: 2,
+                hintDelayMs: 3000,
                 previewWins: false,
                 hideStaleQuad: false,
                 staleQuadMs: 700,
@@ -113,13 +115,14 @@ describe("scanner tuning defaults", () => {
 describe("scanner tuning values", () => {
     it("keeps valid settings and defaults the rest", () => {
         const tuning = sanitizeTuning({
-            gate: { maxMotion: 0.03, moving: "yes", unknown: 1 },
+            gate: { maxMotion: 0.03, moving: "yes", glare: "refuse", unknown: 1 },
             agreement: { key: "name", hits: 2.6 },
             display: { staleQuadMs: Number.NaN },
             stray: { value: 1 },
         });
         expect(tuning.gate.maxMotion).toBe(0.03);
-        expect(tuning.gate.moving).toBe(true);
+        expect(tuning.gate.moving).toBe("hint");
+        expect(tuning.gate.glare).toBe("refuse");
         expect(tuning.agreement).toEqual({ window: 4, hits: 3, key: "name" });
         expect(tuning.display.staleQuadMs).toBe(700);
         expect("unknown" in tuning.gate).toBe(false);
@@ -159,6 +162,21 @@ describe("scanner tuning storage", () => {
         expect(values.has(TUNING_KEY)).toBe(false);
     });
 
+    it("drops overrides stored against the defaults before dhv-embed", () => {
+        const values = memoryStorage();
+        values.set("scanner.debug-tuning.v1", JSON.stringify({ gate: { moving: false }, agreement: { hits: 3 } }));
+        expect(TUNING_KEY).toBe("scanner.debug-tuning.v2");
+        expect(loadScannerTuning()).toEqual(DEFAULT_SCANNER_TUNING);
+        expect(values.has("scanner.debug-tuning.v1")).toBe(false);
+    });
+
+    it("keeps an Admin's switch of a check back to refusing", () => {
+        const values = memoryStorage();
+        saveScannerTuning(withSetting(sanitizeTuning({}), { group: "gate", key: "moving" }, "refuse"));
+        expect(JSON.parse(values.get(TUNING_KEY)!)).toEqual({ gate: { moving: "refuse" } });
+        expect(loadScannerTuning().gate.moving).toBe("refuse");
+    });
+
     it("falls back to the defaults when storage is unreadable or blocked", () => {
         const values = memoryStorage();
         values.set(TUNING_KEY, "{not json");
@@ -169,5 +187,20 @@ describe("scanner tuning storage", () => {
             },
         });
         expect(loadScannerTuning()).toEqual(DEFAULT_SCANNER_TUNING);
+    });
+});
+
+describe("title reading", () => {
+    const ocr = DEFAULT_SCANNER_TUNING.ocr;
+
+    it("reads titles by default with DINOv2 only", () => {
+        expect(readsTitle(ocr, "dinov2-small")).toBe(true);
+        expect(readsTitle(ocr, "dhv-embed")).toBe(false);
+        expect(readsTitle(ocr, undefined)).toBe(false);
+    });
+
+    it("follows an Admin's choice whatever the model", () => {
+        expect(readsTitle({ ...ocr, mode: "on" }, "dhv-embed")).toBe(true);
+        expect(readsTitle({ ...ocr, mode: "off" }, "dinov2-small")).toBe(false);
     });
 });

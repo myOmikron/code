@@ -1,17 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { createAgreementTracker } from "./live-pipeline";
+import type { AgreementTuning } from "./scanner-tuning";
+
+/** Two frames of four must agree, as the scanner shipped before dhv-embed and an Admin can still set. */
+const TWO_HITS: AgreementTuning = { window: 4, hits: 2, key: "printing" };
 
 /**
  * Replays a run of frames and reports the frame that confirmed, counting from one.
  *
  * @param frames what each frame led with, `null` for a frame that found no card
+ * @param limits how far back to count and how often a card must recur
  * @returns the confirming frame, or 0 when the run never confirmed
  */
-function confirmsOn(frames: { id: string | null; score?: number; named?: boolean }[]): number {
+function confirmsOn(
+    frames: { id: string | null; score?: number; named?: boolean }[],
+    limits: AgreementTuning = TWO_HITS,
+): number {
     const tracker = createAgreementTracker();
     for (let frame = 0; frame < frames.length; frame += 1) {
         const seen = frames[frame];
-        if (tracker.seen(seen.id, seen.score ?? 0.5, seen.named ?? false)) return frame + 1;
+        if (tracker.seen(seen.id, seen.score ?? 0.5, seen.named ?? false, limits)) return frame + 1;
     }
     return 0;
 }
@@ -82,9 +90,24 @@ describe("agreement tracker", () => {
 
     it("forgets the window on reset", () => {
         const tracker = createAgreementTracker();
-        expect(tracker.seen("a", 0.5, false)).toBe(false);
+        expect(tracker.seen("a", 0.5, false, TWO_HITS)).toBe(false);
         tracker.reset();
-        expect(tracker.seen("a", 0.5, false)).toBe(false);
+        expect(tracker.seen("a", 0.5, false, TWO_HITS)).toBe(false);
+    });
+});
+
+describe("agreement tracker defaults", () => {
+    it("hands a single frame's leader to verification", () => {
+        const tracker = createAgreementTracker();
+        expect(tracker.seen("a", 0.5, false)).toBe(true);
+    });
+
+    it("still holds back a leader that a better-scoring frame in the window outranks", () => {
+        const tracker = createAgreementTracker();
+        expect(tracker.seen("a", 0.8, false)).toBe(true);
+        expect(tracker.seen("b", 0.5, false)).toBe(false);
+        expect(tracker.seen("c", 0.5, true)).toBe(true);
+        expect(tracker.seen("a", 0.9, false)).toBe(false);
     });
 });
 
@@ -108,10 +131,10 @@ describe("agreement tracker tuning", () => {
 
     it("lets a name path and a picture path that name the same card agree once keyed by name", () => {
         const byPrinting = createAgreementTracker();
-        expect(byPrinting.seen("brb/99/0", 0.4, true)).toBe(false);
-        expect(byPrinting.seen("plst/USG-111/0", 0.7, false)).toBe(false);
+        expect(byPrinting.seen("brb/99/0", 0.4, true, TWO_HITS)).toBe(false);
+        expect(byPrinting.seen("plst/USG-111/0", 0.7, false, TWO_HITS)).toBe(false);
         const byName = createAgreementTracker();
-        expect(byName.seen("name:Windfall", 0.4, true)).toBe(false);
-        expect(byName.seen("name:Windfall", 0.7, false)).toBe(true);
+        expect(byName.seen("name:Windfall", 0.4, true, TWO_HITS)).toBe(false);
+        expect(byName.seen("name:Windfall", 0.7, false, TWO_HITS)).toBe(true);
     });
 });

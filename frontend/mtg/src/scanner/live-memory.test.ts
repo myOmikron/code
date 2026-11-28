@@ -53,7 +53,7 @@ async function frame() {
     const search = vi.fn(() => []);
     const embed = vi.fn(async () => new Float32Array(768));
     const index = { project: (vector: Float32Array) => vector, search } as unknown as EmbeddingIndex;
-    const embedder = { embed } as unknown as Embedder;
+    const embedder = { embed, model: "dinov2-small" } as unknown as Embedder;
     const preview = await previewFrame(
         { width: 100, height: 140, data: new Uint8ClampedArray(100 * 140 * 4) },
         index,

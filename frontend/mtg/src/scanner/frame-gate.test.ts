@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { assessFrame, createFrameGate, QUALITY_LIMITS, shortcomingsOf } from "./frame-gate";
 import type { FrameQuality } from "./image-quality";
 import type { CardQuad } from "./card-detect";
+import type { GateTuning } from "./scanner-tuning";
 
 /**
  * A well-held card's measures.
@@ -21,6 +22,16 @@ function good(overrides: Partial<FrameQuality> = {}): FrameQuality {
     };
 }
 
+/** Every check refusing, as an Admin can switch them back to. */
+const REFUSING: GateTuning = {
+    ...QUALITY_LIMITS,
+    tilted: "refuse",
+    glare: "refuse",
+    dark: "refuse",
+    moving: "refuse",
+    blurred: "refuse",
+};
+
 const quad: CardQuad = {
     topLeft: { x: 0, y: 0 },
     topRight: { x: 100, y: 0 },
@@ -35,7 +46,7 @@ const quad: CardQuad = {
  * @param gate
  * @returns
  */
-function run(frames: (FrameQuality | null)[], gate = createFrameGate()): string[] {
+function run(frames: (FrameQuality | null)[], gate = createFrameGate(REFUSING)): string[] {
     return frames.map((quality) => {
         if (!quality) {
             gate.missed();
@@ -110,7 +121,7 @@ describe("frame gate", () => {
     });
 
     it("forgets everything on reset", () => {
-        const gate = createFrameGate();
+        const gate = createFrameGate(REFUSING);
         gate.observe(good({ sharpness: 900 }), quad);
         gate.reset();
         expect(gate.previousQuad).toBeNull();
@@ -127,59 +138,93 @@ describe("frame gate", () => {
     });
 
     it("reports framing before light and light before stillness", () => {
-        expect(shortcomingsOf(good({ areaFraction: 0.1, exposure: { mean: 20, clipped: 0.2 }, motion: 0.1 }))).toEqual([
-            "closer",
-            "glare",
-            "dark",
-            "moving",
-        ]);
+        expect(
+            shortcomingsOf(good({ areaFraction: 0.1, exposure: { mean: 20, clipped: 0.2 }, motion: 0.1 }), 0, REFUSING),
+        ).toEqual(["closer", "glare", "dark", "moving"]);
+    });
+});
+
+describe("frame gate defaults", () => {
+    it("refuses only a card too small for the guide, below a fifth of it", () => {
+        expect(assessFrame(good({ areaFraction: 0.19 })).shortcomings).toEqual(["closer"]);
+        expect(assessFrame(good({ areaFraction: 0.21 })).shortcomings).toEqual([]);
+        expect(assessFrame(good({ areaFraction: 0.17 })).shortcomings).toEqual(["closer"]);
+        expect(assessFrame(good({ areaFraction: 0.38 })).shortcomings).toEqual([]);
+    });
+
+    it("lets a dark, glaring, tilted, moving card through and names what is wrong as hints", () => {
+        const verdict = assessFrame(
+            good({ symmetry: 0.5, exposure: { mean: 20, clipped: 0.2 }, motion: 0.1 }),
+            0,
+            QUALITY_LIMITS,
+        );
+        expect(verdict.shortcomings).toEqual([]);
+        expect(verdict.hints).toEqual(["tilted", "glare", "dark", "moving"]);
+        expect(verdict.checks.filter((check) => check.failed).every((check) => !check.refuses)).toBe(true);
+    });
+
+    it("hints at blur without refusing the frame", () => {
+        const gate = createFrameGate();
+        expect(gate.judge(good({ sharpness: 900 }), quad).hints).toEqual([]);
+        const verdict = gate.judge(good({ sharpness: 300 }), quad);
+        expect(verdict.shortcomings).toEqual([]);
+        expect(verdict.hints).toEqual(["blurred"]);
+    });
+
+    it("keeps a refusal and a hint apart when both fail", () => {
+        const verdict = assessFrame(good({ areaFraction: 0.1, exposure: { mean: 20, clipped: 0 } }));
+        expect(verdict.shortcomings).toEqual(["closer"]);
+        expect(verdict.hints).toEqual(["dark"]);
     });
 });
 
 describe("frame gate tuning", () => {
     const slow = good({ motion: 0.028 });
 
-    it("refuses a card that moved 0.028 of its height, however long the frame took, by default", () => {
+    it("flags a card that moved 0.028 of its height, however long the frame took, by default", () => {
         const gate = createFrameGate();
         gate.judge(good(), quad, 1000);
         const verdict = gate.judge(slow, quad, 2000);
-        expect(verdict.shortcomings).toEqual(["moving"]);
+        expect(verdict.shortcomings).toEqual([]);
+        expect(verdict.hints).toEqual(["moving"]);
         expect(verdict.elapsed).toBe(1000);
         expect(verdict.checks.find((check) => check.measure === "motion")).toMatchObject({
             value: 0.028,
             limit: 0.012,
             bound: "max",
             failed: true,
+            refuses: false,
         });
     });
 
     it("judges movement per reference interval once normalised by elapsed time", () => {
-        const limits = { ...QUALITY_LIMITS, motionPerTime: true };
+        const limits = { ...REFUSING, motionPerTime: true };
         const gate = createFrameGate(limits);
         gate.judge(good(), quad, 1000);
         const verdict = gate.judge(slow, quad, 2000);
         expect(verdict.shortcomings).toEqual([]);
+        expect(verdict.hints).toEqual([]);
         expect(verdict.rawMotion).toBe(0.028);
         expect(verdict.checks.find((check) => check.measure === "motion")?.value).toBeCloseTo(0.0056);
     });
 
     it("never judges a fast frame more strictly than measured", () => {
-        const limits = { ...QUALITY_LIMITS, motionPerTime: true };
+        const limits = { ...REFUSING, motionPerTime: true };
         expect(assessFrame(good({ motion: 0.01 }), 0, limits, 50).shortcomings).toEqual([]);
         expect(assessFrame(good({ motion: 0.02 }), 0, limits, 50).shortcomings).toEqual(["moving"]);
     });
 
     it("skips a switched-off check and judges sharpness in its place", () => {
-        const limits = { ...QUALITY_LIMITS, moving: false };
+        const limits: GateTuning = { ...REFUSING, moving: "off" };
         expect(assessFrame(good({ motion: 0.5, sharpness: 10 }), 0, limits).shortcomings).toEqual(["blurred"]);
-        expect(assessFrame(good({ motion: 0.5 }), 0, { ...limits, blurred: false }).checks).toHaveLength(5);
+        expect(assessFrame(good({ motion: 0.5 }), 0, { ...limits, blurred: "off" }).checks).toHaveLength(5);
     });
 
     it("uses a lower area floor and lets a switched-off area check pass any card", () => {
-        expect(assessFrame(good({ areaFraction: 0.2 }), 0, { ...QUALITY_LIMITS, minArea: 0.15 }).shortcomings).toEqual(
+        expect(assessFrame(good({ areaFraction: 0.12 }), 0, { ...QUALITY_LIMITS, minArea: 0.1 }).shortcomings).toEqual(
             [],
         );
-        expect(assessFrame(good({ areaFraction: 0.05 }), 0, { ...QUALITY_LIMITS, closer: false }).shortcomings).toEqual(
+        expect(assessFrame(good({ areaFraction: 0.05 }), 0, { ...QUALITY_LIMITS, closer: "off" }).shortcomings).toEqual(
             [],
         );
     });

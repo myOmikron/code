@@ -51,7 +51,13 @@ function Entry({ readout }: { readout: FrameReadout }) {
                     {gate.checks.map((check, index) => (
                         <span
                             key={`${check.measure}-${index}`}
-                            className={check.failed ? "text-red-600 dark:text-red-400" : undefined}
+                            className={
+                                !check.failed
+                                    ? undefined
+                                    : check.refuses
+                                      ? "text-red-600 dark:text-red-400"
+                                      : "text-amber-600 dark:text-amber-400"
+                            }
                         >
                             {`${index > 0 ? " · " : ""}${describeCheck(check)}`}
                         </span>

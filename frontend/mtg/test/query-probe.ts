@@ -20,12 +20,15 @@ const cacheDir = join(here, "..", ".cache", "scryfall");
 const [cropPath, wantSet, wantNumber] = process.argv.slice(2);
 
 const manifest = JSON.parse(await readFile(join(indexDir, "manifest.json"), "utf8"));
-const index = createEmbeddingIndex({
-    manifest,
-    projection: (await readFile(join(indexDir, "projection.f32"))).buffer as ArrayBuffer,
-    vectors: (await readFile(join(indexDir, "vectors.i8"))).buffer as ArrayBuffer,
-    cards: JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8")),
-});
+const index = createEmbeddingIndex(
+    {
+        manifest,
+        projection: (await readFile(join(indexDir, "projection.f32"))).buffer as ArrayBuffer,
+        vectors: (await readFile(join(indexDir, "vectors.i8"))).buffer as ArrayBuffer,
+        cards: JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8")),
+    },
+    { model: "dinov2-small" },
+);
 
 const faces: { image: string; name: string; set: string; collectorNumber: string }[] = [];
 const lines = createInterface({ input: createReadStream(join(cacheDir, "faces.jsonl")), crlfDelay: Infinity });
@@ -58,7 +61,9 @@ const dot = (a: Float32Array, b: Float32Array) => a.reduce((sum, value, i) => su
 
 const cropImage = await read(cropPath);
 const referenceImage = await read(join(cacheDir, reference.image));
-console.log(`Ausschnitt ${cropImage.width}x${cropImage.height}, Referenz ${referenceImage.width}x${referenceImage.height}`);
+console.log(
+    `Ausschnitt ${cropImage.width}x${cropImage.height}, Referenz ${referenceImage.width}x${referenceImage.height}`,
+);
 
 async function inset(image: RgbaImage, fraction: number): Promise<RgbaImage> {
     const left = Math.round(image.width * fraction);
@@ -91,7 +96,10 @@ for (const fraction of [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08]) {
     );
 }
 
-for (const [label, vector] of [["Referenz", referenceProjected], ["Ausschnitt", cropProjected]] as const) {
+for (const [label, vector] of [
+    ["Referenz", referenceProjected],
+    ["Ausschnitt", cropProjected],
+] as const) {
     const top = index.search(vector, 3);
     console.log(
         `Suche mit ${label.padEnd(11)} -> ` +

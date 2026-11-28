@@ -1,0 +1,3 @@
+kind: improved
+de: Der Scanner erkennt Karten schneller und unterbricht seltener mit Hinweisen wie „Karte ruhig halten“. Dafür lädt er einmalig neue Kartendaten herunter.
+en: The scanner recognises cards faster and interrupts less often with hints like "Hold the card still". For this it downloads new card data once.
