@@ -81,6 +81,10 @@ release name version:
 docker-build name:
     docker build -t {{ name }}:local -f services/{{ name }}/Dockerfile .
 
+# Ship a new mtg card index and release it: fetch, embed, pack, asset image <assets>, pin, Release note, commit, then `release mtg <version>`; never pushes git. Needs SCAN_CACHE on the corpus machine
+mtg-index-release assets version:
+    bash tools/mtg-index-release.sh {{ assets }} {{ version }}
+
 # Build the mtg scanner asset image (card index + fine-tuned OCR models)
 mtg-assets version="local":
     docker build -t ghcr.io/myomikron/mtg/assets:{{ version }} \
