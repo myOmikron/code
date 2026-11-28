@@ -28,6 +28,7 @@ use uuid::Uuid;
 use crate::models::account::DefaultPrintingOrder;
 use crate::models::printing::default_printing::RELEASED;
 use crate::models::printing::default_printing::RankedFinish;
+use crate::models::printing::default_printing::RankedLang;
 use crate::models::printing::default_printing::ranking;
 use crate::models::printing::fold_name;
 
@@ -210,6 +211,33 @@ impl LookupKey {
             _ => None,
         }
     }
+
+    /// The copies a name key's Default printing is chosen for, `None` for any other key
+    fn finish(&self) -> Option<RankedFinish> {
+        match self {
+            LookupKey::Name { finish, .. } => Some(*finish),
+            _ => None,
+        }
+    }
+}
+
+/// Name lookups grouped by the statement that answers them: per finish and language
+type NameGroups<'key> = HashMap<(RankedFinish, &'key str), Vec<(&'key str, &'key str)>>;
+
+/// Files a name key under its group, ignoring any other key
+fn group_name<'key>(names: &mut NameGroups<'key>, key: &'key LookupKey) {
+    if let LookupKey::Name {
+        name_sort,
+        set_code,
+        lang,
+        finish,
+    } = key
+    {
+        names
+            .entry((*finish, lang))
+            .or_default()
+            .push((name_sort, set_code));
+    }
 }
 
 impl ResolvedPrinting {
@@ -231,6 +259,11 @@ impl ResolvedPrinting {
         order: DefaultPrintingOrder,
     ) -> Result<Vec<Option<ResolvedPrinting>>, rorm::Error> {
         let keys: Vec<Option<LookupKey>> = lookups.iter().map(LookupKey::of).collect();
+        let fallbacks: Vec<(&LookupKey, LookupKey)> = keys
+            .iter()
+            .flatten()
+            .filter_map(|key| Some((key, key.fallback()?)))
+            .collect();
 
         let mut ids: Vec<Uuid> = Vec::new();
         // Grouped by language rather than asked per row: a file is written in
@@ -238,7 +271,7 @@ impl ResolvedPrinting {
         // row of a group shares. Six statements for a whole import, not one per
         // card.
         let mut coordinates: HashMap<&str, Vec<(&str, &str)>> = HashMap::new();
-        let mut names: HashMap<(RankedFinish, &str), Vec<(&str, &str)>> = HashMap::new();
+        let mut names: NameGroups<'_> = HashMap::new();
 
         for key in keys.iter().flatten() {
             match key {
@@ -251,15 +284,7 @@ impl ResolvedPrinting {
                     .entry(lang)
                     .or_default()
                     .push((set_code, collector_number)),
-                LookupKey::Name {
-                    name_sort,
-                    set_code,
-                    lang,
-                    finish,
-                } => names
-                    .entry((*finish, lang))
-                    .or_default()
-                    .push((name_sort, set_code)),
+                LookupKey::Name { .. } => group_name(&mut names, key),
             }
         }
 
@@ -293,21 +318,9 @@ impl ResolvedPrinting {
         }
 
         for finish in [RankedFinish::Foil, RankedFinish::Plain] {
-            if finish == RankedFinish::Plain {
-                for key in keys.iter().flatten() {
-                    if let LookupKey::Name {
-                        name_sort,
-                        set_code,
-                        lang,
-                        finish: RankedFinish::Foil,
-                    } = key
-                        && !found.contains_key(key)
-                    {
-                        names
-                            .entry((RankedFinish::Plain, lang))
-                            .or_default()
-                            .push((name_sort, set_code));
-                    }
+            for (asked, fallback) in &fallbacks {
+                if fallback.finish() == Some(finish) && !found.contains_key(*asked) {
+                    group_name(&mut names, fallback);
                 }
             }
 
@@ -532,14 +545,13 @@ fn name_statement(
     finish: RankedFinish,
 ) -> String {
     let rows = pair_rows(count);
-    let lang = format!("${}", count * 2 + 1);
     let name = if strict {
         "p.name_sort = v.asked_left"
     } else {
         "split_part(p.name_sort, ' // ', 1) = v.asked_left"
     };
     let candidates = finish.condition();
-    let ranking = ranking(&lang, order, finish);
+    let ranking = ranking(RankedLang::Asked(count * 2 + 1), order, finish);
 
     format!(
         "SELECT DISTINCT ON (v.asked_left, v.asked_right) {ASKED}, {COLUMNS} \
