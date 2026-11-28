@@ -40,32 +40,44 @@ impl RankedFinish {
     }
 
     /// The price of `p` in euro cents the ranking compares, `NULL` for an unpriced one
-    fn price(self) -> &'static str {
+    fn price(self) -> String {
         match self {
-            RankedFinish::Plain => {
-                "(CASE WHEN 'nonfoil' = ANY(string_to_array(p.finishes, ',')) \
-                 THEN p.price_eur ELSE p.price_eur_foil END)"
+            RankedFinish::Plain => format!(
+                "(CASE WHEN {EXISTS_WITHOUT_FOIL} THEN p.price_eur ELSE p.price_eur_foil END)"
+            ),
+            RankedFinish::Foil => String::from("p.price_eur_foil"),
+        }
+    }
+}
+
+/// The language a [`ranking`] puts first
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum RankedLang {
+    /// The language bound to the statement's parameter of this number, then English
+    Asked(usize),
+    /// English alone
+    English,
+}
+
+impl RankedLang {
+    /// The `ORDER BY` keys that put this language first
+    fn keys(self) -> String {
+        match self {
+            RankedLang::Asked(parameter) => {
+                format!("(p.lang = ${parameter}) DESC, (p.lang = 'en') DESC")
             }
-            RankedFinish::Foil => "p.price_eur_foil",
+            RankedLang::English => String::from("(p.lang = 'en') DESC"),
         }
     }
 }
 
 /// The `ORDER BY` keys that put the Default printing of a card first
 ///
-/// `lang` is an SQL expression for the language asked for, a placeholder or a
-/// quoted literal. Callers prepend the keys their `DISTINCT ON` needs. In order:
-///
-/// 1. The language asked for, then English.
-/// 2. A legal printing that exists without foil, then a legal one, then one
-///    that exists without foil. Legality tells a card from a token of the same
-///    name (a token is legal nowhere) and is a preference rather than a filter,
-///    so a name that only a token or an un-set card carries still resolves.
-/// 3. Cheapest first: priced before unpriced, the lowest price, then the newest.
-///    Newest first: the newest, then the lowest price, priced before unpriced.
-///    The price is the one [`RankedFinish`] names.
-/// 4. The lowest collector number, then the id, so the choice is stable.
-pub fn ranking(lang: &str, order: DefaultPrintingOrder, finish: RankedFinish) -> String {
+/// The keys follow the glossary's Default printing under `order`, with the
+/// price [`RankedFinish`] names. Callers prepend the keys their `DISTINCT ON`
+/// needs.
+pub fn ranking(lang: RankedLang, order: DefaultPrintingOrder, finish: RankedFinish) -> String {
+    let lang = lang.keys();
     let price = finish.price();
     let age_and_price = match order {
         DefaultPrintingOrder::CheapestFirst => {
@@ -77,7 +89,7 @@ pub fn ranking(lang: &str, order: DefaultPrintingOrder, finish: RankedFinish) ->
     };
 
     format!(
-        "(p.lang = {lang}) DESC, (p.lang = 'en') DESC, \
+        "{lang}, \
          (p.legal_formats <> '' AND {EXISTS_WITHOUT_FOIL}) DESC, \
          (p.legal_formats <> '') DESC, \
          {EXISTS_WITHOUT_FOIL} DESC, \

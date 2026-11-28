@@ -33,6 +33,7 @@ use crate::models::deck::Deck;
 use crate::models::deck::listing::DeckSummary;
 use crate::models::printing::default_printing::RELEASED;
 use crate::models::printing::default_printing::RankedFinish;
+use crate::models::printing::default_printing::RankedLang;
 use crate::models::printing::default_printing::ranking;
 use crate::models::row::decode;
 
@@ -574,7 +575,7 @@ pub async fn read_commander_printings(
         return Ok(HashMap::new());
     }
     let order = Account::default_printing_order(&mut *tx, viewer).await?;
-    let ranking = ranking("'en'", order, RankedFinish::Plain);
+    let ranking = ranking(RankedLang::English, order, RankedFinish::Plain);
     let placeholders = (1..=oracle_ids.len())
         .map(|index| format!("${index}"))
         .collect::<Vec<_>>()
