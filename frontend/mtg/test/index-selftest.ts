@@ -4,7 +4,7 @@
 //! cosine near one. If it does not, the fault is in the index, the projection or the search,
 //! and no amount of work on detection will help.
 //!
-//! Usage: node test/index-selftest.mjs [--model M] [--model-file F] [--index DIR] [--cache DIR]
+//! Usage: node test/index-selftest.mjs [--model M] [--model-file F] [--index DIR] [--cache DIR] [--faces F]
 import { createInterface } from "node:readline";
 import { createReadStream } from "node:fs";
 import { join } from "node:path";
@@ -13,6 +13,7 @@ import {
     cacheDir as chosenCache,
     chosenModel,
     createNodeEmbedder,
+    facesPath,
     indexDir,
     loadIndex,
     modelFile,
@@ -24,7 +25,7 @@ const session = await createNodeEmbedder(spec, modelFile(spec));
 const index = await loadIndex(indexDir(spec), session);
 
 const faces: { image: string; name: string; set: string; collectorNumber: string; lang?: string }[] = [];
-const lines = createInterface({ input: createReadStream(join(cacheDir, "faces.jsonl")), crlfDelay: Infinity });
+const lines = createInterface({ input: createReadStream(facesPath()), crlfDelay: Infinity });
 for await (const line of lines) if (line) faces.push(JSON.parse(line));
 
 let exact = 0;
