@@ -26,6 +26,20 @@ export async function resolveCardNames(names: Array<string>): Promise<Map<string
     return byName;
 }
 
+/** The key every suggestion-card lookup starts with */
+export const SUGGESTION_CARDS = "suggestion-cards";
+
+/**
+ * The query key of the suggestion-card lookup of some names
+ *
+ * @param names the card names, in a stable order
+ *
+ * @returns the key
+ */
+export function suggestionCardsKey(names: Array<string>): Array<string> {
+    return [SUGGESTION_CARDS, names.join("\n")];
+}
+
 /**
  * The answer when there is nothing to resolve. One stable reference, so an
  * empty result never reads as "a map that just changed" to a caller.
@@ -73,7 +87,7 @@ export type SuggestionCards = {
  */
 export function useSuggestionCards(names: Array<string>): SuggestionCards {
     const query = useQuery({
-        queryKey: ["suggestion-cards", names.join("\n")],
+        queryKey: suggestionCardsKey(names),
         queryFn: () => resolveCardNames(names),
         enabled: names.length > 0,
         // Consecutive reports overlap heavily in the names they carry, so the
