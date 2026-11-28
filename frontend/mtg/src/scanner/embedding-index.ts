@@ -131,6 +131,14 @@ export type EmbeddingIndex = {
      */
     resolveName(text: string): string;
     /**
+     * Turns a reading of a card's title into a name the index knows, saying how it matched
+     *
+     * @param text what was read off the card
+     * @param options whether and how far a misreading may be matched
+     * @returns the name, how it was found and, for a fuzzy match, how many edits it took
+     */
+    matchName(text: string, options?: NameMatchOptions): NameMatch;
+    /**
      * How many printings share a name
      *
      * @param name a name already resolved by {@link EmbeddingIndex.resolveName}
@@ -161,6 +169,29 @@ export type EmbeddingIndex = {
      */
     warm(): void;
 };
+
+/** How a reading was matched to a catalogue name. */
+export type NameMatchKind = "exact" | "contained" | "fuzzy" | "none";
+
+/** A reading's catalogue name and how it was found. */
+export type NameMatch = {
+    /** The name as the index keys it, empty when nothing matched */
+    name: string;
+    kind: NameMatchKind;
+    /** Edits the fuzzy match needed, 0 otherwise */
+    distance: number;
+};
+
+/** How far {@link EmbeddingIndex.matchName} may go. */
+export type NameMatchOptions = {
+    /** Whether a misreading may be matched by edit distance */
+    fuzzy: boolean;
+    /** Most edits a fuzzy match may need; 0 keeps the length rule */
+    maxEdits: number;
+};
+
+/** The shipped name matching: fuzzy, with the length rule. */
+export const NAME_MATCH_DEFAULTS: NameMatchOptions = { fuzzy: true, maxEdits: 0 };
 
 /**
  * Reads one catalogue row as a printing
@@ -402,12 +433,14 @@ export function createEmbeddingIndex(buffers: IndexBuffers, expected: IndexExpec
      * name that normalises to nothing at all, which is inside every string in existence.
      *
      * @param text what was read
-     * @returns the card name, or an empty string
+     * @param options whether and how far a misreading may be matched
+     * @returns the card name and how it matched
      */
-    const resolveName = (text: string): string => {
+    const matchName = (text: string, options: NameMatchOptions = NAME_MATCH_DEFAULTS): NameMatch => {
+        const none: NameMatch = { name: "", kind: "none", distance: 0 };
         const key = nameKey(text);
-        if (!key) return "";
-        if (names().has(key)) return key;
+        if (!key) return none;
+        if (names().has(key)) return { name: key, kind: "exact", distance: 0 };
 
         // The length floor guards containment only. Applied to the whole function it also barred
         // every short reading from the distance match below, which is where "Condemm" and
@@ -422,7 +455,8 @@ export function createEmbeddingIndex(buffers: IndexBuffers, expected: IndexExpec
             }
             contained = candidate;
         }
-        if (contained) return contained;
+        if (contained) return { name: contained, kind: "contained", distance: 0 };
+        if (!options.fuzzy) return none;
 
         // Nothing matched as text, so match as a misreading. Tesseract's stock English model was
         // never shown the typefaces these cards are set in, and it shows: on flawless reference
@@ -439,13 +473,18 @@ export function createEmbeddingIndex(buffers: IndexBuffers, expected: IndexExpec
         // Below this a reading carries no evidence and the distance match turns noise into
         // confidence: "a" is one edit from a card actually named "x", and answering with it sends
         // verification after the wrong printings. A miss is a far cheaper mistake than a hit.
-        if (tight.length < MIN_FUZZY_LENGTH) return "";
+        if (tight.length < MIN_FUZZY_LENGTH) return none;
         // How much an edit is worth depends on the script. A Latin letter is a fraction of a
         // syllable and a misread one says almost nothing; a kanji is a whole morpheme, and two of
         // them apart is a different card — 暴虐の覇王アスマディ resolved to 暴虐の龍アスマディ
         // under a budget meant for Latin. Ideographs therefore get a much tighter allowance.
         const dense = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(tight);
-        const bound = dense ? Math.max(1, Math.floor(tight.length / 10)) : Math.max(2, Math.floor(tight.length / 4));
+        const bound =
+            options.maxEdits > 0
+                ? options.maxEdits
+                : dense
+                  ? Math.max(1, Math.floor(tight.length / 10))
+                  : Math.max(2, Math.floor(tight.length / 4));
         let best = "";
         let bestDistance = bound + 1;
         let tied = false;
@@ -465,8 +504,10 @@ export function createEmbeddingIndex(buffers: IndexBuffers, expected: IndexExpec
                 tied = true;
             }
         }
-        return tied ? "" : best;
+        return tied || !best ? none : { name: best, kind: "fuzzy", distance: bestDistance };
     };
+
+    const resolveName = (text: string): string => matchName(text).name;
 
     const searchNamed = (query: Float32Array, name: string, limit = 8): IndexMatch[] => {
         const rows = names().get(resolveName(name));
@@ -552,5 +593,16 @@ export function createEmbeddingIndex(buffers: IndexBuffers, expected: IndexExpec
     const printingsNamed = (name: string): IndexedPrinting[] =>
         (names().get(resolveName(name)) ?? []).map((row) => toPrinting(cards[row]));
 
-    return { manifest, project, search, searchNamed, resolveName, countNamed, printingsNamed, sets, warm: names };
+    return {
+        manifest,
+        project,
+        search,
+        searchNamed,
+        resolveName,
+        matchName,
+        countNamed,
+        printingsNamed,
+        sets,
+        warm: names,
+    };
 }

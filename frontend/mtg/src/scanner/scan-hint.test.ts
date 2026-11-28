@@ -79,3 +79,13 @@ describe("scan hint", () => {
         expect(hint.observe("tilted", 250)).toBe("tilted");
     });
 });
+
+describe("scan hint tuning", () => {
+    it("takes the advice down after the tuned hold time", () => {
+        const hint = createScanHint();
+        const timing = { dwell: 300, confirmations: 2 };
+        expect(hint.observe("moving", 0, timing)).toBe("moving");
+        expect(hint.observe(null, 250, timing)).toBe("moving");
+        expect(hint.observe(null, 300, timing)).toBeNull();
+    });
+});

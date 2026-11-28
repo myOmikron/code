@@ -88,3 +88,38 @@ describe("model and index pairing", () => {
         expect(() => createEmbeddingIndex(buffers({ model: undefined }))).toThrow("unbekannt");
     });
 });
+
+describe("name matching", () => {
+    /**
+     * An index holding Findar and Windfall
+     *
+     * @returns the index
+     */
+    function named() {
+        const source = buffers({});
+        source.cards = [
+            { i: "f", n: "Findar", s: "aaa", c: "1", l: "en", f: 0 },
+            { i: "w", n: "Windfall", s: "bbb", c: "2", l: "en", f: 0 },
+        ];
+        return createEmbeddingIndex(source);
+    }
+
+    it("says how a reading matched", () => {
+        const index = named();
+        expect(index.matchName("Findar")).toEqual({ name: "findar", kind: "exact", distance: 0 });
+        expect(index.matchName("Windau")).toEqual({ name: "findar", kind: "fuzzy", distance: 2 });
+        expect(index.resolveName("Windau")).toBe("findar");
+    });
+
+    it("leaves a misreading unmatched with fuzzy matching off or fewer edits allowed", () => {
+        const index = named();
+        expect(index.matchName("Windau", { fuzzy: false, maxEdits: 0 }).kind).toBe("none");
+        expect(index.matchName("Windau", { fuzzy: true, maxEdits: 1 }).kind).toBe("none");
+        expect(index.matchName("Windfal", { fuzzy: false, maxEdits: 0 }).kind).toBe("none");
+        expect(index.matchName("Windfal", { fuzzy: true, maxEdits: 1 })).toEqual({
+            name: "windfall",
+            kind: "fuzzy",
+            distance: 1,
+        });
+    });
+});

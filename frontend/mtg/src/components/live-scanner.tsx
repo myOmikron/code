@@ -1,5 +1,6 @@
 import {
     AdjustmentsHorizontalIcon,
+    ArrowDownTrayIcon,
     ArrowLeftIcon,
     BugAntIcon,
     Cog6ToothIcon,
@@ -14,6 +15,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useTranslation } from "react-i18next";
 import type { ScanCapture } from "src/components/scan-capture-strip";
 import { ScanCaptureStrip } from "src/components/scan-capture-strip";
+import { ScanDebugPanel } from "src/components/scan-debug-panel";
 import { ScanDiagnostics } from "src/components/scan-diagnostics";
 import { ScanLoadGate } from "src/components/scan-load-gate";
 import { ScanSettingsSheet } from "src/components/scan-settings-sheet";
@@ -31,10 +33,21 @@ import {
     inspectScanDownload,
     keepScanDataStored,
     lastScanCrop,
+    lastScanFrame,
     loadScanner,
     resetLiveTracking,
     scanLiveFrame,
 } from "src/scanner/scan-client";
+import { readoutSummary } from "src/scanner/scan-readout";
+import type { FrameReadout } from "src/scanner/scan-readout";
+import {
+    changedSettings,
+    DEFAULT_SCANNER_TUNING,
+    loadScannerTuning,
+    saveScannerTuning,
+} from "src/scanner/scanner-tuning";
+import type { ScannerTuning } from "src/scanner/scanner-tuning";
+import { Role } from "src/api/generated";
 import type {
     LiveFrameResult,
     ScanDownload,
@@ -53,6 +66,7 @@ import { BugReportDialog } from "src/components/bug-report-dialog";
 import { useAccount } from "src/context/account";
 import type { ReportStart, ScannerRecognition } from "src/utils/diagnostics";
 import { shrinkImage } from "src/utils/shrink-image";
+import { downloadScanFrame, scanFrameReport } from "src/utils/scan-frame-export";
 
 /**
  * The properties for {@link LiveScanner}
@@ -126,6 +140,9 @@ const EMPTY_FRAMES_BEFORE_REST = 2;
 
 /** Recognitions a Bug report from the scanner carries */
 const RECOGNITIONS_KEPT = 3;
+
+/** Frames the Admin debug log keeps. */
+const READOUTS_KEPT = 30;
 
 /**
  * What a frame that reached the recogniser tells a Bug report
@@ -260,7 +277,19 @@ export function LiveScanner({ session }: LiveScannerProps) {
     const cropCanvas = useRef<HTMLCanvasElement | null>(null);
     const recognitions = useRef<ScannerRecognition[]>([]);
     const [report, setReport] = useState<ReportStart | null>(null);
-    const signedIn = useAccount().account !== null;
+    const { account } = useAccount();
+    const signedIn = account !== null;
+    const admin = account?.role === Role.Admin;
+    const [storedTuning, setStoredTuning] = useState<ScannerTuning>(loadScannerTuning);
+    const tuning = admin ? storedTuning : DEFAULT_SCANNER_TUNING;
+    const tuningRef = useRef(tuning);
+    tuningRef.current = tuning;
+    const adminRef = useRef(admin);
+    adminRef.current = admin;
+    const debugChanges = admin ? changedSettings(storedTuning).length : 0;
+    const [debugPanel, setDebugPanel] = useState(false);
+    const [readouts, setReadouts] = useState<FrameReadout[]>([]);
+    const [staleFrame, setStaleFrame] = useState<LiveFrameResult | null>(null);
     diagnosticsRef.current = diagnostics;
 
     // A scanner reached by a session's url fills that session. Without this the cards would go
@@ -374,6 +403,7 @@ export function LiveScanner({ session }: LiveScannerProps) {
                         attempts: 0,
                         embedAverage: previous?.embedAverage ?? { runs: 0, milliseconds: 0 },
                         shortcomings: [],
+                        readout: null,
                         timings: {
                             detect: detection.milliseconds,
                             gate: 0,
@@ -385,15 +415,24 @@ export function LiveScanner({ session }: LiveScannerProps) {
                         },
                     }));
                 },
+                adminRef.current ? tuningRef.current : undefined,
             );
             if (!running.current || generation !== scanGeneration.current) {
                 result.crop?.close();
                 return;
             }
             setFrame(result);
+            const readout = result.readout;
+            if (adminRef.current && readout) setReadouts((previous) => [...previous, readout].slice(-READOUTS_KEPT));
             const recognition = recognitionOf(result);
             if (recognition) recognitions.current = [...recognitions.current, recognition].slice(-RECOGNITIONS_KEPT);
-            setHint(scanHint.current.observe(result.shortcomings[0] ?? null, performance.now()));
+            const { display, capture } = tuningRef.current;
+            setHint(
+                scanHint.current.observe(result.shortcomings[0] ?? null, performance.now(), {
+                    dwell: display.hintDwellMs,
+                    confirmations: display.hintConfirmations,
+                }),
+            );
 
             if (result.crop) {
                 const canvas = cropCanvas.current;
@@ -405,11 +444,11 @@ export function LiveScanner({ session }: LiveScannerProps) {
                 result.crop.close();
             }
 
-            captureGate.current.observe(result.outcome?.status === "recognised" || result.quad !== null);
+            captureGate.current.observe(result.outcome?.status === "recognised" || result.quad !== null, capture);
             // Rest on an empty guide until the picture changes.
             if (result.fromGuide) {
                 emptyFrames.current += 1;
-                if (sample && emptyFrames.current >= EMPTY_FRAMES_BEFORE_REST)
+                if (sample && emptyFrames.current >= Math.max(EMPTY_FRAMES_BEFORE_REST, capture.absentFrames))
                     scanRest.current.hold(sample, performance.now());
             } else {
                 emptyFrames.current = 0;
@@ -496,7 +535,8 @@ export function LiveScanner({ session }: LiveScannerProps) {
         const visibility = () => {
             scheduleGeneration += 1;
             window.clearTimeout(timer);
-            running.current = !document.hidden && !settings && !staging && !diagnostics && report === null;
+            running.current =
+                !document.hidden && !settings && !staging && !diagnostics && !debugPanel && report === null;
             if (!running.current) {
                 scanGeneration.current += 1;
                 resetLiveTracking();
@@ -528,7 +568,36 @@ export function LiveScanner({ session }: LiveScannerProps) {
             window.clearInterval(tipClock);
             document.removeEventListener("visibilitychange", visibility);
         };
-    }, [camera.active, status, step, settings, staging, diagnostics, report]);
+    }, [camera.active, status, step, settings, staging, diagnostics, debugPanel, report]);
+
+    const { hideStaleQuad, staleQuadMs } = tuning.display;
+    useEffect(() => {
+        if (!hideStaleQuad || !frame?.quad) return;
+        const timer = window.setTimeout(() => setStaleFrame(frame), staleQuadMs);
+        return () => window.clearTimeout(timer);
+    }, [frame, hideStaleQuad, staleQuadMs]);
+
+    const changeTuning = (next: ScannerTuning) => {
+        setStoredTuning(next);
+        saveScannerTuning(next);
+    };
+
+    const saveFrame = async () => {
+        const copy = await lastScanFrame();
+        try {
+            const report = scanFrameReport({
+                sequence: copy.sequence,
+                frame: copy.frame ? { width: copy.frame.width, height: copy.frame.height } : null,
+                log: readouts,
+                tuning: tuningRef.current,
+                status,
+                now: new Date(),
+            });
+            await downloadScanFrame(copy.frame, report);
+        } finally {
+            copy.frame?.close();
+        }
+    };
 
     const startReport = async () => {
         const bitmap = await lastScanCrop().catch(() => null);
@@ -562,7 +631,7 @@ export function LiveScanner({ session }: LiveScannerProps) {
             ? t("label.scanner-warming")
             : confirmed
               ? t("label.card-confirmed")
-              : hint
+              : hint && !(tuning.display.previewWins && preview)
                 ? t(HINTS[hint])
                 : preview
                   ? t("label.hold-still", { name: preview.name })
@@ -580,7 +649,12 @@ export function LiveScanner({ session }: LiveScannerProps) {
                 thousand pixels across puts the card in a tenth of the frame and the controls an
                 arm's length from it. */}
             <div className="relative isolate size-full sm:aspect-3/4 sm:h-full sm:max-h-[44rem] sm:w-auto sm:overflow-hidden sm:rounded-2xl sm:ring-1 sm:ring-white/10">
-                <ScanViewfinder videoRef={camera.videoRef} frame={frame} phase={phase} confirmations={captures.length}>
+                <ScanViewfinder
+                    videoRef={camera.videoRef}
+                    frame={hideStaleQuad && frame && staleFrame === frame ? { ...frame, quad: null } : frame}
+                    phase={phase}
+                    confirmations={captures.length}
+                >
                     {/* Everything that is set once and then left alone lives up here, out of the
                         way of a thumb: a phone is held in one hand and the lower right corner is
                         the only part of the screen that hand reaches without shifting its grip. */}
@@ -604,6 +678,17 @@ export function LiveScanner({ session }: LiveScannerProps) {
 
                         {status ? (
                             <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+                                {debugChanges > 0 ? (
+                                    <button
+                                        type="button"
+                                        aria-label={t("accessibility.open-debug")}
+                                        onClick={() => setDebugPanel(true)}
+                                        className="rounded-full bg-amber-400 px-2.5 py-2 text-xs font-semibold text-zinc-950 ring-1 ring-amber-200/60"
+                                    >
+                                        {t("label.debug-active", { count: debugChanges })}
+                                    </button>
+                                ) : null}
+
                                 {setScope.length > 0 ? (
                                     <button
                                         type="button"
@@ -668,6 +753,22 @@ export function LiveScanner({ session }: LiveScannerProps) {
                             </div>
                         ) : null}
                     </div>
+
+                    {admin && tuning.display.readout && readouts.length > 0 ? (
+                        <div className="pointer-events-auto absolute inset-x-3 top-18 z-20 flex items-start gap-2 rounded-lg bg-black/65 px-2.5 py-1.5 ring-1 ring-white/10 backdrop-blur">
+                            <p className="min-w-0 flex-1 font-mono text-[11px]/4 break-words text-white/85">
+                                {readoutSummary(readouts[readouts.length - 1])}
+                            </p>
+                            <button
+                                type="button"
+                                aria-label={t("button.save-frame")}
+                                onClick={() => void saveFrame().catch(() => undefined)}
+                                className="shrink-0 rounded-full p-1 text-white/70 hover:text-lime-300"
+                            >
+                                <ArrowDownTrayIcon className="size-4" />
+                            </button>
+                        </div>
+                    ) : null}
 
                     {/* Shown as soon as the scanner is ready, not only while the camera runs: the
                         staged cards outlive a reload, and hiding the way to them behind starting a
@@ -743,7 +844,26 @@ export function LiveScanner({ session }: LiveScannerProps) {
                     status={status}
                     frame={frame}
                     cropRef={cropCanvas}
+                    onOpenDebug={
+                        admin
+                            ? () => {
+                                  setDiagnostics(false);
+                                  setDebugPanel(true);
+                              }
+                            : undefined
+                    }
                 />
+
+                {admin ? (
+                    <ScanDebugPanel
+                        open={debugPanel}
+                        onClose={() => setDebugPanel(false)}
+                        tuning={storedTuning}
+                        onChange={changeTuning}
+                        log={readouts}
+                        onSaveFrame={saveFrame}
+                    />
+                ) : null}
 
                 {report ? <BugReportDialog open={true} onClose={() => setReport(null)} start={report} /> : null}
 

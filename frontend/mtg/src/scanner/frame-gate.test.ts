@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createFrameGate, shortcomingsOf } from "./frame-gate";
+import { assessFrame, createFrameGate, QUALITY_LIMITS, shortcomingsOf } from "./frame-gate";
 import type { FrameQuality } from "./image-quality";
 import type { CardQuad } from "./card-detect";
 
@@ -133,5 +133,54 @@ describe("frame gate", () => {
             "dark",
             "moving",
         ]);
+    });
+});
+
+describe("frame gate tuning", () => {
+    const slow = good({ motion: 0.028 });
+
+    it("refuses a card that moved 0.028 of its height, however long the frame took, by default", () => {
+        const gate = createFrameGate();
+        gate.judge(good(), quad, 1000);
+        const verdict = gate.judge(slow, quad, 2000);
+        expect(verdict.shortcomings).toEqual(["moving"]);
+        expect(verdict.elapsed).toBe(1000);
+        expect(verdict.checks.find((check) => check.measure === "motion")).toMatchObject({
+            value: 0.028,
+            limit: 0.012,
+            bound: "max",
+            failed: true,
+        });
+    });
+
+    it("judges movement per reference interval once normalised by elapsed time", () => {
+        const limits = { ...QUALITY_LIMITS, motionPerTime: true };
+        const gate = createFrameGate(limits);
+        gate.judge(good(), quad, 1000);
+        const verdict = gate.judge(slow, quad, 2000);
+        expect(verdict.shortcomings).toEqual([]);
+        expect(verdict.rawMotion).toBe(0.028);
+        expect(verdict.checks.find((check) => check.measure === "motion")?.value).toBeCloseTo(0.0056);
+    });
+
+    it("never judges a fast frame more strictly than measured", () => {
+        const limits = { ...QUALITY_LIMITS, motionPerTime: true };
+        expect(assessFrame(good({ motion: 0.01 }), 0, limits, 50).shortcomings).toEqual([]);
+        expect(assessFrame(good({ motion: 0.02 }), 0, limits, 50).shortcomings).toEqual(["moving"]);
+    });
+
+    it("skips a switched-off check and judges sharpness in its place", () => {
+        const limits = { ...QUALITY_LIMITS, moving: false };
+        expect(assessFrame(good({ motion: 0.5, sharpness: 10 }), 0, limits).shortcomings).toEqual(["blurred"]);
+        expect(assessFrame(good({ motion: 0.5 }), 0, { ...limits, blurred: false }).checks).toHaveLength(5);
+    });
+
+    it("uses a lower area floor and lets a switched-off area check pass any card", () => {
+        expect(assessFrame(good({ areaFraction: 0.2 }), 0, { ...QUALITY_LIMITS, minArea: 0.15 }).shortcomings).toEqual(
+            [],
+        );
+        expect(assessFrame(good({ areaFraction: 0.05 }), 0, { ...QUALITY_LIMITS, closer: false }).shortcomings).toEqual(
+            [],
+        );
     });
 });

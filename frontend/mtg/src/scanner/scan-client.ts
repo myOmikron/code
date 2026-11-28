@@ -16,6 +16,8 @@ import type { FrameDetection, FrameTimings } from "./live-pipeline";
 import type { Shortcoming } from "./frame-gate";
 import { DEFAULT_EMBEDDING_MODEL, EMBEDDING_MODELS, isEmbeddingModel } from "./embedding-models";
 import type { EmbeddingModel } from "./embedding-models";
+import type { ScannerTuning } from "./scanner-tuning";
+import type { FrameReadout } from "./scan-readout";
 
 export type { Shortcoming } from "./frame-gate";
 export type { ScanLanguage, ScanLanguageChoice } from "./ocr";
@@ -130,10 +132,13 @@ function ensureWorker(): Worker {
                 attempts: message.attempts,
                 embedAverage: message.embedAverage ?? { runs: 0, milliseconds: 0 },
                 shortcomings: message.shortcomings ?? [],
+                readout: message.readout ?? null,
             } as never);
         else if (message.type === "printings") resolver.resolve(message.printings as never);
         else if (message.type === "sets") resolver.resolve(message.sets as never);
         else if (message.type === "crop") resolver.resolve(message.crop as never);
+        else if (message.type === "frame")
+            resolver.resolve({ frame: message.frame ?? null, sequence: message.sequence ?? 0 } as never);
         else resolver.resolve(message.report as never);
     };
     worker = created;
@@ -344,6 +349,8 @@ export type LiveFrameResult = {
     /** Only set on frames where the answer was actually confirmed */
     outcome: ScanOutcome | null;
     milliseconds: number;
+    /** What each stage did, for the Admin debug readout; null from a worker that sent none */
+    readout: FrameReadout | null;
 };
 
 /**
@@ -355,6 +362,7 @@ export type LiveFrameResult = {
  * @param sets set codes the scan is narrowed to, empty for all
  * @param viewAspect width over height of the element showing the picture
  * @param onDetection receives the outline before OCR and matching finish
+ * @param tuning an Admin's thresholds and switches, omitted for the shipped ones
  * @returns what this frame produced
  */
 export function scanLiveFrame(
@@ -364,9 +372,10 @@ export function scanLiveFrame(
     sets: string[] = [],
     viewAspect = 0,
     onDetection?: (detection: FrameDetection) => void,
+    tuning?: ScannerTuning,
 ): Promise<LiveFrameResult> {
     return request<LiveFrameResult>(
-        (id) => ({ type: "live", id, frame, debug, language, sets, viewAspect }),
+        (id) => ({ type: "live", id, frame, debug, language, sets, viewAspect, ...(tuning ? { tuning } : {}) }),
         [frame],
         undefined,
         onDetection,
@@ -402,6 +411,25 @@ export function listScanSets(): Promise<{ code: string; name: string; cardCount:
  */
 export function lastScanCrop(): Promise<ImageBitmap | null> {
     return request<ImageBitmap | null>((id) => ({ type: "crop", id }));
+}
+
+/**
+ * The last camera frame the live scanner worked on, exactly as the worker saw it
+ */
+export type ScanFrameCopy = {
+    /** The frame, `null` before the first live frame */
+    frame: ImageBitmap | null;
+    /** The frame's readout sequence, so it can be matched to its readout; 0 without a frame */
+    sequence: number;
+};
+
+/**
+ * Copies the last live frame out of the worker, for saving a failing frame
+ *
+ * @returns the frame and which readout it belongs to
+ */
+export function lastScanFrame(): Promise<ScanFrameCopy> {
+    return request<ScanFrameCopy>((id) => ({ type: "frame", id }));
 }
 
 /**

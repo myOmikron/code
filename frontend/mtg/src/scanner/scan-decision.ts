@@ -11,6 +11,7 @@
 //! same card agree in hundreds of places at once and all of those agreements fit one homography;
 //! two different cards agree in a handful of places that fit nothing.
 import type { IndexMatch } from "./embedding-index";
+import { DEFAULT_SCANNER_TUNING } from "./scanner-tuning";
 
 /**
  * A candidate after local-feature verification
@@ -46,21 +47,26 @@ export type ScanOutcome =
  * Raising it starts discarding correct answers, lowering it starts admitting wrong ones; both
  * only begin outside that range.
  */
-export const MIN_ACCEPT_INLIERS = 22;
+export const MIN_ACCEPT_INLIERS = DEFAULT_SCANNER_TUNING.verification.minAcceptInliers;
 
 /**
  * Decides what a scan should report.
  *
  * @param candidates every candidate that was verified, in any order
  * @param preferred
+ * @param minInliers fewest inliers an answer needs
  * @returns the answer, or why there is none
  */
-export function decideScan(candidates: VerifiedCandidate[], preferred?: IndexMatch): ScanOutcome {
+export function decideScan(
+    candidates: VerifiedCandidate[],
+    preferred?: IndexMatch,
+    minInliers = MIN_ACCEPT_INLIERS,
+): ScanOutcome {
     if (candidates.length === 0) return { status: "unrecognised", reason: "no-card", bestInliers: 0 };
 
     const ranked = [...candidates].sort((first, second) => second.inliers - first.inliers);
-    const best = ranked.find((entry) => entry.match === preferred && entry.inliers >= MIN_ACCEPT_INLIERS) ?? ranked[0];
-    if (best.inliers < MIN_ACCEPT_INLIERS) {
+    const best = ranked.find((entry) => entry.match === preferred && entry.inliers >= minInliers) ?? ranked[0];
+    if (best.inliers < minInliers) {
         return { status: "unrecognised", reason: "weak-match", bestInliers: best.inliers };
     }
     return {

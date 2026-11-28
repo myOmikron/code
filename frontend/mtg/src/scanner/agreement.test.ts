@@ -87,3 +87,31 @@ describe("agreement tracker", () => {
         expect(tracker.seen("a", 0.5, false)).toBe(false);
     });
 });
+
+describe("agreement tracker tuning", () => {
+    it("asks for as many hits as the tuning says", () => {
+        const tracker = createAgreementTracker();
+        const limits = { window: 4, hits: 3, key: "printing" as const };
+        expect(tracker.seen("a", 0.5, false, limits)).toBe(false);
+        expect(tracker.seen("a", 0.5, false, limits)).toBe(false);
+        expect(tracker.seen("a", 0.5, false, limits)).toBe(true);
+    });
+
+    it("counts only as far back as the window reaches, also after it shrinks", () => {
+        const tracker = createAgreementTracker();
+        tracker.seen("a", 0.5, false, { window: 4, hits: 2, key: "printing" });
+        tracker.seen("b", 0.5, false, { window: 4, hits: 2, key: "printing" });
+        tracker.seen("c", 0.5, false, { window: 4, hits: 2, key: "printing" });
+        expect(tracker.seen("a", 0.5, false, { window: 2, hits: 2, key: "printing" })).toBe(false);
+        expect(tracker.entries().map((entry) => entry.id)).toEqual(["c", "a"]);
+    });
+
+    it("lets a name path and a picture path that name the same card agree once keyed by name", () => {
+        const byPrinting = createAgreementTracker();
+        expect(byPrinting.seen("brb/99/0", 0.4, true)).toBe(false);
+        expect(byPrinting.seen("plst/USG-111/0", 0.7, false)).toBe(false);
+        const byName = createAgreementTracker();
+        expect(byName.seen("name:Windfall", 0.4, true)).toBe(false);
+        expect(byName.seen("name:Windfall", 0.7, false)).toBe(true);
+    });
+});
