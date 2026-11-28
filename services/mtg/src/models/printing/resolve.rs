@@ -25,6 +25,10 @@ use galvyn::rorm::db::transaction::Transaction;
 use tracing::instrument;
 use uuid::Uuid;
 
+use crate::models::account::DefaultPrintingOrder;
+use crate::models::printing::default_printing::RELEASED;
+use crate::models::printing::default_printing::RankedFinish;
+use crate::models::printing::default_printing::ranking;
 use crate::models::printing::fold_name;
 
 /// The language a printing is assumed to be in when a row does not say
@@ -67,6 +71,8 @@ pub struct PrintingLookup {
     pub name: Option<String>,
     /// The language the row is in, as Scryfall's code
     pub lang: Option<String>,
+    /// Whether the row is marked foil
+    pub foil: bool,
 }
 
 /// What the catalog answers a lookup with
@@ -90,6 +96,11 @@ pub struct ResolvedPrinting {
     pub lang: String,
     /// Comma separated finishes this printing exists in
     pub finishes: String,
+    /// Whether the copies the lookup asked for are filed as foil
+    ///
+    /// For a lookup marked foil whose printing exists in foil, and for a
+    /// printing that exists only in foil.
+    pub foil: bool,
 }
 
 /// What a lookup was narrowed down to, and what it is keyed by while resolving
@@ -114,6 +125,8 @@ enum LookupKey {
         set_code: String,
         /// The language wanted
         lang: String,
+        /// The copies the Default printing is chosen for
+        finish: RankedFinish,
     },
 }
 
@@ -163,21 +176,50 @@ impl LookupKey {
             return None;
         }
 
+        let finish = if lookup.foil {
+            RankedFinish::Foil
+        } else {
+            RankedFinish::Plain
+        };
+
         Some(LookupKey::Name {
             name_sort,
             set_code,
             lang,
+            finish,
         })
+    }
+
+    /// The key a lookup falls back to when nothing answers it
+    ///
+    /// A row marked foil of a card never printed in foil still names the card:
+    /// it gets the Default printing, not filed as foil.
+    fn fallback(&self) -> Option<LookupKey> {
+        match self {
+            LookupKey::Name {
+                name_sort,
+                set_code,
+                lang,
+                finish: RankedFinish::Foil,
+            } => Some(LookupKey::Name {
+                name_sort: name_sort.clone(),
+                set_code: set_code.clone(),
+                lang: lang.clone(),
+                finish: RankedFinish::Plain,
+            }),
+            _ => None,
+        }
     }
 }
 
 impl ResolvedPrinting {
     /// Resolves every lookup against the catalog, in order
     ///
-    /// Identical lookups are asked about once, so a playset written as four
-    /// lines costs one. Every input gets an answer at its own index — `None`
-    /// for the ones the catalog cannot place, which the caller has to report
-    /// rather than quietly drop.
+    /// A lookup by name gets the card's Default printing under `order`, the
+    /// Default printing order of the Account asking. Identical lookups are
+    /// asked about once, so a playset written as four lines costs one. Every
+    /// input gets an answer at its own index, `None` for the ones the catalog
+    /// cannot place, which the caller has to report rather than quietly drop.
     #[instrument(
         name = "ResolvedPrinting::resolve",
         skip(tx, lookups),
@@ -186,6 +228,7 @@ impl ResolvedPrinting {
     pub async fn resolve(
         tx: &mut Transaction,
         lookups: &[PrintingLookup],
+        order: DefaultPrintingOrder,
     ) -> Result<Vec<Option<ResolvedPrinting>>, rorm::Error> {
         let keys: Vec<Option<LookupKey>> = lookups.iter().map(LookupKey::of).collect();
 
@@ -195,7 +238,7 @@ impl ResolvedPrinting {
         // row of a group shares. Six statements for a whole import, not one per
         // card.
         let mut coordinates: HashMap<&str, Vec<(&str, &str)>> = HashMap::new();
-        let mut names: HashMap<&str, Vec<(&str, &str)>> = HashMap::new();
+        let mut names: HashMap<(RankedFinish, &str), Vec<(&str, &str)>> = HashMap::new();
 
         for key in keys.iter().flatten() {
             match key {
@@ -212,7 +255,11 @@ impl ResolvedPrinting {
                     name_sort,
                     set_code,
                     lang,
-                } => names.entry(lang).or_default().push((name_sort, set_code)),
+                    finish,
+                } => names
+                    .entry((*finish, lang))
+                    .or_default()
+                    .push((name_sort, set_code)),
             }
         }
 
@@ -245,25 +292,74 @@ impl ResolvedPrinting {
             }
         }
 
-        for (lang, pairs) in names.iter_mut() {
-            pairs.sort_unstable();
-            pairs.dedup();
+        for finish in [RankedFinish::Foil, RankedFinish::Plain] {
+            if finish == RankedFinish::Plain {
+                for key in keys.iter().flatten() {
+                    if let LookupKey::Name {
+                        name_sort,
+                        set_code,
+                        lang,
+                        finish: RankedFinish::Foil,
+                    } = key
+                        && !found.contains_key(key)
+                    {
+                        names
+                            .entry((RankedFinish::Plain, lang))
+                            .or_default()
+                            .push((name_sort, set_code));
+                    }
+                }
+            }
 
-            for chunk in pairs.chunks(QUERY_CHUNK) {
-                let key = |name_sort: &str, set_code: &str| LookupKey::Name {
-                    name_sort: name_sort.to_string(),
-                    set_code: set_code.to_string(),
-                    lang: (*lang).to_string(),
-                };
-                resolve_pairs(tx, &mut found, chunk, lang, key, name_statement).await?;
+            for ((_, lang), pairs) in names.iter_mut().filter(|((group, _), _)| *group == finish) {
+                pairs.sort_unstable();
+                pairs.dedup();
+
+                for chunk in pairs.chunks(QUERY_CHUNK) {
+                    let key = |name_sort: &str, set_code: &str| LookupKey::Name {
+                        name_sort: name_sort.to_string(),
+                        set_code: set_code.to_string(),
+                        lang: (*lang).to_string(),
+                        finish,
+                    };
+                    let statement =
+                        |count: usize, strict: bool| name_statement(count, strict, order, finish);
+                    resolve_pairs(tx, &mut found, chunk, lang, key, statement).await?;
+                }
             }
         }
 
-        Ok(keys
-            .into_iter()
-            .map(|key| key.and_then(|key| found.get(&key).cloned()))
+        Ok(lookups
+            .iter()
+            .zip(keys)
+            .map(|(lookup, key)| {
+                let key = key?;
+                let mut printing = found
+                    .get(&key)
+                    .or_else(|| key.fallback().and_then(|key| found.get(&key)))
+                    .cloned()?;
+                printing.foil = filed_as_foil(&printing.finishes, lookup.foil);
+                Some(printing)
+            })
             .collect())
     }
+}
+
+/// Whether copies of a printing with `finishes` are filed as foil
+///
+/// Foil when the lookup asked for it and the printing exists in foil, or when
+/// the printing exists only in foil. `finishes` is comma separated.
+fn filed_as_foil(finishes: &str, asked: bool) -> bool {
+    let mut shiny = false;
+    let mut plain = false;
+    for finish in finishes.split(',') {
+        match finish {
+            "foil" | "etched" => shiny = true,
+            "nonfoil" => plain = true,
+            _ => {}
+        }
+    }
+    shiny && (asked || !plain)
 }
 
 /// Asks about one chunk of pairs, in two passes
@@ -279,7 +375,7 @@ async fn resolve_pairs<Key>(
     pairs: &[(&str, &str)],
     lang: &str,
     key: Key,
-    statement: fn(usize, bool) -> String,
+    statement: impl Fn(usize, bool) -> String,
 ) -> Result<(), rorm::Error>
 where
     Key: Fn(&str, &str) -> LookupKey,
@@ -350,6 +446,7 @@ fn printing_of(row: rorm::db::row::Row) -> Result<ResolvedPrinting, rorm::Error>
         collector_number: row.get("collector_number").map_err(decode)?,
         lang: row.get("lang").map_err(decode)?,
         finishes: row.get("finishes").map_err(decode)?,
+        foil: false,
     })
 }
 
@@ -424,46 +521,34 @@ fn coordinate_statement(count: usize, strict: bool) -> String {
 /// card ends up written in half the exports there are: "Fire" for what the
 /// catalog calls "Fire // Ice".
 ///
-/// The rest of the order is the card's Default printing (see the glossary),
-/// since a name alone says nothing about which printing was meant:
-///
-/// 1. A legal printing that exists without foil beats everything else.
-/// 2. Of the rest, a playable card beats a token of the same name. The tokens
-///    of Bloomburrow's Offspring mechanic share their card's exact name
-///    ("Manifold Mouse" is both), and `legal_formats` tells them apart because
-///    a token is legal nowhere. A card made only in foil therefore gets its
-///    newest legal printing, which is filed as foil. Legality is a preference
-///    rather than a filter, so an export that names only a token or an un-set
-///    card still resolves, a printing without foil first.
-/// 3. The newest release wins, then the cheapest non-foil price with
-///    unpriced printings last, then the lowest collector number.
-///
-/// By name alone, a printing released after today is never picked: it is not
-/// a card anyone can have yet. A lookup naming a set may still find one. A
-/// printing without a release date is kept, behind the dated ones.
-fn name_statement(count: usize, strict: bool) -> String {
+/// Of the printings found, the card's Default printing under `order` wins (see
+/// [`ranking`]); for a row marked foil only those that exist in foil are
+/// ranked. By name alone, a printing released after today is never picked: it
+/// is not a card anyone can have yet. A lookup naming a set may still find one.
+fn name_statement(
+    count: usize,
+    strict: bool,
+    order: DefaultPrintingOrder,
+    finish: RankedFinish,
+) -> String {
     let rows = pair_rows(count);
-    let lang = count * 2 + 1;
+    let lang = format!("${}", count * 2 + 1);
     let name = if strict {
         "p.name_sort = v.asked_left"
     } else {
         "split_part(p.name_sort, ' // ', 1) = v.asked_left"
     };
+    let candidates = finish.condition();
+    let ranking = ranking(&lang, order, finish);
 
     format!(
         "SELECT DISTINCT ON (v.asked_left, v.asked_right) {ASKED}, {COLUMNS} \
          FROM (VALUES {rows}) AS v(asked_left, asked_right) \
          JOIN printing p \
            ON {name} AND (v.asked_right = '' OR p.set_code = v.asked_right) \
-          AND (v.asked_right <> '' OR p.released_at IS NULL OR p.released_at <= CURRENT_DATE) \
-         ORDER BY v.asked_left, v.asked_right, \
-                  (p.lang = ${lang}) DESC, (p.lang = 'en') DESC, \
-                  (p.legal_formats <> '' \
-                   AND 'nonfoil' = ANY(string_to_array(p.finishes, ','))) DESC, \
-                  (p.legal_formats <> '') DESC, \
-                  ('nonfoil' = ANY(string_to_array(p.finishes, ','))) DESC, \
-                  p.released_at DESC NULLS LAST, p.price_eur ASC NULLS LAST, \
-                  p.collector_number_sort ASC, p.id ASC"
+          AND (v.asked_right <> '' OR {RELEASED}) \
+          AND {candidates} \
+         ORDER BY v.asked_left, v.asked_right, {ranking}"
     )
 }
 
@@ -483,6 +568,7 @@ mod tests {
             collector_number: Some(String::from("161")),
             name: Some(String::from("Lightning Bolt")),
             lang: None,
+            foil: true,
         });
 
         assert_eq!(key, Some(LookupKey::Id(id)));
@@ -522,34 +608,9 @@ mod tests {
                 name_sort: String::from("aether vial"),
                 set_code: String::from("2ED"),
                 lang: String::from("de"),
+                finish: super::RankedFinish::Plain,
             })
         );
-    }
-
-    #[test]
-    fn the_name_lookup_ranks_by_the_default_printing() {
-        for strict in [true, false] {
-            let statement = super::name_statement(1, strict);
-            let position = |key: &str| {
-                statement
-                    .find(key)
-                    .unwrap_or_else(|| panic!("the name lookup no longer orders by {key}"))
-            };
-            let keys = [
-                "(p.lang = 'en') DESC",
-                "AND 'nonfoil' = ANY(string_to_array(p.finishes, ','))) DESC",
-                "(p.legal_formats <> '') DESC",
-                "('nonfoil' = ANY(string_to_array(p.finishes, ','))) DESC",
-                "p.released_at DESC NULLS LAST",
-                "p.price_eur ASC NULLS LAST",
-                "p.collector_number_sort ASC",
-            ];
-            let positions: Vec<usize> = keys.iter().map(|key| position(key)).collect();
-            assert!(positions.is_sorted(), "{statement}");
-            assert!(statement.contains(
-                "(v.asked_right <> '' OR p.released_at IS NULL OR p.released_at <= CURRENT_DATE)"
-            ));
-        }
     }
 
     #[test]

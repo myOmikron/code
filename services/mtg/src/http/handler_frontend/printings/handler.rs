@@ -20,6 +20,7 @@ use crate::http::handler_frontend::printings::schema::PrintingLanguagesResponse;
 use crate::http::handler_frontend::printings::schema::ResolvePrintingsRequest;
 use crate::http::handler_frontend::printings::schema::ResolvePrintingsResponse;
 use crate::http::handler_frontend::printings::schema::ResolvedPrintingResponse;
+use crate::models::account::Account;
 use crate::models::price::CardmarketPrice;
 use crate::models::printing::Printing;
 use crate::models::printing::resolve::PrintingLookup;
@@ -35,15 +36,18 @@ const MAX_LOOKUPS: usize = 2_000;
 
 /// Place cards in the catalog
 ///
-/// Takes the rows of an imported collection as the exporter wrote them — an id,
-/// a set and a collector number, or a bare name — and answers with the printing
-/// each names. Every answer carries the position of the lookup it belongs to;
-/// a lookup nothing names is one the catalog holds no card for.
+/// Takes the rows of an imported collection as the exporter wrote them (an id,
+/// a set and a collector number, or a bare name) and answers with the printing
+/// each names. A bare name gets the card's Default printing under the logged-in
+/// Account's Default printing order. Every answer carries the position of the
+/// lookup it belongs to; a lookup nothing names is one the catalog holds no
+/// card for.
 ///
 /// This is the catalog the collection listing and the statistics are already
 /// answered from, so nothing can be filed here that those cannot read back.
 #[post("/resolve")]
 pub async fn resolve_printings(
+    account: Account,
     ApiJson(ResolvePrintingsRequest { lookups }): ApiJson<ResolvePrintingsRequest>,
 ) -> ApiResult<ApiJson<ResolvePrintingsResponse>> {
     if lookups.len() > MAX_LOOKUPS {
@@ -53,7 +57,8 @@ pub async fn resolve_printings(
     let lookups: Vec<PrintingLookup> = lookups.into_iter().map(PrintingLookup::from).collect();
 
     let mut tx = Database::global().start_transaction().await?;
-    let printings = ResolvedPrinting::resolve(&mut tx, &lookups).await?;
+    let order = Account::default_printing_order(&mut tx, account.uuid).await?;
+    let printings = ResolvedPrinting::resolve(&mut tx, &lookups, order).await?;
     tx.commit().await?;
 
     Ok(ApiJson(ResolvePrintingsResponse {
