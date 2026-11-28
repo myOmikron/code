@@ -466,6 +466,111 @@
                 }
             }
         },
+        "/api/frontend/v1/accounts/me/default-printing-order": {
+            "get": {
+                "summary": "The logged-in account's Default printing order",
+                "description": "The logged-in account's Default printing order",
+                "operationId": "get_default_printing_order",
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DefaultPrintingOrderResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "summary": "Change the logged-in account's Default printing order",
+                "description": "Change the logged-in account's Default printing order\n\nDeck entries and collection entries added before keep their printing.",
+                "operationId": "set_default_printing_order",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SetDefaultPrintingOrderRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "nullable": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/frontend/v1/accounts/me/username": {
             "put": {
                 "summary": "Rename the logged-in account",
@@ -9853,7 +9958,7 @@
         "/api/frontend/v1/printings/resolve": {
             "post": {
                 "summary": "Place cards in the catalog",
-                "description": "Place cards in the catalog\n\nTakes the rows of an imported collection as the exporter wrote them — an id,\na set and a collector number, or a bare name — and answers with the printing\neach names. Every answer carries the position of the lookup it belongs to;\na lookup nothing names is one the catalog holds no card for.\n\nThis is the catalog the collection listing and the statistics are already\nanswered from, so nothing can be filed here that those cannot read back.",
+                "description": "Place cards in the catalog\n\nTakes the rows of an imported collection as the exporter wrote them (an id,\na set and a collector number, or a bare name) and answers with the printing\neach names. A bare name gets the card's Default printing under the logged-in\nAccount's Default printing order. Every answer carries the position of the\nlookup it belongs to; a lookup nothing names is one the catalog holds no\ncard for.\n\nThis is the catalog the collection listing and the statistics are already\nanswered from, so nothing can be filed here that those cannot read back.",
                 "operationId": "resolve_printings",
                 "requestBody": {
                     "content": {
@@ -21742,6 +21847,42 @@
                     }
                 ]
             },
+            "DefaultPrintingOrder": {
+                "description": "Which printing of a card an [`Account`] gets when it adds the card by its name alone\n\nThe Default printing order of the glossary.",
+                "oneOf": [
+                    {
+                        "description": "The cheapest printing, the newest of equally cheap ones",
+                        "type": "string",
+                        "enum": [
+                            "CheapestFirst"
+                        ]
+                    },
+                    {
+                        "description": "The newest printing, the cheapest of equally new ones",
+                        "type": "string",
+                        "enum": [
+                            "NewestFirst"
+                        ]
+                    }
+                ]
+            },
+            "DefaultPrintingOrderResponse": {
+                "description": "The account's Default printing order",
+                "type": "object",
+                "properties": {
+                    "order": {
+                        "description": "Which printing a card added by its name alone gets",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DefaultPrintingOrder"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "order"
+                ]
+            },
             "DeleteAccountErrors": {
                 "description": "Why an account could not be deleted",
                 "type": "object",
@@ -26289,6 +26430,11 @@
                             }
                         ]
                     },
+                    "foil": {
+                        "description": "Whether the row is marked foil\n\nA row naming the card by its name alone then gets the Default printing among the printings that exist in foil, by their foil price. A card never printed in foil still gets its Default printing, not filed as foil.",
+                        "default": false,
+                        "type": "boolean"
+                    },
                     "id": {
                         "nullable": true,
                         "description": "Scryfall's id of the printing, when the export carried one",
@@ -26297,7 +26443,7 @@
                     },
                     "lang": {
                         "nullable": true,
-                        "description": "The language the row is in, as Scryfall's code — English when absent",
+                        "description": "The language the row is in, as Scryfall's code, English when absent",
                         "allOf": [
                             {
                                 "$ref": "#/components/schemas/MaxStr_16"
@@ -27506,6 +27652,10 @@
                             "type": "string"
                         }
                     },
+                    "foil": {
+                        "description": "Whether the row's copies are filed as foil\n\nFor a row marked foil whose printing exists in foil or etched, and for a printing that exists only in foil or etched.",
+                        "type": "boolean"
+                    },
                     "id": {
                         "description": "Scryfall's id of the printing — what a collection entry stores",
                         "type": "string",
@@ -27537,6 +27687,7 @@
                 "required": [
                     "collector_number",
                     "finishes",
+                    "foil",
                     "id",
                     "lang",
                     "lookup",
@@ -28763,6 +28914,23 @@
                 },
                 "required": [
                     "visibility"
+                ]
+            },
+            "SetDefaultPrintingOrderRequest": {
+                "description": "Changes the account's Default printing order",
+                "type": "object",
+                "properties": {
+                    "order": {
+                        "description": "Which printing a card added by its name alone gets from now on",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DefaultPrintingOrder"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "order"
                 ]
             },
             "SetListSharingErrors": {

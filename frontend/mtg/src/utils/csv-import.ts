@@ -10,7 +10,7 @@
  * @see https://github.com/StepKie/MtgCsvHelper for the per-tracker column names
  */
 
-import type { CardCondition, CardFinish } from "src/api/generated";
+import type { CardCondition, CardFinish, PrintingLookupRequest, ResolvedPrintingResponse } from "src/api/generated";
 import { defaultFinish } from "src/utils/default-finish";
 
 /** One card as an export file describes it */
@@ -259,12 +259,41 @@ export function parseFinish(value: string): CardFinish | null {
  *
  * @param row the row
  * @param row.finish the finish the file names, `null` for none
- * @param finishes the finishes of the printing the row was placed on
+ * @param printing what the catalog placed the row on
+ * @param printing.finishes the finishes the printing exists in
+ * @param printing.foil whether the catalog files the row as foil
  *
- * @returns the row's own finish, else the printing's {@link defaultFinish}
+ * @returns the row's own finish, else the printing's {@link defaultFinish};
+ *   non-foil for a foil row the catalog could only place on a printing never made in foil
  */
-export function filedFinish(row: Pick<ImportRow, "finish">, finishes: ReadonlyArray<string>): CardFinish {
-    return row.finish ?? defaultFinish(finishes);
+export function filedFinish(
+    row: Pick<ImportRow, "finish">,
+    printing: Pick<ResolvedPrintingResponse, "finishes" | "foil">,
+): CardFinish {
+    if (row.finish === null) return defaultFinish(printing.finishes);
+    if (row.finish !== "Nonfoil" && !printing.foil) return "Nonfoil";
+    return row.finish;
+}
+
+/**
+ * What the catalog is asked to place a row on
+ *
+ * Everything the row says about which card it is goes along; the catalog
+ * decides how much of it it needs. A foil or etched row asks for a printing
+ * that exists in foil.
+ *
+ * @param row the row
+ *
+ * @returns the lookup
+ */
+export function lookupOf(row: ImportRow): PrintingLookupRequest {
+    return {
+        ...(row.scryfallId !== "" ? { id: row.scryfallId } : {}),
+        ...(row.setCode !== "" ? { set_code: row.setCode } : {}),
+        ...(row.collectorNumber !== "" ? { collector_number: row.collectorNumber } : {}),
+        ...(row.name !== "" ? { name: row.name } : {}),
+        ...(row.finish === "Foil" || row.finish === "Etched" ? { foil: true } : {}),
+    };
 }
 
 /**

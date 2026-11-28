@@ -86,6 +86,7 @@ import type {
     DeckTagResponse,
     DeckUndoResponse,
     DeckValuesResponse,
+    DefaultPrintingOrderResponse,
     DeleteAccountRequest,
     DiscardDeckCardsRequest,
     EndTournamentRound200Response,
@@ -213,6 +214,7 @@ import type {
     SetDeckFolderRequest,
     SetDeckRuleZeroRequest,
     SetDeckVisibilityRequest,
+    SetDefaultPrintingOrderRequest,
     SetListSharingRequest,
     SetMpcFillFavoriteDrivesRequest,
     SetPaidRequest,
@@ -1996,6 +1998,13 @@ export interface SetDeckRuleZeroOperationRequest {
      * 
      */
     SetDeckRuleZeroRequest?: SetDeckRuleZeroRequest;
+}
+
+export interface SetDefaultPrintingOrderOperationRequest {
+    /**
+     * 
+     */
+    SetDefaultPrintingOrderRequest?: SetDefaultPrintingOrderRequest;
 }
 
 export interface SetMpcfillFavoriteDrivesRequest {
@@ -7442,6 +7451,45 @@ export class DefaultApi extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getDefaultPrintingOrder without sending the request
+     */
+    async getDefaultPrintingOrderRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/api/frontend/v1/accounts/me/default-printing-order`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * The logged-in account\'s Default printing order
+     * The logged-in account\'s Default printing order
+     */
+    async getDefaultPrintingOrderRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DefaultPrintingOrderResponse>> {
+        const requestOptions = await this.getDefaultPrintingOrderRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response);
+    }
+
+    /**
+     * The logged-in account\'s Default printing order
+     * The logged-in account\'s Default printing order
+     */
+    async getDefaultPrintingOrder(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DefaultPrintingOrderResponse> {
+        const response = await this.getDefaultPrintingOrderRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
      * Creates request options for getMatchLifeConflict without sending the request
      */
     async getMatchLifeConflictRequestOpts(requestParameters: GetMatchLifeConflictRequest): Promise<runtime.RequestOpts> {
@@ -11452,7 +11500,7 @@ export class DefaultApi extends runtime.BaseAPI {
     }
 
     /**
-     * Place cards in the catalog  Takes the rows of an imported collection as the exporter wrote them — an id, a set and a collector number, or a bare name — and answers with the printing each names. Every answer carries the position of the lookup it belongs to; a lookup nothing names is one the catalog holds no card for.  This is the catalog the collection listing and the statistics are already answered from, so nothing can be filed here that those cannot read back.
+     * Place cards in the catalog  Takes the rows of an imported collection as the exporter wrote them (an id, a set and a collector number, or a bare name) and answers with the printing each names. A bare name gets the card\'s Default printing under the logged-in Account\'s Default printing order. Every answer carries the position of the lookup it belongs to; a lookup nothing names is one the catalog holds no card for.  This is the catalog the collection listing and the statistics are already answered from, so nothing can be filed here that those cannot read back.
      * Place cards in the catalog
      */
     async resolvePrintingsRaw(requestParameters: ResolvePrintingsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ResolvePrintingsResponse>> {
@@ -11463,7 +11511,7 @@ export class DefaultApi extends runtime.BaseAPI {
     }
 
     /**
-     * Place cards in the catalog  Takes the rows of an imported collection as the exporter wrote them — an id, a set and a collector number, or a bare name — and answers with the printing each names. Every answer carries the position of the lookup it belongs to; a lookup nothing names is one the catalog holds no card for.  This is the catalog the collection listing and the statistics are already answered from, so nothing can be filed here that those cannot read back.
+     * Place cards in the catalog  Takes the rows of an imported collection as the exporter wrote them (an id, a set and a collector number, or a bare name) and answers with the printing each names. A bare name gets the card\'s Default printing under the logged-in Account\'s Default printing order. Every answer carries the position of the lookup it belongs to; a lookup nothing names is one the catalog holds no card for.  This is the catalog the collection listing and the statistics are already answered from, so nothing can be filed here that those cannot read back.
      * Place cards in the catalog
      */
     async resolvePrintings(requestParameters: ResolvePrintingsOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ResolvePrintingsResponse> {
@@ -12283,6 +12331,52 @@ export class DefaultApi extends runtime.BaseAPI {
      */
     async setDeckRuleZero(requestParameters: SetDeckRuleZeroOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
         const response = await this.setDeckRuleZeroRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for setDefaultPrintingOrder without sending the request
+     */
+    async setDefaultPrintingOrderRequestOpts(requestParameters: SetDefaultPrintingOrderOperationRequest): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/api/frontend/v1/accounts/me/default-printing-order`;
+
+        return {
+            path: urlPath,
+            method: 'PUT',
+            headers: headerParameters,
+            query: queryParameters,
+            body: requestParameters['SetDefaultPrintingOrderRequest'],
+        };
+    }
+
+    /**
+     * Change the logged-in account\'s Default printing order  Deck entries and collection entries added before keep their printing.
+     * Change the logged-in account\'s Default printing order
+     */
+    async setDefaultPrintingOrderRaw(requestParameters: SetDefaultPrintingOrderOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<any>> {
+        const requestOptions = await this.setDefaultPrintingOrderRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        if (this.isJsonMime(response.headers.get('content-type'))) {
+            return new runtime.JSONApiResponse<any>(response);
+        } else {
+            return new runtime.TextApiResponse(response) as any;
+        }
+    }
+
+    /**
+     * Change the logged-in account\'s Default printing order  Deck entries and collection entries added before keep their printing.
+     * Change the logged-in account\'s Default printing order
+     */
+    async setDefaultPrintingOrder(requestParameters: SetDefaultPrintingOrderOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
+        const response = await this.setDefaultPrintingOrderRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

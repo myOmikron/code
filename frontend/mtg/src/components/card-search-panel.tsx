@@ -16,7 +16,7 @@ import {
 } from "src/utils/graph-search";
 import { gridColumns, stepHighlight } from "src/utils/grid-nav";
 import { usePreloadImages } from "src/utils/use-preload-image";
-import { QUERY_SYNTAX, correctCardWords, fuzzyCardName, searchPrintingPage } from "src/utils/scryfall";
+import { QUERY_SYNTAX, correctCardWords, fuzzyCardName, preferring, searchPrintingPage } from "src/utils/scryfall";
 import type { Printing, ScryfallPrefer } from "src/utils/scryfall";
 import { useFlippedCards } from "src/utils/use-flipped-cards";
 
@@ -206,13 +206,10 @@ export function CardSearchPanel({
     const identityKey = (graphIdentity ?? []).join("");
 
     const held = constraints.filter((constraint) => constraint.fixed === true || !off.includes(constraint.key));
-    const asked = [
-        prefer === undefined ? "" : `prefer:${prefer}`,
-        ...held.map((constraint) => constraint.query ?? ""),
-        query.trim(),
-    ]
-        .filter((part) => part !== "")
-        .join(" ");
+    const asked = preferring(
+        [...held.map((constraint) => constraint.query ?? ""), query.trim()].filter((part) => part !== "").join(" "),
+        prefer,
+    );
     // What still hides hits, which is not the same as what is switched on: a
     // rule scoped to name lookups steps aside while browsing.
     const hiding = held.filter((constraint) => !(browsing && constraint.nameSearchOnly === true));

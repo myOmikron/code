@@ -9,7 +9,6 @@
 import { Api } from "src/api/api";
 import type { AddDeckCardRequest } from "src/api/generated";
 import type { DecklistRow } from "src/utils/decklist";
-import { defaultFoil } from "src/utils/default-finish";
 import { parseDecklist } from "src/utils/decklist";
 import { resolveLookups } from "src/utils/printing-catalog";
 
@@ -49,7 +48,12 @@ export async function importRows(
     if (rows.length === 0) return { added: 0, copies: 0, unmatched: [], filed: 0 };
 
     const resolved = await resolveLookups(
-        rows.map((row) => ({ name: row.name, set_code: row.setCode, collector_number: row.collectorNumber })),
+        rows.map((row) => ({
+            name: row.name,
+            set_code: row.setCode,
+            collector_number: row.collectorNumber,
+            ...(row.foil === true ? { foil: true } : {}),
+        })),
         options.onProgress,
     );
 
@@ -67,7 +71,7 @@ export async function importRows(
             printing: printing.id,
             quantity: row.quantity,
             zone: row.zone,
-            ...(row.foil === true || defaultFoil(printing.finishes) ? { foil: true } : {}),
+            ...(printing.foil ? { foil: true } : {}),
         });
         copies += row.quantity;
     });

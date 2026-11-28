@@ -15,7 +15,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Api } from "src/api/api";
 import type { NewCollectionEntry } from "src/api/generated";
-import { filedFinish, parseCollectionCsv } from "src/utils/csv-import";
+import { filedFinish, lookupOf, parseCollectionCsv } from "src/utils/csv-import";
 import type { ImportFile } from "src/utils/csv-import";
 import { foldPriceCents } from "src/utils/prices";
 import { resolveLookups } from "src/utils/printing-catalog";
@@ -115,18 +115,8 @@ export function ImportCollectionDialog({ open, collectionUuid, onClose, onImport
         setProgress(0);
 
         try {
-            // Everything a row says about which card it is goes along; the
-            // catalog decides how much of it it needs. An id names one
-            // printing, a set with a collector number names one card, a name
-            // alone leaves the choice of printing to the catalog.
-            const printings = await resolveLookups(
-                parsed.rows.map((row) => ({
-                    id: row.scryfallId !== "" ? row.scryfallId : undefined,
-                    set_code: row.setCode !== "" ? row.setCode : undefined,
-                    collector_number: row.collectorNumber !== "" ? row.collectorNumber : undefined,
-                    name: row.name !== "" ? row.name : undefined,
-                })),
-                (done, total) => setProgress(Math.round((done / total) * 100)),
+            const printings = await resolveLookups(parsed.rows.map(lookupOf), (done, total) =>
+                setProgress(Math.round((done / total) * 100)),
             );
 
             const stacks = new Map<string, NewCollectionEntry>();
@@ -141,7 +131,7 @@ export function ImportCollectionDialog({ open, collectionUuid, onClose, onImport
                 }
 
                 cards += row.quantity;
-                const finish = filedFinish(row, printing.finishes);
+                const finish = filedFinish(row, printing);
                 const key = `${printing.id}|${row.condition}|${finish}`;
                 const existing = stacks.get(key);
                 if (existing !== undefined) {

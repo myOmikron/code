@@ -15,10 +15,14 @@ const FINISHES: Record<string, Array<string>> = {
     "Arcane Signet": ["nonfoil", "foil"],
     "Command Tower": ["nonfoil", "etched"],
     "Foil Only": ["foil"],
+    "Plain Only": ["nonfoil"],
 };
 
 /**
  * What the catalog answers for a lookup, with only what the import reads
+ *
+ * Filed as foil the way the service decides it: asked for and made with a
+ * sheen, or never made without one.
  *
  * @param lookup the lookup
  *
@@ -27,7 +31,10 @@ const FINISHES: Record<string, Array<string>> = {
 function placed(lookup: PrintingLookupRequest): ResolvedPrintingResponse {
     const name = lookup.name ?? "";
     const where = lookup.set_code === undefined ? "default" : `${lookup.set_code}-${lookup.collector_number}`;
-    return { id: `${name}@${where}`, name, finishes: FINISHES[name] ?? ["nonfoil"] } as ResolvedPrintingResponse;
+    const finishes = FINISHES[name] ?? ["nonfoil"];
+    const shiny = finishes.some((finish) => finish === "foil" || finish === "etched");
+    const foil = shiny && (lookup.foil === true || !finishes.includes("nonfoil"));
+    return { id: `${name}@${where}`, name, finishes, foil } as ResolvedPrintingResponse;
 }
 
 beforeEach(() => {
@@ -64,8 +71,8 @@ describe("importDecklist", () => {
         const cards = await imported("1 Arcane Signet (ELD) 331 *F*\n1 Command Tower (CMR) 350 *E*");
 
         expect(vi.mocked(resolveLookups).mock.calls[0]?.[0]).toEqual([
-            { name: "Arcane Signet", set_code: "ELD", collector_number: "331" },
-            { name: "Command Tower", set_code: "CMR", collector_number: "350" },
+            { name: "Arcane Signet", set_code: "ELD", collector_number: "331", foil: true },
+            { name: "Command Tower", set_code: "CMR", collector_number: "350", foil: true },
         ]);
         expect(cards).toEqual([
             { printing: "Arcane Signet@ELD-331", quantity: 1, zone: "Main", foil: true },
@@ -73,9 +80,22 @@ describe("importDecklist", () => {
         ]);
     });
 
-    it("files a foil marker on a card named alone as foil", async () => {
-        expect(await imported("1 Sol Ring *F*")).toEqual([
+    it("asks the catalog for a foil printing of a card named alone with a foil marker", async () => {
+        const cards = await imported("1 Sol Ring *F*\n1 Arcane Signet");
+
+        expect(vi.mocked(resolveLookups).mock.calls[0]?.[0]).toEqual([
+            { name: "Sol Ring", foil: true },
+            { name: "Arcane Signet" },
+        ]);
+        expect(cards).toEqual([
             { printing: "Sol Ring@default", quantity: 1, zone: "Main", foil: true },
+            { printing: "Arcane Signet@default", quantity: 1, zone: "Main" },
+        ]);
+    });
+
+    it("files a foil marker as non-foil when the card was never made in foil", async () => {
+        expect(await imported("1 Plain Only *F*")).toEqual([
+            { printing: "Plain Only@default", quantity: 1, zone: "Main" },
         ]);
     });
 });

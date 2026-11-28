@@ -8,6 +8,7 @@ How one row of an import names the card it wants  Everything is optional because
 Name | Type
 ------------ | -------------
 `collector_number` | string
+`foil` | boolean
 `id` | string
 `lang` | string
 `name` | string

@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
     detectDelimiter,
     filedFinish,
+    lookupOf,
     parseAmount,
     parseCollectionCsv,
     parseCondition,
     parseDelimited,
     parseFinish,
 } from "src/utils/csv-import";
+import type { ImportRow } from "src/utils/csv-import";
 
 /** A Moxfield export, headers verbatim */
 const MOXFIELD = [
@@ -116,16 +118,70 @@ describe("parseFinish", () => {
 
 describe("filedFinish", () => {
     it("files a row without a finish in its printing's plain finish", () => {
-        expect(filedFinish({ finish: null }, ["nonfoil", "foil"])).toBe("Nonfoil");
+        expect(filedFinish({ finish: null }, { finishes: ["nonfoil", "foil"], foil: false })).toBe("Nonfoil");
     });
 
     it("files a row without a finish as foil when its printing exists only in foil", () => {
-        expect(filedFinish({ finish: null }, ["foil"])).toBe("Foil");
+        expect(filedFinish({ finish: null }, { finishes: ["foil"], foil: true })).toBe("Foil");
     });
 
     it("keeps the finish the row names", () => {
-        expect(filedFinish({ finish: "Nonfoil" }, ["foil"])).toBe("Nonfoil");
-        expect(filedFinish({ finish: "Etched" }, ["nonfoil", "etched"])).toBe("Etched");
+        expect(filedFinish({ finish: "Nonfoil" }, { finishes: ["foil"], foil: true })).toBe("Nonfoil");
+        expect(filedFinish({ finish: "Etched" }, { finishes: ["nonfoil", "etched"], foil: true })).toBe("Etched");
+    });
+
+    it("files a foil row as non-foil when the catalog found the card only without foil", () => {
+        expect(filedFinish({ finish: "Foil" }, { finishes: ["nonfoil"], foil: false })).toBe("Nonfoil");
+    });
+});
+
+describe("lookupOf", () => {
+    /**
+     * A row naming its card by name alone
+     *
+     * @param finish the finish the row names
+     *
+     * @returns the row
+     */
+    function named(finish: ImportRow["finish"]): ImportRow {
+        return {
+            name: "Sol Ring",
+            setCode: "",
+            collectorNumber: "",
+            scryfallId: "",
+            quantity: 1,
+            condition: "NearMint",
+            finish,
+            purchasePriceCents: null,
+            acquiredAt: null,
+        };
+    }
+
+    it("places a row named alone by its name", () => {
+        expect(lookupOf(named(null))).toEqual({ name: "Sol Ring" });
+        expect(lookupOf(named("Nonfoil"))).toEqual({ name: "Sol Ring" });
+    });
+
+    it("asks for a foil printing of a foil or etched row", () => {
+        expect(lookupOf(named("Foil"))).toEqual({ name: "Sol Ring", foil: true });
+        expect(lookupOf(named("Etched"))).toEqual({ name: "Sol Ring", foil: true });
+    });
+
+    it("keeps the printing a row names by id or by set and number", () => {
+        expect(
+            lookupOf({
+                ...named("Foil"),
+                scryfallId: "1234abcd-0000-0000-0000-00000000ffff",
+                setCode: "mh2",
+                collectorNumber: "267",
+            }),
+        ).toEqual({
+            id: "1234abcd-0000-0000-0000-00000000ffff",
+            set_code: "mh2",
+            collector_number: "267",
+            name: "Sol Ring",
+            foil: true,
+        });
     });
 });
 

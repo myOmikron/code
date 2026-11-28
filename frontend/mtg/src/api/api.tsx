@@ -18,6 +18,7 @@ import {
     CreateDeckRequest,
     CreateScannerSessionRequest,
     CreateDeckTagRequest,
+    DefaultPrintingOrder,
     DateSessionResponse,
     DatingAnswers,
     DatingStackRequest,
@@ -153,6 +154,11 @@ export const Api = {
                 handleError(defaultApi.unsubscribePushDevice({ PushDeviceRequest: { endpoint } })),
             check: async (endpoint: string) =>
                 handleError(defaultApi.checkPushDevice({ PushDeviceRequest: { endpoint } })),
+        },
+        defaultPrintingOrder: {
+            get: async () => handleError(defaultApi.getDefaultPrintingOrder()),
+            set: async (order: DefaultPrintingOrder) =>
+                handleError(defaultApi.setDefaultPrintingOrder({ SetDefaultPrintingOrderRequest: { order } })),
         },
         rename: async (username: string) =>
             handleError(defaultApi.renameAccount({ RenameAccountRequest: { username } })),
