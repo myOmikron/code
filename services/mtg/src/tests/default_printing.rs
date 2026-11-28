@@ -66,6 +66,18 @@ impl<'a> Print<'a> {
     }
 }
 
+impl<'a> Print<'a> {
+    /// A printing released on `released` under collector number `number` at a non-foil EUR price
+    pub(super) fn dated(released: &'a str, number: &'a str, eur: &'a str) -> Self {
+        Self {
+            released,
+            number,
+            eur: Some(eur),
+            ..Self::default()
+        }
+    }
+}
+
 /// A card name no other test files a printing under
 pub(super) fn unique(name: &str) -> String {
     format!("{name} {}", Uuid::new_v4().simple())
@@ -87,7 +99,7 @@ pub(super) async fn file_printings(name: &str, count: usize) -> Vec<Uuid> {
 }
 
 /// Files one printing of the card `oracle` and answers its id
-async fn file_of(name: &str, print: Print<'_>, oracle: Uuid) -> Uuid {
+pub(super) async fn file_of(name: &str, print: Print<'_>, oracle: Uuid) -> Uuid {
     let id = Uuid::new_v4();
     let legalities = if print.legal {
         json!({ "commander": "legal" })

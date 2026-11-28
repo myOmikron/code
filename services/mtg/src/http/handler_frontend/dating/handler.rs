@@ -257,7 +257,7 @@ pub async fn get_dating_stack(
 
     let ids: Vec<Uuid> = stack.commanders.iter().map(|c| c.oracle_id).collect();
     let mut tx = Database::global().start_transaction().await?;
-    let printings = read_commander_printings(&mut tx, &ids).await?;
+    let printings = read_commander_printings(&mut tx, account.uuid, &ids).await?;
     tx.commit().await?;
 
     let commanders = stack
@@ -403,7 +403,7 @@ pub async fn get_dates(account: Account) -> ApiResult<ApiJson<DatesResponse>> {
         .collect();
     let ids: Vec<Uuid> = dates.iter().map(|date| date.commander).collect();
     let printings: HashMap<Uuid, CommanderPrinting> =
-        read_commander_printings(&mut tx, &ids).await?;
+        read_commander_printings(&mut tx, account.uuid, &ids).await?;
     tx.commit().await?;
 
     let mut matches = Vec::new();
@@ -435,7 +435,7 @@ async fn move_date(
         tx.rollback().await?;
         return Err(ApiError::bad_request("Request was denied"));
     };
-    let printings = read_commander_printings(&mut tx, &[commander]).await?;
+    let printings = read_commander_printings(&mut tx, account.uuid, &[commander]).await?;
     tx.commit().await?;
     Ok(ApiJson(date_response(date, printings.get(&commander))))
 }
@@ -636,7 +636,7 @@ pub async fn start_date(
         tx.rollback().await?;
         return Err(ApiError::bad_request("Request was denied"));
     };
-    let printings = read_commander_printings(&mut tx, &[commander]).await?;
+    let printings = read_commander_printings(&mut tx, account.uuid, &[commander]).await?;
     tx.commit().await?;
     Ok(ApiJson(session_response(date, printings.get(&commander))))
 }
@@ -652,7 +652,7 @@ pub async fn get_date(
         tx.commit().await?;
         return Ok(ApiJson(None));
     };
-    let printings = read_commander_printings(&mut tx, &[date.commander]).await?;
+    let printings = read_commander_printings(&mut tx, account.uuid, &[date.commander]).await?;
     tx.commit().await?;
     let printing = printings.get(&date.commander);
     Ok(ApiJson(Some(session_response(date, printing))))
@@ -687,7 +687,7 @@ async fn date_move(
         .and_then(|row| row.snapshot);
     date.save(&mut tx, account.uuid, profile_bracket(profile.as_ref()))
         .await?;
-    let printings = read_commander_printings(&mut tx, &[date.commander]).await?;
+    let printings = read_commander_printings(&mut tx, account.uuid, &[date.commander]).await?;
     tx.commit().await?;
     let printing = printings.get(&date.commander);
     Ok(ApiJson(session_response(date, printing)))
