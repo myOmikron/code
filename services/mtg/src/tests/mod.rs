@@ -23,6 +23,7 @@ mod mpcfill_favorites;
 mod oidc;
 mod passkeys;
 mod physical_deck;
+mod printing_order_setting;
 mod push;
 mod rename;
 mod statistics;
