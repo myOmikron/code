@@ -29,6 +29,7 @@ import gzip
 import hashlib
 import json
 import os
+import sys
 import uuid
 import zlib
 from pathlib import Path
@@ -69,7 +70,8 @@ def parse_args():
     )
     parser.add_argument("--out", default=None, help="index directory, defaults to the one the app serves")
     parser.add_argument("--skip-missing", action="store_true", help="leave faces without a vector out of the index")
-    return parser.parse_args()
+    # pnpm 12 forwards a literal `--` from `pnpm run scan:pack -- ...`, which argparse rejects.
+    return parser.parse_args([arg for arg in sys.argv[1:] if arg != "--"])
 
 
 def find_store(args):

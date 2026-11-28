@@ -66,9 +66,9 @@ pnpm --dir "$app" run scan:fetch
 
 for model in dinov2-small dhv-embed; do
     echo "== $model"
-    pnpm --dir "$app" run scan:embed -- --model "$model" --parallel 4 --threads 6
-    pnpm --dir "$app" run scan:pack -- --model "$model"
-    pnpm --dir "$app" run scan:selftest -- --model "$model"
+    pnpm --dir "$app" run scan:embed --model "$model" --parallel 4 --threads 6
+    pnpm --dir "$app" run scan:pack --model "$model"
+    pnpm --dir "$app" run scan:selftest --model "$model"
 done
 
 echo "== asset image $assets"
