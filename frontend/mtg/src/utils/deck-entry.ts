@@ -17,7 +17,7 @@ import type { Printing } from "src/utils/scryfall";
 export function zoneEntryOf(
     entries: Array<DeckCardResponse>,
     zone: DeckZone,
-    printing: Printing,
+    printing: Pick<Printing, "id" | "name">,
 ): DeckCardResponse | undefined {
     const inZone = entries.filter((entry) => entry.zone === zone);
     return (

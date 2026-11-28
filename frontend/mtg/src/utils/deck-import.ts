@@ -7,7 +7,8 @@
  */
 
 import { Api } from "src/api/api";
-import type { AddDeckCardRequest } from "src/api/generated";
+import type { AddDeckCardRequest, DeckCardResponse, DeckZone, ResolvedPrintingResponse } from "src/api/generated";
+import { zoneEntryOf } from "src/utils/deck-entry";
 import type { DecklistRow } from "src/utils/decklist";
 import { parseDecklist } from "src/utils/decklist";
 import { resolveLookups } from "src/utils/printing-catalog";
@@ -26,6 +27,10 @@ export type ImportOutcome = {
 
 /**
  * Write a decklist into a deck
+ *
+ * A row naming its card alone gets the card's Default printing, unless the
+ * row's zone already holds the card: then the copies join that entry and its
+ * printing.
  *
  * @param deckUuid the deck to fill
  * @param rows the cards, already read off a list
@@ -57,6 +62,8 @@ export async function importRows(
         options.onProgress,
     );
 
+    const held = options.replace !== true && rows.some(namedAlone) ? (await Api.decks.cards.list(deckUuid)).cards : [];
+
     const cards: Array<AddDeckCardRequest> = [];
     const unmatched: Array<string> = [];
     let copies = 0;
@@ -67,11 +74,13 @@ export async function importRows(
             unmatched.push(row.name);
             return;
         }
+        const joined = namedAlone(row) ? heldEntryOf(held, row.zone, printing) : undefined;
+        const foil = joined?.foil ?? printing.foil;
         cards.push({
-            printing: printing.id,
+            printing: joined?.printing ?? printing.id,
             quantity: row.quantity,
             zone: row.zone,
-            ...(printing.foil ? { foil: true } : {}),
+            ...(foil ? { foil: true } : {}),
         });
         copies += row.quantity;
     });
@@ -84,6 +93,36 @@ export async function importRows(
     });
     const filed = options.intoCollection === true ? await fileIntoCollection(deckUuid) : 0;
     return { added, copies, unmatched, filed };
+}
+
+/**
+ * Whether a row names its card alone, leaving the printing to the Default printing
+ *
+ * @param row the row
+ *
+ * @returns `false` for a row naming a set or a collector number
+ */
+function namedAlone(row: DecklistRow): boolean {
+    return (row.setCode ?? "") === "" && (row.collectorNumber ?? "") === "";
+}
+
+/**
+ * The Deck entry a copy of a card named alone joins, see {@link zoneEntryOf}
+ *
+ * A copy filed as foil only joins a foil entry, so the row's foil marker is not lost.
+ *
+ * @param held the deck's entries before the import
+ * @param zone the zone the row stood under
+ * @param printing the printing the catalog placed the row at
+ *
+ * @returns the entry, or `undefined` when the zone does not hold the card
+ */
+function heldEntryOf(
+    held: Array<DeckCardResponse>,
+    zone: DeckZone,
+    printing: ResolvedPrintingResponse,
+): DeckCardResponse | undefined {
+    return zoneEntryOf(printing.foil ? held.filter((entry) => entry.foil) : held, zone, printing);
 }
 
 /**
