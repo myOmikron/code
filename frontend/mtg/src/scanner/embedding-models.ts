@@ -38,14 +38,24 @@ export type EmbeddingModelSpec = {
     pooling: "cls+patchmean" | "l2";
     /** Length of the pooled vector, which is the index's `sourceDim` */
     dim: number;
+    /**
+     * Whether the live scanner reads the card's title with this model unless an Admin says otherwise.
+     *
+     * Reading costs about 350 ms a frame on a phone and the OCR files weigh about 95 MB. It pays
+     * where the picture path is slow, as DINOv2's is at about 970 ms; next to dhv-embed's 40 to
+     * 57 ms it only delays the answer, and on the phone tests it read a name in 3 of about 30 frames.
+     */
+    readsTitle: boolean;
 };
 
 /**
  * The models the scanner knows.
  *
- * `dinov2-small` is the shipped one. `dhv-embed` is dhvazquez/mtg_card_identification_embeddings
- * (MIT): EfficientNet-Lite0 trained with Sub-center ArcFace on warped renders of Scryfall cards,
- * whose output is already the 256-d unit vector.
+ * `dhv-embed` is the shipped one: dhvazquez/mtg_card_identification_embeddings (MIT),
+ * EfficientNet-Lite0 trained with Sub-center ArcFace on warped renders of Scryfall cards, whose
+ * output is already the 256-d unit vector. On the photo sets it puts the right printing among the
+ * first 20 for 135 of 145 cards against DINOv2's 101. `dinov2-small` is the model it replaced,
+ * kept for Admins to switch back to.
  */
 export const EMBEDDING_MODELS: Record<EmbeddingModel, EmbeddingModelSpec> = {
     "dinov2-small": {
@@ -55,6 +65,7 @@ export const EMBEDDING_MODELS: Record<EmbeddingModel, EmbeddingModelSpec> = {
         preprocessing: "area224",
         pooling: "cls+patchmean",
         dim: 768,
+        readsTitle: true,
     },
     "dhv-embed": {
         id: "dhv-embed",
@@ -63,11 +74,12 @@ export const EMBEDDING_MODELS: Record<EmbeddingModel, EmbeddingModelSpec> = {
         preprocessing: "bilinear448x320",
         pooling: "l2",
         dim: 256,
+        readsTitle: false,
     },
 };
 
 /** The model a device uses until someone picks another. */
-export const DEFAULT_EMBEDDING_MODEL: EmbeddingModel = "dinov2-small";
+export const DEFAULT_EMBEDDING_MODEL: EmbeddingModel = "dhv-embed";
 
 /**
  * Whether a stored or passed value names a known model

@@ -123,6 +123,11 @@ export function ScanDebugPanel({ open, onClose, tuning, onChange, log, onSaveFra
     const choices: Record<string, string> = {
         printing: t("label.tuning-key-printing"),
         name: t("label.tuning-key-name"),
+        off: t("label.off"),
+        on: t("label.on"),
+        hint: t("label.tuning-mode-hint"),
+        refuse: t("label.tuning-mode-refuse"),
+        auto: t("label.tuning-mode-auto"),
     };
 
     const sections: { title: string; rows: Row[] }[] = [
@@ -166,7 +171,7 @@ export function ScanDebugPanel({ open, onClose, tuning, onChange, log, onSaveFra
         {
             title: t("heading.tuning-ocr"),
             rows: [
-                row("ocr", "enabled", t("label.tuning-ocr")),
+                row("ocr", "mode", t("label.tuning-ocr"), t("description.tuning-ocr-mode")),
                 row("ocr", "fuzzy", t("label.tuning-fuzzy")),
                 row("ocr", "maxEdits", t("label.tuning-max-edits")),
                 row("ocr", "sightOnFuzzy", t("label.tuning-sight-on-fuzzy"), t("description.tuning-sight-on-fuzzy")),
@@ -205,6 +210,7 @@ export function ScanDebugPanel({ open, onClose, tuning, onChange, log, onSaveFra
                 row("display", "previewWins", t("label.tuning-preview-wins")),
                 row("display", "hintDwellMs", t("label.tuning-hint-dwell")),
                 row("display", "hintConfirmations", t("label.tuning-hint-confirmations")),
+                row("display", "hintDelayMs", t("label.tuning-hint-delay"), t("description.tuning-hint-delay")),
             ],
         },
         {

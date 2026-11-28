@@ -17,6 +17,8 @@ export type ScanModelSwitchProps = {
 /**
  * Picks the embedding model this device scans with, for Admins comparing them.
  *
+ * dhv-embed is the standard; DINOv2, the model it replaced, stays selectable for one more Release.
+ *
  * Stored per device; choosing another model reloads the page, which starts the scanner over with
  * that model and its own index.
  *
@@ -43,8 +45,8 @@ export function ScanModelSwitch({ className }: ScanModelSwitchProps) {
                 <ListboxOption value={DEFAULT_EMBEDDING_MODEL}>
                     <ListboxLabel>{t("label.recognition-standard")}</ListboxLabel>
                 </ListboxOption>
-                <ListboxOption value={"dhv-embed"}>
-                    <ListboxLabel>{t("label.recognition-dhv")}</ListboxLabel>
+                <ListboxOption value={"dinov2-small"}>
+                    <ListboxLabel>{t("label.recognition-dinov2")}</ListboxLabel>
                 </ListboxOption>
             </Listbox>
             <Description>{t("description.recognition")}</Description>

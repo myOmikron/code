@@ -2,9 +2,9 @@
 import type { CardQuad } from "./card-detect";
 import type { FrameQuality } from "./image-quality";
 import { DEFAULT_SCANNER_TUNING } from "./scanner-tuning";
-import type { GateTuning } from "./scanner-tuning";
+import type { GateMode, GateTuning } from "./scanner-tuning";
 
-/** What keeps a frame from being recognised, in the order worth fixing. */
+/** What can be wrong with how a card is presented, in the order worth fixing. */
 export type Shortcoming = "closer" | "tilted" | "glare" | "dark" | "moving" | "blurred";
 
 /** Limits a frame must clear; measured with `pnpm run scan:quality`. */
@@ -20,12 +20,16 @@ export type GateCheck = {
     /** Whether the limit is a floor (`value < limit` fails) or a ceiling (`value > limit` fails) */
     bound: "min" | "max";
     failed: boolean;
+    /** Whether failing this check refuses the frame rather than only noting a hint */
+    refuses: boolean;
 };
 
 /** Everything the gate decided about one frame. */
 export type GateVerdict = {
-    /** What is wrong, worst first; empty when the frame is fit to recognise */
+    /** What refuses the frame, worst first; empty when the frame is fit to recognise */
     shortcomings: Shortcoming[];
+    /** What is wrong without refusing the frame, worst first, for advice once recognition struggles */
+    hints: Shortcoming[];
     /** Every check that ran, in order */
     checks: GateCheck[];
     /** Movement as measured, before any scaling to elapsed time */
@@ -45,6 +49,7 @@ export type GateVerdict = {
  */
 export function assessFrame(quality: FrameQuality, peak = 0, limits = QUALITY_LIMITS, elapsed = 0): GateVerdict {
     const checks: GateCheck[] = [];
+    const runs = (mode: GateMode): boolean => mode !== "off";
     const check = (
         shortcoming: Shortcoming,
         measure: GateCheck["measure"],
@@ -53,25 +58,25 @@ export function assessFrame(quality: FrameQuality, peak = 0, limits = QUALITY_LI
         bound: GateCheck["bound"],
     ): boolean => {
         const failed = bound === "min" ? value < limit : value > limit;
-        checks.push({ shortcoming, measure, value, limit, bound, failed });
+        checks.push({ shortcoming, measure, value, limit, bound, failed, refuses: limits[shortcoming] === "refuse" });
         return failed;
     };
 
-    if (limits.closer) check("closer", "area", quality.areaFraction, limits.minArea, "min");
-    if (limits.tilted) {
+    if (runs(limits.closer)) check("closer", "area", quality.areaFraction, limits.minArea, "min");
+    if (runs(limits.tilted)) {
         check("tilted", "symmetry", quality.symmetry, limits.minSymmetry, "min");
         check("tilted", "aspect", quality.aspect, limits.minAspect, "min");
     }
-    if (limits.glare) check("glare", "clipped", quality.exposure.clipped, limits.maxClipped, "max");
-    if (limits.dark) check("dark", "mean", quality.exposure.mean, limits.minMean, "min");
+    if (runs(limits.glare)) check("glare", "clipped", quality.exposure.clipped, limits.maxClipped, "max");
+    if (runs(limits.dark)) check("dark", "mean", quality.exposure.mean, limits.minMean, "min");
 
     const scaled =
         limits.motionPerTime && elapsed > 0 && Number.isFinite(quality.motion)
             ? quality.motion * Math.min(1, limits.motionReferenceMs / elapsed)
             : quality.motion;
     const moving =
-        limits.moving && Number.isFinite(scaled) && check("moving", "motion", scaled, limits.maxMotion, "max");
-    if (limits.blurred && !moving) {
+        runs(limits.moving) && Number.isFinite(scaled) && check("moving", "motion", scaled, limits.maxMotion, "max");
+    if (runs(limits.blurred) && !moving) {
         check(
             "blurred",
             "sharpness",
@@ -82,14 +87,16 @@ export function assessFrame(quality: FrameQuality, peak = 0, limits = QUALITY_LI
     }
 
     const shortcomings: Shortcoming[] = [];
+    const hints: Shortcoming[] = [];
     for (const entry of checks) {
-        if (entry.failed && !shortcomings.includes(entry.shortcoming)) shortcomings.push(entry.shortcoming);
+        const list = entry.refuses ? shortcomings : hints;
+        if (entry.failed && !list.includes(entry.shortcoming)) list.push(entry.shortcoming);
     }
-    return { shortcomings, checks, rawMotion: quality.motion, elapsed };
+    return { shortcomings, hints, checks, rawMotion: quality.motion, elapsed };
 }
 
 /**
- * Lists what is wrong with a frame, worst first; empty when it is fit to recognise.
+ * Lists what refuses a frame, worst first; empty when it is fit to recognise.
  *
  * Unknown motion (first sight) is not movement, and motion is judged before blur, because holding
  * still fixes both.

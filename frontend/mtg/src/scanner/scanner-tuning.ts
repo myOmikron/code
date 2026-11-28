@@ -1,38 +1,56 @@
 //! Every threshold and switch of the live scanner, in one object an Admin can change on the phone.
 //!
-//! The defaults are the shipped behaviour, constant for constant: with nothing changed, the live
-//! scanner runs exactly as it does without this module. The main thread holds the object, stores
-//! what differs from the defaults per device, and hands it to the worker with every frame, so a
-//! change applies from the next frame on without a reload.
+//! The defaults are the shipped behaviour, the one every player scans with. The main thread holds
+//! the object, stores what differs from the defaults per device, and hands it to the worker with
+//! every frame, so a change applies from the next frame on without a reload.
 //!
 //! Nothing here imports the image pipeline, so the main thread can read and store a tuning without
 //! loading OpenCV or the model.
+import { EMBEDDING_MODELS } from "./embedding-models";
+import type { EmbeddingModel } from "./embedding-models";
 
 /** What the agreement window counts as the same answer. */
 export type AgreementKey = "printing" | "name";
 
+/**
+ * What one frame gate check does with a card that fails it.
+ *
+ * `refuse` stops the frame before the model runs, `hint` lets it through and only offers the
+ * matching advice once a card has gone unrecognised for {@link DisplayTuning.hintDelayMs}, `off`
+ * does not measure at all.
+ */
+export type GateMode = "off" | "hint" | "refuse";
+
+/** Whether the live scanner reads the card's title; `auto` follows the embedding model's `readsTitle`. */
+export type OcrMode = "auto" | "on" | "off";
+
 /** Limits the frame gate holds a detected card to before the expensive half runs. */
 export type GateTuning = {
-    /** Whether a card that covers too little of the guide is refused ("move closer") */
-    closer: boolean;
-    /** Share of the guide region the card must cover */
+    /** A card that covers too little of the guide ("move closer") */
+    closer: GateMode;
+    /**
+     * Share of the guide region the card must cover.
+     *
+     * 0.2: on the phone tests the detector's false outlines covered 0.02 to 0.17 of the guide and
+     * real cards 0.38 to 0.54.
+     */
     minArea: number;
-    /** Whether a card seen at a slant is refused */
-    tilted: boolean;
+    /** A card seen at a slant ("hold straight") */
+    tilted: GateMode;
     /** How equal opposite sides must be, 0–1 */
     minSymmetry: number;
     /** How close the proportions must be to a card's, 0–1 */
     minAspect: number;
-    /** Whether a card in a reflection is refused */
-    glare: boolean;
+    /** A card in a reflection */
+    glare: GateMode;
     /** Share of pixels allowed at full white */
     maxClipped: number;
-    /** Whether a card in too little light is refused */
-    dark: boolean;
+    /** A card in too little light */
+    dark: GateMode;
     /** Mean luminance floor, 0–255 */
     minMean: number;
-    /** Whether a card that moved since the last frame is refused ("hold still") */
-    moving: boolean;
+    /** A card that moved since the last frame ("hold still") */
+    moving: GateMode;
     /** Movement per frame, as a share of card height; measured with `pnpm run scan:quality` */
     maxMotion: number;
     /**
@@ -45,8 +63,8 @@ export type GateTuning = {
     motionPerTime: boolean;
     /** The frame interval {@link GateTuning.maxMotion} was measured at, in ms */
     motionReferenceMs: number;
-    /** Whether an unsharp card is refused */
-    blurred: boolean;
+    /** An unsharp card */
+    blurred: GateMode;
     /** Absolute sharpness floor (Laplacian variance); the real check is relative to the recent peak */
     minSharpness: number;
     /** Share of the recent sharpness peak a frame must reach */
@@ -94,8 +112,13 @@ export type DetectionTuning = {
 
 /** How the card's name is read and matched to the catalogue. */
 export type OcrTuning = {
-    /** Whether the title is read at all; off, every frame goes to the picture search */
-    enabled: boolean;
+    /**
+     * Whether the title is read at all; off, every frame goes to the picture search.
+     *
+     * Off, the reader and its models are never downloaded; on with a model that does not read by
+     * default, they load with the first frame that tries.
+     */
+    mode: OcrMode;
     /** How long a frame waits for a reading, in ms */
     budgetMs: number;
     /**
@@ -125,7 +148,13 @@ export type AgreementTuning = {
      * being the best-scoring candidate in the window.
      */
     window: number;
-    /** How many frames of the window must lead with the candidate before verification runs */
+    /**
+     * How many frames of the window must lead with the candidate before verification runs.
+     *
+     * 1: verification decides anyway. On the phone tests right answers had 46 to 67 inliers and the
+     * best wrong candidate 9 or fewer against the 22 an answer needs, while waiting for a second
+     * agreeing frame made a card take 3 seconds or more.
+     */
     hits: number;
     /** Whether frames agree on the exact printing or on the card name, leaving the printing to verification */
     key: AgreementKey;
@@ -167,6 +196,8 @@ export type DisplayTuning = {
     hintDwellMs: number;
     /** Frames in a row that must agree before one complaint replaces another */
     hintConfirmations: number;
+    /** How long a card must go unrecognised before a check in `hint` mode shows its advice, in ms */
+    hintDelayMs: number;
     /** Whether a forming answer ("looks like …") is shown instead of the advice */
     previewWins: boolean;
     /** Whether the card outline is taken down once its frame is old */
@@ -197,20 +228,20 @@ export type TuningKey<G extends TuningGroup> = keyof ScannerTuning[G] & string;
 /** The shipped behaviour. Frozen, so no caller can change the defaults by accident. */
 export const DEFAULT_SCANNER_TUNING: Readonly<ScannerTuning> = deepFreeze({
     gate: {
-        closer: true,
-        minArea: 0.3,
-        tilted: true,
+        closer: "refuse",
+        minArea: 0.2,
+        tilted: "hint",
         minSymmetry: 0.7,
         minAspect: 0.7,
-        glare: true,
+        glare: "hint",
         maxClipped: 0.06,
-        dark: true,
+        dark: "hint",
         minMean: 45,
-        moving: true,
+        moving: "hint",
         maxMotion: 0.012,
         motionPerTime: false,
         motionReferenceMs: 200,
-        blurred: true,
+        blurred: "hint",
         minSharpness: 40,
         relativeSharpness: 0.6,
         absentFrames: 2,
@@ -225,7 +256,7 @@ export const DEFAULT_SCANNER_TUNING: Readonly<ScannerTuning> = deepFreeze({
         quickPass: true,
     },
     ocr: {
-        enabled: true,
+        mode: "auto",
         budgetMs: 350,
         scriptPatience: 6,
         fuzzy: true,
@@ -234,7 +265,7 @@ export const DEFAULT_SCANNER_TUNING: Readonly<ScannerTuning> = deepFreeze({
     },
     agreement: {
         window: 4,
-        hits: 2,
+        hits: 1,
         key: "printing",
     },
     verification: {
@@ -244,7 +275,7 @@ export const DEFAULT_SCANNER_TUNING: Readonly<ScannerTuning> = deepFreeze({
         minAcceptInliers: 22,
         minTieInliers: 40,
         tieRatio: 0.95,
-        prefetch: false,
+        prefetch: true,
     },
     capture: {
         absentFrames: 2,
@@ -252,6 +283,7 @@ export const DEFAULT_SCANNER_TUNING: Readonly<ScannerTuning> = deepFreeze({
     display: {
         hintDwellMs: 1200,
         hintConfirmations: 2,
+        hintDelayMs: 3000,
         previewWins: false,
         hideStaleQuad: false,
         staleQuadMs: 700,
@@ -272,6 +304,7 @@ export type SettingSpec =
     | { kind: "choice"; options: readonly string[] };
 
 const flag = { kind: "boolean" } as const;
+const gateMode = { kind: "choice", options: ["off", "hint", "refuse"] } as const satisfies SettingSpec;
 const range = (min: number, max: number, step: number): SettingSpec => ({ kind: "number", min, max, step });
 
 /**
@@ -282,20 +315,20 @@ const range = (min: number, max: number, step: number): SettingSpec => ({ kind: 
  */
 export const TUNING_SPEC: { [G in TuningGroup]: Record<TuningKey<G>, SettingSpec> } = {
     gate: {
-        closer: flag,
+        closer: gateMode,
         minArea: range(0, 1, 0.01),
-        tilted: flag,
+        tilted: gateMode,
         minSymmetry: range(0, 1, 0.01),
         minAspect: range(0, 1, 0.01),
-        glare: flag,
+        glare: gateMode,
         maxClipped: range(0, 1, 0.01),
-        dark: flag,
+        dark: gateMode,
         minMean: range(0, 255, 1),
-        moving: flag,
+        moving: gateMode,
         maxMotion: range(0, 1, 0.001),
         motionPerTime: flag,
         motionReferenceMs: range(50, 5000, 10),
-        blurred: flag,
+        blurred: gateMode,
         minSharpness: range(0, 2000, 1),
         relativeSharpness: range(0, 1, 0.05),
         absentFrames: range(1, 20, 1),
@@ -310,7 +343,7 @@ export const TUNING_SPEC: { [G in TuningGroup]: Record<TuningKey<G>, SettingSpec
         quickPass: flag,
     },
     ocr: {
-        enabled: flag,
+        mode: { kind: "choice", options: ["auto", "on", "off"] },
         budgetMs: range(50, 3000, 10),
         scriptPatience: range(1, 50, 1),
         fuzzy: flag,
@@ -337,6 +370,7 @@ export const TUNING_SPEC: { [G in TuningGroup]: Record<TuningKey<G>, SettingSpec
     display: {
         hintDwellMs: range(0, 5000, 50),
         hintConfirmations: range(1, 10, 1),
+        hintDelayMs: range(0, 30000, 250),
         previewWins: flag,
         hideStaleQuad: flag,
         staleQuadMs: range(100, 5000, 50),
@@ -486,8 +520,19 @@ export function withSetting(tuning: ScannerTuning, path: SettingPath, value: unk
     return { ...tuning, [path.group]: { ...tuning[path.group], [path.key]: next } };
 }
 
-/** Where this device's tuning is kept, as overrides of the defaults. */
-export const TUNING_KEY = "scanner.debug-tuning.v1";
+/**
+ * Where this device's tuning is kept, as overrides of the defaults.
+ *
+ * The version moves whenever the defaults change underneath stored overrides. v1 held overrides
+ * of the defaults before dhv-embed, when every gate check refused and two frames had to agree; an
+ * override such as "hits 1" or "moving off" meant something else against the new defaults, and the
+ * gate switches changed type, so v1 is dropped rather than read and an Admin starts from the new
+ * defaults.
+ */
+export const TUNING_KEY = "scanner.debug-tuning.v2";
+
+/** Where earlier builds kept the tuning, removed on the next load. */
+const STALE_TUNING_KEYS = ["scanner.debug-tuning.v1"];
 
 /**
  * Reads this device's tuning.
@@ -499,6 +544,7 @@ export const TUNING_KEY = "scanner.debug-tuning.v1";
  */
 export function loadScannerTuning(): ScannerTuning {
     try {
+        for (const stale of STALE_TUNING_KEYS) localStorage.removeItem(stale);
         const stored = localStorage.getItem(TUNING_KEY);
         return sanitizeTuning(stored ? JSON.parse(stored) : {});
     } catch {
@@ -519,4 +565,16 @@ export function saveScannerTuning(tuning: ScannerTuning): void {
     } catch {
         return;
     }
+}
+
+/**
+ * Whether a live frame reads the card's title
+ *
+ * @param ocr the reading settings
+ * @param model the embedding model in use, unknown when the embedder does not say
+ * @returns whether to read
+ */
+export function readsTitle(ocr: OcrTuning, model: EmbeddingModel | undefined): boolean {
+    if (ocr.mode === "auto") return model !== undefined && EMBEDDING_MODELS[model].readsTitle;
+    return ocr.mode === "on";
 }

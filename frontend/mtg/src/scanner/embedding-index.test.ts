@@ -43,7 +43,7 @@ const dhv: Partial<IndexManifest> = {
 
 describe("model and index pairing", () => {
     it("opens the shipped DINOv2 index, which predates the model file record", () => {
-        const index = createEmbeddingIndex(buffers({}));
+        const index = createEmbeddingIndex(buffers({}), { model: "dinov2-small" });
         const query = new Float32Array(768);
         query[1] = 1;
         expect(index.search(index.project(query), 1)[0].printing.name).toBe("Beta");
@@ -61,7 +61,7 @@ describe("model and index pairing", () => {
     });
 
     it("refuses a dhv-embed index for DINOv2 queries", () => {
-        expect(() => createEmbeddingIndex(buffers(dhv))).toThrow('"dhv-embed"');
+        expect(() => createEmbeddingIndex(buffers(dhv), { model: "dinov2-small" })).toThrow('"dhv-embed"');
     });
 
     it("refuses an index built with another export of the same model", () => {
@@ -77,11 +77,18 @@ describe("model and index pairing", () => {
         expect(() =>
             createEmbeddingIndex(buffers({ ...dhv, preprocessing: "area224" }), { model: "dhv-embed" }),
         ).toThrow("bilinear448x320");
-        expect(() => createEmbeddingIndex(buffers({}), { preprocessing: "clahe4+area224" })).toThrow("clahe4");
+        expect(() =>
+            createEmbeddingIndex(buffers({}), { model: "dinov2-small", preprocessing: "clahe4+area224" }),
+        ).toThrow("clahe4");
     });
 
     it("refuses an index whose source vectors are not the model's length", () => {
         expect(() => createEmbeddingIndex(buffers({ ...dhv, sourceDim: 768 }), { model: "dhv-embed" })).toThrow("768");
+    });
+
+    it("expects dhv-embed when the caller names no model", () => {
+        expect(() => createEmbeddingIndex(buffers({}))).toThrow('"dhv-embed"');
+        expect(() => createEmbeddingIndex(buffers(dhv))).not.toThrow();
     });
 
     it("refuses a manifest that names no model", () => {
@@ -101,7 +108,7 @@ describe("name matching", () => {
             { i: "f", n: "Findar", s: "aaa", c: "1", l: "en", f: 0 },
             { i: "w", n: "Windfall", s: "bbb", c: "2", l: "en", f: 0 },
         ];
-        return createEmbeddingIndex(source);
+        return createEmbeddingIndex(source, { model: "dinov2-small" });
     }
 
     it("says how a reading matched", () => {

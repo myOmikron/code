@@ -42,6 +42,7 @@ describe("frame readout", () => {
                 limit: 0.012,
                 bound: "max",
                 failed: true,
+                refuses: true,
             }),
         ).toBe("motion 0.028 > 0.012");
         expect(
@@ -52,13 +53,14 @@ describe("frame readout", () => {
                 limit: 0.3,
                 bound: "min",
                 failed: false,
+                refuses: true,
             }),
         ).toBe("area 0.6 >= 0.3");
         expect(formatMeasure(612.7)).toBe("613");
         expect(formatMeasure(Number.POSITIVE_INFINITY)).toBe("inf");
     });
 
-    it("sums a refused frame up by the checks that failed", () => {
+    it("sums a refused frame up by the refusing checks that failed, leaving hints out", () => {
         const refused = readout({
             stage: "refused",
             gate: {
@@ -70,6 +72,16 @@ describe("frame readout", () => {
                         limit: 0.012,
                         bound: "max",
                         failed: true,
+                        refuses: true,
+                    },
+                    {
+                        shortcoming: "dark",
+                        measure: "mean",
+                        value: 20,
+                        limit: 45,
+                        bound: "min",
+                        failed: true,
+                        refuses: false,
                     },
                 ],
                 rawMotion: 0.028,

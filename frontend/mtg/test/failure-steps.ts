@@ -37,12 +37,15 @@ const model = option("--model", "mtg");
 const keepAll = process.argv.includes("--all");
 
 const manifest = JSON.parse(await readFile(join(indexDir, "manifest.json"), "utf8"));
-const index = createEmbeddingIndex({
-    manifest,
-    projection: (await readFile(join(indexDir, "projection.f32"))).buffer as ArrayBuffer,
-    vectors: (await readFile(join(indexDir, "vectors.i8"))).buffer as ArrayBuffer,
-    cards: JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8")),
-});
+const index = createEmbeddingIndex(
+    {
+        manifest,
+        projection: (await readFile(join(indexDir, "projection.f32"))).buffer as ArrayBuffer,
+        vectors: (await readFile(join(indexDir, "vectors.i8"))).buffer as ArrayBuffer,
+        cards: JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8")),
+    },
+    { model: "dinov2-small" },
+);
 
 const worker = await createWorker(model, 1, { langPath, gzip: true, cacheMethod: "none", logger: () => undefined });
 await worker.setParameters({

@@ -112,7 +112,7 @@ export function readoutSummary(readout: FrameReadout): string {
     if (readout.stage === "no-card") {
         parts.push(`no card (${readout.detection.pass})`);
     } else if (readout.stage === "refused") {
-        const failed = readout.gate?.checks.filter((check) => check.failed) ?? [];
+        const failed = readout.gate?.checks.filter((check) => check.failed && check.refuses) ?? [];
         parts.push(`refused ${failed.map(describeCheck).join(", ")}`);
     } else {
         parts.push(`${readout.path} ${readout.leader}`.trim());

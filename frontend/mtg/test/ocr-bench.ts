@@ -32,12 +32,15 @@ const width = Number(option("--width", "1080"));
 const langPath = option("--lang", join(here, "..", "public", "tesseract"));
 
 const manifest = JSON.parse(await readFile(join(indexDir, "manifest.json"), "utf8"));
-const index = createEmbeddingIndex({
-    manifest,
-    projection: (await readFile(join(indexDir, "projection.f32"))).buffer as ArrayBuffer,
-    vectors: (await readFile(join(indexDir, "vectors.i8"))).buffer as ArrayBuffer,
-    cards: JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8")),
-});
+const index = createEmbeddingIndex(
+    {
+        manifest,
+        projection: (await readFile(join(indexDir, "projection.f32"))).buffer as ArrayBuffer,
+        vectors: (await readFile(join(indexDir, "vectors.i8"))).buffer as ArrayBuffer,
+        cards: JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8")),
+    },
+    { model: "dinov2-small" },
+);
 
 const worker = await createWorker(option("--model", "mtg"), 1, {
     langPath,

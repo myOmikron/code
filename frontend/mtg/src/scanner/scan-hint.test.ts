@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createScanHint } from "./scan-hint";
+import { complaintOf, createRecognitionWait, createScanHint } from "./scan-hint";
+import { DEFAULT_SCANNER_TUNING } from "./scanner-tuning";
 import type { Shortcoming } from "./frame-gate";
 
 /**
@@ -87,5 +88,62 @@ describe("scan hint tuning", () => {
         expect(hint.observe("moving", 0, timing)).toBe("moving");
         expect(hint.observe(null, 250, timing)).toBe("moving");
         expect(hint.observe(null, 300, timing)).toBeNull();
+    });
+});
+
+describe("advice that waits for a struggling recognition", () => {
+    const delay = DEFAULT_SCANNER_TUNING.display.hintDelayMs;
+
+    /**
+     * The complaint after each frame of a dark card that is never recognised, frames 500 ms apart
+     *
+     * @param frames whether each frame showed the card
+     * @returns the complaint per frame
+     */
+    function dark(frames: boolean[]): (Shortcoming | null)[] {
+        const wait = createRecognitionWait();
+        return frames.map((card, frame) =>
+            complaintOf([], card ? ["dark"] : [], wait.observe(card, false, frame * 500), delay),
+        );
+    }
+
+    it("waits a few seconds by default", () => {
+        expect(delay).toBe(3000);
+    });
+
+    it("keeps a hint back until the card has gone unrecognised for the delay", () => {
+        expect(dark([true, true, true, true, true, true, true, true])).toEqual([
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            "dark",
+            "dark",
+        ]);
+    });
+
+    it("raises a refusal at once", () => {
+        expect(complaintOf(["closer"], ["dark"], 0, delay)).toBe("closer");
+    });
+
+    it("keeps waiting through a detection blink and starts over once the card is gone", () => {
+        expect(dark([true, true, true, false, true, true, true])).toEqual([null, null, null, null, null, null, "dark"]);
+        const wait = createRecognitionWait();
+        wait.observe(true, false, 0);
+        wait.observe(false, false, 1000);
+        wait.observe(false, false, 2000);
+        expect(wait.observe(true, false, 3000)).toBe(0);
+    });
+
+    it("starts over after a recognition and after a reset", () => {
+        const wait = createRecognitionWait();
+        wait.observe(true, false, 0);
+        expect(wait.observe(true, false, 4000)).toBe(4000);
+        expect(wait.observe(true, true, 4500)).toBe(0);
+        expect(wait.observe(true, false, 5000)).toBe(0);
+        wait.reset();
+        expect(wait.observe(true, false, 9000)).toBe(0);
     });
 });

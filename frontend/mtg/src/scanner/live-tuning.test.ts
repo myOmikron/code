@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EmbeddingIndex, IndexMatch, NameMatch } from "./embedding-index";
 import type { Embedder } from "./embedder";
+import type { EmbeddingModel } from "./embedding-models";
 import { guideRegion, previewFrame } from "./live-pipeline";
 import { loadReader } from "./ocr";
 import { DEFAULT_SCANNER_TUNING, sanitizeTuning } from "./scanner-tuning";
@@ -8,6 +9,14 @@ import type { ScannerTuning } from "./scanner-tuning";
 
 const detection = vi.hoisted(() => ({
     options: [] as unknown[],
+    quality: {
+        areaFraction: 0.6,
+        symmetry: 0.95,
+        aspect: 0.95,
+        motion: 0,
+        sharpness: 600,
+        exposure: { mean: 110, clipped: 0 },
+    },
     card: {
         quad: {
             topLeft: { x: 0, y: 0 },
@@ -29,16 +38,7 @@ vi.mock("./card-detect", () => ({
     shrinkQuad: (quad: unknown) => quad,
     rectifyCardIn: async () => ({ width: 1, height: 1, data: new Uint8ClampedArray(4) }),
 }));
-vi.mock("./image-quality", () => ({
-    measureFrame: async () => ({
-        areaFraction: 0.6,
-        symmetry: 0.95,
-        aspect: 0.95,
-        motion: 0,
-        sharpness: 600,
-        exposure: { mean: 110, clipped: 0 },
-    }),
-}));
+vi.mock("./image-quality", () => ({ measureFrame: async () => detection.quality }));
 vi.mock("./ocr", () => ({
     loadReader: vi.fn(async () => ({ model: "test", readTitle: async () => "Windau" })),
 }));
@@ -60,11 +60,13 @@ const candidate = (id: string, name: string, score: number): IndexMatch =>
  *
  * @param tuning the tuning for the frame
  * @param match how the reading resolves
+ * @param model the embedding model the frame runs with, DINOv2 by default since it reads titles
  * @returns the preview and the index calls
  */
 async function frame(
     tuning: ScannerTuning = DEFAULT_SCANNER_TUNING,
     match: NameMatch = { name: "findar", kind: "fuzzy", distance: 2 },
+    model: EmbeddingModel = "dinov2-small",
 ) {
     const search = vi.fn(() => [candidate("plst", "Windfall", 0.7), candidate("findar-a", "Findar", 0.5)]);
     const searchNamed = vi.fn(() => [candidate("findar-a", "Findar", 0.3)]);
@@ -81,7 +83,7 @@ async function frame(
     const preview = await previewFrame(
         { width: 100, height: 140, data: new Uint8ClampedArray(100 * 140 * 4) },
         index,
-        { embed } as unknown as Embedder,
+        { embed, model } as unknown as Embedder,
         0,
         "en",
         [],
@@ -93,14 +95,17 @@ async function frame(
 }
 
 beforeEach(() => vi.stubGlobal("navigator", { userAgent: "Android AppleWebKit/537.36 Chrome/130" }));
+const WELL_PRESENTED = { ...detection.quality };
+
 afterEach(() => {
     vi.unstubAllGlobals();
     vi.clearAllMocks();
     detection.options = [];
+    detection.quality = { ...WELL_PRESENTED };
 });
 
 describe("live pipeline tuning", () => {
-    it("verifies only the fuzzy name's printings by default", async () => {
+    it("verifies only the fuzzy name's printings by default with DINOv2", async () => {
         const { preview, search, matchName } = await frame();
         expect(matchName).toHaveBeenCalledWith("Windau", { fuzzy: true, maxEdits: 0 });
         expect(search).not.toHaveBeenCalled();
@@ -131,7 +136,7 @@ describe("live pipeline tuning", () => {
     });
 
     it("skips reading altogether with OCR switched off", async () => {
-        const { preview, search, matchName } = await frame(sanitizeTuning({ ocr: { enabled: false } }));
+        const { preview, search, matchName } = await frame(sanitizeTuning({ ocr: { mode: "off" } }));
         expect(loadReader).not.toHaveBeenCalled();
         expect(matchName).not.toHaveBeenCalled();
         expect(search).toHaveBeenCalledWith(expect.any(Float32Array), 6);
@@ -140,8 +145,54 @@ describe("live pipeline tuning", () => {
     });
 
     it("searches as wide a shortlist as the tuning asks for", async () => {
-        const { search } = await frame(sanitizeTuning({ ocr: { enabled: false }, verification: { shortlist: 12 } }));
+        const { search } = await frame(sanitizeTuning({ ocr: { mode: "off" }, verification: { shortlist: 12 } }));
         expect(search).toHaveBeenCalledWith(expect.any(Float32Array), 12);
+    });
+
+    it("never loads the reader with dhv-embed by default and searches by picture", async () => {
+        const { preview, search, matchName } = await frame(DEFAULT_SCANNER_TUNING, undefined, "dhv-embed");
+        expect(loadReader).not.toHaveBeenCalled();
+        expect(matchName).not.toHaveBeenCalled();
+        expect(search).toHaveBeenCalledWith(expect.any(Float32Array), 6);
+        expect(preview.ocrModel).toBe("disabled");
+        expect(preview.readout.ocr.skipped).toContain("Modell");
+        expect(preview.readout.path).toBe("sight");
+    });
+
+    it("loads the reader with dhv-embed once an Admin switches reading on", async () => {
+        const { preview } = await frame(sanitizeTuning({ ocr: { mode: "on" } }), undefined, "dhv-embed");
+        expect(loadReader).toHaveBeenCalledWith("en");
+        expect(preview.readout.path).toBe("name");
+    });
+
+    it("reads with DINOv2 by default", async () => {
+        await frame();
+        expect(loadReader).toHaveBeenCalledWith("en");
+    });
+
+    it("recognises a dark, moving card by default and hands on what was wrong as hints", async () => {
+        detection.quality = { ...WELL_PRESENTED, exposure: { mean: 20, clipped: 0 } };
+        const { preview, embed } = await frame(DEFAULT_SCANNER_TUNING, undefined, "dhv-embed");
+        expect(preview.attempted).toBe(true);
+        expect(embed).toHaveBeenCalledOnce();
+        expect(preview.shortcomings).toEqual([]);
+        expect(preview.hints).toEqual(["dark"]);
+        expect(preview.candidates.length).toBeGreaterThan(0);
+    });
+
+    it("refuses that card once an Admin switches the check back to refusing", async () => {
+        detection.quality = { ...WELL_PRESENTED, exposure: { mean: 20, clipped: 0 } };
+        const { preview, embed } = await frame(sanitizeTuning({ gate: { dark: "refuse" } }), undefined, "dhv-embed");
+        expect(preview.attempted).toBe(false);
+        expect(embed).not.toHaveBeenCalled();
+        expect(preview.shortcomings).toEqual(["dark"]);
+    });
+
+    it("refuses a card below a fifth of the guide and takes one above it", async () => {
+        detection.quality = { ...WELL_PRESENTED, areaFraction: 0.17 };
+        expect((await frame(DEFAULT_SCANNER_TUNING, undefined, "dhv-embed")).preview.shortcomings).toEqual(["closer"]);
+        detection.quality = { ...WELL_PRESENTED, areaFraction: 0.25 };
+        expect((await frame(DEFAULT_SCANNER_TUNING, undefined, "dhv-embed")).preview.attempted).toBe(true);
     });
 
     it("hands the detection settings to the detector and reports which pass found the card", async () => {

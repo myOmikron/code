@@ -105,10 +105,10 @@ describe("live worker scheduling", () => {
         });
         mocks.loadModel.mockImplementationOnce(async () => {
             expect(mocks.loadCv).not.toHaveBeenCalled();
-            return { model: "dinov2-small", backend: "wasm", runtime: "test", notes: [] };
+            return { model: "dhv-embed", backend: "wasm", runtime: "test", notes: [] };
         });
         await scan();
-        expect(mocks.loadModel).toHaveBeenCalledWith(expect.any(Function), "off", "dinov2-small");
+        expect(mocks.loadModel).toHaveBeenCalledWith(expect.any(Function), "off", "dhv-embed");
         expect(mocks.loadCv).toHaveBeenCalledOnce();
         expect(mocks.loadOcr).not.toHaveBeenCalled();
         expect(mocks.warm).not.toHaveBeenCalled();
@@ -204,7 +204,7 @@ describe("live worker tuning", () => {
         await scan({ tuning });
         const used = mocks.preview.mock.calls[0][8];
         expect(used.gate.maxMotion).toBe(0.05);
-        expect(used.gate.moving).toBe(true);
+        expect(used.gate.moving).toBe("hint");
         expect(used.agreement).toEqual({ window: 12, hits: 3, key: "printing" });
         expect(mocks.confirm.mock.calls[0][1]).toEqual(used);
     });
@@ -214,14 +214,23 @@ describe("live worker tuning", () => {
         expect(mocks.seen).toHaveBeenCalledWith("name:Card", 0.8, false, expect.objectContaining({ key: "name" }));
     });
 
-    it("prefetches no references by default", async () => {
+    it("prefetches references for a frame that has not agreed yet by default", async () => {
         await scan();
+        expect(mocks.prefetch).toHaveBeenCalledOnce();
+    });
+
+    it("prefetches no references once an Admin switches it off", async () => {
+        await scan({ tuning: { verification: { prefetch: false } } });
         expect(mocks.prefetch).not.toHaveBeenCalled();
     });
 
-    it("prefetches references for a frame that has not agreed yet when switched on", async () => {
-        await scan({ tuning: { verification: { prefetch: true } } });
-        expect(mocks.prefetch).toHaveBeenCalledOnce();
+    it("hands the gate's hints on with the frame", async () => {
+        const preview = await mocks.preview();
+        mocks.preview.mockResolvedValue({ ...preview, hints: ["dark", "moving"] });
+        const result = await scan();
+        expect(result.hints).toEqual(["dark", "moving"]);
+        expect(result.shortcomings).toEqual([]);
+        expect(result.preview).not.toBeNull();
     });
 
     it("reports what the frame did, numbered so a saved frame can find its readout", async () => {
@@ -230,7 +239,7 @@ describe("live worker tuning", () => {
             sequence: 1,
             stage: "candidates",
             leader: "Card abc/1",
-            agreement: { key: "card/0", agreed: false, hits: 2, window: 4 },
+            agreement: { key: "card/0", agreed: false, hits: 1, window: 4 },
             verification: null,
         });
     });
@@ -264,10 +273,24 @@ describe("embedding model", () => {
     it("refuses a load for another model than the one it holds", async () => {
         const scope = await worker();
         await scope.onmessage({ data: { type: "load", id: 1 } });
-        await scope.onmessage({ data: { type: "load", id: 2, model: "dhv-embed" } });
+        await scope.onmessage({ data: { type: "load", id: 2, model: "dinov2-small" } });
         expect(scope.postMessage).toHaveBeenCalledWith(
-            expect.objectContaining({ type: "error", id: 2, message: expect.stringContaining("dinov2-small") }),
+            expect.objectContaining({ type: "error", id: 2, message: expect.stringContaining("dhv-embed") }),
         );
         expect(mocks.loadModel).toHaveBeenCalledOnce();
+    });
+
+    it("loads dhv-embed when no model is named, without the title reader", async () => {
+        const scope = await worker();
+        await scope.onmessage({ data: { type: "load", id: 1 } });
+        expect(mocks.loadModel).toHaveBeenCalledWith(expect.any(Function), "full", "dhv-embed");
+        expect(mocks.loadCv).toHaveBeenCalledOnce();
+        expect(mocks.loadOcr).not.toHaveBeenCalled();
+    });
+
+    it("warms the title reader alongside DINOv2", async () => {
+        const scope = await worker();
+        await scope.onmessage({ data: { type: "load", id: 1, model: "dinov2-small", language: "de" } });
+        expect(mocks.loadOcr).toHaveBeenCalledWith("de");
     });
 });

@@ -18,19 +18,26 @@ const indexDir = join(here, "..", "public", "data", "scan-index");
 const [cropPath, wantedSet] = process.argv.slice(2);
 
 const manifest = JSON.parse(await readFile(join(indexDir, "manifest.json"), "utf8"));
-const index = createEmbeddingIndex({
-    manifest,
-    projection: (await readFile(join(indexDir, "projection.f32"))).buffer as ArrayBuffer,
-    vectors: (await readFile(join(indexDir, "vectors.i8"))).buffer as ArrayBuffer,
-    cards: JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8")),
-});
+const index = createEmbeddingIndex(
+    {
+        manifest,
+        projection: (await readFile(join(indexDir, "projection.f32"))).buffer as ArrayBuffer,
+        vectors: (await readFile(join(indexDir, "vectors.i8"))).buffer as ArrayBuffer,
+        cards: JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8")),
+    },
+    { model: "dinov2-small" },
+);
 
 const session = await ort.InferenceSession.create(join(here, "..", ".cache", "models", "model.onnx"), {
     intraOpNumThreads: 12,
 });
 
 async function read(path: string): Promise<RgbaImage> {
-    const { data, info } = await sharp(path).resize(488, 680, { fit: "fill" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { data, info } = await sharp(path)
+        .resize(488, 680, { fit: "fill" })
+        .ensureAlpha()
+        .raw()
+        .toBuffer({ resolveWithObject: true });
     return { data: new Uint8ClampedArray(data), width: info.width, height: info.height };
 }
 
@@ -45,7 +52,9 @@ async function embed(image: RgbaImage): Promise<Float32Array> {
 const matches = index.search(index.project(await embed(await read(cropPath))), 3000);
 console.log("Beste Treffer:");
 for (const match of matches.slice(0, 8)) {
-    console.log(`  ${match.score.toFixed(4)}  ${match.printing.name.slice(0, 34).padEnd(36)} ${match.printing.set} ${match.printing.collectorNumber}`);
+    console.log(
+        `  ${match.score.toFixed(4)}  ${match.printing.name.slice(0, 34).padEnd(36)} ${match.printing.set} ${match.printing.collectorNumber}`,
+    );
 }
 const rank = matches.findIndex((match) => match.printing.set === wantedSet);
 console.log(

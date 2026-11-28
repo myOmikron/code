@@ -26,7 +26,7 @@ import type { CardQuad } from "src/scanner/card-detect";
 import { createCaptureGate } from "src/scanner/capture-gate";
 import { conservativeScanner } from "src/scanner/runtime-policy";
 import { createScanRest } from "src/scanner/scan-rest";
-import { createScanHint } from "src/scanner/scan-hint";
+import { complaintOf, createRecognitionWait, createScanHint } from "src/scanner/scan-hint";
 import { searchTip } from "src/scanner/scan-tip";
 import type { SearchTip } from "src/scanner/scan-tip";
 import {
@@ -267,6 +267,7 @@ export function LiveScanner({ session }: LiveScannerProps) {
     const scanGeneration = useRef(0);
     const scanRest = useRef(createScanRest());
     const scanHint = useRef(createScanHint());
+    const recognitionWait = useRef(createRecognitionWait());
     const emptyFrames = useRef(0);
     const [tip, setTip] = useState<SearchTip | null>(null);
     const lastCardAt = useRef(0);
@@ -403,6 +404,7 @@ export function LiveScanner({ session }: LiveScannerProps) {
                         attempts: 0,
                         embedAverage: previous?.embedAverage ?? { runs: 0, milliseconds: 0 },
                         shortcomings: [],
+                        hints: [],
                         readout: null,
                         timings: {
                             detect: detection.milliseconds,
@@ -426,12 +428,20 @@ export function LiveScanner({ session }: LiveScannerProps) {
             if (adminRef.current && readout) setReadouts((previous) => [...previous, readout].slice(-READOUTS_KEPT));
             const recognition = recognitionOf(result);
             if (recognition) recognitions.current = [...recognitions.current, recognition].slice(-RECOGNITIONS_KEPT);
-            const { display, capture } = tuningRef.current;
+            const { display, capture, gate } = tuningRef.current;
+            const now = performance.now();
+            const waited = recognitionWait.current.observe(
+                result.quad !== null,
+                result.outcome?.status === "recognised",
+                now,
+                gate.absentFrames,
+            );
             setHint(
-                scanHint.current.observe(result.shortcomings[0] ?? null, performance.now(), {
-                    dwell: display.hintDwellMs,
-                    confirmations: display.hintConfirmations,
-                }),
+                scanHint.current.observe(
+                    complaintOf(result.shortcomings, result.hints, waited, display.hintDelayMs),
+                    now,
+                    { dwell: display.hintDwellMs, confirmations: display.hintConfirmations },
+                ),
             );
 
             if (result.crop) {
@@ -537,6 +547,7 @@ export function LiveScanner({ session }: LiveScannerProps) {
             window.clearTimeout(timer);
             running.current =
                 !document.hidden && !settings && !staging && !diagnostics && !debugPanel && report === null;
+            recognitionWait.current.reset();
             if (!running.current) {
                 scanGeneration.current += 1;
                 resetLiveTracking();
