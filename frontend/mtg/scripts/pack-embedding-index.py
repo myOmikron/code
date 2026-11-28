@@ -1,23 +1,27 @@
-"""Projects the raw embedding vectors down and packs them into the runtime index.
+"""Packs the vectors of a keyed vector store into the runtime index.
 
-Reads the float32 vectors produced by build-embedding-index.mjs, fits a PCA on a sample,
+Takes the catalogue (faces.jsonl) in its order, looks each face's vector up in the store that
+`scan:embed` writes (scripts/vector-store.ts describes the format), fits a PCA on a sample,
 projects every vector to a much smaller dimension, quantises to int8 and writes the files the
-app loads. Splitting this out from the inference step is deliberate: it runs in seconds, so the
-projection can be retuned without paying 45 minutes of inference again.
+app loads. A face without a vector of its current image stops the pack and is listed, unless
+--skip-missing leaves such faces out of the index.
+
+The PCA is refit on every pack. The whole index ships as one unit anyway, so a fixed projection
+would keep no row stable for any client, and a fit on the catalogue being shipped is the one that
+describes it: a new set with a new frame or treatment is part of the variance it keeps.
 
 The quantisation scale is a single global factor, not one per dimension. A per-dimension scale
 would represent each vector more accurately but would distort the dot product, because the
 squared scale of each dimension would then weight the sum. One factor keeps the integer dot
 product proportional to the real one.
 
-Which model, model file, pooling and preprocessing the vectors come from is read from the
-builder's sidecar JSON and carried into the manifest, which the app checks against what it
-embeds its queries with.
+Which model, model file, pooling and preprocessing the vectors come from is read from the store's
+segment headers and carried into the manifest, which the app checks against what it embeds its
+queries with.
 
-Usage: python3 scripts/pack-embedding-index.py [--vectors .cache/embeddings/dhv-embed.bilinear.f32]
-           [--dim 128] [--projection pca|identity] [--sample 50000] [--cache DIR] [--out DIR]
-       without --vectors: [--preprocessing clahe4+area224|area224] picks a DINOv2 vector file
-       under <cache>/embeddings, as before
+Usage: python3 scripts/pack-embedding-index.py (--store DIR | --model M) [--faces F] [--cache DIR]
+           [--embeddings DIR] [--dim 128] [--projection pca|identity] [--sample 50000] [--out DIR]
+           [--skip-missing]
 """
 
 import argparse
@@ -25,13 +29,16 @@ import gzip
 import hashlib
 import json
 import os
+import uuid
+import zlib
 from pathlib import Path
 
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
 PUBLIC_DATA = HERE.parent / "public" / "data"
-DINOV2 = {"model": "dinov2-small", "pooling": "cls+patchmean", "dim": 768, "index": "scan-index"}
+HEADER_BYTES = 4096
+MAGIC = b"SCANVEC1"
 
 
 def parse_args():
@@ -45,59 +52,140 @@ def parse_args():
     )
     parser.add_argument("--sample", type=int, default=50000, help="vectors used to fit the PCA")
     parser.add_argument("--seed", type=int, default=17)
-    parser.add_argument(
-        "--preprocessing",
-        default="clahe4+area224",
-        choices=["clahe4+area224", "area224"],
-        help="which DINOv2 variant's vectors to pack when --vectors is not given",
-    )
-    parser.add_argument("--vectors", default=None, help="raw .f32 file; its .json sidecar names the model")
+    parser.add_argument("--store", default=None, help="vector store directory, or its name under --embeddings")
+    parser.add_argument("--model", default=None, help="without --store: the one store of this model under --embeddings")
     parser.add_argument(
         "--cache",
         default=os.environ.get("SCAN_CACHE", str(HERE.parent / ".cache" / "scryfall")),
-        help="reference cache holding faces.jsonl, or SCAN_CACHE",
+        help="reference cache holding faces.jsonl and the images, or SCAN_CACHE",
+    )
+    parser.add_argument(
+        "--faces", default=os.environ.get("SCAN_FACES"), help="catalogue, or SCAN_FACES; defaults to <cache>/faces.jsonl"
     )
     parser.add_argument(
         "--embeddings",
         default=os.environ.get("SCAN_EMBEDDINGS"),
-        help="where DINOv2 vector files are looked up, or SCAN_EMBEDDINGS; defaults to <cache>/embeddings",
+        help="where stores are looked up, or SCAN_EMBEDDINGS; defaults to <cache>/embeddings",
     )
     parser.add_argument("--out", default=None, help="index directory, defaults to the one the app serves")
+    parser.add_argument("--skip-missing", action="store_true", help="leave faces without a vector out of the index")
     return parser.parse_args()
 
 
-def describe_vectors(args):
-    """Finds the raw vector file and what made it."""
-    if args.vectors:
-        path = Path(args.vectors)
-        meta = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
-        return path, meta
-    slug = "clahe4" if args.preprocessing == "clahe4+area224" else "plain"
+def find_store(args):
+    """The store directory named by --store or --model."""
     embeddings = Path(args.embeddings) if args.embeddings else Path(args.cache) / "embeddings"
-    path = embeddings / f"dinov2-small.{slug}.f32"
-    meta = {**DINOV2, **json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))}
-    meta["preprocessing"] = args.preprocessing
-    return path, meta
+    if args.store:
+        path = Path(args.store)
+        return path if path.is_dir() else embeddings / args.store
+    if not args.model:
+        raise SystemExit("--store oder --model angeben")
+    found = sorted(p for p in embeddings.glob(f"{args.model}.*") if p.is_dir())
+    if len(found) != 1:
+        names = [p.name for p in found]
+        raise SystemExit(f"{len(found)} Speicher für {args.model} unter {embeddings}, mit --store wählen: {names}")
+    return found[0]
 
 
-def load_vectors(path, source_dim):
-    raw = np.fromfile(path, dtype=np.float32)
-    count = raw.size // source_dim
-    if raw.size % source_dim:
-        raise SystemExit(f"{path} enthält {raw.size} Werte, kein Vielfaches von {source_dim}")
-    return raw[: count * source_dim].reshape(count, source_dim)
+def record_dtype(dim):
+    return np.dtype(
+        [
+            ("id", "V16"),
+            ("face", "<u4"),
+            ("bytes", "<u4"),
+            ("mtime", "<i8"),
+            ("digest", "V16"),
+            ("vector", "<f4", (dim,)),
+            ("crc", "<u4"),
+        ]
+    )
 
 
-def load_faces(cache, count):
-    faces = []
-    with open(Path(cache) / "faces.jsonl", encoding="utf-8") as handle:
-        for index, line in enumerate(handle):
-            if index >= count:
-                break
-            faces.append(json.loads(line))
-    if len(faces) != count:
-        raise SystemExit(f"faces.jsonl hat {len(faces)} Zeilen, erwartet {count}")
-    return faces
+def read_store(path):
+    """Every record of every segment whose checksum holds, and the identity they share."""
+    segments = sorted(path.glob("*.vec"))
+    if not segments:
+        raise SystemExit(f"{path} enthält keine Vektoren")
+    identity = None
+    parts = []
+    damaged = 0
+    for segment in segments:
+        with open(segment, "rb") as handle:
+            header = handle.read(HEADER_BYTES)
+        if len(header) < HEADER_BYTES or header[:8] != MAGIC:
+            raise SystemExit(f"{segment} ist kein Vektorspeicher")
+        length = int.from_bytes(header[8:12], "little")
+        found = json.loads(header[12 : 12 + length].decode("utf-8"))
+        if identity is None:
+            identity = found
+        elif found != identity:
+            raise SystemExit(f"{segment} gehört zu anderen Vektoren als {segments[0]}: {found} statt {identity}")
+        dtype = record_dtype(identity["dim"])
+        count = (segment.stat().st_size - HEADER_BYTES) // dtype.itemsize
+        if count == 0:
+            continue
+        records = np.memmap(segment, dtype=dtype, mode="r", offset=HEADER_BYTES, shape=(count,))
+        raw = records.view(np.uint8).reshape(count, dtype.itemsize)
+        intact = np.fromiter((zlib.crc32(row[:-4]) for row in raw), dtype=np.uint32, count=count) == records["crc"]
+        damaged += int(count - intact.sum())
+        parts.append((records, np.flatnonzero(intact)))
+    return identity, parts, damaged
+
+
+def image_digest(path):
+    with open(path, "rb") as handle:
+        return hashlib.sha256(handle.read()).digest()[:16]
+
+
+def resolve(faces, cache, parts):
+    """For each face, the segment and record holding a vector of its current image, or None."""
+    candidates = {}
+    columns = []
+    for part, (records, intact) in enumerate(parts):
+        ids = records["id"].tobytes()
+        faces_of = records["face"].tolist()
+        columns.append((records["bytes"].tolist(), records["mtime"].tolist(), records["digest"]))
+        for row in intact.tolist():
+            candidates.setdefault((ids[16 * row : 16 * row + 16], faces_of[row]), []).append((part, row))
+    chosen = []
+    for face in faces:
+        found = candidates.get((uuid.UUID(face["id"]).bytes, face["face"]))
+        path = Path(cache) / face["image"]
+        info = path.stat() if found and path.exists() else None
+        if info is None:
+            chosen.append(None)
+            continue
+        newest_first = found[::-1]
+        pick = next(
+            (
+                (part, row)
+                for part, row in newest_first
+                if columns[part][0][row] == info.st_size and columns[part][1][row] == info.st_mtime_ns
+            ),
+            None,
+        )
+        if pick is None:
+            digest = image_digest(path)
+            pick = next(((part, row) for part, row in newest_first if bytes(columns[part][2][row]) == digest), None)
+        chosen.append(pick)
+    return chosen
+
+
+def load_faces(path):
+    with open(path, encoding="utf-8") as handle:
+        return [json.loads(line) for line in handle if line.strip()]
+
+
+def gather(parts, chosen, dim):
+    """The vectors of the chosen records, in catalogue order."""
+    vectors = np.empty((len(chosen), dim), dtype=np.float32)
+    part_of = np.array([pick[0] for pick in chosen], dtype=np.int64)
+    row_of = np.array([pick[1] for pick in chosen], dtype=np.int64)
+    for part, (records, _) in enumerate(parts):
+        rows = np.flatnonzero(part_of == part)
+        if rows.size:
+            vectors[rows] = records["vector"][row_of[rows]]
+    return vectors
 
 
 def fit_pca(vectors, dim, sample_size, seed):
@@ -115,15 +203,39 @@ def fit_pca(vectors, dim, sample_size, seed):
 
 def main():
     args = parse_args()
-    path, meta = describe_vectors(args)
+    store = find_store(args)
+    meta, parts, damaged = read_store(store)
     source_dim = meta["dim"]
-    output = Path(args.out) if args.out else PUBLIC_DATA / meta.get("index", DINOV2["index"])
-    output.mkdir(parents=True, exist_ok=True)
+    output = Path(args.out) if args.out else PUBLIC_DATA / meta["index"]
+    served = HERE.parent / "public" / "models" / meta["modelFile"]
+    if served.exists() and hashlib.sha256(served.read_bytes()).hexdigest() != meta["modelSha256"]:
+        raise SystemExit(f"{store} wurde mit einem anderen {meta['modelFile']} eingebettet, als {served} ist")
 
-    vectors = load_vectors(path, source_dim)
+    faces_path = Path(args.faces) if args.faces else Path(args.cache) / "faces.jsonl"
+    faces = load_faces(faces_path)
+    chosen = resolve(faces, args.cache, parts)
+    missing = [face for face, pick in zip(faces, chosen) if pick is None]
+    if damaged:
+        print(f"{damaged} beschädigte Einträge in {store} übergangen")
+    if missing:
+        listing = "\n".join(
+            f"  {face['id']}/{face['face']} {face['set']} {face['collectorNumber']} {face['name']}" for face in missing[:20]
+        )
+        more = f"\n  ... und {len(missing) - 20} weitere" if len(missing) > 20 else ""
+        if not args.skip_missing:
+            raise SystemExit(
+                f"{len(missing)} von {len(faces)} Faces ohne Vektor ihres aktuellen Bildes:\n{listing}{more}\n"
+                "Erst pnpm run scan:embed, oder --skip-missing lässt sie aus dem Index."
+            )
+        print(f"{len(missing)} Faces ohne Vektor ausgelassen:\n{listing}{more}")
+        faces = [face for face, pick in zip(faces, chosen) if pick is not None]
+        chosen = [pick for pick in chosen if pick is not None]
+
+    vectors = gather(parts, chosen, source_dim)
     count = vectors.shape[0]
-    print(f"{count} Vektoren à {source_dim} von {meta['model']} ({meta.get('modelFile', '?')}), {meta['preprocessing']}")
-    faces = load_faces(args.cache, count)
+    output.mkdir(parents=True, exist_ok=True)
+    print(f"{count} Vektoren à {source_dim} von {meta['model']} ({meta['modelFile']}), {meta['preprocessing']}")
+    print(f"aus {store}")
 
     if args.projection == "identity":
         if args.dim != source_dim:
@@ -199,7 +311,7 @@ def main():
         # refuses an index whose vectors were made by a different model, model file or
         # preprocessing than its queries.
         "model": meta["model"],
-        **({"modelFile": meta["modelFile"]} if meta.get("modelFile") else {}),
+        "modelFile": meta["modelFile"],
         "pooling": meta["pooling"],
         "preprocessing": meta["preprocessing"],
         "projection": args.projection,

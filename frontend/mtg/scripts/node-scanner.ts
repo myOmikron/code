@@ -4,8 +4,7 @@
 //! session over the chosen model, and an index that is checked against that model. Kept in one
 //! place so a harness cannot measure one model against another model's index.
 import { readFile } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { basename, join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import ort from "onnxruntime-node";
 import type { RgbaImage } from "../src/scanner/card-detect";
@@ -20,41 +19,9 @@ import {
 import type { EmbeddingModelSpec, Preprocessing } from "../src/scanner/embedding";
 import { createEmbeddingIndex } from "../src/scanner/embedding-index";
 import type { EmbeddingIndex } from "../src/scanner/embedding-index";
+import { option, root } from "./scan-paths";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-
-/**
- * Reads a `--flag value` pair from the command line
- *
- * @param flag
- * @param fallback returned when the flag is absent
- * @returns the value
- */
-export function option(flag: string, fallback: string): string {
-    const index = process.argv.indexOf(flag);
-    return index === -1 ? fallback : process.argv[index + 1];
-}
-
-/**
- * The reference cache: `faces.jsonl` and the `images/` it names.
- *
- * `--cache` or `SCAN_CACHE`, so a second checkout can read the 40 GB of images another one
- * already holds instead of downloading them again.
- *
- * @returns the directory
- */
-export function cacheDir(): string {
-    return option("--cache", process.env.SCAN_CACHE ?? join(root, ".cache", "scryfall"));
-}
-
-/**
- * Where raw vectors are written and read, `--embeddings` or `<cache>/embeddings`
- *
- * @returns the directory
- */
-export function embeddingsDir(): string {
-    return option("--embeddings", process.env.SCAN_EMBEDDINGS ?? join(cacheDir(), "embeddings"));
-}
+export { cacheDir, embeddingsDir, facesPath, option } from "./scan-paths";
 
 /**
  * The model a tool runs, from `--model`
