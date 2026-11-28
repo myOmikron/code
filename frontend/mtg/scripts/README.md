@@ -68,6 +68,18 @@ different index even when its faces and vectors are the same.
    `ARG MTG_ASSETS_VERSION=vN` in `frontend/mtg/Dockerfile`, commit with a Release note fragment
    (`release-notes/README.md`), and release with `just release mtg <version>`.
 
+All of this, from fetch to the signed tag, is one command on a clean, up-to-date `main` of the
+machine that holds the corpus:
+
+```sh
+SCAN_CACHE=/path/to/.cache/scryfall just mtg-index-release v3 0.74.0
+```
+
+It refuses to start on a dirty or outdated `main`, an existing tag or an asset version already
+pinned, embeds and packs both models, stops on a failed self-test, pushes the asset image, pins it,
+adds a Release note, commits and runs `just release mtg <version>`. It never pushes git; it prints
+the `git push origin main mtg/v<version>` to run.
+
 ## Full build
 
 The same commands from an empty cache, with `--parallel 4 --threads 6` on `scan:embed`: some
