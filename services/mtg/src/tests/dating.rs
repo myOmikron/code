@@ -1,11 +1,21 @@
 //! Command Zone Dating without the advisor: passes, rewinds and validation
 
+use galvyn::core::Module;
 use galvyn::core::re_exports::axum::http::Method;
 use galvyn::core::re_exports::axum::http::StatusCode;
+use galvyn::rorm::Database;
+use serde_json::Value;
 use serde_json::json;
 use uuid::Uuid;
 
+use crate::models::account::AccountUuid;
 use crate::models::account::Role;
+use crate::models::dating::DateStatus;
+use crate::models::dating::Swipe;
+use crate::models::dating::SwipeInsert;
+use crate::tests::default_printing::Print;
+use crate::tests::default_printing::file_of;
+use crate::tests::default_printing::unique;
 use crate::tests::harness::TestClient;
 use crate::tests::harness::api;
 use crate::tests::harness::create_account;
@@ -160,5 +170,65 @@ fn a_deck_without_a_date_has_none() {
             )
             .await;
         assert_eq!(response.status, StatusCode::BAD_REQUEST);
+    });
+}
+
+/// Matches `commander` for `account` without asking the advisor
+async fn match_commander(account: AccountUuid, commander: Uuid) {
+    let mut tx = Database::global()
+        .start_transaction()
+        .await
+        .expect("start a transaction");
+    Swipe::record(
+        &mut tx,
+        account,
+        SwipeInsert {
+            commander,
+            status: DateStatus::Matched,
+            super_like: false,
+            score: 1.0,
+            dimension: None,
+            direction: None,
+            detail: None,
+            shared: None,
+        },
+    )
+    .await
+    .expect("record the match");
+    tx.commit().await.expect("commit");
+}
+
+/// The printing the first match of `session` is shown with
+async fn matched_printing(session: &mut TestClient) -> Value {
+    let dates = session.get(&api("dating/dates")).await.ok_json();
+    dates["matches"][0]["printing"].clone()
+}
+
+#[test]
+fn the_commander_printing_follows_the_viewers_default_printing_order() {
+    run(async {
+        let name = unique("Dating Commander");
+        let oracle = Uuid::new_v4();
+        let cheap = file_of(&name, Print::dated("1994-01-01", "1", "0.20"), oracle).await;
+        let new = file_of(&name, Print::dated("2021-06-01", "2", "4.00"), oracle).await;
+
+        let cheapest_first = create_account(Role::Member).await;
+        let mut cheapest_session = TestClient::logged_in(&cheapest_first).await;
+        match_commander(cheapest_first.uuid, oracle).await;
+
+        let newest_first = create_account(Role::Member).await;
+        let mut newest_session = TestClient::logged_in(&newest_first).await;
+        newest_session
+            .json(
+                Method::PUT,
+                &api("accounts/me/default-printing-order"),
+                &json!({ "order": "NewestFirst" }),
+            )
+            .await
+            .ok_json();
+        match_commander(newest_first.uuid, oracle).await;
+
+        assert_eq!(matched_printing(&mut cheapest_session).await, json!(cheap));
+        assert_eq!(matched_printing(&mut newest_session).await, json!(new));
     });
 }

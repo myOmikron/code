@@ -23,6 +23,7 @@ use service_bootstrap::custom_db_enum;
 use tracing::instrument;
 use uuid::Uuid;
 
+use crate::models::account::Account;
 use crate::models::account::AccountUuid;
 use crate::models::dating::db::DatingProfileInsertPatch;
 use crate::models::dating::db::DatingProfileModel;
@@ -30,6 +31,9 @@ use crate::models::dating::db::DatingSwipeInsertPatch;
 use crate::models::dating::db::DatingSwipeModel;
 use crate::models::deck::Deck;
 use crate::models::deck::listing::DeckSummary;
+use crate::models::printing::default_printing::RELEASED;
+use crate::models::printing::default_printing::RankedFinish;
+use crate::models::printing::default_printing::ranking;
 use crate::models::row::decode;
 
 pub mod date;
@@ -557,14 +561,20 @@ pub struct CommanderPrinting {
 }
 
 /// The Default printing per oracle id, for those the catalog knows
+///
+/// Ranked by the Default printing order of `viewer`, the Account the dating
+/// stack, dates and sessions are shown to.
 #[instrument(name = "CommanderPrinting::read", skip(tx, oracle_ids))]
 pub async fn read_commander_printings(
     tx: &mut Transaction,
+    viewer: AccountUuid,
     oracle_ids: &[Uuid],
 ) -> Result<HashMap<Uuid, CommanderPrinting>, rorm::Error> {
     if oracle_ids.is_empty() {
         return Ok(HashMap::new());
     }
+    let order = Account::default_printing_order(&mut *tx, viewer).await?;
+    let ranking = ranking("'en'", order, RankedFinish::Plain);
     let placeholders = (1..=oracle_ids.len())
         .map(|index| format!("${index}"))
         .collect::<Vec<_>>()
@@ -576,14 +586,8 @@ pub async fn read_commander_printings(
                     p.image_art_crop, p.image_normal \
              FROM printing p \
              WHERE p.oracle_id IN ({placeholders}) \
-               AND (p.released_at IS NULL OR p.released_at <= CURRENT_DATE) \
-             ORDER BY p.oracle_id, (p.lang = 'en') DESC, \
-                      (p.legal_formats <> '' \
-                       AND 'nonfoil' = ANY(string_to_array(p.finishes, ','))) DESC, \
-                      (p.legal_formats <> '') DESC, \
-                      ('nonfoil' = ANY(string_to_array(p.finishes, ','))) DESC, \
-                      p.released_at DESC NULLS LAST, p.price_eur ASC NULLS LAST, \
-                      p.collector_number_sort ASC, p.id ASC"
+               AND {RELEASED} \
+             ORDER BY p.oracle_id, {ranking}"
             ),
             oracle_ids.iter().map(|id| Value::Uuid(*id)).collect(),
         )
