@@ -6,11 +6,11 @@ DINOv2, `public/data/scan-index-dhv` for dhv-embed), built in three steps:
 | Step | Command | Writes |
 | --- | --- | --- |
 | fetch | `pnpm run scan:fetch` | Scryfall bulk files, `images/`, `faces.jsonl` in the cache |
-| embed | `pnpm run scan:embed -- --model M` | a vector store under the embeddings directory |
-| pack | `pnpm run scan:pack -- --model M` | `public/data/<index>/` (PCA, int8, `cards.json.gz`, manifest) |
+| embed | `pnpm run scan:embed --model M` | a vector store under the embeddings directory |
+| pack | `pnpm run scan:pack --model M` | `public/data/<index>/` (PCA, int8, `cards.json.gz`, manifest) |
 
-`pnpm run scan:selftest -- --model M` then embeds sample reference images and expects each to
-find itself; `pnpm run scan:verify -- <photos> <truth> --recall-only --model M` measures recall
+`pnpm run scan:selftest --model M` then embeds sample reference images and expects each to
+find itself; `pnpm run scan:verify <photos> <truth> --recall-only --model M` measures recall
 on photographed cards.
 
 ## Where things live
@@ -58,11 +58,11 @@ different index even when its faces and vectors are the same.
 
 1. `pnpm run scan:fetch`. Downloads the current bulk files, the new images and every image
    Scryfall replaced, and rewrites `faces.jsonl`.
-2. `pnpm run scan:embed -- --model dinov2-small` and `pnpm run scan:embed -- --model dhv-embed`.
+2. `pnpm run scan:embed --model dinov2-small` and `pnpm run scan:embed --model dhv-embed`.
    Only the new and changed faces are embedded: a set of ~2,000 faces in six languages takes
    about a minute per model.
-3. `pnpm run scan:pack -- --model dinov2-small` and `pnpm run scan:pack -- --model dhv-embed`.
-4. `pnpm run scan:selftest` and `pnpm run scan:selftest -- --model dhv-embed`; for a recall
+3. `pnpm run scan:pack --model dinov2-small` and `pnpm run scan:pack --model dhv-embed`.
+4. `pnpm run scan:selftest` and `pnpm run scan:selftest --model dhv-embed`; for a recall
    check, `scan:verify --recall-only` on the photo sets.
 5. Ship the assets: `just mtg-assets vN`, `just mtg-assets-push vN`, set
    `ARG MTG_ASSETS_VERSION=vN` in `frontend/mtg/Dockerfile`, commit with a Release note fragment
@@ -91,7 +91,7 @@ Vector files of the old builder (`<model>.<slug>.f32`, one row per line of the `
 were built against) convert without inference:
 
 ```sh
-pnpm run scan:embed -- --model dhv-embed --import-rows .cache/embeddings/dhv-embed.bilinear.mtg_embed_fp32.f32 --dry-run
+pnpm run scan:embed --model dhv-embed --import-rows .cache/embeddings/dhv-embed.bilinear.mtg_embed_fp32.f32 --dry-run
 ```
 
 It refuses a file whose row count or sidecar disagrees with the catalogue, embeds ~100 sampled
