@@ -62,6 +62,12 @@ export type DetectOptions = {
     minAreaFraction?: number;
     /** Upper bound on returned cards, best score first */
     maxCards?: number;
+    /** Share of the frame a quad may span in both directions before it is taken for the frame itself */
+    frameSpanFraction?: number;
+    /** Whether the cheap contour pass is tried before the thorough one */
+    quickPass?: boolean;
+    /** Receives which pass produced the result, for diagnostics */
+    onPass?: (pass: "quick" | "thorough") => void;
     /** Receives every candidate before inner-frame and overlap suppression, for diagnostics */
     onCandidates?: (candidates: DetectedCard[], source: string) => void;
     /** Receives how many quads each gate discarded, for diagnostics */
@@ -176,10 +182,12 @@ const MIN_BORDER_CONTRAST = 0.45;
 export const RECTIFIED_WIDTH = 488;
 export const RECTIFIED_HEIGHT = 680;
 
-const DEFAULTS: Required<Omit<DetectOptions, "onCandidates" | "onRejects">> = {
+const DEFAULTS: Required<Omit<DetectOptions, "onCandidates" | "onRejects" | "onPass">> = {
     workingSize: 720,
     minAreaFraction: 0.02,
     maxCards: 8,
+    frameSpanFraction: FRAME_SPAN_FRACTION,
+    quickPass: true,
 };
 
 /**
@@ -338,14 +346,15 @@ function borderContrast(quad: CardQuad, grey: Uint8Array, colour: Uint8Array, wi
  * @param quad in working coordinates
  * @param width of the working image
  * @param height of the working image
+ * @param fraction share of each direction that counts as spanning it
  * @returns
  */
-function spansFrame(quad: CardQuad, width: number, height: number): boolean {
+function spansFrame(quad: CardQuad, width: number, height: number, fraction = FRAME_SPAN_FRACTION): boolean {
     const xs = [quad.topLeft.x, quad.topRight.x, quad.bottomRight.x, quad.bottomLeft.x];
     const ys = [quad.topLeft.y, quad.topRight.y, quad.bottomRight.y, quad.bottomLeft.y];
     const spanX = Math.max(...xs) - Math.min(...xs);
     const spanY = Math.max(...ys) - Math.min(...ys);
-    return spanX > width * FRAME_SPAN_FRACTION && spanY > height * FRAME_SPAN_FRACTION;
+    return spanX > width * fraction && spanY > height * fraction;
 }
 
 /**
@@ -1033,7 +1042,7 @@ async function detectQuickly(pixels: RgbaImage, options: DetectOptions = {}): Pr
  * @returns detections in `pixels` coordinates, best first
  */
 async function detectThoroughly(pixels: RgbaImage, options: DetectOptions = {}): Promise<DetectedCard[]> {
-    const { workingSize, minAreaFraction, maxCards } = { ...DEFAULTS, ...options };
+    const { workingSize, minAreaFraction, maxCards, frameSpanFraction } = { ...DEFAULTS, ...options };
     const { onCandidates, onRejects } = options;
     const rejects: Record<string, number> = {
         klein: 0,
@@ -1141,7 +1150,7 @@ async function detectThoroughly(pixels: RgbaImage, options: DetectOptions = {}):
                 return false;
             }
             const areaFraction = area / frameArea;
-            if (spansFrame(quad, workWidth, workHeight)) {
+            if (spansFrame(quad, workWidth, workHeight, frameSpanFraction)) {
                 if (count) rejects.bildrahmen += 1;
                 return false;
             }
@@ -1237,9 +1246,16 @@ async function detectThoroughly(pixels: RgbaImage, options: DetectOptions = {}):
  * @returns detections in `pixels` coordinates, best first
  */
 export async function detectCardsIn(pixels: RgbaImage, options: DetectOptions = {}): Promise<DetectedCard[]> {
-    const quick = await detectQuickly(pixels, options);
-    if (quick.length > 0) return quick;
-    return detectThoroughly(pixels, options);
+    if (options.quickPass ?? DEFAULTS.quickPass) {
+        const quick = await detectQuickly(pixels, options);
+        if (quick.length > 0) {
+            options.onPass?.("quick");
+            return quick;
+        }
+    }
+    const thorough = await detectThoroughly(pixels, options);
+    options.onPass?.("thorough");
+    return thorough;
 }
 
 /**

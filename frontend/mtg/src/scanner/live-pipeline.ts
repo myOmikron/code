@@ -10,12 +10,12 @@
 //! concurrently within a time budget and retained in a bounded cache.
 import { detectCardsIn, rectifyCardIn, shrinkQuad } from "./card-detect";
 import type { CardQuad, Point, RgbaImage } from "./card-detect";
-import type { EmbeddingIndex, IndexMatch } from "./embedding-index";
+import type { EmbeddingIndex, IndexMatch, NameMatch } from "./embedding-index";
 import type { Embedder } from "./embedder";
 import { describeCard, discriminatePrintings, verifyAgainst } from "./feature-verify";
 import { loadReader } from "./ocr";
 import type { ScanLanguage, ScanLanguageChoice } from "./ocr";
-import { loadReferences, type CachedReference } from "./reference-cache";
+import { loadReferences, prefetchReferences, type CachedReference } from "./reference-cache";
 import { createLiveBudget } from "./live-budget";
 import { conservativeScanner } from "./runtime-policy";
 import { createFrameGate } from "./frame-gate";
@@ -23,6 +23,9 @@ import type { Shortcoming } from "./frame-gate";
 import { measureFrame } from "./image-quality";
 import { decideScan } from "./scan-decision";
 import type { ScanOutcome } from "./scan-decision";
+import { DEFAULT_SCANNER_TUNING } from "./scanner-tuning";
+import type { AgreementTuning, DetectionTuning, ScannerTuning } from "./scanner-tuning";
+import type { PreviewReadout, VerificationReadout } from "./scan-readout";
 
 /**
  * The crop variants, one per frame rather than all per frame.
@@ -45,46 +48,6 @@ const VARIANTS: { inset: number; rotation: number }[] = [
     { inset: 0.04, rotation: 2 },
     { inset: 0, rotation: 2 },
 ];
-/**
- * Share of the frame's height the guide rectangle covers.
- *
- * The interface draws a card-shaped guide and asks for the card to be put inside it, and
- * detection then only looks there. That is worth more than any amount of tuning: the failures
- * this removes are not cards that were judged wrongly but backgrounds that were judged at all.
- * A patterned playmat produces long straight lines and rectangles of its own, and no shape test
- * can rule those out once they are in the picture.
- */
-const GUIDE_HEIGHT_FRACTION = 0.62;
-/**
- * Slack around the guide, and no more than the detector actually needs.
- *
- * It cannot be 1. `card-detect` throws away any quad that spans 95% of the searched area in both
- * directions, because that is what the border of the picture itself looks like, so a region cut
- * exactly to the guide would disqualify the very card sitting in it. At 1.12 the card spans 89%
- * and stays clear of that rule.
- *
- * It should not be much more either, and it was: at 1.25 the searched area covered nearly the
- * whole visible picture while the drawn frame covered a third of it. Everything between the two
- * was searched without being marked, which is how a card box, a sleeve stack and the neighbouring
- * pile end up competing with the card someone is actually holding up. Marking one area and
- * searching another is worse than either alone.
- */
-const GUIDE_MARGIN = 1.12;
-/** How many printings the embedding hands to verification. Fewer than the bench uses, on purpose. */
-const LIVE_SHORTLIST = 6;
-/** Printings of a read name handed to verification, ahead of what the picture proposed. */
-const NAMED_CANDIDATES = 6;
-/**
- * How many printings of one name verification will take on without the model's help.
- *
- * A name is usually the whole answer: 42% of the catalogue's names have exactly one printing and
- * 94% have eight or fewer, and verification decides among a handful by matching features, which
- * needs no ranking at all. Past that the tail gets long — one name has 898 printings — and
- * handing verification an arbitrary six of them is worse than useless, so those are the frames
- * where a model run earns its second. It is also the case the model is best at: on a foil whose
- * correct printing sat at rank 1224 of 111k, ranking it against its own namesakes put it first.
- */
-const NAMED_WITHOUT_MODEL = 8;
 /** Trims tried when reading the title: as detected, then pulled in far enough to clear a sleeve. */
 const OCR_INSETS = [0, 0.04];
 /**
@@ -96,14 +59,6 @@ const OCR_INSETS = [0, 0.04];
  * of Japanese, Chinese, Korean and Russian traineddata it will never read.
  */
 const SCRIPTS: ScanLanguage[] = ["en", "ja", "zhs", "zht", "ko", "ru"];
-/**
- * Frames the current guess may fail before the next script is tried.
- *
- * Frames arrive every 200 ms, so this is about a second of a card being held up and not read: long
- * enough that a blurred or half-covered Latin card does not send the scanner off downloading a
- * Japanese model, short enough that a genuine Japanese card is reached within a few seconds.
- */
-const SCRIPT_PATIENCE = 6;
 const OCR_DISABLED = "OCR im WebKit-Schutzmodus deaktiviert (Speicherbedarf)";
 
 /** What auto-detection currently believes it is reading, and how long that has been failing. */
@@ -113,22 +68,6 @@ let misses = 0;
 let settled: ScanLanguage = "en";
 /** Scripts tried since the last success, so the walk stops after one lap instead of looping. */
 let tried = 0;
-/**
- * Long side the guide region is reduced to before edges are looked for.
- *
- * Lower than the single-shot default, because the two are answering different questions. A bench
- * photo has one chance and a whole card's worth of frame to find; a live frame has already been
- * cut down to the guide, so the card fills most of what is left and its outline survives a
- * coarser look.
- *
- * It is also the rare change that is faster *and* better. Over the 24 labelled playmat photos the
- * leading candidate was right 17 times at this size against 13 at 720, at 333 ms a frame against
- * 460. A coarser edge map has less of the mat's printed pattern in it to be distracted by. 300
- * scored the same and ran quicker still; this is the middle, for cards that do not fill the guide.
- */
-const LIVE_WORKING_SIZE = 420;
-/** How many of the recent frames must name a printing before the expensive half runs. */
-const AGREEMENT_HITS = 2;
 /**
  * How often the variant selector tries something other than its current favourite.
  *
@@ -155,26 +94,6 @@ const EXPLORE_EVERY = 3;
  * @returns whether the crop is upright, and so may be settled on and may vote
  */
 export const uprightVariant = (variant: number): boolean => VARIANTS[variant].rotation === 0;
-/**
- * How far back agreement is counted.
- *
- * Not consecutive frames. Consecutive would be the obvious rule and is the wrong one here,
- * because the crop variants are deliberately spread across frames: two frames in a row look at
- * different crops and are meant to disagree. What a real card produces instead is the same name
- * recurring among the last few frames, with the variants that do not suit it falling in between.
- *
- * Counting hits alone is not enough, and the reason is arithmetic rather than perception: the
- * variant cycle has period two and this window is four, so *every* variant repeats itself inside
- * it and agrees with itself. On one sleeved card the 4% inset kept naming the right printing at
- * 0.618 and the bare crop the wrong one at 0.540, and both were declared agreed, every other
- * frame, each dragging six reference images over the network. Agreement therefore also requires
- * being the best-scoring candidate in the window, which is what the counting was standing in for.
- */
-const AGREEMENT_WINDOW = 4;
-/** Share of the best inlier count within which candidates count as tied. */
-const TIE_RATIO = 0.95;
-/** Below this, a tie is not worth resolving because neither candidate convinces. */
-const MIN_TIE_INLIERS = 40;
 
 /**
  * The part of a frame detection is allowed to look at
@@ -192,10 +111,16 @@ export type Region = { x: number; y: number; width: number; height: number };
  * @param width of the frame
  * @param height of the frame
  * @param viewAspect width over height of the element showing the frame, 0 when unknown
+ * @param detection the guide's size and the slack searched around it
  * @returns the region to search
  */
-export function guideRegion(width: number, height: number, viewAspect = 0): Region {
-    return centred(width, height, GUIDE_MARGIN, viewAspect);
+export function guideRegion(
+    width: number,
+    height: number,
+    viewAspect = 0,
+    detection: Pick<DetectionTuning, "guideHeight" | "guideMargin"> = DEFAULT_SCANNER_TUNING.detection,
+): Region {
+    return centred(width, height, detection.guideMargin, viewAspect, detection.guideHeight);
 }
 
 /**
@@ -209,12 +134,13 @@ export function guideRegion(width: number, height: number, viewAspect = 0): Regi
  * @param height the frame's height
  * @param margin how much larger than the guide the rectangle should be
  * @param viewAspect width over height of the element showing the frame, 0 when unknown
+ * @param heightFraction share of the visible height the guide covers
  * @returns the rectangle, in frame pixels
  */
-function centred(width: number, height: number, margin: number, viewAspect: number): Region {
+function centred(width: number, height: number, margin: number, viewAspect: number, heightFraction: number): Region {
     const visibleWidth = viewAspect > 0 ? Math.min(width, height * viewAspect) : width;
     const visibleHeight = viewAspect > 0 ? Math.min(height, width / viewAspect) : height;
-    const guideHeight = Math.min(visibleHeight * GUIDE_HEIGHT_FRACTION, visibleWidth * 0.78 * (88 / 63));
+    const guideHeight = Math.min(visibleHeight * heightFraction, visibleWidth * 0.78 * (88 / 63));
     const guideWidth = guideHeight * (63 / 88);
     const boxHeight = Math.min(visibleHeight, guideHeight * margin);
     const boxWidth = Math.min(visibleWidth, guideWidth * margin);
@@ -304,6 +230,10 @@ export type FramePreview = {
     attempted: boolean;
     /** Why the gate refused the card, worst first */
     shortcomings: Shortcoming[];
+    /** What each stage did, for the debug readout */
+    readout: PreviewReadout;
+    /** What verification found, set by {@link confirmPreview} */
+    verification?: VerificationReadout;
 };
 
 /** Geometry available before OCR, embedding or reference downloads. */
@@ -315,7 +245,6 @@ export type FrameDetection = Pick<FramePreview, "quad" | "region" | "areaFractio
 
 /** A timed-out OCR job may finish, but must not queue work for later frames. */
 const readWithinBudget = createLiveBudget();
-const OCR_BUDGET = 350;
 
 const frameGate = createFrameGate();
 
@@ -323,6 +252,19 @@ const frameGate = createFrameGate();
 export function resetFrameGate(): void {
     frameGate.reset();
 }
+
+/** Why the title was not read on a device where an Admin switched reading off. */
+const OCR_SWITCHED_OFF = "OCR im Debug-Modus abgeschaltet";
+
+const NO_NAME: NameMatch = { name: "", kind: "none", distance: 0 };
+
+/**
+ * Identifies a candidate's face, to tell the same printing on two lists apart
+ *
+ * @param match the candidate
+ * @returns its printing and face
+ */
+const faceOf = (match: IndexMatch): string => `${match.printing.id}/${match.printing.face}`;
 
 /**
  * Runs the local half of the chain on one frame.
@@ -335,6 +277,7 @@ export function resetFrameGate(): void {
  * @param sets set codes the scan is narrowed to, empty for all
  * @param viewAspect width over height of the element showing the picture
  * @param onDetection receives geometry as soon as detection finishes
+ * @param tuning thresholds and switches, the shipped ones unless an Admin changed them
  * @returns the best candidates and the crops they came from
  */
 export async function previewFrame(
@@ -346,13 +289,24 @@ export async function previewFrame(
     sets: string[] = [],
     viewAspect = 0,
     onDetection?: (detection: FrameDetection) => void,
+    tuning: ScannerTuning = DEFAULT_SCANNER_TUNING,
 ): Promise<FramePreview> {
     const started = performance.now();
     const timings: FrameTimings = { detect: 0, gate: 0, embed: 0, search: 0, ocr: 0, references: 0, verify: 0 };
+    const { ocr: reading, verification } = tuning;
 
-    const region = guideRegion(pixels.width, pixels.height, viewAspect);
+    const region = guideRegion(pixels.width, pixels.height, viewAspect, tuning.detection);
     const searched = cutRegion(pixels, region);
-    const detected = await detectCardsIn(searched, { maxCards: 1, workingSize: LIVE_WORKING_SIZE });
+    let pass: PreviewReadout["detection"]["pass"] = "none";
+    const detected = await detectCardsIn(searched, {
+        maxCards: 1,
+        workingSize: tuning.detection.workingSize,
+        frameSpanFraction: tuning.detection.frameSpanFraction,
+        quickPass: tuning.detection.quickPass,
+        onPass: (used) => {
+            pass = used;
+        },
+    });
     timings.detect = performance.now() - started;
     // No card, no recognition: an empty guide costs a detection and nothing else.
     const card = detected[0] ?? null;
@@ -368,7 +322,14 @@ export async function previewFrame(
     });
     // A timed-out read keeps running. On WebKit that would boot a third WASM heap
     // alongside the first inference, defeating the low-memory startup policy.
-    const useOcr = !conservativeScanner();
+    const ocrSkipped = conservativeScanner() ? OCR_DISABLED : reading.enabled ? "" : OCR_SWITCHED_OFF;
+    const useOcr = !ocrSkipped;
+    const readout: PreviewReadout = {
+        detection: { pass: card ? pass : "none", areaFraction: card?.areaFraction ?? 0 },
+        gate: null,
+        ocr: { readings: [], resolved: "", kind: "none", distance: 0, late: false, skipped: ocrSkipped },
+        path: "none",
+    };
 
     const unattempted = (shortcomings: Shortcoming[]): FramePreview => ({
         candidates: [],
@@ -378,7 +339,7 @@ export async function previewFrame(
         region,
         fromGuide,
         title: "",
-        ocrError: useOcr ? ocrError : OCR_DISABLED,
+        ocrError: useOcr ? ocrError : ocrSkipped,
         ocrModel: useOcr ? ocrModel : "disabled",
         named: false,
         sightScore: 0,
@@ -386,10 +347,11 @@ export async function previewFrame(
         shortcomings,
         milliseconds: performance.now() - started,
         timings,
+        readout,
     });
 
     if (!card) {
-        frameGate.missed();
+        frameGate.missed(tuning.gate);
         return unattempted([]);
     }
 
@@ -398,9 +360,10 @@ export async function previewFrame(
     // Measured on an upright, untrimmed crop; the variant crop may be rotated or trimmed.
     const upright = await rectifyCardIn(searched, card.quad, 0);
     const quality = await measureFrame(upright, card.quad, card.areaFraction, frameGate.previousQuad);
-    const shortcomings = frameGate.observe(quality, card.quad);
+    const verdict = frameGate.judge(quality, card.quad, started, tuning.gate);
+    readout.gate = { checks: verdict.checks, rawMotion: verdict.rawMotion, elapsed: verdict.elapsed };
     timings.gate = performance.now() - gateStarted;
-    if (shortcomings.length > 0) return unattempted(shortcomings);
+    if (verdict.shortcomings.length > 0) return unattempted(verdict.shortcomings);
 
     const variant = VARIANTS[variantIndex % VARIANTS.length];
     const quad = variant.inset === 0 ? card.quad : shrinkQuad(card.quad, variant.inset);
@@ -423,34 +386,43 @@ export async function previewFrame(
     // is the point: they fail on different cards. The second pass only runs when the first found
     // nothing, and costs a fraction of the model run it is trying to avoid.
     const ocrStarted = performance.now();
+    const nameOptions = { fuzzy: reading.fuzzy, maxEdits: reading.maxEdits };
     let title = "";
-    let resolved = "";
+    let nameMatch = NO_NAME;
     // A read that exceeds the wait budget may still finish while the model runs.
     // Keep it only for this frame, never as a name for a later camera image.
     let lateTitle = "";
     const readingLanguage = language === "auto" ? guessed : language;
     let readCompleted = false;
     for (const inset of useOcr ? OCR_INSETS : []) {
-        const reading = await readWithinBudget(
+        const text = await readWithinBudget(
             async () => {
-                const reading = await readName(
+                const text = await readName(
                     readingLanguage,
                     await rectifyCardIn(searched, inset === 0 ? card.quad : shrinkQuad(card.quad, inset), 0),
                 );
-                lateTitle = reading;
-                return reading;
+                lateTitle = text;
+                return text;
             },
-            OCR_BUDGET - (performance.now() - ocrStarted),
+            reading.budgetMs - (performance.now() - ocrStarted),
         );
-        if (reading === undefined) break;
+        if (text === undefined) break;
         readCompleted = true;
-        if (!title) title = reading;
-        resolved = reading ? index.resolveName(reading) : "";
-        if (resolved) {
-            title = reading;
+        if (!title) title = text;
+        nameMatch = text ? index.matchName(text, nameOptions) : NO_NAME;
+        readout.ocr.readings.push({
+            inset,
+            text,
+            name: nameMatch.name,
+            kind: nameMatch.kind,
+            distance: nameMatch.distance,
+        });
+        if (nameMatch.name) {
+            title = text;
             break;
         }
     }
+    const resolved = nameMatch.name;
     // One script at a time, and only after the current one has had its chance. Trying them all in
     // a single frame would mean six model loads and two seconds before anything appeared on
     // screen; walking them costs one extra guess per second and settles on the right one for the
@@ -460,7 +432,7 @@ export async function previewFrame(
             misses = 0;
             tried = 0;
             settled = guessed;
-        } else if ((misses += 1) >= SCRIPT_PATIENCE) {
+        } else if ((misses += 1) >= reading.scriptPatience) {
             misses = 0;
             // One lap and no further. A card the scanner cannot read at all looks exactly like a
             // card in an unexpected script, and a borderless Secret Lair walked the search through
@@ -490,33 +462,48 @@ export async function previewFrame(
 
     let byName: IndexMatch[] = [];
     let bySight: IndexMatch[] = [];
+    let vector: Float32Array | null = null;
     const searchStarted = performance.now();
-    if (resolved && index.countNamed(resolved) <= NAMED_WITHOUT_MODEL) {
+    if (resolved && index.countNamed(resolved) <= verification.namedWithoutModel) {
         // Nothing to rank against, and nothing to rank: *all* the printings of this name go to
         // verification as they are. Trimming them to the usual shortlist would be picking six of
         // eight at random, and the two dropped ones are as likely as any to be the right answer.
-        byName = index.searchNamed(new Float32Array(index.manifest.dim), resolved, NAMED_WITHOUT_MODEL);
+        byName = index.searchNamed(new Float32Array(index.manifest.dim), resolved, verification.namedWithoutModel);
         timings.search = performance.now() - searchStarted;
     } else if (resolved) {
         // The long tail — one name has 898 printings — and the one job the model is reliably good
         // at even when it is struggling: on a foil whose correct printing sat at rank 1224 of
         // 111k, ranking it against its own namesakes put it first by a clear margin.
-        byName = index.searchNamed(await embedded(), resolved, NAMED_CANDIDATES);
+        vector = await embedded();
+        byName = index.searchNamed(vector, resolved, verification.namedCandidates);
         timings.search = performance.now() - searchStarted - timings.embed;
     } else {
-        const vector = await embedded();
-        const lateName = lateTitle ? index.resolveName(lateTitle) : "";
-        if (lateName) {
+        vector = await embedded();
+        const late = lateTitle ? index.matchName(lateTitle, nameOptions) : NO_NAME;
+        if (late.name) {
             title = lateTitle;
+            nameMatch = late;
+            readout.ocr.late = true;
             byName = index.searchNamed(
                 vector,
-                lateName,
-                index.countNamed(lateName) <= NAMED_WITHOUT_MODEL ? NAMED_WITHOUT_MODEL : NAMED_CANDIDATES,
+                late.name,
+                index.countNamed(late.name) <= verification.namedWithoutModel
+                    ? verification.namedWithoutModel
+                    : verification.namedCandidates,
             );
         } else {
-            bySight = index.search(vector, LIVE_SHORTLIST);
+            bySight = index.search(vector, verification.shortlist);
         }
         timings.search = performance.now() - searchStarted - timings.embed;
+    }
+
+    if (reading.sightOnFuzzy && nameMatch.kind === "fuzzy" && bySight.length === 0) {
+        const sightStarted = performance.now();
+        const embedBefore = timings.embed;
+        vector ??= await embedded();
+        const listed = new Set(byName.map(faceOf));
+        bySight = index.search(vector, verification.shortlist).filter((candidate) => !listed.has(faceOf(candidate)));
+        timings.search += performance.now() - sightStarted - (timings.embed - embedBefore);
     }
 
     // The language the user said they are holding comes first. It is a tiebreak, not a filter:
@@ -535,7 +522,7 @@ export async function previewFrame(
     return {
         candidates,
         title,
-        ocrError: useOcr ? ocrError : OCR_DISABLED,
+        ocrError: useOcr ? ocrError : ocrSkipped,
         ocrModel: useOcr ? ocrModel : "disabled",
         named: byName.length > 0,
         sightScore: bySight[0]?.score ?? 0,
@@ -548,15 +535,30 @@ export async function previewFrame(
         fromGuide,
         milliseconds: performance.now() - started,
         timings,
+        readout: {
+            ...readout,
+            ocr: { ...readout.ocr, resolved: nameMatch.name, kind: nameMatch.kind, distance: nameMatch.distance },
+            path:
+                byName.length > 0
+                    ? bySight.length > 0
+                        ? "name+sight"
+                        : "name"
+                    : bySight.length > 0
+                      ? "sight"
+                      : "none",
+        },
     };
 }
 
 /**
- * Confirms a preview by matching local features against the candidates' reference scans.
+ * Starts fetching the reference images a preview's candidates would be verified against.
  *
- * @param preview what the cheap half produced
- * @returns the answer, or why there is none
+ * @param preview a frame that produced candidates
  */
+export function prefetchPreview(preview: FramePreview): void {
+    if (preview.candidates.length > 0) void prefetchReferences(preview.candidates.map((match) => match.printing));
+}
+
 /**
  * Why the last attempt to read a name failed, for the debug panel.
  *
@@ -599,10 +601,15 @@ export function lastOcrError(): string {
 /**
  * Confirms a preview by matching local features against the candidates' reference scans.
  *
- * @param preview what the cheap half produced
+ * @param preview what the cheap half produced; receives what verification found
+ * @param tuning thresholds, the shipped ones unless an Admin changed them
  * @returns the answer, or why there is none
  */
-export async function confirmPreview(preview: FramePreview): Promise<ScanOutcome> {
+export async function confirmPreview(
+    preview: FramePreview,
+    tuning: ScannerTuning = DEFAULT_SCANNER_TUNING,
+): Promise<ScanOutcome> {
+    const { minTieInliers, tieRatio, minAcceptInliers } = tuning.verification;
     if (preview.candidates.length === 0 || preview.crops.length === 0) {
         return { status: "unrecognised", reason: "no-card", bestInliers: 0 };
     }
@@ -626,8 +633,8 @@ export async function confirmPreview(preview: FramePreview): Promise<ScanOutcome
     if (leader) {
         const tied = verified.filter(
             (candidate) =>
-                candidate.inliers >= MIN_TIE_INLIERS &&
-                candidate.inliers >= leader.inliers * TIE_RATIO &&
+                candidate.inliers >= minTieInliers &&
+                candidate.inliers >= leader.inliers * tieRatio &&
                 candidate.homography !== null,
         );
         if (tied.length > 1) {
@@ -651,9 +658,20 @@ export async function confirmPreview(preview: FramePreview): Promise<ScanOutcome
     }
 
     preview.timings.verify = performance.now() - verifyStarted;
+    preview.verification = {
+        candidates: verified.slice(0, 5).map((entry) => ({
+            name: entry.match.printing.name,
+            set: entry.match.printing.set,
+            collectorNumber: entry.match.printing.collectorNumber,
+            inliers: entry.inliers,
+        })),
+        preferred: preferred ? `${preferred.printing.set}/${preferred.printing.collectorNumber}` : null,
+        references: entries.filter(Boolean).length,
+    };
     return decideScan(
         verified.map((entry) => ({ match: entry.match, inliers: entry.inliers })),
         preferred,
+        minAcceptInliers,
     );
 }
 
@@ -667,9 +685,12 @@ export type AgreementTracker = {
      * @param id the leading printing, or null when nothing was found
      * @param score how well it matched, which decides between candidates that both recur
      * @param named whether it came from the name on the card rather than from the picture
+     * @param limits how far back to count and how often it must recur
      * @returns whether this printing is the window's best and has come up often enough
      */
-    seen(id: string | null, score: number, named: boolean): boolean;
+    seen(id: string | null, score: number, named: boolean, limits?: AgreementTuning): boolean;
+    /** @returns the frames currently in the window, oldest first */
+    entries(): { id: string; score: number; named: boolean }[];
     /** Forgets the window, after a card is accepted or taken away */
     reset(): void;
 };
@@ -757,7 +778,7 @@ export type VariantSelector = {
  * @returns a tracker that reports when a candidate has come up often enough
  */
 export function createAgreementTracker(): AgreementTracker {
-    let window: { id: string | null; score: number; named: boolean }[] = [];
+    let window: { id: string; score: number; named: boolean }[] = [];
     return {
         /**
          * Records this frame's leader and reports whether the window agrees
@@ -765,9 +786,15 @@ export function createAgreementTracker(): AgreementTracker {
          * @param id
          * @param score
          * @param named
+         * @param limits how far back to count and how often it must recur
          * @returns whether it recurs and no rival in the window scored better
          */
-        seen(id: string | null, score: number, named: boolean): boolean {
+        seen(
+            id: string | null,
+            score: number,
+            named: boolean,
+            limits: AgreementTuning = DEFAULT_SCANNER_TUNING.agreement,
+        ): boolean {
             // A frame that found no card is not evidence about which card this is, so it does not
             // take a place in the window. It used to: with four places and a hand-held card that
             // drops out of detection every other frame, the two agreeing frames were pushed apart
@@ -776,7 +803,7 @@ export function createAgreementTracker(): AgreementTracker {
             if (id === null) return false;
 
             window.push({ id, score, named });
-            if (window.length > AGREEMENT_WINDOW) window.shift();
+            while (window.length > limits.window) window.shift();
 
             // A reading of the card beats a resemblance to it, and numbers only settle ties among
             // equals. The two are not the same quantity: a name-restricted search ranks a handful
@@ -785,7 +812,6 @@ export function createAgreementTracker(): AgreementTracker {
             // Comparing them by number alone would rule out exactly the answer the name found.
             const tally = new Map<string, { hits: number; score: number; named: boolean }>();
             for (const entry of window) {
-                if (entry.id === null) continue;
                 const held = tally.get(entry.id);
                 if (held) held.hits += 1;
                 else tally.set(entry.id, { hits: 1, score: entry.score, named: entry.named });
@@ -811,7 +837,15 @@ export function createAgreementTracker(): AgreementTracker {
                 // an answer the other three agreed on and the card had to be presented again.
                 if (stats.hits >= hits && stats.score > score) beaten = true;
             }
-            return hits >= AGREEMENT_HITS && !beaten;
+            return hits >= limits.hits && !beaten;
+        },
+        /**
+         * Lists the window
+         *
+         * @returns its frames, oldest first
+         */
+        entries() {
+            return window.map((entry) => ({ ...entry }));
         },
         /**
          * Forgets the window

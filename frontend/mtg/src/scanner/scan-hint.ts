@@ -1,12 +1,19 @@
 //! Damps the viewfinder's advice so it does not change faster than a hand can follow.
 import type { Shortcoming } from "./frame-gate";
+import { DEFAULT_SCANNER_TUNING } from "./scanner-tuning";
 
 /** Tuning for {@link createScanHint}. */
-export const SCAN_HINT_OPTIONS = {
+export type ScanHintOptions = {
     /** How long advice stays up once shown, in ms */
-    dwell: 1200,
+    dwell: number;
     /** Frames in a row that must agree before one complaint replaces another */
-    confirmations: 2,
+    confirmations: number;
+};
+
+/** The shipped hint timing. */
+export const SCAN_HINT_OPTIONS: ScanHintOptions = {
+    dwell: DEFAULT_SCANNER_TUNING.display.hintDwellMs,
+    confirmations: DEFAULT_SCANNER_TUNING.display.hintConfirmations,
 };
 
 /**
@@ -16,15 +23,15 @@ export const SCAN_HINT_OPTIONS = {
  * @param options
  * @returns the damper
  */
-export function createScanHint(options = SCAN_HINT_OPTIONS) {
+export function createScanHint(options: ScanHintOptions = SCAN_HINT_OPTIONS) {
     let shown: Shortcoming | null = null;
     let until = 0;
     let candidate: Shortcoming | null = null;
     let agreed = 0;
 
-    const show = (shortcoming: Shortcoming, now: number) => {
+    const show = (shortcoming: Shortcoming, now: number, dwell: number) => {
         shown = shortcoming;
-        until = now + options.dwell;
+        until = now + dwell;
         candidate = null;
         agreed = 0;
     };
@@ -35,19 +42,20 @@ export function createScanHint(options = SCAN_HINT_OPTIONS) {
          *
          * @param shortcoming null for a clean frame
          * @param now time in ms
+         * @param timing the timing for this frame
          * @returns the complaint to display
          */
-        observe(shortcoming: Shortcoming | null, now: number): Shortcoming | null {
+        observe(shortcoming: Shortcoming | null, now: number, timing = options): Shortcoming | null {
             if (!shortcoming) {
                 candidate = null;
                 agreed = 0;
                 if (now >= until) shown = null;
             } else if (!shown || shortcoming === shown) {
-                show(shortcoming, now);
+                show(shortcoming, now, timing.dwell);
             } else {
                 agreed = shortcoming === candidate ? agreed + 1 : 1;
                 candidate = shortcoming;
-                if (agreed >= options.confirmations) show(shortcoming, now);
+                if (agreed >= timing.confirmations) show(shortcoming, now, timing.dwell);
             }
             return shown;
         },

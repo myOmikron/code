@@ -39,3 +39,18 @@ describe("capture gate", () => {
         expect(gate.accept({ id: "b", name: "Card B" })).toBe(true);
     });
 });
+
+describe("capture gate tuning", () => {
+    it("waits for as many empty scans as the tuning says", () => {
+        const gate = createCaptureGate();
+        const limits = { absentFrames: 3 };
+        gate.accept(card);
+        gate.observe(false, limits);
+        gate.observe(false, limits);
+        expect(gate.accept(card)).toBe(false);
+        gate.observe(false, limits);
+        gate.observe(false, limits);
+        gate.observe(false, limits);
+        expect(gate.accept(card)).toBe(true);
+    });
+});

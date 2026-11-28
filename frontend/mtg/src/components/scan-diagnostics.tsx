@@ -1,4 +1,4 @@
-import { ClipboardDocumentIcon } from "@heroicons/react/20/solid";
+import { ClipboardDocumentIcon, WrenchScrewdriverIcon } from "@heroicons/react/20/solid";
 import {
     Button,
     DescriptionDetails,
@@ -28,6 +28,8 @@ export type ScanDiagnosticsProps = {
     frame: LiveFrameResult | null;
     /** Where the rectified crop is drawn, so a wrong answer can be looked at */
     cropRef: RefObject<HTMLCanvasElement | null>;
+    /** Opens the Admin debug mode; absent for everyone else */
+    onOpenDebug?: () => void;
 };
 
 /** The four stages of a frame, in the order they run, with the colour each gets in the bar. */
@@ -72,7 +74,7 @@ function TimingBar({ timings }: { timings: LiveFrameResult["timings"] }) {
  *
  * @returns the dialog
  */
-export function ScanDiagnostics({ open, onClose, status, frame, cropRef }: ScanDiagnosticsProps) {
+export function ScanDiagnostics({ open, onClose, status, frame, cropRef, onOpenDebug }: ScanDiagnosticsProps) {
     const [t] = useTranslation("scan");
     const [tg] = useTranslation();
     const panel = useRef<HTMLDivElement | null>(null);
@@ -174,6 +176,12 @@ export function ScanDiagnostics({ open, onClose, status, frame, cropRef }: ScanD
                 <ScanModelSwitch className={"mt-6"} />
             </DialogBody>
             <DialogActions>
+                {onOpenDebug ? (
+                    <Button outline onClick={onOpenDebug}>
+                        <WrenchScrewdriverIcon className="size-5" />
+                        {t("button.open-debug")}
+                    </Button>
+                ) : null}
                 {status?.backend === "wasm" && !conservativeScanner() ? (
                     <Button outline onClick={retryWebGpu}>
                         {t("button.retry-webgpu")}

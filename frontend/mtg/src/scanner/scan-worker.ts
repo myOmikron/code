@@ -15,10 +15,14 @@ import {
     confirmPreview,
     createAgreementTracker,
     createVariantSelector,
+    prefetchPreview,
     previewFrame,
     resetFrameGate,
     uprightVariant,
 } from "./live-pipeline";
+import { DEFAULT_SCANNER_TUNING, sanitizeTuning } from "./scanner-tuning";
+import type { ScannerTuning } from "./scanner-tuning";
+import type { FrameReadout } from "./scan-readout";
 import type { Shortcoming } from "./frame-gate";
 import { loadScanIndex, scanFrame } from "./pipeline";
 import type { LoadedIndex, ScanLoadProgress, ScanReport } from "./pipeline";
@@ -50,9 +54,12 @@ type IncomingMessage =
           language?: ScanLanguageChoice;
           sets?: string[];
           viewAspect?: number;
+          /** An Admin's thresholds and switches; absent for the shipped ones */
+          tuning?: ScannerTuning;
       }
     | { type: "reset"; id: number }
     | { type: "crop"; id: number }
+    | { type: "frame"; id: number }
     | { type: "printings"; id: number; name: string }
     | { type: "sets"; id: number };
 
@@ -76,6 +83,7 @@ type OutgoingMessage =
     | { type: "printings"; id: number; printings: IndexedPrinting[] }
     | { type: "sets"; id: number; sets: { code: string; name: string; cardCount: number }[] }
     | { type: "crop"; id: number; crop: ImageBitmap | null }
+    | { type: "frame"; id: number; frame: ImageBitmap | null; sequence: number }
     | {
           type: "live";
           id: number;
@@ -112,6 +120,8 @@ type OutgoingMessage =
           /** Set once the frame was confirmed; absent while the cheap half is still running */
           outcome: ScanOutcome | null;
           milliseconds: number;
+          /** What each stage did, for the Admin debug readout */
+          readout: FrameReadout;
       }
     | { type: "error"; id: number; message: string };
 
@@ -148,6 +158,10 @@ let embedRuns = 0;
 let embedMilliseconds = 0;
 /** The rectified crop of the last frame that reached the model, for a Bug report */
 let lastCrop: RgbaImage | null = null;
+/** Live frames this worker has started, which numbers their readouts */
+let sequence = 0;
+/** Which live frame the frame canvas holds, 0 when none */
+let canvasSequence = 0;
 // Counted so the crop variants can be spread over frames rather than all tried in each one.
 
 /**
@@ -362,6 +376,15 @@ worker.onmessage = async (event) => {
             return;
         }
 
+        if (message.type === "frame") {
+            const frame = frameCanvas && canvasSequence > 0 ? await createImageBitmap(frameCanvas) : null;
+            worker.postMessage(
+                { type: "frame", id: message.id, frame, sequence: frame ? canvasSequence : 0 },
+                frame ? [frame] : [],
+            );
+            return;
+        }
+
         if (message.type === "crop") {
             const crop = lastCrop ? toBitmap(lastCrop) : null;
             worker.postMessage({ type: "crop", id: message.id, crop }, crop ? [crop] : []);
@@ -380,8 +403,11 @@ worker.onmessage = async (event) => {
             try {
                 const generation = trackingGeneration;
                 const started = performance.now();
+                const tuning = message.tuning ? sanitizeTuning(message.tuning) : DEFAULT_SCANNER_TUNING;
                 attempts += 1;
+                const frameSequence = (sequence += 1);
                 const pixels = readPixels(message.frame);
+                canvasSequence = frameSequence;
                 const variant = variants.next(named);
                 const preview = await previewFrame(
                     pixels,
@@ -395,6 +421,7 @@ worker.onmessage = async (event) => {
                         if (generation === trackingGeneration)
                             worker.postMessage({ type: "detected", id: message.id, detection });
                     },
+                    tuning,
                 );
                 if (generation !== trackingGeneration) throw new Error("Scan verworfen: Sitzung beendet.");
                 // Never reached the model: must not count for the variant or the agreement window.
@@ -404,7 +431,11 @@ worker.onmessage = async (event) => {
                 // a search across the whole index returns bigger numbers than one within a name.
                 if (!skipped) variants.record(variant, preview.sightScore);
                 const leader = preview.candidates[0] ?? null;
-                const key = leader ? `${leader.printing.id}/${leader.printing.face}` : null;
+                const key = !leader
+                    ? null
+                    : tuning.agreement.key === "name"
+                      ? `name:${leader.printing.name}`
+                      : `${leader.printing.id}/${leader.printing.face}`;
 
                 if (!skipped) named = preview.named;
                 if (!skipped && preview.crops.length > 0) lastCrop = preview.crops[0];
@@ -415,12 +446,14 @@ worker.onmessage = async (event) => {
 
                 // An isolated match must not become a collection entry. All backends require
                 // agreement across frames before geometric verification, including WASM.
-                const outcome =
-                    !skipped &&
-                    uprightVariant(variant) &&
-                    agreement.seen(key, preview.candidates[0]?.score ?? 0, preview.named)
-                        ? await confirmPreview(preview)
-                        : null;
+                const votes = !skipped && uprightVariant(variant);
+                const agreed =
+                    votes && agreement.seen(key, preview.candidates[0]?.score ?? 0, preview.named, tuning.agreement);
+                const windowed = votes
+                    ? agreement.entries().map((entry) => ({ key: entry.id, score: entry.score, named: entry.named }))
+                    : [];
+                if (votes && !agreed && tuning.verification.prefetch) prefetchPreview(preview);
+                const outcome = agreed ? await confirmPreview(preview, tuning) : null;
                 if (generation !== trackingGeneration) throw new Error("Scan verworfen: Sitzung beendet.");
                 if (outcome?.status === "recognised") {
                     agreement.reset();
@@ -432,6 +465,27 @@ worker.onmessage = async (event) => {
                 // a picture of the table says something entirely different from the same name
                 // over a correctly cut card. Only built when asked for, it costs a copy.
                 const crop = message.debug && preview.crops.length > 0 ? toBitmap(preview.crops[0]) : null;
+                const readout: FrameReadout = {
+                    ...preview.readout,
+                    sequence: frameSequence,
+                    stage: outcome ? "verified" : skipped ? (preview.quad ? "refused" : "no-card") : "candidates",
+                    agreement: votes
+                        ? {
+                              key,
+                              entries: windowed,
+                              agreed,
+                              hits: tuning.agreement.hits,
+                              window: tuning.agreement.window,
+                          }
+                        : null,
+                    verification: outcome ? (preview.verification ?? null) : null,
+                    outcome: outcome ? (outcome.status === "recognised" ? "recognised" : outcome.reason) : "",
+                    leader: leader
+                        ? `${leader.printing.name} ${leader.printing.set}/${leader.printing.collectorNumber}`
+                        : "",
+                    timings: preview.timings,
+                    milliseconds: performance.now() - started,
+                };
 
                 worker.postMessage(
                     {
@@ -468,6 +522,7 @@ worker.onmessage = async (event) => {
                         embedAverage: { runs: embedRuns, milliseconds: embedMilliseconds / Math.max(embedRuns, 1) },
                         shortcomings: preview.shortcomings,
                         timings: preview.timings,
+                        readout,
                     },
                     crop ? [crop] : [],
                 );
@@ -479,6 +534,7 @@ worker.onmessage = async (event) => {
         }
 
         try {
+            canvasSequence = 0;
             const report = await scanFrame(readPixels(message.frame), index, embedder);
             worker.postMessage({ type: "scanned", id: message.id, report });
         } finally {

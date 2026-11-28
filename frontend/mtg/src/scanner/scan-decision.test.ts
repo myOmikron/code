@@ -62,4 +62,10 @@ describe("scan decision", () => {
             ]),
         ).toMatchObject({ printing: b.printing });
     });
+
+    it("accepts at the inlier floor it is given", () => {
+        const a = match("a");
+        expect(decideScan([{ match: a, inliers: 15 }], a, 12).status).toBe("recognised");
+        expect(decideScan([{ match: a, inliers: 15 }], a).status).toBe("unrecognised");
+    });
 });

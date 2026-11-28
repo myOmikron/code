@@ -185,3 +185,32 @@ describe("embedding model choice", () => {
         expect(values.has("scanner.webgpu-strategy.v2")).toBe(true);
     });
 });
+
+describe("scanner tuning", () => {
+    it("sends no tuning for the shipped behaviour and an Admin's tuning with every frame", async () => {
+        const { scanLiveFrame } = await import("./scan-client");
+        const { sanitizeTuning, withSetting } = await import("./scanner-tuning");
+        void scanLiveFrame({} as ImageBitmap);
+        const tuning = withSetting(sanitizeTuning({}), { group: "gate", key: "motionPerTime" }, true);
+        void scanLiveFrame({} as ImageBitmap, false, "en", [], 0, undefined, tuning);
+        const [shipped, tuned] = targets[0].postMessage.mock.calls.map(([message]) => message);
+        expect("tuning" in shipped).toBe(false);
+        expect(tuned.tuning).toBe(tuning);
+        expect(structuredClone(tuned.tuning)).toEqual(tuning);
+    });
+
+    it("passes the readout on and copies the last frame out with its sequence", async () => {
+        const { lastScanFrame, scanLiveFrame } = await import("./scan-client");
+        const live = scanLiveFrame({} as ImageBitmap);
+        const target = targets[0];
+        const readout = { sequence: 7, stage: "refused" };
+        target.onmessage({ data: { type: "live", id: target.postMessage.mock.calls[0][0].id, readout } });
+        expect((await live).readout).toEqual(readout);
+
+        const copy = lastScanFrame();
+        const frame = { width: 2, height: 2 };
+        const { id } = target.postMessage.mock.calls[1][0];
+        target.onmessage({ data: { type: "frame", id, frame, sequence: 7 } });
+        expect(await copy).toEqual({ frame, sequence: 7 });
+    });
+});

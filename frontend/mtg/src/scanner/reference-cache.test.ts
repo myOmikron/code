@@ -71,3 +71,31 @@ describe("live reference cache", () => {
         expect(loadReferenceImage).toHaveBeenCalledTimes(34);
     });
 });
+
+describe("reference prefetch", () => {
+    it("lets verification join a prefetch instead of downloading the image again", async () => {
+        vi.useFakeTimers();
+        vi.mocked(loadReferenceImage).mockImplementation(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            return image;
+        });
+        const { loadReferences, prefetchReferences } = await import("./reference-cache");
+        const prefetched = prefetchReferences([printing("a"), printing("b")]);
+        const work = loadReferences([printing("a"), printing("b")]);
+        await vi.advanceTimersByTimeAsync(200);
+        expect((await work).every(Boolean)).toBe(true);
+        await prefetched;
+        expect(loadReferenceImage).toHaveBeenCalledTimes(2);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("skips what is already cached and survives a failed download", async () => {
+        vi.mocked(loadReferenceImage).mockResolvedValueOnce(image).mockRejectedValueOnce(new Error("offline"));
+        const { loadReferences, prefetchReferences } = await import("./reference-cache");
+        await loadReferences([printing("a")]);
+        await prefetchReferences([printing("a"), printing("b")]);
+        expect(loadReferenceImage).toHaveBeenCalledTimes(2);
+        vi.mocked(loadReferenceImage).mockResolvedValue(image);
+        expect((await loadReferences([printing("b")]))[0]?.image).toBe(image);
+    });
+});

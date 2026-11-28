@@ -1,30 +1,98 @@
 //! Decides whether a detected card is fit to recognise, before the expensive half runs.
 import type { CardQuad } from "./card-detect";
 import type { FrameQuality } from "./image-quality";
+import { DEFAULT_SCANNER_TUNING } from "./scanner-tuning";
+import type { GateTuning } from "./scanner-tuning";
 
 /** What keeps a frame from being recognised, in the order worth fixing. */
 export type Shortcoming = "closer" | "tilted" | "glare" | "dark" | "moving" | "blurred";
 
 /** Limits a frame must clear; measured with `pnpm run scan:quality`. */
-export const QUALITY_LIMITS = {
-    /** Share of the guide region the card must cover */
-    minArea: 0.3,
-    minSymmetry: 0.7,
-    minAspect: 0.7,
-    /** Movement per frame, as a share of card height */
-    maxMotion: 0.012,
-    /** Absolute sharpness floor; the real check is relative to the recent peak */
-    minSharpness: 40,
-    /** Share of the recent sharpness peak a frame must reach */
-    relativeSharpness: 0.6,
-    /** Share of pixels allowed at full white */
-    maxClipped: 0.06,
-    /** Mean luminance floor, 0–255 */
-    minMean: 45,
+export const QUALITY_LIMITS: GateTuning = DEFAULT_SCANNER_TUNING.gate;
+
+/** One measurement the gate compared against its limit. */
+export type GateCheck = {
+    shortcoming: Shortcoming;
+    /** What was measured, for the debug readout */
+    measure: "area" | "symmetry" | "aspect" | "clipped" | "mean" | "motion" | "sharpness";
+    value: number;
+    limit: number;
+    /** Whether the limit is a floor (`value < limit` fails) or a ceiling (`value > limit` fails) */
+    bound: "min" | "max";
+    failed: boolean;
+};
+
+/** Everything the gate decided about one frame. */
+export type GateVerdict = {
+    /** What is wrong, worst first; empty when the frame is fit to recognise */
+    shortcomings: Shortcoming[];
+    /** Every check that ran, in order */
+    checks: GateCheck[];
+    /** Movement as measured, before any scaling to elapsed time */
+    rawMotion: number;
+    /** Time since the previous frame with a card, in ms; 0 when unknown */
+    elapsed: number;
 };
 
 /**
+ * Judges a frame against the limits, keeping every measurement.
+ *
+ * @param quality what was measured
+ * @param peak the sharpest this card recently measured, 0 on first sight
+ * @param limits the gate's limits and switches
+ * @param elapsed ms since the previous frame with a card, 0 when unknown
+ * @returns the verdict
+ */
+export function assessFrame(quality: FrameQuality, peak = 0, limits = QUALITY_LIMITS, elapsed = 0): GateVerdict {
+    const checks: GateCheck[] = [];
+    const check = (
+        shortcoming: Shortcoming,
+        measure: GateCheck["measure"],
+        value: number,
+        limit: number,
+        bound: GateCheck["bound"],
+    ): boolean => {
+        const failed = bound === "min" ? value < limit : value > limit;
+        checks.push({ shortcoming, measure, value, limit, bound, failed });
+        return failed;
+    };
+
+    if (limits.closer) check("closer", "area", quality.areaFraction, limits.minArea, "min");
+    if (limits.tilted) {
+        check("tilted", "symmetry", quality.symmetry, limits.minSymmetry, "min");
+        check("tilted", "aspect", quality.aspect, limits.minAspect, "min");
+    }
+    if (limits.glare) check("glare", "clipped", quality.exposure.clipped, limits.maxClipped, "max");
+    if (limits.dark) check("dark", "mean", quality.exposure.mean, limits.minMean, "min");
+
+    const scaled =
+        limits.motionPerTime && elapsed > 0 && Number.isFinite(quality.motion)
+            ? quality.motion * Math.min(1, limits.motionReferenceMs / elapsed)
+            : quality.motion;
+    const moving =
+        limits.moving && Number.isFinite(scaled) && check("moving", "motion", scaled, limits.maxMotion, "max");
+    if (limits.blurred && !moving) {
+        check(
+            "blurred",
+            "sharpness",
+            quality.sharpness,
+            Math.max(limits.minSharpness, peak * limits.relativeSharpness),
+            "min",
+        );
+    }
+
+    const shortcomings: Shortcoming[] = [];
+    for (const entry of checks) {
+        if (entry.failed && !shortcomings.includes(entry.shortcoming)) shortcomings.push(entry.shortcoming);
+    }
+    return { shortcomings, checks, rawMotion: quality.motion, elapsed };
+}
+
+/**
  * Lists what is wrong with a frame, worst first; empty when it is fit to recognise.
+ *
+ * Unknown motion (first sight) is not movement, and motion is judged before blur, because holding
+ * still fixes both.
  *
  * @param quality
  * @param peak the sharpest this card recently measured, 0 on first sight
@@ -32,38 +100,34 @@ export const QUALITY_LIMITS = {
  * @returns
  */
 export function shortcomingsOf(quality: FrameQuality, peak = 0, limits = QUALITY_LIMITS): Shortcoming[] {
-    const found: Shortcoming[] = [];
-    if (quality.areaFraction < limits.minArea) found.push("closer");
-    if (quality.symmetry < limits.minSymmetry || quality.aspect < limits.minAspect) found.push("tilted");
-    if (quality.exposure.clipped > limits.maxClipped) found.push("glare");
-    if (quality.exposure.mean < limits.minMean) found.push("dark");
-    // Unknown motion (first sight) is not movement. Motion before blur: holding still fixes both.
-    if (Number.isFinite(quality.motion) && quality.motion > limits.maxMotion) found.push("moving");
-    else if (quality.sharpness < Math.max(limits.minSharpness, peak * limits.relativeSharpness)) found.push("blurred");
-    return found;
+    return assessFrame(quality, peak, limits).shortcomings;
 }
-
-/** Tuning for {@link createFrameGate}. */
-export const FRAME_GATE_OPTIONS = {
-    /** Frames without a card before it counts as gone */
-    absentFrames: 2,
-    /** Movement per frame that means a different card */
-    newPresentationMotion: 0.25,
-    /** How much of the sharpness peak survives each frame */
-    peakDecay: 0.85,
-};
 
 /**
  * Judges frames one at a time, tracking the current card's sharpness peak and last position.
  *
- * @param options
+ * @param options the limits used when a call passes none
  * @returns the gate
  */
-export function createFrameGate(options = FRAME_GATE_OPTIONS) {
+export function createFrameGate(options: GateTuning = QUALITY_LIMITS) {
     let absent = 0;
     let peak = 0;
     let seen = false;
     let quad: CardQuad | null = null;
+    let seenAt = 0;
+
+    const judge = (quality: FrameQuality, found: CardQuad, now = 0, limits = options): GateVerdict => {
+        absent = 0;
+        const jumped = Number.isFinite(quality.motion) && quality.motion > limits.newPresentationMotion;
+        if (!seen || jumped) peak = 0;
+        const elapsed = quad && now > 0 && seenAt > 0 ? now - seenAt : 0;
+        seen = true;
+        quad = found;
+        seenAt = now;
+        const verdict = assessFrame(quality, peak, limits, elapsed);
+        peak = Math.max(quality.sharpness, peak * limits.peakDecay);
+        return verdict;
+    };
 
     return {
         /** @returns where the card was last seen */
@@ -71,28 +135,38 @@ export function createFrameGate(options = FRAME_GATE_OPTIONS) {
             return quad;
         },
         /**
+         * Judges one frame's detected card, keeping every measurement.
+         *
+         * A big jump is a new card. Unknown motion, as after a detection blink, is not.
+         *
+         * @param quality
+         * @param found where the card was found
+         * @param now when the frame was taken, in ms; enables scaling movement to elapsed time
+         * @param limits the limits for this frame
+         * @returns the verdict
+         */
+        judge,
+        /**
          * Judges one frame's detected card.
          *
          * @param quality
          * @param found where the card was found
+         * @param now when the frame was taken, in ms
+         * @param limits the limits for this frame
          * @returns shortcomings, worst first
          */
-        observe(quality: FrameQuality, found: CardQuad): Shortcoming[] {
-            absent = 0;
-            // A big jump is a new card. Unknown motion, as after a detection blink, is not.
-            const jumped = Number.isFinite(quality.motion) && quality.motion > options.newPresentationMotion;
-            if (!seen || jumped) peak = 0;
-            seen = true;
-            quad = found;
-            const shortcomings = shortcomingsOf(quality, peak);
-            peak = Math.max(quality.sharpness, peak * options.peakDecay);
-            return shortcomings;
+        observe(quality: FrameQuality, found: CardQuad, now = 0, limits = options): Shortcoming[] {
+            return judge(quality, found, now, limits).shortcomings;
         },
-        /** Records a frame without a card; a single miss is a detection blink, not the card leaving. */
-        missed() {
+        /**
+         * Records a frame without a card; a single miss is a detection blink, not the card leaving.
+         *
+         * @param limits the limits for this frame
+         */
+        missed(limits = options) {
             quad = null;
             absent += 1;
-            if (absent >= options.absentFrames) {
+            if (absent >= limits.absentFrames) {
                 seen = false;
                 peak = 0;
             }
@@ -103,6 +177,7 @@ export function createFrameGate(options = FRAME_GATE_OPTIONS) {
             peak = 0;
             seen = false;
             quad = null;
+            seenAt = 0;
         },
     };
 }

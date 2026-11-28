@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
     confirm: vi.fn(),
     preview: vi.fn(),
     seen: vi.fn(() => false),
+    prefetch: vi.fn(),
     loadIndex: vi.fn(),
     loadModel: vi.fn(),
     loadCv: vi.fn(),
@@ -24,7 +25,8 @@ vi.mock("./live-pipeline", () => ({
     confirmPreview: mocks.confirm,
     resetFrameGate: vi.fn(),
     uprightVariant: (variant: number) => variant === 0,
-    createAgreementTracker: () => ({ seen: mocks.seen, reset: vi.fn() }),
+    prefetchPreview: mocks.prefetch,
+    createAgreementTracker: () => ({ seen: mocks.seen, reset: vi.fn(), entries: () => [] }),
     createVariantSelector: () => ({ next: () => mocks.variant, record: vi.fn(), reset: vi.fn() }),
 }));
 
@@ -76,9 +78,10 @@ afterEach(() => vi.unstubAllGlobals());
 /**
  * Load the real worker dispatcher with mock vision engines, then process a camera frame.
  *
+ * @param extra more fields for the live message, such as a tuning
  * @returns the worker's completed frame, if any
  */
-async function scan() {
+async function scan(extra: Record<string, unknown> = {}) {
     const scope = {
         postMessage: vi.fn(),
         onmessage: undefined as unknown as (event: { data: unknown }) => Promise<void>,
@@ -87,7 +90,7 @@ async function scan() {
     await import("./scan-worker");
     await scope.onmessage({ data: { type: "load", id: 1 } });
     const frame = { width: 2, height: 2, close: vi.fn() };
-    await scope.onmessage({ data: { type: "live", id: 2, frame, debug: false, viewAspect: 0.75 } });
+    await scope.onmessage({ data: { type: "live", id: 2, frame, debug: false, viewAspect: 0.75, ...extra } });
     expect(frame.close).toHaveBeenCalledOnce();
     return scope.postMessage.mock.calls.find(([result]) => result.type === "live")?.[0];
 }
@@ -182,6 +185,54 @@ describe("live worker scheduling", () => {
         expect(result.preview).toBeNull();
         expect(mocks.confirm).not.toHaveBeenCalled();
         expect(mocks.seen).not.toHaveBeenCalled();
+    });
+});
+
+describe("live worker tuning", () => {
+    it("runs the shipped tuning when the main thread sends none", async () => {
+        const { DEFAULT_SCANNER_TUNING } = await import("./scanner-tuning");
+        mocks.seen.mockReturnValue(true);
+        await scan();
+        expect(mocks.preview.mock.calls[0][8]).toBe(DEFAULT_SCANNER_TUNING);
+        expect(mocks.confirm.mock.calls[0][1]).toBe(DEFAULT_SCANNER_TUNING);
+        expect(mocks.seen).toHaveBeenCalledWith("card/0", 0.8, false, DEFAULT_SCANNER_TUNING.agreement);
+    });
+
+    it("applies the tuning the main thread sends, validated, to every stage", async () => {
+        mocks.seen.mockReturnValue(true);
+        const tuning = { gate: { maxMotion: 0.05 }, agreement: { hits: 3, window: 99 } };
+        await scan({ tuning });
+        const used = mocks.preview.mock.calls[0][8];
+        expect(used.gate.maxMotion).toBe(0.05);
+        expect(used.gate.moving).toBe(true);
+        expect(used.agreement).toEqual({ window: 12, hits: 3, key: "printing" });
+        expect(mocks.confirm.mock.calls[0][1]).toEqual(used);
+    });
+
+    it("counts agreement per card name when asked to", async () => {
+        await scan({ tuning: { agreement: { key: "name" } } });
+        expect(mocks.seen).toHaveBeenCalledWith("name:Card", 0.8, false, expect.objectContaining({ key: "name" }));
+    });
+
+    it("prefetches no references by default", async () => {
+        await scan();
+        expect(mocks.prefetch).not.toHaveBeenCalled();
+    });
+
+    it("prefetches references for a frame that has not agreed yet when switched on", async () => {
+        await scan({ tuning: { verification: { prefetch: true } } });
+        expect(mocks.prefetch).toHaveBeenCalledOnce();
+    });
+
+    it("reports what the frame did, numbered so a saved frame can find its readout", async () => {
+        const result = await scan();
+        expect(result.readout).toMatchObject({
+            sequence: 1,
+            stage: "candidates",
+            leader: "Card abc/1",
+            agreement: { key: "card/0", agreed: false, hits: 2, window: 4 },
+            verification: null,
+        });
     });
 });
 
