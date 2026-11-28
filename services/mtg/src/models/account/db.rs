@@ -9,6 +9,7 @@ use galvyn_identity::IdentityModel;
 use uuid::Uuid;
 
 use crate::models::account::ADMIN_REASON_MAX_LEN;
+use crate::models::account::DefaultPrintingOrder;
 use crate::models::account::Role;
 
 /// An account
@@ -80,6 +81,12 @@ pub struct AccountModel {
     /// On until the account turns them off in its settings.
     #[rorm(default = true)]
     pub tournament_pushes: bool,
+
+    /// Which printing the account gets for a card it adds by its name alone
+    ///
+    /// Cheapest first until the account changes it in its settings.
+    #[rorm(default = "CheapestFirst")]
+    pub default_printing_order: DefaultPrintingOrder,
 }
 
 /// Insert patch for [`AccountModel`]

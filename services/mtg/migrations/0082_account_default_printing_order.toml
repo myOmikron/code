@@ -1,0 +1,29 @@
+[Migration]
+Hash = "11155415036430128756"
+Initial = false
+Dependency = 81
+Replaces = []
+
+[[Migration.Operations]]
+Type = "CreateField"
+Model = "account"
+
+[Migration.Operations.Field]
+Name = "default_printing_order"
+Type = "text"
+
+[[Migration.Operations.Field.Annotations]]
+Type = "default_value"
+Value = "CheapestFirst"
+
+[[Migration.Operations.Field.Annotations]]
+Type = "max_length"
+Value = 255
+
+[[Migration.Operations.Field.Annotations]]
+Type = "not_null"
+
+[Migration.Operations.Field.SourceDefinedAt]
+File = "services/mtg/src/models/account/db.rs"
+Line = 89
+Column = 9

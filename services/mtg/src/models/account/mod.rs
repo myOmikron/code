@@ -149,6 +149,23 @@ impl Role {
     }
 }
 
+/// Which printing of a card an [`Account`] gets when it adds the card by its name alone
+///
+/// The Default printing order of the glossary.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub enum DefaultPrintingOrder {
+    /// The cheapest printing, the newest of equally cheap ones
+    #[default]
+    CheapestFirst,
+    /// The newest printing, the cheapest of equally new ones
+    NewestFirst,
+}
+custom_db_enum! {
+    enum: DefaultPrintingOrder,
+    variants: [CheapestFirst, NewestFirst],
+    decoder: DefaultPrintingOrderDecoder,
+}
+
 /// What [`Account::delete`] does with the Account's public decks
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub enum DeletionMode {
@@ -254,6 +271,35 @@ impl AccountUuid {
 }
 
 impl Account {
+    /// The Default printing order of `account`, [`DefaultPrintingOrder::CheapestFirst`] if it is gone
+    #[instrument(name = "Account::default_printing_order", skip(tx))]
+    pub async fn default_printing_order(
+        tx: &mut Transaction,
+        account: AccountUuid,
+    ) -> Result<DefaultPrintingOrder, rorm::Error> {
+        Ok(rorm::query(&mut *tx, AccountModel.default_printing_order)
+            .condition(AccountModel.uuid.equals(account.into_inner()))
+            .optional()
+            .await?
+            .unwrap_or_default())
+    }
+
+    /// Set the Default printing order of `account`
+    ///
+    /// Entries the Account added before keep their printing.
+    #[instrument(name = "Account::set_default_printing_order", skip(tx))]
+    pub async fn set_default_printing_order(
+        tx: &mut Transaction,
+        account: AccountUuid,
+        order: DefaultPrintingOrder,
+    ) -> Result<(), rorm::Error> {
+        rorm::update(&mut *tx, AccountModel)
+            .set(AccountModel.default_printing_order, order)
+            .condition(AccountModel.uuid.equals(account.into_inner()))
+            .await?;
+        Ok(())
+    }
+
     /// Fetch all accounts, alphabetically by username
     ///
     /// The primary key breaks ties, so the order is total.

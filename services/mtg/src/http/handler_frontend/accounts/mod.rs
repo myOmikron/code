@@ -7,6 +7,7 @@ use crate::http::middleware::account_required::AccountRequiredLayer;
 use crate::http::middleware::impersonation_refused::ImpersonationRefusedLayer;
 
 pub mod handler;
+pub mod printing_order;
 pub mod push;
 pub mod schema;
 
@@ -22,6 +23,8 @@ pub fn initialize_routes() -> GalvynRouter {
             GalvynRouter::new()
                 .handler(handler::end_impersonation)
                 .merge(push::initialize_routes())
+                .handler(printing_order::get_default_printing_order)
+                .handler(printing_order::set_default_printing_order)
                 .merge(
                     GalvynRouter::new()
                         .handler(handler::rename_account)
