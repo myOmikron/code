@@ -1,0 +1,3 @@
+kind: improved
+de: Importierst du eine Karte nur mit ihrem Namen in ein Deck, das sie in derselben Zone schon hat, kommen die Kopien zu ihrem Printing dazu, statt ein zweites zu öffnen.
+en: Importing a card by its name alone into a deck that already holds it in the same zone adds the copies to its printing there instead of opening a second one.
