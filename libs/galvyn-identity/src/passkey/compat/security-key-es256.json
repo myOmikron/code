@@ -1,0 +1,117 @@
+{
+  "passkey": {
+    "cred": {
+      "attestation": {
+        "data": {
+          "Basic": [
+            "MIIB9TCCAZygAwIBAgIBATAKBggqhkjOPQQDAjB9MQswCQYDVQQGEwJERTEfMB0GA1UECgwWRXhhbXBsZSBBdXRoZW50aWNhdG9yczEiMCAGA1UECwwZQXV0aGVudGljYXRvciBBdHRlc3RhdGlvbjEpMCcGA1UEAwwgRXhhbXBsZSBTZWN1cml0eSBLZXkgQXR0ZXN0YXRpb24wHhcNMjQwMTAxMDAwMDAwWhcNNDQwMTAxMDAwMDAwWjB9MQswCQYDVQQGEwJERTEfMB0GA1UECgwWRXhhbXBsZSBBdXRoZW50aWNhdG9yczEiMCAGA1UECwwZQXV0aGVudGljYXRvciBBdHRlc3RhdGlvbjEpMCcGA1UEAwwgRXhhbXBsZSBTZWN1cml0eSBLZXkgQXR0ZXN0YXRpb24wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAARFVkDAueGJMFhBmIzI7_bUaTUO2vRst7bjtz8_SKBlAKlIZ_UVKVZAHQ5aCJfz-_-Q1w2iCXzw4rh1SUpIoBAKow0wCzAJBgNVHRMEAjAAMAoGCCqGSM49BAMCA0cAMEQCIHO1Hsvvirz2N14O9DqEnTpsK4cgFCBCAK9MrOnRgB1GAiAe_fTfh_cQOMeDtZEwSW6Oi-sa-Gn4StbyPUBzXIR13g"
+          ]
+        },
+        "metadata": {
+          "Packed": {
+            "aaguid": "ee882879-721c-4913-9775-3dfcce97072a"
+          }
+        }
+      },
+      "attestation_format": "packed",
+      "backup_eligible": false,
+      "backup_state": false,
+      "counter": 7,
+      "cred": {
+        "key": {
+          "EC_EC2": {
+            "curve": "SECP256R1",
+            "x": "xnzlma8V245d003ACiOpqmTK0cViXvaeNqQ8Y7zAJvA",
+            "y": "k9gzkO8_Nj8Gu2NRS4YDlIJ73flBDJJBIl3HArBkib8"
+          }
+        },
+        "type_": "ES256"
+      },
+      "cred_id": "FdxSh3skEwzFkZ_AAfL-pPS7_22lgGgZqPpKC44ihCjSqxOKidESosn9m5cDMuQYyW6PZBgpkagOeUM2eABIUg",
+      "extensions": {
+        "appid": "NotRequested",
+        "cred_props": {
+          "Unsigned": {
+            "rk": true
+          }
+        },
+        "cred_protect": "Ignored",
+        "hmac_create_secret": "NotRequested"
+      },
+      "registration_policy": "required",
+      "transports": [
+        "nfc",
+        "usb"
+      ],
+      "user_verified": true
+    }
+  },
+  "login_state": {
+    "ast": {
+      "allow_backup_eligible_upgrade": true,
+      "appid": null,
+      "challenge": "gf6lw6hGldbL1gVVZo-twKOgYj7ocZZWvGCSmYnrNZU",
+      "credentials": [
+        {
+          "attestation": {
+            "data": {
+              "Basic": [
+                "MIIB9TCCAZygAwIBAgIBATAKBggqhkjOPQQDAjB9MQswCQYDVQQGEwJERTEfMB0GA1UECgwWRXhhbXBsZSBBdXRoZW50aWNhdG9yczEiMCAGA1UECwwZQXV0aGVudGljYXRvciBBdHRlc3RhdGlvbjEpMCcGA1UEAwwgRXhhbXBsZSBTZWN1cml0eSBLZXkgQXR0ZXN0YXRpb24wHhcNMjQwMTAxMDAwMDAwWhcNNDQwMTAxMDAwMDAwWjB9MQswCQYDVQQGEwJERTEfMB0GA1UECgwWRXhhbXBsZSBBdXRoZW50aWNhdG9yczEiMCAGA1UECwwZQXV0aGVudGljYXRvciBBdHRlc3RhdGlvbjEpMCcGA1UEAwwgRXhhbXBsZSBTZWN1cml0eSBLZXkgQXR0ZXN0YXRpb24wWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAARFVkDAueGJMFhBmIzI7_bUaTUO2vRst7bjtz8_SKBlAKlIZ_UVKVZAHQ5aCJfz-_-Q1w2iCXzw4rh1SUpIoBAKow0wCzAJBgNVHRMEAjAAMAoGCCqGSM49BAMCA0cAMEQCIHO1Hsvvirz2N14O9DqEnTpsK4cgFCBCAK9MrOnRgB1GAiAe_fTfh_cQOMeDtZEwSW6Oi-sa-Gn4StbyPUBzXIR13g"
+              ]
+            },
+            "metadata": {
+              "Packed": {
+                "aaguid": "ee882879-721c-4913-9775-3dfcce97072a"
+              }
+            }
+          },
+          "attestation_format": "packed",
+          "backup_eligible": false,
+          "backup_state": false,
+          "counter": 7,
+          "cred": {
+            "key": {
+              "EC_EC2": {
+                "curve": "SECP256R1",
+                "x": "xnzlma8V245d003ACiOpqmTK0cViXvaeNqQ8Y7zAJvA",
+                "y": "k9gzkO8_Nj8Gu2NRS4YDlIJ73flBDJJBIl3HArBkib8"
+              }
+            },
+            "type_": "ES256"
+          },
+          "cred_id": "FdxSh3skEwzFkZ_AAfL-pPS7_22lgGgZqPpKC44ihCjSqxOKidESosn9m5cDMuQYyW6PZBgpkagOeUM2eABIUg",
+          "extensions": {
+            "appid": "NotRequested",
+            "cred_props": {
+              "Unsigned": {
+                "rk": true
+              }
+            },
+            "cred_protect": "Ignored",
+            "hmac_create_secret": "NotRequested"
+          },
+          "registration_policy": "required",
+          "transports": [
+            "nfc",
+            "usb"
+          ],
+          "user_verified": true
+        }
+      ],
+      "policy": "required"
+    }
+  },
+  "assertion": {
+    "authenticatorAttachment": "cross-platform",
+    "clientExtensionResults": {},
+    "id": "FdxSh3skEwzFkZ_AAfL-pPS7_22lgGgZqPpKC44ihCjSqxOKidESosn9m5cDMuQYyW6PZBgpkagOeUM2eABIUg",
+    "rawId": "FdxSh3skEwzFkZ_AAfL-pPS7_22lgGgZqPpKC44ihCjSqxOKidESosn9m5cDMuQYyW6PZBgpkagOeUM2eABIUg",
+    "response": {
+      "authenticatorData": "1hNYs_Py8T_zYPOq7LI7TkHPxSkNhXSz5k8FixMTIWgFAAAACA",
+      "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJnZjZsdzZoR2xkYkwxZ1ZWWm8tdHdLT2dZajdvY1paV3ZHQ1NtWW5yTlpVIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2lkZW50aXR5LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+      "signature": "MEYCIQCPO9zsCdRJbEMod3TjFyrStii-6IjhkjRc0PebaivvpwIhAOHRrsRjCzkGejo0ShyLd619NID-6xi6NV08ii0PDQaW",
+      "userHandle": "bR9MKps-T3CKUcDeAAAAAQ"
+    },
+    "type": "public-key"
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "passkey": {
+    "cred": {
+      "attestation": {
+        "data": "None",
+        "metadata": "None"
+      },
+      "attestation_format": "none",
+      "backup_eligible": false,
+      "backup_state": false,
+      "counter": 0,
+      "cred": {
+        "key": {
+          "RSA": {
+            "e": [
+              1,
+              0,
+              1
+            ],
+            "n": "n8dEM4OT6T0yHube1F4LPKH1xSyDTsAZs4IEr76DwuscR2n4iQSX1lp04gL-CyAMWNLkOqJwDs_5-wtMG2IcMLhGKgfH4tPIck3hU3GzJzcv7IZhGGisf2kQSdeRIM__UMn1JMx-cP5zZLF8vfgQKYb0UcO9u2OCZh3MAaDhUDIJdMtoSAz2d5FfFG2a2yE8hn2QJqAhSDhLW2PcLAVeLt-Ou_LIYetMqIGyptTnedtDfteZ-0PlWMm-BjWoVAA4k0zcXsPy6Kll-ZG3H4VGOl6VqClmDhqIvzKATnTxvbxpXmwIxs9uy3fWfjxvoEB9_RpDQkb3RZJPTuHCSt9Pyw"
+          }
+        },
+        "type_": "RS256"
+      },
+      "cred_id": "hULP2FWSNHgwiypVIgjTLWcr24ghEuk_s6Ob_f1_SJo",
+      "extensions": {
+        "appid": "NotRequested",
+        "cred_props": {
+          "Unsigned": {
+            "rk": true
+          }
+        },
+        "cred_protect": "Ignored",
+        "hmac_create_secret": "NotRequested"
+      },
+      "registration_policy": "required",
+      "transports": null,
+      "user_verified": true
+    }
+  },
+  "login_state": {
+    "ast": {
+      "allow_backup_eligible_upgrade": true,
+      "appid": null,
+      "challenge": "IyMAaAKlM1ceC4NQpzX8uuXs7dsW4zonli21yeyo1eA",
+      "credentials": [
+        {
+          "attestation": {
+            "data": "None",
+            "metadata": "None"
+          },
+          "attestation_format": "none",
+          "backup_eligible": false,
+          "backup_state": false,
+          "counter": 0,
+          "cred": {
+            "key": {
+              "RSA": {
+                "e": [
+                  1,
+                  0,
+                  1
+                ],
+                "n": "n8dEM4OT6T0yHube1F4LPKH1xSyDTsAZs4IEr76DwuscR2n4iQSX1lp04gL-CyAMWNLkOqJwDs_5-wtMG2IcMLhGKgfH4tPIck3hU3GzJzcv7IZhGGisf2kQSdeRIM__UMn1JMx-cP5zZLF8vfgQKYb0UcO9u2OCZh3MAaDhUDIJdMtoSAz2d5FfFG2a2yE8hn2QJqAhSDhLW2PcLAVeLt-Ou_LIYetMqIGyptTnedtDfteZ-0PlWMm-BjWoVAA4k0zcXsPy6Kll-ZG3H4VGOl6VqClmDhqIvzKATnTxvbxpXmwIxs9uy3fWfjxvoEB9_RpDQkb3RZJPTuHCSt9Pyw"
+              }
+            },
+            "type_": "RS256"
+          },
+          "cred_id": "hULP2FWSNHgwiypVIgjTLWcr24ghEuk_s6Ob_f1_SJo",
+          "extensions": {
+            "appid": "NotRequested",
+            "cred_props": {
+              "Unsigned": {
+                "rk": true
+              }
+            },
+            "cred_protect": "Ignored",
+            "hmac_create_secret": "NotRequested"
+          },
+          "registration_policy": "required",
+          "transports": null,
+          "user_verified": true
+        }
+      ],
+      "policy": "required"
+    }
+  },
+  "assertion": {
+    "authenticatorAttachment": "platform",
+    "clientExtensionResults": {},
+    "id": "hULP2FWSNHgwiypVIgjTLWcr24ghEuk_s6Ob_f1_SJo",
+    "rawId": "hULP2FWSNHgwiypVIgjTLWcr24ghEuk_s6Ob_f1_SJo",
+    "response": {
+      "authenticatorData": "1hNYs_Py8T_zYPOq7LI7TkHPxSkNhXSz5k8FixMTIWgFAAAAAQ",
+      "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJJeU1BYUFLbE0xY2VDNE5RcHpYOHV1WHM3ZHNXNHpvbmxpMjF5ZXlvMWVBIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2lkZW50aXR5LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+      "signature": "JOWIESnI6uGX-44FOmP5z7mHkez_D1rDedKeX6DRVcy3SFf_DZLa-aDhpweZwU4nX1wUk09l2m-S1svipReLOc8vPOoVVcLCh3AmV5gjix6Q8jdVnfLbA2cY0bmz1O61DMK4zKTmNYsSybOpeXlXm1nj45ThgdWcijIgrOvTMFc45Edp_8tx6OO-mJMpK-tT1PQsYtl1zLt6jTywTJtD0iUkzJPWniyaoWkVbULwQSEr3JhjnA5eps_hYqF11OQtEz71WHDYR9qrov8O9kMhD-EEhvhfqlggyPFUSvh19iZ9q2nCtm-dn8sxdnzBVGTXOiW2q06It7ekklPTYqQ2QQ",
+      "userHandle": "bR9MKps-T3CKUcDeAAAAAQ"
+    },
+    "type": "public-key"
+  }
+}
