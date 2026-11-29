@@ -531,8 +531,10 @@ function WizardRun<D extends WizardDefinition>(props: WizardRunProps<D>) {
      * @param message The message
      * @returns The translated text
      */
-    const translate = (message: WizardMessage) =>
-        message.namespace === "wizard" ? t(message.key, message.values) : tg(message.key, message.values);
+    const translate = (message: WizardMessage) => {
+        const translateFn = message.namespace === "wizard" ? t : tg;
+        return message.values ? translateFn(message.key, message.values) : translateFn(message.key);
+    };
 
     /**
      * Run a navigation action, disabling the Wizard meanwhile; ignored while another one is running

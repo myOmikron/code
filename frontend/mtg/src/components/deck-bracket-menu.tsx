@@ -19,6 +19,7 @@ import { useDeckLabels } from "src/components/deck-labels";
 import type { CardFocus } from "src/utils/card-focus";
 import type { BracketCounts, BracketRuleCheck } from "src/utils/deck-rules";
 import { BRACKET_RULE_KINDS, checkBracket, detectedBracket, playedBracket } from "src/utils/deck-rules";
+import type { Translate } from "src/utils/translate";
 
 /** The mark each bracket rule wears, wherever the deck bar shows one */
 export const RULE_ICONS: Record<BracketRuleCheck["kind"], ComponentType<SVGProps<SVGSVGElement>>> = {
@@ -276,11 +277,7 @@ export function DeckBracketMenu({ brackets, bracket, counts, onChange, onFocus, 
  *
  * @returns the label
  */
-export function ruleLabel(
-    t: (key: string, options?: Record<string, unknown>) => string,
-    check: BracketRuleCheck,
-    chains: boolean,
-): string {
+export function ruleLabel(t: Translate, check: BracketRuleCheck, chains: boolean): string {
     if (check.have === 0) return t("description.rule-none");
     if (check.step === "any") return t("description.rule-any", { count: check.have });
 

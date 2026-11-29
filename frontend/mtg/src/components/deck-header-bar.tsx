@@ -37,6 +37,7 @@ import type { DeckGrouping, DeckSort } from "src/utils/deck-grouping";
 import type { CardFocus } from "src/utils/card-focus";
 import type { DeckLegality, DeckViolation } from "src/utils/deck-rules";
 import { isBracketViolation } from "src/utils/deck-rules";
+import type { Translate } from "src/utils/translate";
 
 /** How the undo and redo buttons look */
 const STEP_BUTTON =
@@ -476,10 +477,7 @@ export function DeckHeaderBar({
  *
  * @returns the label
  */
-function deckViolationLabel(
-    t: (key: string, options?: Record<string, unknown>) => string,
-    violation: DeckViolation,
-): string {
+function deckViolationLabel(t: Translate, violation: DeckViolation): string {
     switch (violation.kind) {
         case "deck-size":
             return violation.exact
