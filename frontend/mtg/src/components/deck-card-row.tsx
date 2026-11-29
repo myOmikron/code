@@ -21,6 +21,7 @@ import type { SlotViolation } from "src/utils/deck-rules";
 import { finishOf, priceOf } from "src/utils/deck-foil";
 import { formatCurrency } from "src/utils/format";
 import { pointerCard } from "src/utils/use-pointer-card";
+import type { Translate } from "src/utils/translate";
 
 /**
  * The properties for {@link DeckCardRow}
@@ -217,11 +218,7 @@ export function DeckCardRow({
  *
  * @returns the label
  */
-export function violationLabel(
-    t: (key: string, options?: Record<string, unknown>) => string,
-    violation: SlotViolation | undefined,
-    zone: DeckZone,
-): string {
+export function violationLabel(t: Translate, violation: SlotViolation | undefined, zone: DeckZone): string {
     switch (violation?.kind) {
         case "too-many":
             return t("label.violation-too-many", { copies: violation.copies, allowed: violation.allowed });

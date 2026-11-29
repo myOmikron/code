@@ -5,6 +5,7 @@ import { useContext } from "react";
 import { DeckDeviationMenuContext, useLineDeviation } from "src/context/deck-deviation-context";
 import { lineMarks } from "src/utils/deck-deviation";
 import type { LineMark } from "src/utils/deck-deviation";
+import type { Translate } from "src/utils/translate";
 
 /**
  * The properties for {@link DeckLineDeviation}
@@ -67,7 +68,7 @@ export function DeckLineDeviation({ entry }: DeckLineDeviationProps) {
  *
  * @returns the label
  */
-function label(mark: LineMark, t: (key: string, options?: Record<string, unknown>) => string): string {
+function label(mark: LineMark, t: Translate): string {
     switch (mark.kind) {
         case "short":
             return t("label.deviation-short", { held: mark.held, wanted: mark.wanted });
@@ -88,10 +89,7 @@ function label(mark: LineMark, t: (key: string, options?: Record<string, unknown
  *
  * @returns the tooltip
  */
-function othersTitle(
-    copies: Array<DeviationCopiesResponse>,
-    t: (key: string, options?: Record<string, unknown>) => string,
-): string {
+function othersTitle(copies: Array<DeviationCopiesResponse>, t: Translate): string {
     const printings = copies.map((entry) => `${entry.quantity}× ${copiesLabel(entry, t)}`).join(", ");
     return t("label.deviation-other-printing-title", { printings });
 }
@@ -104,10 +102,7 @@ function othersTitle(
  *
  * @returns the label
  */
-export function copiesLabel(
-    copies: DeviationCopiesResponse,
-    t: (key: string, options?: Record<string, unknown>) => string,
-): string {
+export function copiesLabel(copies: DeviationCopiesResponse, t: Translate): string {
     const print =
         copies.card == null ? t("label.unknown-printing") : `${copies.card.set_code} #${copies.card.collector_number}`;
     const finish =

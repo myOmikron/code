@@ -60,6 +60,7 @@ import { useFullscreen } from "src/utils/use-fullscreen";
 import { useShortcuts } from "src/utils/use-shortcuts";
 import { useWatchListAlarms } from "src/utils/use-watch-list-alarms";
 import type { ReportStart } from "src/utils/diagnostics";
+import type { Translate } from "src/utils/translate";
 
 /** Where a Bug report from the menu starts */
 const MENU_START: ReportStart = { kind: "menu" };
@@ -403,11 +404,7 @@ function RouteComponent() {
  *
  * @returns the rows the help dialog lists, empty for a page without shortcuts
  */
-function shortcutsFor(
-    path: string,
-    t: (key: string, options?: Record<string, unknown>) => string,
-    tg: (key: string, options?: Record<string, unknown>) => string,
-) {
+function shortcutsFor(path: string, t: Translate, tg: Translate) {
     if (/^\/decks\/?$/.test(path)) {
         return [
             { keys: "Ctrl/⌘ F", description: t("label.search-decks") },
