@@ -1,8 +1,18 @@
 import React from "react";
 import { Link } from "@tanstack/react-router";
 import {
+    ArrowPathIcon,
+    ArrowUpTrayIcon,
     BellIcon,
     BoltIcon,
+    Cog6ToothIcon,
+    DocumentTextIcon,
+    PhotoIcon,
+    ShieldExclamationIcon,
+    SignalSlashIcon,
+    Squares2X2Icon,
+    WrenchScrewdriverIcon,
+    XMarkIcon,
     ChevronDownIcon,
     ClipboardDocumentListIcon,
     EllipsisHorizontalIcon,
@@ -16,18 +26,31 @@ import {
 } from "@heroicons/react/20/solid";
 import {
     Alert,
+    Attachment,
+    AttachmentAction,
+    AttachmentActions,
+    AttachmentContent,
+    AttachmentDescription,
+    AttachmentGroup,
+    AttachmentMedia,
+    AttachmentTitle,
+    AttachmentTrigger,
+    type AttachmentState,
     Avatar,
     AvatarButton,
     Badge,
     Button,
     Checkbox,
     CheckboxField,
+    CheckboxFilterTile,
     CheckboxGroup,
     Combobox,
     ComboboxDescription,
     ComboboxLabel,
     ComboboxOption,
     ConfirmDialog,
+    createColumnHelper,
+    DataTable,
     Description,
     DescriptionDetails,
     DescriptionList,
@@ -54,11 +77,14 @@ import {
     Field,
     FieldGroup,
     Fieldset,
+    FilterTile,
+    FilterTileGroup,
     Form,
     InlineError,
     Input,
     Label,
     Legend,
+    LinkCard,
     List,
     ListActions,
     ListContent,
@@ -71,6 +97,7 @@ import {
     ListboxLabel,
     ListboxOption,
     Meter,
+    Outlet,
     PageLayout,
     Panel,
     Radio,
@@ -123,6 +150,7 @@ import {
     Tile,
     TimeInput,
     toastClassName,
+    useDataTable,
 } from "../lib/main.ts";
 
 type Room = "living" | "kitchen" | "bedroom";
@@ -155,6 +183,183 @@ const MEMBERS: Member[] = [
 ];
 
 /**
+ * One device of the demo house
+ */
+type Device = {
+    /** The device's name */
+    name: string;
+    /** The room it is in */
+    room: string;
+    /** What it is */
+    kind: string;
+    /** Its battery in percent, `null` on mains */
+    battery: number | null;
+    /** Whether it answers */
+    online: boolean;
+};
+
+const DEVICES: Device[] = [
+    { name: "Deckenlicht", room: "Wohnzimmer", kind: "Light", battery: null, online: true },
+    { name: "Stehlampe", room: "Wohnzimmer", kind: "Light", battery: null, online: true },
+    { name: "Klima WZ1", room: "Wohnzimmer", kind: "Sensor", battery: 84, online: true },
+    { name: "Thermostat", room: "Wohnzimmer", kind: "Heating", battery: 61, online: true },
+    { name: "Arbeitslicht", room: "Küche", kind: "Light", battery: null, online: true },
+    { name: "Kühlschrank", room: "Küche", kind: "Sensor", battery: 9, online: false },
+    { name: "Rauchmelder", room: "Küche", kind: "Sensor", battery: 72, online: true },
+    { name: "Nachtlicht", room: "Schlafzimmer", kind: "Light", battery: null, online: true },
+    { name: "Fenster SZ", room: "Schlafzimmer", kind: "Sensor", battery: 12, online: true },
+    { name: "Heizkörper SZ", room: "Schlafzimmer", kind: "Heating", battery: 55, online: false },
+    { name: "Feuchte BD4", room: "Bad", kind: "Sensor", battery: 90, online: true },
+];
+
+const deviceColumn = createColumnHelper<Device>();
+
+const DEVICE_COLUMNS = deviceColumn.columns([
+    deviceColumn.accessor((device) => device.name, {
+        id: "name",
+        header: "Device",
+        cell: (info) => <Strong>{info.getValue()}</Strong>,
+        meta: { primary: true, className: "max-w-48" },
+    }),
+    deviceColumn.accessor((device) => device.room, { id: "room", header: "Room" }),
+    deviceColumn.accessor((device) => device.kind, { id: "kind", header: "Kind" }),
+    deviceColumn.accessor((device) => device.battery ?? 101, {
+        id: "battery",
+        header: "Battery",
+        cell: (info) =>
+            info.getValue() > 100 ? (
+                "Mains"
+            ) : (
+                <span className={info.getValue() < 15 ? "text-atl-alert" : undefined}>{info.getValue()} %</span>
+            ),
+        meta: { className: "sm:text-right tabular-nums", headerClassName: "text-right" },
+    }),
+    deviceColumn.accessor((device) => (device.online ? "Online" : "Offline"), {
+        id: "status",
+        header: "Status",
+        cell: (info) => <Badge color={info.getValue() === "Offline" ? "alert" : "info"}>{info.getValue()}</Badge>,
+    }),
+]);
+
+/**
+ * Attachments in every state, one of them uploading over and over
+ */
+function Attachments() {
+    const [tick, setTick] = React.useState(0);
+    const [files, setFiles] = React.useState<File[]>([]);
+    React.useEffect(() => {
+        const timer = setInterval(() => setTick((value) => (value >= 140 ? 0 : value + 4)), 250);
+        return () => clearInterval(timer);
+    }, []);
+    const state: AttachmentState = tick < 100 ? "uploading" : tick < 124 ? "processing" : "done";
+    const line =
+        state === "uploading" ? `Uploading // ${tick} %` : state === "processing" ? "Processing" : "PDF · 2.4 MB";
+
+    return (
+        <div className={"flex flex-col gap-3"}>
+            <Attachment state={"idle"} className={"w-full"}>
+                <AttachmentTrigger
+                    onSelectFiles={(picked) => setFiles((all) => [...all, ...picked])}
+                    multiple={true}
+                    aria-label={"Pick files"}
+                />
+                <AttachmentMedia>
+                    <ArrowUpTrayIcon />
+                </AttachmentMedia>
+                <AttachmentContent>
+                    <AttachmentTitle>Drop files or tap to pick</AttachmentTitle>
+                    <AttachmentDescription>PDF or images</AttachmentDescription>
+                </AttachmentContent>
+            </Attachment>
+            {files.map((file, index) => (
+                <Attachment key={`${file.name}-${index}`} className={"w-full"}>
+                    <AttachmentMedia>
+                        <DocumentTextIcon />
+                    </AttachmentMedia>
+                    <AttachmentContent>
+                        <AttachmentTitle>{file.name}</AttachmentTitle>
+                        <AttachmentDescription>{Math.ceil(file.size / 1024)} KB</AttachmentDescription>
+                    </AttachmentContent>
+                    <AttachmentActions>
+                        <AttachmentAction
+                            aria-label={`Remove ${file.name}`}
+                            onClick={() => setFiles((all) => all.filter((_, other) => other !== index))}
+                        >
+                            <XMarkIcon />
+                        </AttachmentAction>
+                    </AttachmentActions>
+                </Attachment>
+            ))}
+            <Attachment state={state} className={"w-full"}>
+                <AttachmentMedia progress={tick}>
+                    <DocumentTextIcon />
+                </AttachmentMedia>
+                <AttachmentContent>
+                    <AttachmentTitle>grundriss.pdf</AttachmentTitle>
+                    <AttachmentDescription>{line}</AttachmentDescription>
+                </AttachmentContent>
+            </Attachment>
+            <Attachment state={"error"} className={"w-full"}>
+                <AttachmentMedia>
+                    <DocumentTextIcon />
+                </AttachmentMedia>
+                <AttachmentContent>
+                    <AttachmentTitle>handbuch-heizung.zip</AttachmentTitle>
+                    <AttachmentDescription>Larger than 100 MB</AttachmentDescription>
+                </AttachmentContent>
+                <AttachmentActions>
+                    <AttachmentAction aria-label={"Retry handbuch-heizung.zip"}>
+                        <ArrowPathIcon />
+                    </AttachmentAction>
+                    <AttachmentAction aria-label={"Remove handbuch-heizung.zip"}>
+                        <XMarkIcon />
+                    </AttachmentAction>
+                </AttachmentActions>
+            </Attachment>
+            <Attachment size={"lg"} className={"w-full"}>
+                <AttachmentTrigger
+                    onDownload={() => new Promise((resolve) => setTimeout(resolve, 1500))}
+                    aria-label={"Download rechnung-11.pdf"}
+                />
+                <AttachmentMedia>
+                    <DocumentTextIcon />
+                </AttachmentMedia>
+                <AttachmentContent>
+                    <AttachmentTitle>rechnung-11.pdf</AttachmentTitle>
+                    <AttachmentDescription>Tap to download</AttachmentDescription>
+                </AttachmentContent>
+            </Attachment>
+            <Attachment size={"sm"} disabled={true}>
+                <AttachmentMedia>
+                    <DocumentTextIcon />
+                </AttachmentMedia>
+                <AttachmentContent>
+                    <AttachmentTitle>gesperrt.txt</AttachmentTitle>
+                </AttachmentContent>
+            </Attachment>
+            <AttachmentGroup>
+                {(["done", "uploading", "processing", "error", "done"] as const).map((each, index) => (
+                    <Attachment key={index} state={each} orientation={"vertical"}>
+                        <AttachmentMedia progress={each === "uploading" ? 65 : undefined}>
+                            <PhotoIcon />
+                        </AttachmentMedia>
+                        <AttachmentContent>
+                            <AttachmentTitle>balkon-{index + 1}.jpg</AttachmentTitle>
+                            <AttachmentDescription>840 KB</AttachmentDescription>
+                        </AttachmentContent>
+                        <AttachmentActions>
+                            <AttachmentAction aria-label={`Remove balkon-${index + 1}.jpg`}>
+                                <XMarkIcon />
+                            </AttachmentAction>
+                        </AttachmentActions>
+                    </Attachment>
+                ))}
+            </AttachmentGroup>
+        </div>
+    );
+}
+
+/**
  * Every component of the library on one page
  */
 export default function App() {
@@ -183,6 +388,20 @@ export default function App() {
     const [alerts, setAlerts] = React.useState({ due: true, done: false });
     const [confirm, setConfirm] = React.useState(false);
     const [submitted, setSubmitted] = React.useState("");
+    const [devicePage, setDevicePage] = React.useState(0);
+    const [deviceSearch, setDeviceSearch] = React.useState("");
+    const devices = useDataTable({
+        data: DEVICES,
+        columns: DEVICE_COLUMNS,
+        initialSorting: [{ id: "name", desc: false }],
+        groupBy: ["room"],
+        globalFilter: deviceSearch,
+        pageIndex: devicePage,
+        onPageChange: setDevicePage,
+        pageSize: 5,
+    });
+    const [kind, setKind] = React.useState("all");
+    const [shown, setShown] = React.useState({ lights: true, sensors: false, heating: false });
 
     return (
         <SidebarLayout
@@ -606,6 +825,109 @@ export default function App() {
                                 ))}
                             </TableBody>
                         </Table>
+                    </Panel>
+
+                    <Panel title={"Devices"} className={"lg:col-span-2"}>
+                        <div className={"mb-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"}>
+                            <Field className={"sm:w-64"}>
+                                <Label>Search</Label>
+                                <Input
+                                    value={deviceSearch}
+                                    onChange={(event) => setDeviceSearch(event.target.value)}
+                                    placeholder={"Name, room or kind"}
+                                />
+                            </Field>
+                            <SwitchField>
+                                <Label>Group by room</Label>
+                                <Switch checked={devices.isGrouped} onChange={devices.setGrouping} />
+                            </SwitchField>
+                        </div>
+                        <DataTable
+                            table={devices.table}
+                            groupBy={devices.isGrouped ? ["room"] : undefined}
+                            stacked={true}
+                            rowTo={"/devices"}
+                            rowTitle={(device) => device.name}
+                            empty={"No device matches the search."}
+                            paginationLabel={"Pages"}
+                            previousLabel={"Back"}
+                            nextLabel={"Next"}
+                        />
+                    </Panel>
+
+                    <Panel title={"Filter"}>
+                        <FilterTileGroup value={kind} onChange={setKind} aria-label={"Filter devices"}>
+                            <FilterTile value={"all"} icon={<Squares2X2Icon />} label={"All"} count={11} />
+                            <FilterTile value={"lights"} icon={<LightBulbIcon />} label={"Lights"} count={4} />
+                            <FilterTile value={"sensors"} icon={<BoltIcon />} label={"Sensors"} count={5} />
+                            <FilterTile
+                                value={"offline"}
+                                icon={<SignalSlashIcon />}
+                                label={"Offline"}
+                                count={2}
+                                alert={true}
+                            />
+                        </FilterTileGroup>
+                        <Divider className={"my-4"} />
+                        <div className={"grid grid-cols-2 gap-3 sm:grid-cols-3"}>
+                            <CheckboxFilterTile
+                                checked={shown.lights}
+                                onChange={(lights) => setShown((all) => ({ ...all, lights }))}
+                                icon={<LightBulbIcon />}
+                                label={"Lights"}
+                                count={4}
+                            />
+                            <CheckboxFilterTile
+                                checked={shown.sensors}
+                                onChange={(sensors) => setShown((all) => ({ ...all, sensors }))}
+                                icon={<BoltIcon />}
+                                label={"Sensors"}
+                                count={5}
+                            />
+                            <CheckboxFilterTile
+                                checked={shown.heating}
+                                onChange={(heating) => setShown((all) => ({ ...all, heating }))}
+                                label={"Heating"}
+                                count={2}
+                                disabled={true}
+                            />
+                        </div>
+                    </Panel>
+
+                    <Panel title={"Shortcuts"}>
+                        <div className={"grid gap-3"}>
+                            <LinkCard
+                                to={"/settings"}
+                                icon={<Cog6ToothIcon />}
+                                header={"Settings"}
+                                description={"Notifications, rooms and the household"}
+                            />
+                            <LinkCard to={"/devices"} icon={<WrenchScrewdriverIcon />} header={"Devices"} />
+                            <LinkCard
+                                to={"/power"}
+                                icon={<BoltIcon />}
+                                header={"Power"}
+                                description={"412 W right now"}
+                                action={"Open"}
+                            />
+                            <LinkCard
+                                to={"/alerts"}
+                                icon={<ShieldExclamationIcon />}
+                                header={"Two devices offline"}
+                                description={"Kühlschrank and Heizkörper SZ have not answered since 13:40"}
+                                alert={true}
+                                nowrap={true}
+                            />
+                            <LinkCard to={"/profile"} header={"Profile"} compact={true} />
+                        </div>
+                    </Panel>
+
+                    <Panel title={"Attachments"}>
+                        <Attachments />
+                    </Panel>
+
+                    <Panel title={"Outlet"}>
+                        <Outlet label={"Loading"} />
                     </Panel>
 
                     <Panel title={"Alerts"}>

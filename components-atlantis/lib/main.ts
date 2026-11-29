@@ -1,4 +1,22 @@
 export { Alert, type AlertProps, type AlertVariant } from "./alert.tsx";
+export {
+    Attachment,
+    AttachmentAction,
+    AttachmentActions,
+    AttachmentContent,
+    AttachmentDescription,
+    AttachmentGroup,
+    AttachmentMedia,
+    AttachmentTitle,
+    AttachmentTrigger,
+    type AttachmentActionProps,
+    type AttachmentMediaProps,
+    type AttachmentOrientation,
+    type AttachmentProps,
+    type AttachmentSize,
+    type AttachmentState,
+    type AttachmentTriggerProps,
+} from "./attachment.tsx";
 export { AuthLayout, type AuthLayoutProps } from "./auth-layout.tsx";
 export { Avatar, AvatarButton, type AvatarButtonProps, type AvatarLinkProps, type AvatarProps } from "./avatar.tsx";
 export { Badge, type BadgeColor, type BadgeProps } from "./badge.tsx";
@@ -15,6 +33,15 @@ export {
 export { ConfirmDialog, type ConfirmDialogProps } from "./confirm-dialog.tsx";
 export { ConsoleFrame, type ConsoleFrameProps } from "./console-frame.tsx";
 export { Cut, type CutProps } from "./cut.tsx";
+export {
+    createColumnHelper,
+    DataTable,
+    useDataTable,
+    type DataTableColumnDef,
+    type DataTableFeatures,
+    type DataTableProps,
+    type UseDataTableOptions,
+} from "./data-table.tsx";
 export { DateInput, DateTimeInput, TimeInput, type DateInputProps } from "./date-input.tsx";
 export { DescriptionDetails, DescriptionList, DescriptionTerm } from "./description-list.tsx";
 export {
@@ -59,9 +86,18 @@ export {
     type LabelProps,
     type LegendProps,
 } from "./fieldset.tsx";
+export {
+    CheckboxFilterTile,
+    FilterTile,
+    FilterTileGroup,
+    type CheckboxFilterTileProps,
+    type FilterTileGroupProps,
+    type FilterTileProps,
+} from "./filter-tile.tsx";
 export { Form, type FormProps } from "./form.tsx";
 export { Input, type InputProps } from "./input.tsx";
 export { Link, type LinkProps } from "./link.tsx";
+export { LinkCard, type LinkCardProps } from "./link-card.tsx";
 export { List, ListActions, ListContent, ListDetail, ListRow, ListTitle, type ListRowProps } from "./list.tsx";
 export {
     Listbox,
@@ -72,6 +108,7 @@ export {
     type ListboxProps,
 } from "./listbox.tsx";
 export { Meter, type MeterProps } from "./meter.tsx";
+export { Outlet, type OutletProps } from "./outlet.tsx";
 export { PageLayout, type PageLayoutProps } from "./page-layout.tsx";
 export { Panel, type PanelProps } from "./panel.tsx";
 export {

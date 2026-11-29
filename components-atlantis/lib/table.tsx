@@ -94,6 +94,10 @@ export function TableBody(props: React.ComponentPropsWithoutRef<"tbody">) {
 type TableRowContextType = {
     /** The route the row leads to */
     to?: LinkProps["to"];
+    /** The route's path parameters */
+    params?: LinkProps["params"];
+    /** The route's search parameters */
+    search?: LinkProps["search"];
     /** The link's name, read out instead of the row */
     title?: string;
 };
@@ -106,6 +110,10 @@ const TableRowContext = React.createContext<TableRowContextType>({});
 export type TableRowProps = {
     /** The route the row leads to, the whole row is the link */
     to?: LinkProps["to"];
+    /** The route's path parameters */
+    params?: LinkProps["params"];
+    /** The route's search parameters */
+    search?: LinkProps["search"];
     /** The link's name, read out instead of the row */
     title?: string;
     /** The selected row, filled teal */
@@ -119,11 +127,11 @@ export type TableRowProps = {
  * around the whole row.
  */
 export function TableRow(props: TableRowProps) {
-    const { to, title, current, className, ...other } = props;
+    const { to, params, search, title, current, className, ...other } = props;
     const { striped, stacked } = React.useContext(TableContext);
 
     return (
-        <TableRowContext.Provider value={{ to, title }}>
+        <TableRowContext.Provider value={{ to, params, search, title }}>
             <tr
                 data-current={current ? "" : undefined}
                 {...other}
@@ -150,8 +158,8 @@ export type TableHeaderProps = {
     sortable?: boolean;
     /** Which way it is ordered right now, `undefined` while it is not the key */
     direction?: TableSortDirection;
-    /** Called when the header is tapped */
-    onSort?: () => void;
+    /** Called with the click when the header is tapped */
+    onSort?: (event: React.MouseEvent<HTMLButtonElement>) => void;
 } & React.ComponentPropsWithoutRef<"th">;
 
 /**
@@ -215,7 +223,7 @@ export type TableCellProps = {
 export function TableCell(props: TableCellProps) {
     const { label, className, children, ...other } = props;
     const { dense, striped, stacked } = React.useContext(TableContext);
-    const { to, title } = React.useContext(TableRowContext);
+    const { to, params, search, title } = React.useContext(TableRowContext);
     const [cell, setCell] = React.useState<HTMLElement | null>(null);
 
     return (
@@ -235,6 +243,8 @@ export function TableCell(props: TableCellProps) {
                 <Link
                     data-row-link={""}
                     to={to}
+                    params={params}
+                    search={search}
                     aria-label={title}
                     tabIndex={cell?.previousElementSibling === null ? 0 : -1}
                     className={"absolute inset-0 outline-none"}
