@@ -80,6 +80,7 @@ pub async fn init_modules(
 fn identity_setup(config: &Config) -> IdentitySetup {
     IdentitySetup {
         public_origin: Some(config.public_origin.clone()),
+        registration_link_path: "/login".to_string(),
         oidc: OidcSetup {
             callback_path: http::handler_frontend::auth::CALLBACK_PATH.to_string(),
             providers: vec![config.openid_provider.clone()],
