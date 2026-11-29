@@ -11,9 +11,14 @@ import {
     UserCircleIcon,
 } from "@heroicons/react/20/solid";
 import {
+    Avatar,
+    AvatarButton,
     Badge,
     Button,
     Description,
+    DescriptionDetails,
+    DescriptionList,
+    DescriptionTerm,
     Dialog,
     DialogActions,
     DialogBody,
@@ -67,6 +72,12 @@ import {
     TabBarButton,
     TabBarGate,
     TabBarItem,
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
     Text,
     Tile,
     TimeInput,
@@ -78,6 +89,26 @@ type Repeat = "once" | "daily" | "weekly" | "monthly";
 
 type Notify = "silent" | "push" | "alarm";
 type Mode = "off" | "auto" | "on";
+
+/**
+ * One member of the demo household
+ */
+type Member = {
+    /** The member's name */
+    name: string;
+    /** The initials on the avatar */
+    initials: string;
+    /** The member's role in the household */
+    role: string;
+    /** Open chores */
+    chores: number;
+};
+
+const MEMBERS: Member[] = [
+    { name: "Elizabeth Weir", initials: "EW", role: "Admin", chores: 2 },
+    { name: "John Sheppard", initials: "JS", role: "Member", chores: 5 },
+    { name: "Rodney McKay", initials: "RM", role: "Member", chores: 0 },
+];
 
 /**
  * Every component of the library on one page
@@ -94,6 +125,10 @@ export default function App() {
     const [dimmer, setDimmer] = React.useState(60);
     const [target, setTarget] = React.useState(21.5);
     const [mode, setMode] = React.useState<Mode>("auto");
+    const [order, setOrder] = React.useState<"asc" | "desc">("asc");
+    const members = [...MEMBERS].sort((a, b) =>
+        order === "asc" ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name),
+    );
 
     return (
         <SidebarLayout
@@ -427,6 +462,96 @@ export default function App() {
                                 </SegmentedControl>
                             </Field>
                         </FieldGroup>
+                    </Panel>
+
+                    <Panel
+                        title={"Profile"}
+                        actions={<AvatarButton initials={"EW"} alt={"Elizabeth Weir"} className={"size-8"} />}
+                    >
+                        <div className={"mb-4 flex items-center gap-3"}>
+                            <Avatar initials={"EW"} alt={"Elizabeth Weir"} className={"size-14"} />
+                            <Avatar initials={"JS"} square={true} className={"size-10"} />
+                            <AvatarButton to={"/profile"} initials={"RM"} alt={"Rodney McKay"} className={"size-10"} />
+                            <AvatarButton initials={"TD"} disabled={true} className={"size-8"} />
+                        </div>
+                        <DescriptionList>
+                            <DescriptionTerm>Name</DescriptionTerm>
+                            <DescriptionDetails>Elizabeth Weir</DescriptionDetails>
+                            <DescriptionTerm>Household</DescriptionTerm>
+                            <DescriptionDetails>Atlantis Expedition</DescriptionDetails>
+                            <DescriptionTerm>Role</DescriptionTerm>
+                            <DescriptionDetails>Admin</DescriptionDetails>
+                        </DescriptionList>
+                    </Panel>
+
+                    <Panel title={"Household"}>
+                        <Table stacked={true}>
+                            <TableHead>
+                                <TableRow>
+                                    <TableHeader
+                                        sortable={true}
+                                        direction={order}
+                                        onSort={() => setOrder(order === "asc" ? "desc" : "asc")}
+                                    >
+                                        Name
+                                    </TableHeader>
+                                    <TableHeader>Role</TableHeader>
+                                    <TableHeader className={"text-right"}>Chores</TableHeader>
+                                </TableRow>
+                            </TableHead>
+                            <TableBody>
+                                {members.map((member) => (
+                                    <TableRow
+                                        key={member.initials}
+                                        to={"/profile"}
+                                        title={member.name}
+                                        current={member.initials === "EW"}
+                                    >
+                                        <TableCell>
+                                            <span className={"flex items-center gap-2.5"}>
+                                                <Avatar initials={member.initials} className={"size-7"} />
+                                                {member.name}
+                                            </span>
+                                        </TableCell>
+                                        <TableCell label={"Role"}>{member.role}</TableCell>
+                                        <TableCell label={"Chores"} className={"sm:text-right"}>
+                                            {member.chores === 5 ? (
+                                                <Badge color={"alert"}>{member.chores} due</Badge>
+                                            ) : (
+                                                member.chores
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </Panel>
+
+                    <Panel title={"Consumption"} className={"lg:col-span-2"}>
+                        <Table dense={true} striped={true}>
+                            <TableHead>
+                                <TableRow>
+                                    <TableHeader>Month</TableHeader>
+                                    <TableHeader>Power</TableHeader>
+                                    <TableHeader>Water</TableHeader>
+                                    <TableHeader>Heating</TableHeader>
+                                    <TableHeader>Naquadah</TableHeader>
+                                    <TableHeader>ZPM</TableHeader>
+                                </TableRow>
+                            </TableHead>
+                            <TableBody>
+                                {["September", "October", "November"].map((month, index) => (
+                                    <TableRow key={month}>
+                                        <TableCell>{month}</TableCell>
+                                        <TableCell>{212 + index * 31} kWh</TableCell>
+                                        <TableCell>{8.4 + index} m³</TableCell>
+                                        <TableCell>{140 + index * 96} kWh</TableCell>
+                                        <TableCell>0.0{index + 1} g</TableCell>
+                                        <TableCell>{91 - index * 3} %</TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
                     </Panel>
                 </div>
             </PageLayout>

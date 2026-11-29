@@ -1,9 +1,11 @@
 export { AuthLayout, type AuthLayoutProps } from "./auth-layout.tsx";
+export { Avatar, AvatarButton, type AvatarButtonProps, type AvatarLinkProps, type AvatarProps } from "./avatar.tsx";
 export { Badge, type BadgeColor, type BadgeProps } from "./badge.tsx";
 export { Button, type ButtonProps, type ButtonVariant } from "./button.tsx";
 export { ConsoleFrame, type ConsoleFrameProps } from "./console-frame.tsx";
 export { Cut, type CutProps } from "./cut.tsx";
 export { DateInput, DateTimeInput, TimeInput, type DateInputProps } from "./date-input.tsx";
+export { DescriptionDetails, DescriptionList, DescriptionTerm } from "./description-list.tsx";
 export {
     Dialog,
     DialogActions,
@@ -80,5 +82,18 @@ export {
     type TabBarGateProps,
     type TabBarItemProps,
 } from "./tab-bar.tsx";
+export {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+    type TableCellProps,
+    type TableHeaderProps,
+    type TableProps,
+    type TableRowProps,
+    type TableSortDirection,
+} from "./table.tsx";
 export { Heading, Strong, Subheading, Text, type HeadingProps } from "./text.tsx";
 export { Tile, type TileProps } from "./tile.tsx";

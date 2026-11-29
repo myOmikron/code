@@ -97,7 +97,10 @@ and the `@source` that lets Tailwind see the library's classes:
 | `Slider`                                                                    | A dimmer or thermostat level on a track of bars, a native range input underneath               |
 | `SegmentedControl`, `Segment`                                               | Aus / Auto / An side by side, the selected segment filled teal; generic over its value         |
 | `Dialog`, `DialogTitle`, `DialogDescription`, `DialogBody`, `DialogActions` | Modal panel, docks to the bottom on small screens                                              |
+| `Avatar`, `AvatarButton`                                                    | A person as a chamfered or square cell, initials or an image; tappable as a button or link     |
 | `Badge`                                                                     | Status cell, outlined or filled (`on`)                                                         |
+| `DescriptionList`, `DescriptionTerm`, `DescriptionDetails`                  | Term and value pairs, stacked on phones, side by side from `sm`                                |
+| `Table`, `TableHead`, `TableBody`, `TableRow`, `TableHeader`, `TableCell`   | Data table; scrolls sideways on phones or, `stacked`, shows each row as labelled cells         |
 | `Meter`                                                                     | A level as a stack of bars, horizontal or vertical                                             |
 | `Ring`                                                                      | A Pegasus gate, `chevrons` lit, `spinning` while loading                                       |
 | `Divider`                                                                   | Teal bars between sections, optionally captioned                                               |
