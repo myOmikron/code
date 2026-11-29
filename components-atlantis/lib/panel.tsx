@@ -31,7 +31,12 @@ export function Panel(props: PanelProps) {
         <section
             className={clsx(props.className, lit && "drop-shadow-[0_0_10px_rgb(63_158_163/0.55)]", "flex flex-col")}
         >
-            <Cut line={lit ? "bg-atl-frame" : "bg-atl-edge"} fill={"bg-atl-panel"} className={"grow"}>
+            <Cut
+                line={lit ? "bg-atl-frame" : "bg-atl-edge"}
+                fill={"bg-atl-panel/90"}
+                translucent={true}
+                className={"grow"}
+            >
                 {(title || actions) && (
                     <header className={"flex items-center justify-between gap-3 px-4 pt-3"}>
                         {title && (

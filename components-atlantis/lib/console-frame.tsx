@@ -16,6 +16,8 @@ export type ConsoleFrameProps = {
     footer?: React.ReactNode;
     /** Draw the frame only from the `lg` breakpoint on, below it the content stands alone */
     wideOnly?: boolean;
+    /** Let the backdrop show through the dark inside of the band */
+    translucent?: boolean;
     /** Additional classes for the frame, for its size and placement */
     className?: string;
     /** Additional classes for the content between header and footer */
@@ -44,7 +46,12 @@ export function ConsoleFrame(props: ConsoleFrameProps) {
             />
             <div
                 aria-hidden={"true"}
-                className={clsx(wide, FRAME_FILL, "bg-atl-void pointer-events-none absolute inset-1.5")}
+                className={clsx(
+                    wide,
+                    FRAME_FILL,
+                    props.translucent ? "bg-atl-void/40" : "bg-atl-void",
+                    "pointer-events-none absolute inset-1.5",
+                )}
             />
             {header && (
                 <div
