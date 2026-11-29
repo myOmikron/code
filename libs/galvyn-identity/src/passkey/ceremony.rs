@@ -1,5 +1,7 @@
 //! Adjustments to the WebAuthn ceremonies and reading their results
 
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use galvyn::core::stuff::api_error::core::CoreApiError;
 use galvyn::rorm::fields::types::MaxStr;
 use serde::Serialize;
@@ -112,14 +114,17 @@ pub(super) fn choose_label(
         })
 }
 
+/// `bytes` in unpadded base64url, the encoding of WebAuthn's binary fields in JSON
+pub(super) fn base64url(bytes: &[u8]) -> String {
+    URL_SAFE_NO_PAD.encode(bytes)
+}
+
 /// The base64url credential id of a passkey
 ///
-/// Fails if webauthn-rs ever stops serializing it as a string, or it outgrows the column.
+/// Fails if it outgrows the column.
 pub(super) fn credential_id_string(cred_id: &CredentialID) -> Result<MaxStr<1024>, CoreApiError> {
-    serde_json::to_value(cred_id)
-        .ok()
-        .and_then(|value| MaxStr::new(value.as_str()?.to_string()).ok())
-        .ok_or(CoreApiError::server_error("Unreadable credential id"))
+    MaxStr::new(base64url(cred_id))
+        .map_err(|_| CoreApiError::server_error("Credential id too long"))
 }
 
 /// A ceremony's challenge as the JSON handed to the browser
@@ -131,7 +136,8 @@ pub(super) fn challenge_json(challenge: impl Serialize) -> Result<serde_json::Va
 
 #[cfg(test)]
 mod tests {
-    use webauthn_rs::prelude::Base64UrlSafeData;
+    use webauthn_rs::WebauthnBuilder;
+    use webauthn_rs::prelude::Url;
     use webauthn_rs_proto::AuthenticatorAttestationResponseRaw;
     use webauthn_rs_proto::RegisterPublicKeyCredential;
 
@@ -173,14 +179,12 @@ mod tests {
 
         RegisterPublicKeyCredential {
             id: String::new(),
-            raw_id: Base64UrlSafeData::from(vec![]),
+            raw_id: vec![],
             type_: "public-key".into(),
             extensions: Default::default(),
             response: AuthenticatorAttestationResponseRaw {
-                attestation_object: Base64UrlSafeData::from(
-                    serde_cbor_2::to_vec(&attestation).unwrap(),
-                ),
-                client_data_json: Base64UrlSafeData::from(vec![]),
+                attestation_object: serde_cbor_2::to_vec(&attestation).unwrap(),
+                client_data_json: vec![],
                 transports: None,
             },
         }
@@ -210,8 +214,29 @@ mod tests {
     #[test]
     fn survives_a_truncated_attestation_object() {
         let mut reg = registration([1; 16], true);
-        reg.response.attestation_object = Base64UrlSafeData::from(vec![0xff, 0x00]);
+        reg.response.attestation_object = vec![0xff, 0x00];
         assert_eq!(registration_aaguid(&reg), None);
+    }
+
+    #[test]
+    fn an_enrollment_challenge_carries_base64url_strings() {
+        let origin = Url::parse("https://identity.example").unwrap();
+        let webauthn = WebauthnBuilder::new("identity.example", &origin)
+            .unwrap()
+            .build()
+            .unwrap();
+        let user = Uuid::from_u128(1);
+        let (mut challenge, _state) = webauthn
+            .start_passkey_registration(user, "alice", "alice", Some(vec![vec![1, 2, 3]]))
+            .unwrap();
+        require_discoverable_credential(&mut challenge);
+        request_attestation(&mut challenge);
+
+        let challenge = challenge_json(challenge).unwrap();
+        let options = &challenge["publicKey"];
+        assert!(options["challenge"].is_string());
+        assert_eq!(options["user"]["id"], base64url(user.as_bytes()));
+        assert_eq!(options["excludeCredentials"][0]["id"], "AQID");
     }
 
     #[test]

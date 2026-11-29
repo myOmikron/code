@@ -5,8 +5,8 @@ use galvyn::rorm;
 use galvyn::rorm::Database;
 use galvyn::rorm::db::executor::Executor;
 use galvyn::rorm::fields::types::MaxStr;
-use webauthn_rs::prelude::Base64UrlSafeData;
 
+use super::ceremony::base64url;
 use super::error::RemovalRefused;
 use super::error::RemovePasskeyError;
 use super::models::Passkey;
@@ -157,12 +157,7 @@ impl IdentityModule {
 /// The Enrollment hands webauthn-rs the Identity's uuid as the user handle,
 /// which takes its 16 bytes.
 fn user_handle(identity: IdentityUuid) -> String {
-    match serde_json::to_value(Base64UrlSafeData::from(
-        identity.into_inner().as_bytes().to_vec(),
-    )) {
-        Ok(serde_json::Value::String(handle)) => handle,
-        _ => unreachable!("webauthn-rs serializes base64url data as a string"),
-    }
+    base64url(identity.into_inner().as_bytes())
 }
 
 /// Why `passkey` must not be removed from an Identity owning `owned`, if at all

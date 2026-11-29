@@ -16,6 +16,8 @@ pub use self::models::PasskeyUuid;
 
 mod aaguid;
 mod ceremony;
+#[cfg(test)]
+mod compat;
 mod db;
 mod enrollment;
 mod error;

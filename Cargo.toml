@@ -58,16 +58,13 @@ sqlx = { version = "~0.9", default-features = false, features = ["postgres", "ru
 # -------- #
 
 # Server-side WebAuthn ceremonies
-webauthn-rs = { version = "~0.5", features = ["danger-allow-state-serialisation"] }
+webauthn-rs = { version = "~0.6.0", features = ["danger-allow-state-serialisation"] }
 
 # WebAuthn wire types
-webauthn-rs-proto = { version = "~0.5" }
+webauthn-rs-proto = { version = "~0.6.0" }
 
 # CBOR decoding
 serde_cbor_2 = { version = "0.13" }
-
-# OpenSSL, vendored
-openssl = { version = "~0.10", features = ["vendored"] }
 
 
 # ---- #

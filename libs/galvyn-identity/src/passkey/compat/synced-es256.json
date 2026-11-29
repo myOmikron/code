@@ -1,0 +1,95 @@
+{
+  "passkey": {
+    "cred": {
+      "attestation": {
+        "data": "None",
+        "metadata": "None"
+      },
+      "attestation_format": "none",
+      "backup_eligible": true,
+      "backup_state": true,
+      "counter": 0,
+      "cred": {
+        "key": {
+          "EC_EC2": {
+            "curve": "SECP256R1",
+            "x": "tgIHzZQgPhjKW6LpJqUG_m5dDaa6wRaVkk9WL61bk80",
+            "y": "dN6GBh3Dwbol1EL_75jfFncnbplNTak3LxlSrSMKfCE"
+          }
+        },
+        "type_": "ES256"
+      },
+      "cred_id": "6qyE74s75EfwII2zm0RYIQ",
+      "extensions": {
+        "appid": "NotRequested",
+        "cred_props": {
+          "Unsigned": {
+            "rk": true
+          }
+        },
+        "cred_protect": "Ignored",
+        "hmac_create_secret": "NotRequested"
+      },
+      "registration_policy": "required",
+      "transports": null,
+      "user_verified": true
+    }
+  },
+  "login_state": {
+    "ast": {
+      "allow_backup_eligible_upgrade": true,
+      "appid": null,
+      "challenge": "AbIIBGhtZjktfRtUx8p2bnVRXLoRcObtsEVEekUneSI",
+      "credentials": [
+        {
+          "attestation": {
+            "data": "None",
+            "metadata": "None"
+          },
+          "attestation_format": "none",
+          "backup_eligible": true,
+          "backup_state": true,
+          "counter": 0,
+          "cred": {
+            "key": {
+              "EC_EC2": {
+                "curve": "SECP256R1",
+                "x": "tgIHzZQgPhjKW6LpJqUG_m5dDaa6wRaVkk9WL61bk80",
+                "y": "dN6GBh3Dwbol1EL_75jfFncnbplNTak3LxlSrSMKfCE"
+              }
+            },
+            "type_": "ES256"
+          },
+          "cred_id": "6qyE74s75EfwII2zm0RYIQ",
+          "extensions": {
+            "appid": "NotRequested",
+            "cred_props": {
+              "Unsigned": {
+                "rk": true
+              }
+            },
+            "cred_protect": "Ignored",
+            "hmac_create_secret": "NotRequested"
+          },
+          "registration_policy": "required",
+          "transports": null,
+          "user_verified": true
+        }
+      ],
+      "policy": "required"
+    }
+  },
+  "assertion": {
+    "authenticatorAttachment": "platform",
+    "clientExtensionResults": {},
+    "id": "6qyE74s75EfwII2zm0RYIQ",
+    "rawId": "6qyE74s75EfwII2zm0RYIQ",
+    "response": {
+      "authenticatorData": "1hNYs_Py8T_zYPOq7LI7TkHPxSkNhXSz5k8FixMTIWgdAAAAAQ",
+      "clientDataJSON": "eyJjaGFsbGVuZ2UiOiJBYklJQkdodFpqa3RmUnRVeDhwMmJuVlJYTG9SY09idHNFVkVla1VuZVNJIiwiY3Jvc3NPcmlnaW4iOmZhbHNlLCJvcmlnaW4iOiJodHRwczovL2lkZW50aXR5LmV4YW1wbGUiLCJ0eXBlIjoid2ViYXV0aG4uZ2V0In0",
+      "signature": "MEQCIGEtPbW9py57FmMRc4_dZY1DdMnK_8pBw_irloArCHdHAiBRKjrsLJsb9AENqVEoFof6784I8_yOqr39ybzjppiK6w",
+      "userHandle": "bR9MKps-T3CKUcDeAAAAAQ"
+    },
+    "type": "public-key"
+  }
+}
