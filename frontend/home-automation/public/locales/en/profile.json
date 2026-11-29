@@ -3,10 +3,8 @@
         "profile": "Profile"
     },
     "label": {
-        "preferred-lang": "Preferred Language",
-        "theme": "Theme",
-        "theme-dark": "Dark theme",
-        "theme-light": "Light theme",
-        "theme-system": "Based on system preference"
+        "lang-de": "Deutsch",
+        "lang-en": "English",
+        "preferred-lang": "Preferred Language"
     }
 }

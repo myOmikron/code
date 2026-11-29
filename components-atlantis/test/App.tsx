@@ -1,0 +1,267 @@
+import React from "react";
+import { Link } from "@tanstack/react-router";
+import { BoltIcon, HomeIcon, LightBulbIcon, SunIcon, UserCircleIcon } from "@heroicons/react/20/solid";
+import {
+    Badge,
+    Button,
+    Description,
+    Dialog,
+    DialogActions,
+    DialogBody,
+    DialogDescription,
+    DialogTitle,
+    Divider,
+    ErrorMessage,
+    Field,
+    FieldGroup,
+    Fieldset,
+    InlineError,
+    Input,
+    Label,
+    Legend,
+    Listbox,
+    ListboxDescription,
+    ListboxLabel,
+    ListboxOption,
+    Meter,
+    PageLayout,
+    Panel,
+    Readout,
+    Ring,
+    Sidebar,
+    SidebarBody,
+    SidebarFooter,
+    SidebarHeader,
+    SidebarHeading,
+    SidebarItem,
+    SidebarLabel,
+    SidebarLayout,
+    SidebarSection,
+    SidebarSpacer,
+    Strong,
+    Switch,
+    SwitchField,
+    Text,
+    Tile,
+} from "../lib/main.ts";
+
+type Room = "living" | "kitchen" | "bedroom";
+
+/**
+ * Every component of the library on one page
+ */
+export default function App() {
+    const [dialog, setDialog] = React.useState(false);
+    const [lights, setLights] = React.useState(true);
+    const [heating, setHeating] = React.useState(false);
+    const [room, setRoom] = React.useState<Room>("living");
+    const [loading, setLoading] = React.useState(false);
+
+    return (
+        <SidebarLayout
+            title={"2563_25 // 14:02:11"}
+            left={"Atlantis // Stadtübersicht"}
+            right={"Qualität: L M H // Aktuell: Hoch"}
+            footer={"Record    Enhance    Track motion"}
+            openLabel={"Open navigation"}
+            closeLabel={"Close navigation"}
+            navbar={<span className={"font-atl-display text-[0.625rem] tracking-[0.22em] uppercase"}>Atlantis</span>}
+            sidebar={
+                <Sidebar>
+                    <SidebarHeader>
+                        <Link
+                            to={"/"}
+                            activeOptions={{ exact: true }}
+                            className={
+                                "font-atl-display flex items-center gap-3 text-[0.625rem] tracking-[0.2em] uppercase"
+                            }
+                        >
+                            <Ring chevrons={9} className={"size-9"} />
+                            Atlantis
+                        </Link>
+                    </SidebarHeader>
+                    <SidebarBody>
+                        <SidebarSection>
+                            <SidebarItem to={"/"} exact={true}>
+                                <HomeIcon data-slot={"icon"} />
+                                <SidebarLabel>Overview</SidebarLabel>
+                            </SidebarItem>
+                            <SidebarItem to={"/lights"}>
+                                <LightBulbIcon data-slot={"icon"} />
+                                <SidebarLabel>Lights</SidebarLabel>
+                            </SidebarItem>
+                        </SidebarSection>
+                        <SidebarSection>
+                            <SidebarHeading>Energy</SidebarHeading>
+                            <SidebarItem to={"/power"}>
+                                <BoltIcon data-slot={"icon"} />
+                                <SidebarLabel>Power</SidebarLabel>
+                            </SidebarItem>
+                        </SidebarSection>
+                        <SidebarSpacer />
+                    </SidebarBody>
+                    <SidebarFooter>
+                        <SidebarItem to={"/profile"}>
+                            <UserCircleIcon data-slot={"icon"} />
+                            <SidebarLabel>Profile</SidebarLabel>
+                        </SidebarItem>
+                    </SidebarFooter>
+                </Sidebar>
+            }
+        >
+            <PageLayout
+                heading={"Control room"}
+                description={"Every component of the library on one page."}
+                actions={
+                    <Button variant={"primary"} onClick={() => setDialog(true)}>
+                        Open dialog
+                    </Button>
+                }
+            >
+                <div className={"grid gap-3 sm:grid-cols-3"}>
+                    <Readout label={"Ortszeit // Lantea"} value={"14:02"} detail={"Sa 29.11."} />
+                    <Readout label={"Wohnzimmer // WZ1"} value={"21.4°"} detail={"42 % Feuchte"} />
+                    <Readout label={"Bad // BD4"} value={"23.0°"} detail={"68 % Feuchte"} alert={true} />
+                </div>
+
+                <Divider label={"Sensor-Scan //3-09"} />
+
+                <div className={"grid gap-1.5 sm:grid-cols-3"}>
+                    <Tile title={"Müll rausbringen"} tag={"Heute 19:00"} alert={true}>
+                        Restmüll
+                    </Tile>
+                    <Tile title={"Filter wechseln"} tag={"Fr"}>
+                        Lüftung Küche
+                    </Tile>
+                    <Tile title={"Pflanzen gießen"} tag={"So"}>
+                        Balkon
+                    </Tile>
+                </div>
+
+                <div className={"grid gap-4 lg:grid-cols-2"}>
+                    <Panel title={"Buttons"} lit={true}>
+                        <div className={"flex flex-wrap gap-2"}>
+                            <Button variant={"primary"}>Primary</Button>
+                            <Button>Secondary</Button>
+                            <Button variant={"plain"}>Plain</Button>
+                            <Button variant={"danger"}>Danger</Button>
+                            <Button variant={"primary"} disabled={true}>
+                                Disabled
+                            </Button>
+                            <Button
+                                loading={loading}
+                                onClick={() => {
+                                    setLoading(true);
+                                    setTimeout(() => setLoading(false), 2000);
+                                }}
+                            >
+                                <SunIcon data-slot={"icon"} />
+                                Loading
+                            </Button>
+                        </div>
+                    </Panel>
+
+                    <Panel
+                        title={"Status"}
+                        actions={
+                            <Badge on={true} pulse={true}>
+                                Live
+                            </Badge>
+                        }
+                    >
+                        <div className={"flex flex-wrap gap-1.5"}>
+                            <Badge>WZ1 21.4</Badge>
+                            <Badge on={true}>KU2 20.1</Badge>
+                            <Badge color={"warm"}>Licht 80 %</Badge>
+                            <Badge color={"alert"}>Offline</Badge>
+                            <Badge color={"muted"}>Unbekannt</Badge>
+                        </div>
+                        <div className={"mt-4 flex items-center gap-4"}>
+                            <Ring className={"size-16"} />
+                            <Ring chevrons={4} className={"size-16"} />
+                            <Ring chevrons={9} spinning={true} className={"size-16"} />
+                            <Meter value={60} vertical={true} segments={12} aria-label={"Power"} />
+                        </div>
+                        <Text className={"mt-3"}>
+                            The <Strong>gate</Strong>: chevrons light up one by one.
+                        </Text>
+                        <Meter className={"mt-3"} value={70} aria-label={"Signal"} />
+                    </Panel>
+
+                    <Panel title={"Form"}>
+                        <Fieldset>
+                            <Legend>Room</Legend>
+                            <Text>Settings of one room.</Text>
+                            <FieldGroup>
+                                <Field>
+                                    <Label>Name</Label>
+                                    <Input placeholder={"Living room"} />
+                                    <Description>Shown on the dashboard.</Description>
+                                </Field>
+                                <Field>
+                                    <Label>Target temperature</Label>
+                                    <Input type={"number"} invalid={true} defaultValue={42} />
+                                    <ErrorMessage>Must be between 5 and 30 °C.</ErrorMessage>
+                                </Field>
+                                <Field>
+                                    <Label>Room</Label>
+                                    <Listbox value={room} onChange={setRoom}>
+                                        <ListboxOption value={"living"}>
+                                            <HomeIcon data-slot={"icon"} />
+                                            <ListboxLabel>Living room</ListboxLabel>
+                                            <ListboxDescription>Ground floor</ListboxDescription>
+                                        </ListboxOption>
+                                        <ListboxOption value={"kitchen"}>
+                                            <ListboxLabel>Kitchen</ListboxLabel>
+                                        </ListboxOption>
+                                        <ListboxOption value={"bedroom"}>
+                                            <ListboxLabel>Bedroom</ListboxLabel>
+                                            <ListboxDescription>First floor</ListboxDescription>
+                                        </ListboxOption>
+                                    </Listbox>
+                                </Field>
+                            </FieldGroup>
+                        </Fieldset>
+                    </Panel>
+
+                    <Panel title={"Switches"}>
+                        <div className={"flex flex-col gap-5"}>
+                            <SwitchField>
+                                <Label>Lights</Label>
+                                <Description>All lights of the living room.</Description>
+                                <Switch checked={lights} onChange={setLights} />
+                            </SwitchField>
+                            <SwitchField>
+                                <Label>Heating</Label>
+                                <Switch checked={heating} onChange={setHeating} />
+                            </SwitchField>
+                            <SwitchField disabled={true}>
+                                <Label>Shutters</Label>
+                                <Description>The controller is offline.</Description>
+                                <Switch checked={false} />
+                            </SwitchField>
+                        </div>
+                        <Divider className={"my-4"} />
+                        <InlineError>The gateway did not answer.</InlineError>
+                    </Panel>
+                </div>
+            </PageLayout>
+
+            <Dialog open={dialog} onClose={setDialog}>
+                <DialogTitle>Seal the doors</DialogTitle>
+                <DialogDescription>Every outer door of the house locks at once.</DialogDescription>
+                <DialogBody>
+                    <Text>Doors that are still open stay open and are reported.</Text>
+                </DialogBody>
+                <DialogActions>
+                    <Button variant={"plain"} onClick={() => setDialog(false)}>
+                        Cancel
+                    </Button>
+                    <Button variant={"primary"} onClick={() => setDialog(false)}>
+                        Seal
+                    </Button>
+                </DialogActions>
+            </Dialog>
+        </SidebarLayout>
+    );
+}

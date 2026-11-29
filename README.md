@@ -34,16 +34,17 @@ their `GLOSSARY.md`; `GLOSSARY-MAP.md` links them all.
 
 ### Shared code
 
-| Path                           | Contents                                                                  |
-| ------------------------------ | ------------------------------------------------------------------------- |
-| `libs/service-bootstrap`       | Startup boilerplate: config loading, tracing/OpenTelemetry, NATS, OpenAPI |
-| `libs/service-bootstrap-build` | `build.rs` helper that compiles the protobuf definitions                  |
-| `libs/galvyn-identity`         | Login for all services: passkeys (WebAuthn) and OIDC                      |
-| `libs/nats-subjects`           | The NATS subject and stream names, in one place                           |
-| `libs/mailcow`                 | Client for the Mailcow API                                                |
-| `libs/sqlx-sqlite`             | Empty stub that works around a dependency resolver issue, see its README  |
-| `proto/`                       | Protobuf messages and gRPC services, by domain (`proto/<domain>/v1/`)     |
-| `components/`                  | Shared React component library used by every frontend                     |
+| Path                           | Contents                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------------- |
+| `libs/service-bootstrap`       | Startup boilerplate: config loading, tracing/OpenTelemetry, NATS, OpenAPI    |
+| `libs/service-bootstrap-build` | `build.rs` helper that compiles the protobuf definitions                     |
+| `libs/galvyn-identity`         | Login for all services: passkeys (WebAuthn) and OIDC                         |
+| `libs/nats-subjects`           | The NATS subject and stream names, in one place                              |
+| `libs/mailcow`                 | Client for the Mailcow API                                                   |
+| `libs/sqlx-sqlite`             | Empty stub that works around a dependency resolver issue, see its README     |
+| `proto/`                       | Protobuf messages and gRPC services, by domain (`proto/<domain>/v1/`)        |
+| `components/`                  | Shared React component library used by the frontends, except home-automation |
+| `components-atlantis/`         | Ancient console look (Stargate Atlantis) used by home-automation             |
 
 ### Frontends (`frontend/`)
 

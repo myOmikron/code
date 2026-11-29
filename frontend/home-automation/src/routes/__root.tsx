@@ -1,28 +1,26 @@
 import { createRootRoute, ErrorComponentProps, Outlet } from "@tanstack/react-router";
 import React from "react";
 import { ErrorContext } from "src/context/error-context";
-import { Button, Heading, PrimaryButton, Text } from "components";
+import { Button, Heading, Panel, Text } from "components-atlantis";
 
 /**
  * The root error component
  */
 function ErrorComponent(props: ErrorComponentProps) {
     return (
-        <div className={"flex h-screen w-full items-center justify-center"}>
-            <div
-                className={
-                    "flex min-w-sm flex-col gap-6 rounded-lg border border-zinc-300 bg-white p-12 dark:border-zinc-800 dark:bg-zinc-900"
-                }
-            >
+        <div className={"flex min-h-dvh w-full items-center justify-center p-4"}>
+            <Panel lit={true} className={"w-full max-w-lg"} bodyClassName={"flex flex-col gap-6"}>
                 <Heading>{String(props.error)}</Heading>
-                <Text>{props.info?.componentStack}</Text>
+                <Text className={"whitespace-pre-wrap"}>{props.info?.componentStack}</Text>
 
-                <PrimaryButton className={"w-full"} onClick={() => props.reset()}>
+                <Button variant={"primary"} className={"w-full"} onClick={() => props.reset()}>
                     Try again
-                </PrimaryButton>
+                </Button>
 
-                <Button onClick={() => history.back()}>Back</Button>
-            </div>
+                <Button className={"w-full"} onClick={() => history.back()}>
+                    Back
+                </Button>
+            </Panel>
         </div>
     );
 }

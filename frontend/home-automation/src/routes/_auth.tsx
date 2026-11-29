@@ -1,17 +1,17 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { HomeIcon, UserCircleIcon } from "@heroicons/react/20/solid";
 import {
-    Navbar,
     Sidebar,
     SidebarBody,
+    SidebarFooter,
     SidebarHeader,
     SidebarItem,
     SidebarLabel,
     SidebarLayout,
     SidebarSection,
-} from "components";
+} from "components-atlantis";
 import Logo from "src/assets/logo.svg?react";
 import { LoginProvider } from "src/context/login";
 
@@ -25,29 +25,44 @@ function Menu() {
 
     return (
         <SidebarLayout
+            title={tg("heading.app")}
+            openLabel={tg("accessibility.open-navigation")}
+            closeLabel={tg("accessibility.close-navigation")}
+            navbar={
+                <span className={"font-atl-display text-atl-ink text-[0.625rem] tracking-[0.22em] uppercase"}>
+                    {tg("heading.app")}
+                </span>
+            }
             sidebar={
                 <Sidebar>
                     <SidebarHeader>
-                        <div className={"flex items-center gap-3 px-2"}>
-                            <Logo className={"size-8"} />
-                            <SidebarLabel>{tg("heading.app")}</SidebarLabel>
-                        </div>
+                        <Link
+                            to={"/"}
+                            activeOptions={{ exact: true }}
+                            className={
+                                "font-atl-display text-atl-ink flex items-center gap-3 text-[0.625rem] tracking-[0.2em] uppercase"
+                            }
+                        >
+                            <Logo className={"size-9"} />
+                            {tg("heading.app")}
+                        </Link>
                     </SidebarHeader>
                     <SidebarBody>
                         <SidebarSection>
-                            <SidebarItem href="/">
-                                <HomeIcon />
+                            <SidebarItem to={"/"} exact={true}>
+                                <HomeIcon data-slot={"icon"} />
                                 <SidebarLabel>{tg("button.dashboard")}</SidebarLabel>
-                            </SidebarItem>
-                            <SidebarItem href="/profile">
-                                <UserCircleIcon />
-                                <SidebarLabel>{tg("button.profile")}</SidebarLabel>
                             </SidebarItem>
                         </SidebarSection>
                     </SidebarBody>
+                    <SidebarFooter>
+                        <SidebarItem to={"/profile"}>
+                            <UserCircleIcon data-slot={"icon"} />
+                            <SidebarLabel>{tg("button.profile")}</SidebarLabel>
+                        </SidebarItem>
+                    </SidebarFooter>
                 </Sidebar>
             }
-            navbar={<Navbar></Navbar>}
         >
             <Outlet />
         </SidebarLayout>

@@ -25,7 +25,7 @@ EOF
 COPY ./ .
 
 # Build context is the repo root: the app is a pnpm workspace member and needs
-# the workspace manifest, lockfile, catalogs and the linked `components` package.
+# the workspace manifest, lockfile, catalogs and the linked `components-atlantis` package.
 RUN <<EOF
 set -e
 pnpm install --frozen-lockfile --offline

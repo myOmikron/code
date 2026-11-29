@@ -24,8 +24,8 @@ export default defineConfig({
                 lang: "de",
                 display: "standalone",
                 start_url: "/",
-                theme_color: "#ffffff",
-                background_color: "#ffffff",
+                theme_color: "#04070c",
+                background_color: "#04070c",
                 icons: [{ src: "logo.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }],
             },
             workbox: {

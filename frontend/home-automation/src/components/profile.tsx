@@ -1,25 +1,26 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { useForm } from "@tanstack/react-form";
-import { ComputerDesktopIcon, MoonIcon, SunIcon } from "@heroicons/react/20/solid";
 import {
     Button,
     Divider,
     Field,
     FieldGroup,
     Fieldset,
-    Form,
-    HeadingLayout,
     Label,
-    Lang,
-    LanguageSelect,
     Listbox,
     ListboxLabel,
     ListboxOption,
-    PrimaryButton,
-} from "components";
+    PageLayout,
+    Panel,
+} from "components-atlantis";
 import { Api } from "src/api/api";
 import { LOGIN_CONTEXT } from "src/context/login";
+
+/**
+ * A language the app is translated into
+ */
+type Lang = "DE" | "EN";
 
 /**
  * The properties for {@link Profile}
@@ -34,35 +35,15 @@ export default function Profile(props: ProfileProps) {
     const [tg] = useTranslation();
     const { reset } = React.useContext(LOGIN_CONTEXT);
 
-    const theme = localStorage.getItem("theme");
     const preferredLang = localStorage.getItem("preferredLang");
 
     const form = useForm({
         defaultValues: {
-            theme: theme ? theme : "system",
-            preferredLanguage: preferredLang ? (preferredLang as Lang) : "DE",
+            preferredLanguage: preferredLang === "EN" ? "EN" : ("DE" as Lang),
         },
-        // eslint-disable-next-line
-        onSubmit: async ({ formApi, value }) => {
+        onSubmit: async ({ value }) => {
             localStorage.setItem("preferredLang", value.preferredLanguage);
             await i18n.changeLanguage(value.preferredLanguage.toLowerCase());
-
-            if (value.theme === "system") {
-                localStorage.removeItem("theme");
-            } else if (value.theme === "light") {
-                localStorage.setItem("theme", "light");
-            } else {
-                localStorage.setItem("theme", "dark");
-            }
-
-            if (
-                localStorage.theme === "dark" ||
-                (!("theme" in localStorage) && window.matchMedia("(prefers-color-scheme: dark)").matches)
-            ) {
-                document.documentElement.classList.add("dark");
-            } else {
-                document.documentElement.classList.remove("dark");
-            }
         },
     });
 
@@ -74,58 +55,45 @@ export default function Profile(props: ProfileProps) {
     };
 
     return (
-        <HeadingLayout heading={t("heading.profile")}>
-            <Form onSubmit={form.handleSubmit}>
-                <Fieldset>
-                    <FieldGroup>
-                        <div className="grid w-full grid-cols-1 items-center gap-x-4 gap-y-6 sm:grid-cols-2">
+        <PageLayout heading={t("heading.profile")}>
+            <Panel className={"max-w-2xl"}>
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        void form.handleSubmit();
+                    }}
+                >
+                    <Fieldset>
+                        <FieldGroup>
                             <form.Field name={"preferredLanguage"}>
                                 {(fieldApi) => (
-                                    <Field className="grid grid-cols-subgrid gap-3 sm:col-span-2">
+                                    <Field>
                                         <Label>{t("label.preferred-lang")}</Label>
-                                        <LanguageSelect lang={fieldApi.state.value} setLang={fieldApi.handleChange} />
-                                    </Field>
-                                )}
-                            </form.Field>
-                        </div>
-                        <div className="grid w-full grid-cols-1 items-center gap-x-4 gap-y-6 sm:grid-cols-2">
-                            <form.Field name={"theme"}>
-                                {(fieldApi) => (
-                                    <Field className="grid grid-cols-subgrid gap-3 sm:col-span-2">
-                                        <Label>{t("label.theme")}</Label>
                                         <Listbox value={fieldApi.state.value} onChange={fieldApi.handleChange}>
-                                            <ListboxOption value={"system"}>
-                                                <ComputerDesktopIcon />
-                                                <ListboxLabel>{t("label.theme-system")}</ListboxLabel>
+                                            <ListboxOption value={"DE"}>
+                                                <ListboxLabel>{t("label.lang-de")}</ListboxLabel>
                                             </ListboxOption>
-                                            <ListboxOption value={"light"}>
-                                                <SunIcon />
-                                                <ListboxLabel>{t("label.theme-light")}</ListboxLabel>
-                                            </ListboxOption>
-                                            <ListboxOption value={"dark"}>
-                                                <MoonIcon />
-                                                <ListboxLabel>{t("label.theme-dark")}</ListboxLabel>
+                                            <ListboxOption value={"EN"}>
+                                                <ListboxLabel>{t("label.lang-en")}</ListboxLabel>
                                             </ListboxOption>
                                         </Listbox>
                                     </Field>
                                 )}
                             </form.Field>
-                        </div>
 
-                        <Divider />
-                        <div className={"flex justify-between"}>
-                            <div className={"flex justify-end"}>
-                                <Button plain={true} onClick={() => void logout()}>
+                            <Divider />
+                            <div className={"flex justify-between gap-3"}>
+                                <Button variant={"plain"} onClick={() => void logout()}>
                                     {tg("button.logout")}
                                 </Button>
+                                <Button variant={"primary"} type={"submit"}>
+                                    {tg("button.save")}
+                                </Button>
                             </div>
-                            <div className={"flex justify-end"}>
-                                <PrimaryButton type={"submit"}>{tg("button.save")}</PrimaryButton>
-                            </div>
-                        </div>
-                    </FieldGroup>
-                </Fieldset>
-            </Form>
-        </HeadingLayout>
+                        </FieldGroup>
+                    </Fieldset>
+                </form>
+            </Panel>
+        </PageLayout>
     );
 }

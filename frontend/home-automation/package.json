@@ -12,12 +12,14 @@
         "ci": "bash scripts/run-ci.sh"
     },
     "dependencies": {
+        "@fontsource/michroma": "catalog:dependencies",
+        "@fontsource/share-tech-mono": "catalog:dependencies",
         "@headlessui/react": "catalog:dependencies",
         "@heroicons/react": "catalog:dependencies",
         "@tanstack/react-form": "catalog:dependencies",
         "@tanstack/react-router": "catalog:dependencies",
         "clsx": "catalog:dependencies",
-        "components": "link:../../components",
+        "components-atlantis": "link:../../components-atlantis",
         "i18next": "catalog:dependencies",
         "i18next-browser-languagedetector": "catalog:dependencies",
         "i18next-http-backend": "catalog:dependencies",

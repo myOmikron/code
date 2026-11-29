@@ -1,11 +1,10 @@
 import { Navigate, createFileRoute } from "@tanstack/react-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { AuthLayout, Heading, PrimaryButton, Text } from "components";
+import { AuthLayout, Button, Heading, InlineError, Text } from "components-atlantis";
 import Logo from "src/assets/logo.svg?react";
 import { Api } from "src/api/api";
 import { OidcLoginFailure } from "src/api/generated";
-import { InlineError } from "src/components/inline-error";
 
 /**
  * Search params of the login route
@@ -26,6 +25,7 @@ const FAILURES: ReadonlyArray<OidcLoginFailure> = ["cancelled", "expired", "prov
  */
 function Login() {
     const [t] = useTranslation("login");
+    const [tg] = useTranslation();
     const search = Route.useSearch();
     const [session, setSession] = React.useState<"checking" | "authenticated" | "unauthenticated">("checking");
     const [provider, setProvider] = React.useState<string>();
@@ -71,21 +71,22 @@ function Login() {
     if (session === "authenticated") return <Navigate to={"/"} replace />;
 
     return (
-        <AuthLayout>
-            <div className={"flex w-full max-w-sm flex-col gap-6"}>
-                <div className={"flex flex-col items-center gap-3"}>
-                    <Logo className={"size-14"} />
+        <AuthLayout title={tg("heading.app")}>
+            <div className={"flex w-full flex-col gap-8"}>
+                <div className={"flex flex-col items-center gap-4 text-center"}>
+                    <Logo className={"size-16"} />
                     <Heading>{t("heading.login")}</Heading>
                     <Text>{t("description.login")}</Text>
                 </div>
-                <PrimaryButton
+                <Button
+                    variant={"primary"}
                     className={"w-full"}
                     loading={loading}
                     disabled={provider === undefined}
                     onClick={() => void login()}
                 >
                     {t("button.sign-in", { provider: provider ?? "" })}
-                </PrimaryButton>
+                </Button>
                 {error && <InlineError>{error}</InlineError>}
             </div>
         </AuthLayout>
