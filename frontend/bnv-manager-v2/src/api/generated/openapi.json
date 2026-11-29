@@ -86,7 +86,8 @@
                                 "$ref": "#/components/schemas/AcceptInvite"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -272,7 +273,8 @@
                                 "$ref": "#/components/schemas/ResetPasswordRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -340,7 +342,8 @@
                                 "$ref": "#/components/schemas/ResetPasswordRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -441,7 +444,8 @@
                                 "$ref": "#/components/schemas/UpdateMeRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -490,7 +494,8 @@
                                 "$ref": "#/components/schemas/SetPasswordRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -883,7 +888,8 @@
                                 "$ref": "#/components/schemas/CreateClubRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1387,7 +1393,8 @@
                                 "$ref": "#/components/schemas/AssociateDomainRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1449,7 +1456,8 @@
                                 "$ref": "#/components/schemas/UnassociateDomainRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1550,7 +1558,8 @@
                                 "$ref": "#/components/schemas/CreateInviteRequestAdmin"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1672,7 +1681,8 @@
                                 "$ref": "#/components/schemas/ExtendInviteRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1780,7 +1790,8 @@
                                 "$ref": "#/components/schemas/CreateOidcClientRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2182,7 +2193,8 @@
                                 "$ref": "#/components/schemas/CreateMemberInviteRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2318,7 +2330,8 @@
                                 "$ref": "#/components/schemas/ExtendInviteRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2854,7 +2867,8 @@
                                 "$ref": "#/components/schemas/TokenRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -3008,7 +3022,8 @@
                                 "$ref": "#/components/schemas/SignInRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {

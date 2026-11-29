@@ -71,7 +71,8 @@
                                 "$ref": "#/components/schemas/DeleteAccountRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -239,7 +240,8 @@
                                 "$ref": "#/components/schemas/SetPushSettingsRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -297,7 +299,8 @@
                                 "$ref": "#/components/schemas/PushDeviceRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -355,7 +358,8 @@
                                 "$ref": "#/components/schemas/PushDeviceRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -413,7 +417,8 @@
                                 "$ref": "#/components/schemas/SubscribePushDeviceRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -525,7 +530,8 @@
                                 "$ref": "#/components/schemas/SetDefaultPrintingOrderRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -583,7 +589,8 @@
                                 "$ref": "#/components/schemas/RenameAccountRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -746,7 +753,8 @@
                                 "$ref": "#/components/schemas/FinishAddPasskeyRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -824,7 +832,8 @@
                                 "$ref": "#/components/schemas/RenamePasskeyRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1144,7 +1153,8 @@
                                 "$ref": "#/components/schemas/AdminDeleteAccountRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1222,7 +1232,8 @@
                                 "$ref": "#/components/schemas/AdminSetRoleRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1300,7 +1311,8 @@
                                 "$ref": "#/components/schemas/AdminLockAccountRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1378,7 +1390,8 @@
                                 "$ref": "#/components/schemas/AdminUnlockAccountRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1456,7 +1469,8 @@
                                 "$ref": "#/components/schemas/AdminRenameAccountRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1534,7 +1548,8 @@
                                 "$ref": "#/components/schemas/AdminStartImpersonationRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1953,7 +1968,8 @@
                                 "$ref": "#/components/schemas/AdminSetBugReportNoteRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2200,7 +2216,8 @@
                                 "$ref": "#/components/schemas/SignupRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2265,7 +2282,8 @@
                                 "$ref": "#/components/schemas/RecoverAccountRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2323,7 +2341,8 @@
                                 "$ref": "#/components/schemas/StartRegistrationRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2388,7 +2407,8 @@
                                 "$ref": "#/components/schemas/FinishRegistrationRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2453,7 +2473,8 @@
                                 "$ref": "#/components/schemas/StartLoginRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2518,7 +2539,8 @@
                                 "$ref": "#/components/schemas/FinishLoginRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2644,7 +2666,8 @@
                                 "$ref": "#/components/schemas/StartOidcLoginRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2849,7 +2872,8 @@
                                 "$ref": "#/components/schemas/ChooseUsernameRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2914,7 +2938,8 @@
                                 "$ref": "#/components/schemas/SendBugReportForm"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -3025,7 +3050,8 @@
                                 "$ref": "#/components/schemas/CreateCollectionRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -3203,7 +3229,8 @@
                                 "$ref": "#/components/schemas/UpdateCollectionRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -3272,7 +3299,8 @@
                                 "$ref": "#/components/schemas/SetCollectionVisibilityRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -3846,7 +3874,8 @@
                                 "$ref": "#/components/schemas/AddCollectionEntriesRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -3917,7 +3946,8 @@
                                 "$ref": "#/components/schemas/MergeCollectionEntriesRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -4062,7 +4092,8 @@
                                 "$ref": "#/components/schemas/UpdateCollectionEntryRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -4140,7 +4171,8 @@
                                 "$ref": "#/components/schemas/SplitCollectionEntryRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -4352,7 +4384,8 @@
                                 "$ref": "#/components/schemas/DatingStackRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -4462,7 +4495,8 @@
                                 "$ref": "#/components/schemas/SwipeRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -4836,7 +4870,8 @@
                                 "$ref": "#/components/schemas/DatingAnswers"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -4906,7 +4941,8 @@
                                 "$ref": "#/components/schemas/StartDateRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -5044,7 +5080,8 @@
                                 "$ref": "#/components/schemas/AnswerDateRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -5115,7 +5152,8 @@
                                 "$ref": "#/components/schemas/BringThemeRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -5396,7 +5434,8 @@
                                 "$ref": "#/components/schemas/CreateDeckRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -5527,7 +5566,8 @@
                                 "$ref": "#/components/schemas/UpdateDeckRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -5596,7 +5636,8 @@
                                 "$ref": "#/components/schemas/SetDeckVisibilityRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -5727,7 +5768,8 @@
                                 "$ref": "#/components/schemas/SetDeckColorsRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -5798,7 +5840,8 @@
                                 "$ref": "#/components/schemas/SetDeckBracketRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -5869,7 +5912,8 @@
                                 "$ref": "#/components/schemas/SetDeckRuleZeroRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -6000,7 +6044,8 @@
                                 "$ref": "#/components/schemas/SetAdvisorSettingsRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -6133,7 +6178,8 @@
                                 "$ref": "#/components/schemas/SetDeckFolderRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -6390,7 +6436,8 @@
                                 "$ref": "#/components/schemas/TakeDeckCardsRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -6461,7 +6508,8 @@
                                 "$ref": "#/components/schemas/FillDeckCollectionRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -6532,7 +6580,8 @@
                                 "$ref": "#/components/schemas/PutDeckProxiesRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -6603,7 +6652,8 @@
                                 "$ref": "#/components/schemas/ReplaceDeckProxyRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -6674,7 +6724,8 @@
                                 "$ref": "#/components/schemas/ReturnDeckCardsRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -6745,7 +6796,8 @@
                                 "$ref": "#/components/schemas/TakeApartPhysicalDeckRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -6816,7 +6868,8 @@
                                 "$ref": "#/components/schemas/DiscardDeckCardsRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -7009,7 +7062,8 @@
                                 "$ref": "#/components/schemas/AddDeckCardRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -7080,7 +7134,8 @@
                                 "$ref": "#/components/schemas/ImportDeckCardsRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -7138,7 +7193,8 @@
                                 "$ref": "#/components/schemas/ReadDeckUrlRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -7283,7 +7339,8 @@
                                 "$ref": "#/components/schemas/UpdateDeckCardRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -7361,7 +7418,8 @@
                                 "$ref": "#/components/schemas/SwapDeckCardRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -7432,7 +7490,8 @@
                                 "$ref": "#/components/schemas/CreateDeckTagRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -7510,7 +7569,8 @@
                                 "$ref": "#/components/schemas/UpdateDeckTagRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -8159,7 +8219,8 @@
                                 "$ref": "#/components/schemas/SetDeckCheckpointRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -8468,7 +8529,8 @@
                                 "$ref": "#/components/schemas/PutDeckCollaboratorRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -9373,7 +9435,8 @@
                                 "$ref": "#/components/schemas/CreateDeckFolderRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -9444,7 +9507,8 @@
                                 "$ref": "#/components/schemas/UpdateDeckFolderRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -9562,7 +9626,8 @@
                                 "$ref": "#/components/schemas/MpcFillSearchRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -9718,7 +9783,8 @@
                                 "$ref": "#/components/schemas/StarMpcFillImageRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -9851,7 +9917,8 @@
                                 "$ref": "#/components/schemas/ReplaceMpcFillFavoriteRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -9909,7 +9976,8 @@
                                 "$ref": "#/components/schemas/SetMpcFillFavoriteDrivesRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -9967,7 +10035,8 @@
                                 "$ref": "#/components/schemas/ResolvePrintingsRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -10025,7 +10094,8 @@
                                 "$ref": "#/components/schemas/BracketFlagsRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -10252,7 +10322,8 @@
                                 "$ref": "#/components/schemas/CreateScannerSessionRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -10383,7 +10454,8 @@
                                 "$ref": "#/components/schemas/UpdateScannerSessionRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -10514,7 +10586,8 @@
                                 "$ref": "#/components/schemas/AddScannerSessionEntryRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -10659,7 +10732,8 @@
                                 "$ref": "#/components/schemas/UpdateScannerSessionEntryRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -10730,7 +10804,8 @@
                                 "$ref": "#/components/schemas/FileScannerSessionRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -11701,7 +11776,8 @@
                                 "$ref": "#/components/schemas/CreateGlobalTagRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -11772,7 +11848,8 @@
                                 "$ref": "#/components/schemas/UpdateGlobalTagRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -11981,7 +12058,8 @@
                                 "$ref": "#/components/schemas/TournamentSettingsRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -12119,7 +12197,8 @@
                                 "$ref": "#/components/schemas/TournamentSettingsRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -12999,7 +13078,8 @@
                                 "$ref": "#/components/schemas/SaveMatchLifeRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -13084,7 +13164,8 @@
                                 "$ref": "#/components/schemas/ClaimMatchLifeRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -13169,7 +13250,8 @@
                                 "$ref": "#/components/schemas/ClaimMatchLifeRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -13254,7 +13336,8 @@
                                 "$ref": "#/components/schemas/ClaimMatchLifeRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -13406,7 +13489,8 @@
                                 "$ref": "#/components/schemas/CaptureMatchLifeConflictRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -13814,7 +13898,8 @@
                                 "$ref": "#/components/schemas/RegisterDeckRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -13959,7 +14044,8 @@
                                 "$ref": "#/components/schemas/SetListSharingRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -14113,7 +14199,8 @@
                                 "$ref": "#/components/schemas/ReportResultRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -14405,7 +14492,8 @@
                                 "$ref": "#/components/schemas/RegisterDeckRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -14617,7 +14705,8 @@
                                 "$ref": "#/components/schemas/NameAccountRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -14764,7 +14853,8 @@
                                 "$ref": "#/components/schemas/AddAccountParticipantRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -14842,7 +14932,8 @@
                                 "$ref": "#/components/schemas/AddGuestParticipantRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -15072,7 +15163,8 @@
                                 "$ref": "#/components/schemas/SetPaidRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -15157,7 +15249,8 @@
                                 "$ref": "#/components/schemas/SetCheckedInRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -15543,7 +15636,8 @@
                                 "$ref": "#/components/schemas/ArrangeRoundRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -15706,7 +15800,8 @@
                                 "$ref": "#/components/schemas/SetRoundTimerRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -15791,7 +15886,8 @@
                                 "$ref": "#/components/schemas/SetResultRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -15869,7 +15965,8 @@
                                 "$ref": "#/components/schemas/SetSwissRoundsRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -16009,7 +16106,8 @@
                                 "$ref": "#/components/schemas/NameAccountRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -16181,7 +16279,8 @@
                                 "$ref": "#/components/schemas/CreateWatchListRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -16361,7 +16460,8 @@
                                 "$ref": "#/components/schemas/UpdateWatchListRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -16552,7 +16652,8 @@
                                 "$ref": "#/components/schemas/AddWatchListEntryRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -16699,7 +16800,8 @@
                                 "$ref": "#/components/schemas/UpdateWatchListEntryRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {

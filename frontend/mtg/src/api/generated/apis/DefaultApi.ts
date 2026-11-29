@@ -292,7 +292,7 @@ export interface AddCollectionEntriesOperationRequest {
     /**
      * 
      */
-    AddCollectionEntriesRequest?: AddCollectionEntriesRequest;
+    AddCollectionEntriesRequest: AddCollectionEntriesRequest;
 }
 
 export interface AddDeckCardOperationRequest {
@@ -303,7 +303,7 @@ export interface AddDeckCardOperationRequest {
     /**
      * 
      */
-    AddDeckCardRequest?: AddDeckCardRequest;
+    AddDeckCardRequest: AddDeckCardRequest;
 }
 
 export interface AddScannerSessionEntryOperationRequest {
@@ -314,7 +314,7 @@ export interface AddScannerSessionEntryOperationRequest {
     /**
      * 
      */
-    AddScannerSessionEntryRequest?: AddScannerSessionEntryRequest;
+    AddScannerSessionEntryRequest: AddScannerSessionEntryRequest;
 }
 
 export interface AddTournamentAccountRequest {
@@ -325,7 +325,7 @@ export interface AddTournamentAccountRequest {
     /**
      * 
      */
-    AddAccountParticipantRequest?: AddAccountParticipantRequest;
+    AddAccountParticipantRequest: AddAccountParticipantRequest;
 }
 
 export interface AddTournamentCoOrganizerRequest {
@@ -336,7 +336,7 @@ export interface AddTournamentCoOrganizerRequest {
     /**
      * 
      */
-    NameAccountRequest?: NameAccountRequest;
+    NameAccountRequest: NameAccountRequest;
 }
 
 export interface AddTournamentGuestRequest {
@@ -347,7 +347,7 @@ export interface AddTournamentGuestRequest {
     /**
      * 
      */
-    AddGuestParticipantRequest?: AddGuestParticipantRequest;
+    AddGuestParticipantRequest: AddGuestParticipantRequest;
 }
 
 export interface AddWatchListEntryOperationRequest {
@@ -358,7 +358,7 @@ export interface AddWatchListEntryOperationRequest {
     /**
      * 
      */
-    AddWatchListEntryRequest?: AddWatchListEntryRequest;
+    AddWatchListEntryRequest: AddWatchListEntryRequest;
 }
 
 export interface AdminDeleteAccountOperationRequest {
@@ -369,7 +369,7 @@ export interface AdminDeleteAccountOperationRequest {
     /**
      * 
      */
-    AdminDeleteAccountRequest?: AdminDeleteAccountRequest;
+    AdminDeleteAccountRequest: AdminDeleteAccountRequest;
 }
 
 export interface AdminGetAccountRequest {
@@ -458,7 +458,7 @@ export interface AdminLockAccountOperationRequest {
     /**
      * 
      */
-    AdminLockAccountRequest?: AdminLockAccountRequest;
+    AdminLockAccountRequest: AdminLockAccountRequest;
 }
 
 export interface AdminMarkBugReportDoneRequest {
@@ -476,7 +476,7 @@ export interface AdminRenameAccountOperationRequest {
     /**
      * 
      */
-    AdminRenameAccountRequest?: AdminRenameAccountRequest;
+    AdminRenameAccountRequest: AdminRenameAccountRequest;
 }
 
 export interface AdminReopenBugReportRequest {
@@ -494,7 +494,7 @@ export interface AdminSetBugReportNoteOperationRequest {
     /**
      * 
      */
-    AdminSetBugReportNoteRequest?: AdminSetBugReportNoteRequest;
+    AdminSetBugReportNoteRequest: AdminSetBugReportNoteRequest;
 }
 
 export interface AdminSetRoleOperationRequest {
@@ -505,7 +505,7 @@ export interface AdminSetRoleOperationRequest {
     /**
      * 
      */
-    AdminSetRoleRequest?: AdminSetRoleRequest;
+    AdminSetRoleRequest: AdminSetRoleRequest;
 }
 
 export interface AdminStartImpersonationOperationRequest {
@@ -516,7 +516,7 @@ export interface AdminStartImpersonationOperationRequest {
     /**
      * 
      */
-    AdminStartImpersonationRequest?: AdminStartImpersonationRequest;
+    AdminStartImpersonationRequest: AdminStartImpersonationRequest;
 }
 
 export interface AdminUnlockAccountOperationRequest {
@@ -527,7 +527,7 @@ export interface AdminUnlockAccountOperationRequest {
     /**
      * 
      */
-    AdminUnlockAccountRequest?: AdminUnlockAccountRequest;
+    AdminUnlockAccountRequest: AdminUnlockAccountRequest;
 }
 
 export interface AnswerDateOperationRequest {
@@ -538,7 +538,7 @@ export interface AnswerDateOperationRequest {
     /**
      * 
      */
-    AnswerDateRequest?: AnswerDateRequest;
+    AnswerDateRequest: AnswerDateRequest;
 }
 
 export interface ArrangeTournamentRoundRequest {
@@ -553,7 +553,7 @@ export interface ArrangeTournamentRoundRequest {
     /**
      * 
      */
-    ArrangeRoundRequest?: ArrangeRoundRequest;
+    ArrangeRoundRequest: ArrangeRoundRequest;
 }
 
 export interface AssignCollectionEntryTagRequest {
@@ -594,7 +594,7 @@ export interface BringThemeOperationRequest {
     /**
      * 
      */
-    BringThemeRequest?: BringThemeRequest;
+    BringThemeRequest: BringThemeRequest;
 }
 
 export interface CancelTournamentRequest {
@@ -616,7 +616,7 @@ export interface CaptureMatchLifeConflictOperationRequest {
     /**
      * 
      */
-    CaptureMatchLifeConflictRequest?: CaptureMatchLifeConflictRequest;
+    CaptureMatchLifeConflictRequest: CaptureMatchLifeConflictRequest;
 }
 
 export interface CheckInTournamentParticipantsRequest {
@@ -630,14 +630,14 @@ export interface CheckPushDeviceRequest {
     /**
      * 
      */
-    PushDeviceRequest?: PushDeviceRequest;
+    PushDeviceRequest: PushDeviceRequest;
 }
 
 export interface ChooseUsernameOperationRequest {
     /**
      * 
      */
-    ChooseUsernameRequest?: ChooseUsernameRequest;
+    ChooseUsernameRequest: ChooseUsernameRequest;
 }
 
 export interface ClaimMatchLifeHistoryRequest {
@@ -652,7 +652,7 @@ export interface ClaimMatchLifeHistoryRequest {
     /**
      * 
      */
-    ClaimMatchLifeRequest?: ClaimMatchLifeRequest;
+    ClaimMatchLifeRequest: ClaimMatchLifeRequest;
 }
 
 export interface ComeBackDateRequest {
@@ -673,21 +673,21 @@ export interface CreateCollectionOperationRequest {
     /**
      * 
      */
-    CreateCollectionRequest?: CreateCollectionRequest;
+    CreateCollectionRequest: CreateCollectionRequest;
 }
 
 export interface CreateDeckOperationRequest {
     /**
      * 
      */
-    CreateDeckRequest?: CreateDeckRequest;
+    CreateDeckRequest: CreateDeckRequest;
 }
 
 export interface CreateDeckFolderOperationRequest {
     /**
      * 
      */
-    CreateDeckFolderRequest?: CreateDeckFolderRequest;
+    CreateDeckFolderRequest: CreateDeckFolderRequest;
 }
 
 export interface CreateDeckTagOperationRequest {
@@ -698,35 +698,35 @@ export interface CreateDeckTagOperationRequest {
     /**
      * 
      */
-    CreateDeckTagRequest?: CreateDeckTagRequest;
+    CreateDeckTagRequest: CreateDeckTagRequest;
 }
 
 export interface CreateGlobalTagOperationRequest {
     /**
      * 
      */
-    CreateGlobalTagRequest?: CreateGlobalTagRequest;
+    CreateGlobalTagRequest: CreateGlobalTagRequest;
 }
 
 export interface CreateScannerSessionOperationRequest {
     /**
      * 
      */
-    CreateScannerSessionRequest?: CreateScannerSessionRequest;
+    CreateScannerSessionRequest: CreateScannerSessionRequest;
 }
 
 export interface CreateTournamentRequest {
     /**
      * 
      */
-    TournamentSettingsRequest?: TournamentSettingsRequest;
+    TournamentSettingsRequest: TournamentSettingsRequest;
 }
 
 export interface CreateWatchListOperationRequest {
     /**
      * 
      */
-    CreateWatchListRequest?: CreateWatchListRequest;
+    CreateWatchListRequest: CreateWatchListRequest;
 }
 
 export interface DateNightRequest {
@@ -747,7 +747,7 @@ export interface DeleteAccountOperationRequest {
     /**
      * 
      */
-    DeleteAccountRequest?: DeleteAccountRequest;
+    DeleteAccountRequest: DeleteAccountRequest;
 }
 
 export interface DeleteCollectionRequest {
@@ -869,7 +869,7 @@ export interface DiscardDeckCardsOperationRequest {
     /**
      * 
      */
-    DiscardDeckCardsRequest?: DiscardDeckCardsRequest;
+    DiscardDeckCardsRequest: DiscardDeckCardsRequest;
 }
 
 export interface DiscardTournamentRoundRequest {
@@ -931,7 +931,7 @@ export interface FileScannerSessionOperationRequest {
     /**
      * 
      */
-    FileScannerSessionRequest?: FileScannerSessionRequest;
+    FileScannerSessionRequest: FileScannerSessionRequest;
 }
 
 export interface FillDeckCollectionOperationRequest {
@@ -942,21 +942,21 @@ export interface FillDeckCollectionOperationRequest {
     /**
      * 
      */
-    FillDeckCollectionRequest?: FillDeckCollectionRequest;
+    FillDeckCollectionRequest: FillDeckCollectionRequest;
 }
 
 export interface FinishAddPasskeyOperationRequest {
     /**
      * 
      */
-    FinishAddPasskeyRequest?: FinishAddPasskeyRequest;
+    FinishAddPasskeyRequest: FinishAddPasskeyRequest;
 }
 
 export interface FinishLoginOperationRequest {
     /**
      * 
      */
-    FinishLoginRequest?: FinishLoginRequest;
+    FinishLoginRequest: FinishLoginRequest;
 }
 
 export interface FinishOidcLoginRequest {
@@ -978,7 +978,7 @@ export interface FinishRegistrationOperationRequest {
     /**
      * 
      */
-    FinishRegistrationRequest?: FinishRegistrationRequest;
+    FinishRegistrationRequest: FinishRegistrationRequest;
 }
 
 export interface FollowSharedTournamentRequest {
@@ -999,7 +999,7 @@ export interface GetBracketFlagsRequest {
     /**
      * 
      */
-    BracketFlagsRequest?: BracketFlagsRequest;
+    BracketFlagsRequest: BracketFlagsRequest;
 }
 
 export interface GetCollectionRequest {
@@ -1027,7 +1027,7 @@ export interface GetDatingStackRequest {
     /**
      * 
      */
-    DatingStackRequest?: DatingStackRequest;
+    DatingStackRequest: DatingStackRequest;
 }
 
 export interface GetDeckRequest {
@@ -1262,7 +1262,7 @@ export interface ImportDeckCardsOperationRequest {
     /**
      * 
      */
-    ImportDeckCardsRequest?: ImportDeckCardsRequest;
+    ImportDeckCardsRequest: ImportDeckCardsRequest;
 }
 
 export interface LeaveDeckRequest {
@@ -1586,7 +1586,7 @@ export interface MergeCollectionEntriesOperationRequest {
     /**
      * 
      */
-    MergeCollectionEntriesRequest?: MergeCollectionEntriesRequest;
+    MergeCollectionEntriesRequest: MergeCollectionEntriesRequest;
 }
 
 export interface OfferTournamentHandoverRequest {
@@ -1597,7 +1597,7 @@ export interface OfferTournamentHandoverRequest {
     /**
      * 
      */
-    NameAccountRequest?: NameAccountRequest;
+    NameAccountRequest: NameAccountRequest;
 }
 
 export interface PairTournamentRoundRequest {
@@ -1615,7 +1615,7 @@ export interface PutDeckCollaboratorOperationRequest {
     /**
      * 
      */
-    PutDeckCollaboratorRequest?: PutDeckCollaboratorRequest;
+    PutDeckCollaboratorRequest: PutDeckCollaboratorRequest;
 }
 
 export interface PutDeckProxiesOperationRequest {
@@ -1626,21 +1626,21 @@ export interface PutDeckProxiesOperationRequest {
     /**
      * 
      */
-    PutDeckProxiesRequest?: PutDeckProxiesRequest;
+    PutDeckProxiesRequest: PutDeckProxiesRequest;
 }
 
 export interface ReadDeckUrlOperationRequest {
     /**
      * 
      */
-    ReadDeckUrlRequest?: ReadDeckUrlRequest;
+    ReadDeckUrlRequest: ReadDeckUrlRequest;
 }
 
 export interface RecoverAccountOperationRequest {
     /**
      * 
      */
-    RecoverAccountRequest?: RecoverAccountRequest;
+    RecoverAccountRequest: RecoverAccountRequest;
 }
 
 export interface RedoDeckChangeRequest {
@@ -1658,7 +1658,7 @@ export interface RegisterMyTournamentDeckRequest {
     /**
      * 
      */
-    RegisterDeckRequest?: RegisterDeckRequest;
+    RegisterDeckRequest: RegisterDeckRequest;
 }
 
 export interface RegisterTournamentParticipantDeckRequest {
@@ -1673,7 +1673,7 @@ export interface RegisterTournamentParticipantDeckRequest {
     /**
      * 
      */
-    RegisterDeckRequest?: RegisterDeckRequest;
+    RegisterDeckRequest: RegisterDeckRequest;
 }
 
 export interface ReleaseMatchLifeHistoryRequest {
@@ -1688,7 +1688,7 @@ export interface ReleaseMatchLifeHistoryRequest {
     /**
      * 
      */
-    ClaimMatchLifeRequest?: ClaimMatchLifeRequest;
+    ClaimMatchLifeRequest: ClaimMatchLifeRequest;
 }
 
 export interface RemoveDeckCheckpointRequest {
@@ -1757,7 +1757,7 @@ export interface RenameAccountOperationRequest {
     /**
      * 
      */
-    RenameAccountRequest?: RenameAccountRequest;
+    RenameAccountRequest: RenameAccountRequest;
 }
 
 export interface RenamePasskeyOperationRequest {
@@ -1768,7 +1768,7 @@ export interface RenamePasskeyOperationRequest {
     /**
      * 
      */
-    RenamePasskeyRequest?: RenamePasskeyRequest;
+    RenamePasskeyRequest: RenamePasskeyRequest;
 }
 
 export interface ReplaceDeckProxyOperationRequest {
@@ -1779,7 +1779,7 @@ export interface ReplaceDeckProxyOperationRequest {
     /**
      * 
      */
-    ReplaceDeckProxyRequest?: ReplaceDeckProxyRequest;
+    ReplaceDeckProxyRequest: ReplaceDeckProxyRequest;
 }
 
 export interface ReplaceMpcfillFavoriteRequest {
@@ -1790,7 +1790,7 @@ export interface ReplaceMpcfillFavoriteRequest {
     /**
      * 
      */
-    ReplaceMpcFillFavoriteRequest?: ReplaceMpcFillFavoriteRequest;
+    ReplaceMpcFillFavoriteRequest: ReplaceMpcFillFavoriteRequest;
 }
 
 export interface ReportTournamentMatchResultRequest {
@@ -1805,7 +1805,7 @@ export interface ReportTournamentMatchResultRequest {
     /**
      * 
      */
-    ReportResultRequest?: ReportResultRequest;
+    ReportResultRequest: ReportResultRequest;
 }
 
 export interface ResetDeckRequest {
@@ -1823,7 +1823,7 @@ export interface ResolvePrintingsOperationRequest {
     /**
      * 
      */
-    ResolvePrintingsRequest?: ResolvePrintingsRequest;
+    ResolvePrintingsRequest: ResolvePrintingsRequest;
 }
 
 export interface ReturnDeckCardsOperationRequest {
@@ -1834,7 +1834,7 @@ export interface ReturnDeckCardsOperationRequest {
     /**
      * 
      */
-    ReturnDeckCardsRequest?: ReturnDeckCardsRequest;
+    ReturnDeckCardsRequest: ReturnDeckCardsRequest;
 }
 
 export interface RotateDeckShareTokenRequest {
@@ -1863,7 +1863,7 @@ export interface SaveMatchLifeHistoryRequest {
     /**
      * 
      */
-    SaveMatchLifeRequest?: SaveMatchLifeRequest;
+    SaveMatchLifeRequest: SaveMatchLifeRequest;
 }
 
 export interface SearchCollaboratorCandidatesRequest {
@@ -1881,7 +1881,7 @@ export interface SearchMpcfillArtRequest {
     /**
      * 
      */
-    MpcFillSearchRequest?: MpcFillSearchRequest;
+    MpcFillSearchRequest: MpcFillSearchRequest;
 }
 
 export interface SearchPublicDecksRequest {
@@ -1938,7 +1938,7 @@ export interface SetDeckAdvisorSettingsRequest {
     /**
      * 
      */
-    SetAdvisorSettingsRequest?: SetAdvisorSettingsRequest;
+    SetAdvisorSettingsRequest: SetAdvisorSettingsRequest;
 }
 
 export interface SetDeckBracketOperationRequest {
@@ -1949,7 +1949,7 @@ export interface SetDeckBracketOperationRequest {
     /**
      * 
      */
-    SetDeckBracketRequest?: SetDeckBracketRequest;
+    SetDeckBracketRequest: SetDeckBracketRequest;
 }
 
 export interface SetDeckCheckpointOperationRequest {
@@ -1964,7 +1964,7 @@ export interface SetDeckCheckpointOperationRequest {
     /**
      * 
      */
-    SetDeckCheckpointRequest?: SetDeckCheckpointRequest;
+    SetDeckCheckpointRequest: SetDeckCheckpointRequest;
 }
 
 export interface SetDeckColorsOperationRequest {
@@ -1975,7 +1975,7 @@ export interface SetDeckColorsOperationRequest {
     /**
      * 
      */
-    SetDeckColorsRequest?: SetDeckColorsRequest;
+    SetDeckColorsRequest: SetDeckColorsRequest;
 }
 
 export interface SetDeckFolderOperationRequest {
@@ -1986,7 +1986,7 @@ export interface SetDeckFolderOperationRequest {
     /**
      * 
      */
-    SetDeckFolderRequest?: SetDeckFolderRequest;
+    SetDeckFolderRequest: SetDeckFolderRequest;
 }
 
 export interface SetDeckRuleZeroOperationRequest {
@@ -1997,21 +1997,21 @@ export interface SetDeckRuleZeroOperationRequest {
     /**
      * 
      */
-    SetDeckRuleZeroRequest?: SetDeckRuleZeroRequest;
+    SetDeckRuleZeroRequest: SetDeckRuleZeroRequest;
 }
 
 export interface SetDefaultPrintingOrderOperationRequest {
     /**
      * 
      */
-    SetDefaultPrintingOrderRequest?: SetDefaultPrintingOrderRequest;
+    SetDefaultPrintingOrderRequest: SetDefaultPrintingOrderRequest;
 }
 
 export interface SetMpcfillFavoriteDrivesRequest {
     /**
      * 
      */
-    SetMpcFillFavoriteDrivesRequest?: SetMpcFillFavoriteDrivesRequest;
+    SetMpcFillFavoriteDrivesRequest: SetMpcFillFavoriteDrivesRequest;
 }
 
 export interface SetMyTournamentListSharingRequest {
@@ -2022,14 +2022,14 @@ export interface SetMyTournamentListSharingRequest {
     /**
      * 
      */
-    SetListSharingRequest?: SetListSharingRequest;
+    SetListSharingRequest: SetListSharingRequest;
 }
 
 export interface SetPushSettingsOperationRequest {
     /**
      * 
      */
-    SetPushSettingsRequest?: SetPushSettingsRequest;
+    SetPushSettingsRequest: SetPushSettingsRequest;
 }
 
 export interface SetTournamentMatchResultRequest {
@@ -2044,7 +2044,7 @@ export interface SetTournamentMatchResultRequest {
     /**
      * 
      */
-    SetResultRequest?: SetResultRequest;
+    SetResultRequest: SetResultRequest;
 }
 
 export interface SetTournamentParticipantCheckedInRequest {
@@ -2059,7 +2059,7 @@ export interface SetTournamentParticipantCheckedInRequest {
     /**
      * 
      */
-    SetCheckedInRequest?: SetCheckedInRequest;
+    SetCheckedInRequest: SetCheckedInRequest;
 }
 
 export interface SetTournamentParticipantPaidRequest {
@@ -2074,7 +2074,7 @@ export interface SetTournamentParticipantPaidRequest {
     /**
      * 
      */
-    SetPaidRequest?: SetPaidRequest;
+    SetPaidRequest: SetPaidRequest;
 }
 
 export interface SetTournamentRoundTimerRequest {
@@ -2089,7 +2089,7 @@ export interface SetTournamentRoundTimerRequest {
     /**
      * 
      */
-    SetRoundTimerRequest?: SetRoundTimerRequest;
+    SetRoundTimerRequest: SetRoundTimerRequest;
 }
 
 export interface SetTournamentSwissRoundsRequest {
@@ -2100,7 +2100,7 @@ export interface SetTournamentSwissRoundsRequest {
     /**
      * 
      */
-    SetSwissRoundsRequest?: SetSwissRoundsRequest;
+    SetSwissRoundsRequest: SetSwissRoundsRequest;
 }
 
 export interface SetVisibilityCollectionRequest {
@@ -2111,7 +2111,7 @@ export interface SetVisibilityCollectionRequest {
     /**
      * 
      */
-    SetCollectionVisibilityRequest?: SetCollectionVisibilityRequest;
+    SetCollectionVisibilityRequest: SetCollectionVisibilityRequest;
 }
 
 export interface SetVisibilityDeckRequest {
@@ -2122,7 +2122,7 @@ export interface SetVisibilityDeckRequest {
     /**
      * 
      */
-    SetDeckVisibilityRequest?: SetDeckVisibilityRequest;
+    SetDeckVisibilityRequest: SetDeckVisibilityRequest;
 }
 
 export interface SignUpForSharedTournamentRequest {
@@ -2143,7 +2143,7 @@ export interface SignupOperationRequest {
     /**
      * 
      */
-    SignupRequest?: SignupRequest;
+    SignupRequest: SignupRequest;
 }
 
 export interface SplitCollectionEntryOperationRequest {
@@ -2158,14 +2158,14 @@ export interface SplitCollectionEntryOperationRequest {
     /**
      * 
      */
-    SplitCollectionEntryRequest?: SplitCollectionEntryRequest;
+    SplitCollectionEntryRequest: SplitCollectionEntryRequest;
 }
 
 export interface StarMpcfillImageRequest {
     /**
      * 
      */
-    StarMpcFillImageRequest?: StarMpcFillImageRequest;
+    StarMpcFillImageRequest: StarMpcFillImageRequest;
 }
 
 export interface StartDateOperationRequest {
@@ -2176,28 +2176,28 @@ export interface StartDateOperationRequest {
     /**
      * 
      */
-    StartDateRequest?: StartDateRequest;
+    StartDateRequest: StartDateRequest;
 }
 
 export interface StartLoginOperationRequest {
     /**
      * 
      */
-    StartLoginRequest?: StartLoginRequest;
+    StartLoginRequest: StartLoginRequest;
 }
 
 export interface StartOidcLoginOperationRequest {
     /**
      * 
      */
-    StartOidcLoginRequest?: StartOidcLoginRequest;
+    StartOidcLoginRequest: StartOidcLoginRequest;
 }
 
 export interface StartRegistrationOperationRequest {
     /**
      * 
      */
-    StartRegistrationRequest?: StartRegistrationRequest;
+    StartRegistrationRequest: StartRegistrationRequest;
 }
 
 export interface StartTournamentRoundRequest {
@@ -2215,7 +2215,7 @@ export interface SubscribePushDeviceOperationRequest {
     /**
      * 
      */
-    SubscribePushDeviceRequest?: SubscribePushDeviceRequest;
+    SubscribePushDeviceRequest: SubscribePushDeviceRequest;
 }
 
 export interface SwapDeckCardOperationRequest {
@@ -2230,14 +2230,14 @@ export interface SwapDeckCardOperationRequest {
     /**
      * 
      */
-    SwapDeckCardRequest?: SwapDeckCardRequest;
+    SwapDeckCardRequest: SwapDeckCardRequest;
 }
 
 export interface SwipeCommanderRequest {
     /**
      * 
      */
-    SwipeRequest?: SwipeRequest;
+    SwipeRequest: SwipeRequest;
 }
 
 export interface TakeApartPhysicalDeckOperationRequest {
@@ -2248,7 +2248,7 @@ export interface TakeApartPhysicalDeckOperationRequest {
     /**
      * 
      */
-    TakeApartPhysicalDeckRequest?: TakeApartPhysicalDeckRequest;
+    TakeApartPhysicalDeckRequest: TakeApartPhysicalDeckRequest;
 }
 
 export interface TakeBackTournamentRoundRequest {
@@ -2270,7 +2270,7 @@ export interface TakeDeckCardsOperationRequest {
     /**
      * 
      */
-    TakeDeckCardsRequest?: TakeDeckCardsRequest;
+    TakeDeckCardsRequest: TakeDeckCardsRequest;
 }
 
 export interface TakeoverMatchLifeHistoryRequest {
@@ -2285,7 +2285,7 @@ export interface TakeoverMatchLifeHistoryRequest {
     /**
      * 
      */
-    ClaimMatchLifeRequest?: ClaimMatchLifeRequest;
+    ClaimMatchLifeRequest: ClaimMatchLifeRequest;
 }
 
 export interface UnassignCollectionEntryTagRequest {
@@ -2343,7 +2343,7 @@ export interface UnsubscribePushDeviceRequest {
     /**
      * 
      */
-    PushDeviceRequest?: PushDeviceRequest;
+    PushDeviceRequest: PushDeviceRequest;
 }
 
 export interface UpdateCollectionOperationRequest {
@@ -2354,7 +2354,7 @@ export interface UpdateCollectionOperationRequest {
     /**
      * 
      */
-    UpdateCollectionRequest?: UpdateCollectionRequest;
+    UpdateCollectionRequest: UpdateCollectionRequest;
 }
 
 export interface UpdateCollectionEntryOperationRequest {
@@ -2369,14 +2369,14 @@ export interface UpdateCollectionEntryOperationRequest {
     /**
      * 
      */
-    UpdateCollectionEntryRequest?: UpdateCollectionEntryRequest;
+    UpdateCollectionEntryRequest: UpdateCollectionEntryRequest;
 }
 
 export interface UpdateDatingProfileRequest {
     /**
      * 
      */
-    DatingAnswers?: DatingAnswers;
+    DatingAnswers: DatingAnswers;
 }
 
 export interface UpdateDeckOperationRequest {
@@ -2387,7 +2387,7 @@ export interface UpdateDeckOperationRequest {
     /**
      * 
      */
-    UpdateDeckRequest?: UpdateDeckRequest;
+    UpdateDeckRequest: UpdateDeckRequest;
 }
 
 export interface UpdateDeckCardOperationRequest {
@@ -2402,7 +2402,7 @@ export interface UpdateDeckCardOperationRequest {
     /**
      * 
      */
-    UpdateDeckCardRequest?: UpdateDeckCardRequest;
+    UpdateDeckCardRequest: UpdateDeckCardRequest;
 }
 
 export interface UpdateDeckFolderOperationRequest {
@@ -2413,7 +2413,7 @@ export interface UpdateDeckFolderOperationRequest {
     /**
      * 
      */
-    UpdateDeckFolderRequest?: UpdateDeckFolderRequest;
+    UpdateDeckFolderRequest: UpdateDeckFolderRequest;
 }
 
 export interface UpdateDeckTagOperationRequest {
@@ -2428,7 +2428,7 @@ export interface UpdateDeckTagOperationRequest {
     /**
      * 
      */
-    UpdateDeckTagRequest?: UpdateDeckTagRequest;
+    UpdateDeckTagRequest: UpdateDeckTagRequest;
 }
 
 export interface UpdateGlobalTagOperationRequest {
@@ -2439,7 +2439,7 @@ export interface UpdateGlobalTagOperationRequest {
     /**
      * 
      */
-    UpdateGlobalTagRequest?: UpdateGlobalTagRequest;
+    UpdateGlobalTagRequest: UpdateGlobalTagRequest;
 }
 
 export interface UpdateScannerSessionOperationRequest {
@@ -2450,7 +2450,7 @@ export interface UpdateScannerSessionOperationRequest {
     /**
      * 
      */
-    UpdateScannerSessionRequest?: UpdateScannerSessionRequest;
+    UpdateScannerSessionRequest: UpdateScannerSessionRequest;
 }
 
 export interface UpdateScannerSessionEntryOperationRequest {
@@ -2465,7 +2465,7 @@ export interface UpdateScannerSessionEntryOperationRequest {
     /**
      * 
      */
-    UpdateScannerSessionEntryRequest?: UpdateScannerSessionEntryRequest;
+    UpdateScannerSessionEntryRequest: UpdateScannerSessionEntryRequest;
 }
 
 export interface UpdateTournamentRequest {
@@ -2476,7 +2476,7 @@ export interface UpdateTournamentRequest {
     /**
      * 
      */
-    TournamentSettingsRequest?: TournamentSettingsRequest;
+    TournamentSettingsRequest: TournamentSettingsRequest;
 }
 
 export interface UpdateWatchListOperationRequest {
@@ -2487,7 +2487,7 @@ export interface UpdateWatchListOperationRequest {
     /**
      * 
      */
-    UpdateWatchListRequest?: UpdateWatchListRequest;
+    UpdateWatchListRequest: UpdateWatchListRequest;
 }
 
 export interface UpdateWatchListEntryOperationRequest {
@@ -2502,7 +2502,7 @@ export interface UpdateWatchListEntryOperationRequest {
     /**
      * 
      */
-    UpdateWatchListEntryRequest?: UpdateWatchListEntryRequest;
+    UpdateWatchListEntryRequest: UpdateWatchListEntryRequest;
 }
 
 export interface WithdrawTournamentHandoverRequest {
@@ -2641,6 +2641,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['AddCollectionEntriesRequest'] == null) {
+            throw new runtime.RequiredError(
+                'AddCollectionEntriesRequest',
+                'Required parameter "AddCollectionEntriesRequest" was null or undefined when calling addCollectionEntries().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2695,6 +2702,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['AddDeckCardRequest'] == null) {
+            throw new runtime.RequiredError(
+                'AddDeckCardRequest',
+                'Required parameter "AddDeckCardRequest" was null or undefined when calling addDeckCard().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2742,6 +2756,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'session',
                 'Required parameter "session" was null or undefined when calling addScannerSessionEntry().'
+            );
+        }
+
+        if (requestParameters['AddScannerSessionEntryRequest'] == null) {
+            throw new runtime.RequiredError(
+                'AddScannerSessionEntryRequest',
+                'Required parameter "AddScannerSessionEntryRequest" was null or undefined when calling addScannerSessionEntry().'
             );
         }
 
@@ -2795,6 +2816,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['AddAccountParticipantRequest'] == null) {
+            throw new runtime.RequiredError(
+                'AddAccountParticipantRequest',
+                'Required parameter "AddAccountParticipantRequest" was null or undefined when calling addTournamentAccount().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2842,6 +2870,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'tournament',
                 'Required parameter "tournament" was null or undefined when calling addTournamentCoOrganizer().'
+            );
+        }
+
+        if (requestParameters['NameAccountRequest'] == null) {
+            throw new runtime.RequiredError(
+                'NameAccountRequest',
+                'Required parameter "NameAccountRequest" was null or undefined when calling addTournamentCoOrganizer().'
             );
         }
 
@@ -2895,6 +2930,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['AddGuestParticipantRequest'] == null) {
+            throw new runtime.RequiredError(
+                'AddGuestParticipantRequest',
+                'Required parameter "AddGuestParticipantRequest" was null or undefined when calling addTournamentGuest().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2942,6 +2984,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'list',
                 'Required parameter "list" was null or undefined when calling addWatchListEntry().'
+            );
+        }
+
+        if (requestParameters['AddWatchListEntryRequest'] == null) {
+            throw new runtime.RequiredError(
+                'AddWatchListEntryRequest',
+                'Required parameter "AddWatchListEntryRequest" was null or undefined when calling addWatchListEntry().'
             );
         }
 
@@ -2996,6 +3045,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'uuid',
                 'Required parameter "uuid" was null or undefined when calling adminDeleteAccount().'
+            );
+        }
+
+        if (requestParameters['AdminDeleteAccountRequest'] == null) {
+            throw new runtime.RequiredError(
+                'AdminDeleteAccountRequest',
+                'Required parameter "AdminDeleteAccountRequest" was null or undefined when calling adminDeleteAccount().'
             );
         }
 
@@ -3436,6 +3492,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['AdminLockAccountRequest'] == null) {
+            throw new runtime.RequiredError(
+                'AdminLockAccountRequest',
+                'Required parameter "AdminLockAccountRequest" was null or undefined when calling adminLockAccount().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -3534,6 +3597,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'uuid',
                 'Required parameter "uuid" was null or undefined when calling adminRenameAccount().'
+            );
+        }
+
+        if (requestParameters['AdminRenameAccountRequest'] == null) {
+            throw new runtime.RequiredError(
+                'AdminRenameAccountRequest',
+                'Required parameter "AdminRenameAccountRequest" was null or undefined when calling adminRenameAccount().'
             );
         }
 
@@ -3638,6 +3708,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['AdminSetBugReportNoteRequest'] == null) {
+            throw new runtime.RequiredError(
+                'AdminSetBugReportNoteRequest',
+                'Required parameter "AdminSetBugReportNoteRequest" was null or undefined when calling adminSetBugReportNote().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -3692,6 +3769,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['AdminSetRoleRequest'] == null) {
+            throw new runtime.RequiredError(
+                'AdminSetRoleRequest',
+                'Required parameter "AdminSetRoleRequest" was null or undefined when calling adminSetRole().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -3739,6 +3823,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'uuid',
                 'Required parameter "uuid" was null or undefined when calling adminStartImpersonation().'
+            );
+        }
+
+        if (requestParameters['AdminStartImpersonationRequest'] == null) {
+            throw new runtime.RequiredError(
+                'AdminStartImpersonationRequest',
+                'Required parameter "AdminStartImpersonationRequest" was null or undefined when calling adminStartImpersonation().'
             );
         }
 
@@ -3792,6 +3883,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['AdminUnlockAccountRequest'] == null) {
+            throw new runtime.RequiredError(
+                'AdminUnlockAccountRequest',
+                'Required parameter "AdminUnlockAccountRequest" was null or undefined when calling adminUnlockAccount().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -3839,6 +3937,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'deck',
                 'Required parameter "deck" was null or undefined when calling answerDate().'
+            );
+        }
+
+        if (requestParameters['AnswerDateRequest'] == null) {
+            throw new runtime.RequiredError(
+                'AnswerDateRequest',
+                'Required parameter "AnswerDateRequest" was null or undefined when calling answerDate().'
             );
         }
 
@@ -3896,6 +4001,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'number',
                 'Required parameter "number" was null or undefined when calling arrangeTournamentRound().'
+            );
+        }
+
+        if (requestParameters['ArrangeRoundRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ArrangeRoundRequest',
+                'Required parameter "ArrangeRoundRequest" was null or undefined when calling arrangeTournamentRound().'
             );
         }
 
@@ -4084,6 +4196,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['BringThemeRequest'] == null) {
+            throw new runtime.RequiredError(
+                'BringThemeRequest',
+                'Required parameter "BringThemeRequest" was null or undefined when calling bringTheme().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -4192,6 +4311,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['CaptureMatchLifeConflictRequest'] == null) {
+            throw new runtime.RequiredError(
+                'CaptureMatchLifeConflictRequest',
+                'Required parameter "CaptureMatchLifeConflictRequest" was null or undefined when calling captureMatchLifeConflict().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -4283,6 +4409,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for checkPushDevice without sending the request
      */
     async checkPushDeviceRequestOpts(requestParameters: CheckPushDeviceRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['PushDeviceRequest'] == null) {
+            throw new runtime.RequiredError(
+                'PushDeviceRequest',
+                'Required parameter "PushDeviceRequest" was null or undefined when calling checkPushDevice().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -4316,7 +4449,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Whether a device gets the logged-in account\'s pushes  The browser knows it has a subscription, not whose it is: another account may have taken the device over since.
      * Whether a device gets the logged-in account\'s pushes
      */
-    async checkPushDevice(requestParameters: CheckPushDeviceRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PushDeviceResponse> {
+    async checkPushDevice(requestParameters: CheckPushDeviceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PushDeviceResponse> {
         const response = await this.checkPushDeviceRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -4325,6 +4458,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for chooseUsername without sending the request
      */
     async chooseUsernameRequestOpts(requestParameters: ChooseUsernameOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['ChooseUsernameRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ChooseUsernameRequest',
+                'Required parameter "ChooseUsernameRequest" was null or undefined when calling chooseUsername().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -4358,7 +4498,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Finish the username step: create the External Account and log it in  Creates the Identity, the External identity and the Account, with the provider\'s verified email, in one transaction. A refused username keeps the login pending, so the person can pick another, also when a concurrent request took it after the check. An email an Account took since the callback ends the pending login.
      * Finish the username step: create the External Account and log it in
      */
-    async chooseUsername(requestParameters: ChooseUsernameOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormErrorResponseForChooseUsernameErrors> {
+    async chooseUsername(requestParameters: ChooseUsernameOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormErrorResponseForChooseUsernameErrors> {
         const response = await this.chooseUsernameRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -4378,6 +4518,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'match',
                 'Required parameter "match" was null or undefined when calling claimMatchLifeHistory().'
+            );
+        }
+
+        if (requestParameters['ClaimMatchLifeRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ClaimMatchLifeRequest',
+                'Required parameter "ClaimMatchLifeRequest" was null or undefined when calling claimMatchLifeHistory().'
             );
         }
 
@@ -4519,6 +4666,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for createCollection without sending the request
      */
     async createCollectionRequestOpts(requestParameters: CreateCollectionOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['CreateCollectionRequest'] == null) {
+            throw new runtime.RequiredError(
+                'CreateCollectionRequest',
+                'Required parameter "CreateCollectionRequest" was null or undefined when calling createCollection().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -4548,7 +4702,7 @@ export class DefaultApi extends runtime.BaseAPI {
 
     /**
      */
-    async createCollection(requestParameters: CreateCollectionOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CollectionResponse> {
+    async createCollection(requestParameters: CreateCollectionOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CollectionResponse> {
         const response = await this.createCollectionRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -4557,6 +4711,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for createDeck without sending the request
      */
     async createDeckRequestOpts(requestParameters: CreateDeckOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['CreateDeckRequest'] == null) {
+            throw new runtime.RequiredError(
+                'CreateDeckRequest',
+                'Required parameter "CreateDeckRequest" was null or undefined when calling createDeck().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -4590,7 +4751,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Create a deck
      * Create a deck
      */
-    async createDeck(requestParameters: CreateDeckOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DeckResponse> {
+    async createDeck(requestParameters: CreateDeckOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DeckResponse> {
         const response = await this.createDeckRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -4599,6 +4760,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for createDeckFolder without sending the request
      */
     async createDeckFolderRequestOpts(requestParameters: CreateDeckFolderOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['CreateDeckFolderRequest'] == null) {
+            throw new runtime.RequiredError(
+                'CreateDeckFolderRequest',
+                'Required parameter "CreateDeckFolderRequest" was null or undefined when calling createDeckFolder().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -4632,7 +4800,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Make a folder
      * Make a folder
      */
-    async createDeckFolder(requestParameters: CreateDeckFolderOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DeckFolderResponse> {
+    async createDeckFolder(requestParameters: CreateDeckFolderOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DeckFolderResponse> {
         const response = await this.createDeckFolderRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -4645,6 +4813,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'deck',
                 'Required parameter "deck" was null or undefined when calling createDeckTag().'
+            );
+        }
+
+        if (requestParameters['CreateDeckTagRequest'] == null) {
+            throw new runtime.RequiredError(
+                'CreateDeckTagRequest',
+                'Required parameter "CreateDeckTagRequest" was null or undefined when calling createDeckTag().'
             );
         }
 
@@ -4691,6 +4866,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for createGlobalTag without sending the request
      */
     async createGlobalTagRequestOpts(requestParameters: CreateGlobalTagOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['CreateGlobalTagRequest'] == null) {
+            throw new runtime.RequiredError(
+                'CreateGlobalTagRequest',
+                'Required parameter "CreateGlobalTagRequest" was null or undefined when calling createGlobalTag().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -4724,7 +4906,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Create a tag that follows a card through every deck and every collection  The same thing a deck\'s tag manager makes when it is asked for a global tag, reachable without naming a deck: a shelf is worth sorting before the first deck exists.
      * Create a tag that follows a card through every deck and every collection
      */
-    async createGlobalTag(requestParameters: CreateGlobalTagOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DeckTagResponse> {
+    async createGlobalTag(requestParameters: CreateGlobalTagOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DeckTagResponse> {
         const response = await this.createGlobalTagRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -4733,6 +4915,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for createScannerSession without sending the request
      */
     async createScannerSessionRequestOpts(requestParameters: CreateScannerSessionOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['CreateScannerSessionRequest'] == null) {
+            throw new runtime.RequiredError(
+                'CreateScannerSessionRequest',
+                'Required parameter "CreateScannerSessionRequest" was null or undefined when calling createScannerSession().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -4766,7 +4955,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Start a new persisted scanner session
      * Start a new persisted scanner session
      */
-    async createScannerSession(requestParameters: CreateScannerSessionOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ScannerSessionResponse> {
+    async createScannerSession(requestParameters: CreateScannerSessionOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ScannerSessionResponse> {
         const response = await this.createScannerSessionRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -4775,6 +4964,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for createTournament without sending the request
      */
     async createTournamentRequestOpts(requestParameters: CreateTournamentRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['TournamentSettingsRequest'] == null) {
+            throw new runtime.RequiredError(
+                'TournamentSettingsRequest',
+                'Required parameter "TournamentSettingsRequest" was null or undefined when calling createTournament().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -4808,7 +5004,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Create a Tournament, owned by the logged-in Account
      * Create a Tournament, owned by the logged-in Account
      */
-    async createTournament(requestParameters: CreateTournamentRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CreateTournament200Response> {
+    async createTournament(requestParameters: CreateTournamentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CreateTournament200Response> {
         const response = await this.createTournamentRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -4817,6 +5013,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for createWatchList without sending the request
      */
     async createWatchListRequestOpts(requestParameters: CreateWatchListOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['CreateWatchListRequest'] == null) {
+            throw new runtime.RequiredError(
+                'CreateWatchListRequest',
+                'Required parameter "CreateWatchListRequest" was null or undefined when calling createWatchList().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -4850,7 +5053,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Start a new watch list
      * Start a new watch list
      */
-    async createWatchList(requestParameters: CreateWatchListOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WatchListResponse> {
+    async createWatchList(requestParameters: CreateWatchListOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WatchListResponse> {
         const response = await this.createWatchListRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -4957,6 +5160,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for deleteAccount without sending the request
      */
     async deleteAccountRequestOpts(requestParameters: DeleteAccountOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['DeleteAccountRequest'] == null) {
+            throw new runtime.RequiredError(
+                'DeleteAccountRequest',
+                'Required parameter "DeleteAccountRequest" was null or undefined when calling deleteAccount().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -4990,7 +5200,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Delete the logged-in account  The account, its passkeys, its collections, its watch lists and every deck it kept to itself are gone for good. What stays are the decks it put on show: those are handed to a tombstone, so a decklist somebody linked to keeps working while nothing points back at the account that built it.  Its Participants in other people\'s Tournaments stay as Guests, named \"Gelöschter Spieler N\" unless the request asks to keep the last username.  The request has to spell the account\'s own username. It is authenticated either way, so this is not what makes the deletion safe: it is what makes it deliberate.
      * Delete the logged-in account
      */
-    async deleteAccount(requestParameters: DeleteAccountOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormErrorResponseForDeleteAccountErrors> {
+    async deleteAccount(requestParameters: DeleteAccountOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormErrorResponseForDeleteAccountErrors> {
         const response = await this.deleteAccountRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -5701,6 +5911,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['DiscardDeckCardsRequest'] == null) {
+            throw new runtime.RequiredError(
+                'DiscardDeckCardsRequest',
+                'Required parameter "DiscardDeckCardsRequest" was null or undefined when calling discardDeckCards().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -6061,6 +6278,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['FileScannerSessionRequest'] == null) {
+            throw new runtime.RequiredError(
+                'FileScannerSessionRequest',
+                'Required parameter "FileScannerSessionRequest" was null or undefined when calling fileScannerSession().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -6111,6 +6335,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['FillDeckCollectionRequest'] == null) {
+            throw new runtime.RequiredError(
+                'FillDeckCollectionRequest',
+                'Required parameter "FillDeckCollectionRequest" was null or undefined when calling fillDeckCollection().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -6154,6 +6385,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for finishAddPasskey without sending the request
      */
     async finishAddPasskeyRequestOpts(requestParameters: FinishAddPasskeyOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['FinishAddPasskeyRequest'] == null) {
+            throw new runtime.RequiredError(
+                'FinishAddPasskeyRequest',
+                'Required parameter "FinishAddPasskeyRequest" was null or undefined when calling finishAddPasskey().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -6187,7 +6425,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Finish registering another passkey for the logged-in account
      * Finish registering another passkey for the logged-in account
      */
-    async finishAddPasskey(requestParameters: FinishAddPasskeyOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormErrorResponseForAddPasskeyErrors> {
+    async finishAddPasskey(requestParameters: FinishAddPasskeyOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormErrorResponseForAddPasskeyErrors> {
         const response = await this.finishAddPasskeyRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -6196,6 +6434,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for finishLogin without sending the request
      */
     async finishLoginRequestOpts(requestParameters: FinishLoginOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['FinishLoginRequest'] == null) {
+            throw new runtime.RequiredError(
+                'FinishLoginRequest',
+                'Required parameter "FinishLoginRequest" was null or undefined when calling finishLogin().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -6229,7 +6474,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Finish a passkey login  Verifies the browser\'s credential and logs the account in. An account locked since its login started is logged right out again.
      * Finish a passkey login
      */
-    async finishLogin(requestParameters: FinishLoginOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormErrorResponseForFinishLoginErrors> {
+    async finishLogin(requestParameters: FinishLoginOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormErrorResponseForFinishLoginErrors> {
         const response = await this.finishLoginRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -6288,6 +6533,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for finishRegistration without sending the request
      */
     async finishRegistrationRequestOpts(requestParameters: FinishRegistrationOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['FinishRegistrationRequest'] == null) {
+            throw new runtime.RequiredError(
+                'FinishRegistrationRequest',
+                'Required parameter "FinishRegistrationRequest" was null or undefined when calling finishRegistration().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -6321,7 +6573,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Finish a passkey registration
      * Finish a passkey registration
      */
-    async finishRegistration(requestParameters: FinishRegistrationOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormErrorResponseForRegistrationErrors> {
+    async finishRegistration(requestParameters: FinishRegistrationOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormErrorResponseForRegistrationErrors> {
         const response = await this.finishRegistrationRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -6654,6 +6906,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for getBracketFlags without sending the request
      */
     async getBracketFlagsRequestOpts(requestParameters: GetBracketFlagsRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['BracketFlagsRequest'] == null) {
+            throw new runtime.RequiredError(
+                'BracketFlagsRequest',
+                'Required parameter "BracketFlagsRequest" was null or undefined when calling getBracketFlags().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -6687,7 +6946,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Which Commander bracket rules the given printings count towards  What a card would do to a deck\'s Bracket claim, asked before it is added.
      * Which Commander bracket rules the given printings count towards
      */
-    async getBracketFlags(requestParameters: GetBracketFlagsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BracketFlagsResponse> {
+    async getBracketFlags(requestParameters: GetBracketFlagsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BracketFlagsResponse> {
         const response = await this.getBracketFlagsRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -6989,6 +7248,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for getDatingStack without sending the request
      */
     async getDatingStackRequestOpts(requestParameters: GetDatingStackRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['DatingStackRequest'] == null) {
+            throw new runtime.RequiredError(
+                'DatingStackRequest',
+                'Required parameter "DatingStackRequest" was null or undefined when calling getDatingStack().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -7022,7 +7288,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * The next Commanders to swipe
      * The next Commanders to swipe
      */
-    async getDatingStack(requestParameters: GetDatingStackRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DatingStackResponse> {
+    async getDatingStack(requestParameters: GetDatingStackRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DatingStackResponse> {
         const response = await this.getDatingStackRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -8792,6 +9058,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['ImportDeckCardsRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ImportDeckCardsRequest',
+                'Required parameter "ImportDeckCardsRequest" was null or undefined when calling importDeckCards().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -10242,6 +10515,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['MergeCollectionEntriesRequest'] == null) {
+            throw new runtime.RequiredError(
+                'MergeCollectionEntriesRequest',
+                'Required parameter "MergeCollectionEntriesRequest" was null or undefined when calling mergeCollectionEntries().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -10289,6 +10569,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'tournament',
                 'Required parameter "tournament" was null or undefined when calling offerTournamentHandover().'
+            );
+        }
+
+        if (requestParameters['NameAccountRequest'] == null) {
+            throw new runtime.RequiredError(
+                'NameAccountRequest',
+                'Required parameter "NameAccountRequest" was null or undefined when calling offerTournamentHandover().'
             );
         }
 
@@ -10389,6 +10676,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['PutDeckCollaboratorRequest'] == null) {
+            throw new runtime.RequiredError(
+                'PutDeckCollaboratorRequest',
+                'Required parameter "PutDeckCollaboratorRequest" was null or undefined when calling putDeckCollaborator().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -10439,6 +10733,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['PutDeckProxiesRequest'] == null) {
+            throw new runtime.RequiredError(
+                'PutDeckProxiesRequest',
+                'Required parameter "PutDeckProxiesRequest" was null or undefined when calling putDeckProxies().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -10486,6 +10787,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for readDeckUrl without sending the request
      */
     async readDeckUrlRequestOpts(requestParameters: ReadDeckUrlOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['ReadDeckUrlRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ReadDeckUrlRequest',
+                'Required parameter "ReadDeckUrlRequest" was null or undefined when calling readDeckUrl().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -10519,7 +10827,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Read a decklist off a link to another builder, or off one of our own links  Only the sites this knows are fetched, and only through a url composed here from the deck\'s id — the link is read, never followed. A link to this instance is not fetched at all: it is resolved against the database, which is what lets a deck come back with the print of every card.
      * Read a decklist off a link to another builder, or off one of our own links
      */
-    async readDeckUrl(requestParameters: ReadDeckUrlOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ReadDeckUrlResponse> {
+    async readDeckUrl(requestParameters: ReadDeckUrlOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ReadDeckUrlResponse> {
         const response = await this.readDeckUrlRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -10528,6 +10836,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for recoverAccount without sending the request
      */
     async recoverAccountRequestOpts(requestParameters: RecoverAccountOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['RecoverAccountRequest'] == null) {
+            throw new runtime.RequiredError(
+                'RecoverAccountRequest',
+                'Required parameter "RecoverAccountRequest" was null or undefined when calling recoverAccount().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -10565,7 +10880,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Send a fresh registration link to an account\'s stored address  The \"lost passkey\" flow: a new device has no passkey, so the login form offers this instead of a dead end. Registering over the link only *adds* a passkey — the existing ones keep working until their owner removes them.  Always answers `200`, whether or not the username exists — the response must not be usable to probe which usernames are registered. The link is only ever sent to the address stored on the account, never to one from the request, so this endpoint cannot be used to mail a third party. A locked account gets no link either, and only a Local Account gets one at all, including one not enrolled yet whose invite mail got lost; the answer is the same `200`.
      * Send a fresh registration link to an account\'s stored address
      */
-    async recoverAccount(requestParameters: RecoverAccountOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
+    async recoverAccount(requestParameters: RecoverAccountOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
         const response = await this.recoverAccountRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -10628,6 +10943,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['RegisterDeckRequest'] == null) {
+            throw new runtime.RequiredError(
+                'RegisterDeckRequest',
+                'Required parameter "RegisterDeckRequest" was null or undefined when calling registerMyTournamentDeck().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -10682,6 +11004,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'participant',
                 'Required parameter "participant" was null or undefined when calling registerTournamentParticipantDeck().'
+            );
+        }
+
+        if (requestParameters['RegisterDeckRequest'] == null) {
+            throw new runtime.RequiredError(
+                'RegisterDeckRequest',
+                'Required parameter "RegisterDeckRequest" was null or undefined when calling registerTournamentParticipantDeck().'
             );
         }
 
@@ -10740,6 +11069,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'match',
                 'Required parameter "match" was null or undefined when calling releaseMatchLifeHistory().'
+            );
+        }
+
+        if (requestParameters['ClaimMatchLifeRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ClaimMatchLifeRequest',
+                'Required parameter "ClaimMatchLifeRequest" was null or undefined when calling releaseMatchLifeHistory().'
             );
         }
 
@@ -11125,6 +11461,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for renameAccount without sending the request
      */
     async renameAccountRequestOpts(requestParameters: RenameAccountOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['RenameAccountRequest'] == null) {
+            throw new runtime.RequiredError(
+                'RenameAccountRequest',
+                'Required parameter "RenameAccountRequest" was null or undefined when calling renameAccount().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -11158,7 +11501,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Rename the logged-in account  The old username is free for anybody right away, and its profile link stops working. The session stays: it belongs to the account\'s identity, not its name.
      * Rename the logged-in account
      */
-    async renameAccount(requestParameters: RenameAccountOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RenameAccount200Response> {
+    async renameAccount(requestParameters: RenameAccountOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<RenameAccount200Response> {
         const response = await this.renameAccountRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -11171,6 +11514,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'uuid',
                 'Required parameter "uuid" was null or undefined when calling renamePasskey().'
+            );
+        }
+
+        if (requestParameters['RenamePasskeyRequest'] == null) {
+            throw new runtime.RequiredError(
+                'RenamePasskeyRequest',
+                'Required parameter "RenamePasskeyRequest" was null or undefined when calling renamePasskey().'
             );
         }
 
@@ -11221,6 +11571,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'deck',
                 'Required parameter "deck" was null or undefined when calling replaceDeckProxy().'
+            );
+        }
+
+        if (requestParameters['ReplaceDeckProxyRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ReplaceDeckProxyRequest',
+                'Required parameter "ReplaceDeckProxyRequest" was null or undefined when calling replaceDeckProxy().'
             );
         }
 
@@ -11275,6 +11632,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'favorite',
                 'Required parameter "favorite" was null or undefined when calling replaceMpcfillFavorite().'
+            );
+        }
+
+        if (requestParameters['ReplaceMpcFillFavoriteRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ReplaceMpcFillFavoriteRequest',
+                'Required parameter "ReplaceMpcFillFavoriteRequest" was null or undefined when calling replaceMpcfillFavorite().'
             );
         }
 
@@ -11336,6 +11700,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'match',
                 'Required parameter "match" was null or undefined when calling reportTournamentMatchResult().'
+            );
+        }
+
+        if (requestParameters['ReportResultRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ReportResultRequest',
+                'Required parameter "ReportResultRequest" was null or undefined when calling reportTournamentMatchResult().'
             );
         }
 
@@ -11481,6 +11852,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for resolvePrintings without sending the request
      */
     async resolvePrintingsRequestOpts(requestParameters: ResolvePrintingsOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['ResolvePrintingsRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ResolvePrintingsRequest',
+                'Required parameter "ResolvePrintingsRequest" was null or undefined when calling resolvePrintings().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -11514,7 +11892,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Place cards in the catalog  Takes the rows of an imported collection as the exporter wrote them (an id, a set and a collector number, or a bare name) and answers with the printing each names. A bare name gets the card\'s Default printing under the logged-in Account\'s Default printing order. Every answer carries the position of the lookup it belongs to; a lookup nothing names is one the catalog holds no card for.  This is the catalog the collection listing and the statistics are already answered from, so nothing can be filed here that those cannot read back.
      * Place cards in the catalog
      */
-    async resolvePrintings(requestParameters: ResolvePrintingsOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ResolvePrintingsResponse> {
+    async resolvePrintings(requestParameters: ResolvePrintingsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ResolvePrintingsResponse> {
         const response = await this.resolvePrintingsRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -11527,6 +11905,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'deck',
                 'Required parameter "deck" was null or undefined when calling returnDeckCards().'
+            );
+        }
+
+        if (requestParameters['ReturnDeckCardsRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ReturnDeckCardsRequest',
+                'Required parameter "ReturnDeckCardsRequest" was null or undefined when calling returnDeckCards().'
             );
         }
 
@@ -11724,6 +12109,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['SaveMatchLifeRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SaveMatchLifeRequest',
+                'Required parameter "SaveMatchLifeRequest" was null or undefined when calling saveMatchLifeHistory().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -11819,6 +12211,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for searchMpcfillArt without sending the request
      */
     async searchMpcfillArtRequestOpts(requestParameters: SearchMpcfillArtRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['MpcFillSearchRequest'] == null) {
+            throw new runtime.RequiredError(
+                'MpcFillSearchRequest',
+                'Required parameter "MpcFillSearchRequest" was null or undefined when calling searchMpcfillArt().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -11852,7 +12251,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * The art MPCFill has for these cards  One list per name, in the order they were asked, each in the order MPCFill ranks it. Every image carries the Google Drive id an order xml names it by, plus the thumbnails to show it with, so a client can put the art in front of a reader and write the order they pick.  Proxied rather than asked from the browser: MPCFill answers cross-origin requests for their own site only. The answers are cached for a few hours per name, so picking through a deck card by card is one request per card at worst, not one per click.
      * The art MPCFill has for these cards
      */
-    async searchMpcfillArt(requestParameters: SearchMpcfillArtRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<MpcFillSearchResponse> {
+    async searchMpcfillArt(requestParameters: SearchMpcfillArtRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<MpcFillSearchResponse> {
         const response = await this.searchMpcfillArtRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -12013,6 +12412,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['SetAdvisorSettingsRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetAdvisorSettingsRequest',
+                'Required parameter "SetAdvisorSettingsRequest" was null or undefined when calling setDeckAdvisorSettings().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -12064,6 +12470,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'deck',
                 'Required parameter "deck" was null or undefined when calling setDeckBracket().'
+            );
+        }
+
+        if (requestParameters['SetDeckBracketRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetDeckBracketRequest',
+                'Required parameter "SetDeckBracketRequest" was null or undefined when calling setDeckBracket().'
             );
         }
 
@@ -12128,6 +12541,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['SetDeckCheckpointRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetDeckCheckpointRequest',
+                'Required parameter "SetDeckCheckpointRequest" was null or undefined when calling setDeckCheckpoint().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -12180,6 +12600,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'deck',
                 'Required parameter "deck" was null or undefined when calling setDeckColors().'
+            );
+        }
+
+        if (requestParameters['SetDeckColorsRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetDeckColorsRequest',
+                'Required parameter "SetDeckColorsRequest" was null or undefined when calling setDeckColors().'
             );
         }
 
@@ -12237,6 +12664,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['SetDeckFolderRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetDeckFolderRequest',
+                'Required parameter "SetDeckFolderRequest" was null or undefined when calling setDeckFolder().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -12291,6 +12725,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['SetDeckRuleZeroRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetDeckRuleZeroRequest',
+                'Required parameter "SetDeckRuleZeroRequest" was null or undefined when calling setDeckRuleZero().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -12338,6 +12779,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for setDefaultPrintingOrder without sending the request
      */
     async setDefaultPrintingOrderRequestOpts(requestParameters: SetDefaultPrintingOrderOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['SetDefaultPrintingOrderRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetDefaultPrintingOrderRequest',
+                'Required parameter "SetDefaultPrintingOrderRequest" was null or undefined when calling setDefaultPrintingOrder().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -12375,7 +12823,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Change the logged-in account\'s Default printing order  Deck entries and collection entries added before keep their printing.
      * Change the logged-in account\'s Default printing order
      */
-    async setDefaultPrintingOrder(requestParameters: SetDefaultPrintingOrderOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
+    async setDefaultPrintingOrder(requestParameters: SetDefaultPrintingOrderOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
         const response = await this.setDefaultPrintingOrderRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -12384,6 +12832,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for setMpcfillFavoriteDrives without sending the request
      */
     async setMpcfillFavoriteDrivesRequestOpts(requestParameters: SetMpcfillFavoriteDrivesRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['SetMpcFillFavoriteDrivesRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetMpcFillFavoriteDrivesRequest',
+                'Required parameter "SetMpcFillFavoriteDrivesRequest" was null or undefined when calling setMpcfillFavoriteDrives().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -12421,7 +12876,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Set the starred drives, first one first
      * Set the starred drives, first one first
      */
-    async setMpcfillFavoriteDrives(requestParameters: SetMpcfillFavoriteDrivesRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
+    async setMpcfillFavoriteDrives(requestParameters: SetMpcfillFavoriteDrivesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
         const response = await this.setMpcfillFavoriteDrivesRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -12434,6 +12889,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'tournament',
                 'Required parameter "tournament" was null or undefined when calling setMyTournamentListSharing().'
+            );
+        }
+
+        if (requestParameters['SetListSharingRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetListSharingRequest',
+                'Required parameter "SetListSharingRequest" was null or undefined when calling setMyTournamentListSharing().'
             );
         }
 
@@ -12480,6 +12942,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for setPushSettings without sending the request
      */
     async setPushSettingsRequestOpts(requestParameters: SetPushSettingsOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['SetPushSettingsRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetPushSettingsRequest',
+                'Required parameter "SetPushSettingsRequest" was null or undefined when calling setPushSettings().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -12517,7 +12986,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Turn tournament pushes on or off for every device of the logged-in account
      * Turn tournament pushes on or off for every device of the logged-in account
      */
-    async setPushSettings(requestParameters: SetPushSettingsOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
+    async setPushSettings(requestParameters: SetPushSettingsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
         const response = await this.setPushSettingsRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -12537,6 +13006,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'match',
                 'Required parameter "match" was null or undefined when calling setTournamentMatchResult().'
+            );
+        }
+
+        if (requestParameters['SetResultRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetResultRequest',
+                'Required parameter "SetResultRequest" was null or undefined when calling setTournamentMatchResult().'
             );
         }
 
@@ -12598,6 +13074,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['SetCheckedInRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetCheckedInRequest',
+                'Required parameter "SetCheckedInRequest" was null or undefined when calling setTournamentParticipantCheckedIn().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -12653,6 +13136,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'participant',
                 'Required parameter "participant" was null or undefined when calling setTournamentParticipantPaid().'
+            );
+        }
+
+        if (requestParameters['SetPaidRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetPaidRequest',
+                'Required parameter "SetPaidRequest" was null or undefined when calling setTournamentParticipantPaid().'
             );
         }
 
@@ -12714,6 +13204,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['SetRoundTimerRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetRoundTimerRequest',
+                'Required parameter "SetRoundTimerRequest" was null or undefined when calling setTournamentRoundTimer().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -12765,6 +13262,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['SetSwissRoundsRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetSwissRoundsRequest',
+                'Required parameter "SetSwissRoundsRequest" was null or undefined when calling setTournamentSwissRounds().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -12812,6 +13316,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'collection',
                 'Required parameter "collection" was null or undefined when calling setVisibilityCollection().'
+            );
+        }
+
+        if (requestParameters['SetCollectionVisibilityRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetCollectionVisibilityRequest',
+                'Required parameter "SetCollectionVisibilityRequest" was null or undefined when calling setVisibilityCollection().'
             );
         }
 
@@ -12866,6 +13377,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'deck',
                 'Required parameter "deck" was null or undefined when calling setVisibilityDeck().'
+            );
+        }
+
+        if (requestParameters['SetDeckVisibilityRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetDeckVisibilityRequest',
+                'Required parameter "SetDeckVisibilityRequest" was null or undefined when calling setVisibilityDeck().'
             );
         }
 
@@ -13010,6 +13528,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for signup without sending the request
      */
     async signupRequestOpts(requestParameters: SignupOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['SignupRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SignupRequest',
+                'Required parameter "SignupRequest" was null or undefined when calling signup().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -13043,7 +13568,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Sign up for a new account  Reports a taken username back to the form — profiles are reachable by name, so that is public information anyway. Everything else answers `200` whether or not anything was created, so the response cannot be used to probe which email addresses are in use.  A link is only ever sent to the address stored on the account, never to the one in the request, so this endpoint cannot be used to mail a third party.
      * Sign up for a new account
      */
-    async signup(requestParameters: SignupOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Signup200Response> {
+    async signup(requestParameters: SignupOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Signup200Response> {
         const response = await this.signupRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -13063,6 +13588,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'entry',
                 'Required parameter "entry" was null or undefined when calling splitCollectionEntry().'
+            );
+        }
+
+        if (requestParameters['SplitCollectionEntryRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SplitCollectionEntryRequest',
+                'Required parameter "SplitCollectionEntryRequest" was null or undefined when calling splitCollectionEntry().'
             );
         }
 
@@ -13110,6 +13642,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for starMpcfillImage without sending the request
      */
     async starMpcfillImageRequestOpts(requestParameters: StarMpcfillImageRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['StarMpcFillImageRequest'] == null) {
+            throw new runtime.RequiredError(
+                'StarMpcFillImageRequest',
+                'Required parameter "StarMpcFillImageRequest" was null or undefined when calling starMpcfillImage().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -13143,7 +13682,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Star an image for a face, or star it again as the newest
      * Star an image for a face, or star it again as the newest
      */
-    async starMpcfillImage(requestParameters: StarMpcfillImageRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<MpcFillFavoriteResponse> {
+    async starMpcfillImage(requestParameters: StarMpcfillImageRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<MpcFillFavoriteResponse> {
         const response = await this.starMpcfillImageRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -13198,6 +13737,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['StartDateRequest'] == null) {
+            throw new runtime.RequiredError(
+                'StartDateRequest',
+                'Required parameter "StartDateRequest" was null or undefined when calling startDate().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -13241,6 +13787,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for startLogin without sending the request
      */
     async startLoginRequestOpts(requestParameters: StartLoginOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['StartLoginRequest'] == null) {
+            throw new runtime.RequiredError(
+                'StartLoginRequest',
+                'Required parameter "StartLoginRequest" was null or undefined when calling startLogin().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -13274,7 +13827,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Start a passkey login for a given username  The account\'s passkeys are sent as the credential allow-list.
      * Start a passkey login for a given username
      */
-    async startLogin(requestParameters: StartLoginOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StartLogin200Response> {
+    async startLogin(requestParameters: StartLoginOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StartLogin200Response> {
         const response = await this.startLoginRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -13283,6 +13836,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for startOidcLogin without sending the request
      */
     async startOidcLoginRequestOpts(requestParameters: StartOidcLoginOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['StartOidcLoginRequest'] == null) {
+            throw new runtime.RequiredError(
+                'StartOidcLoginRequest',
+                'Required parameter "StartOidcLoginRequest" was null or undefined when calling startOidcLogin().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -13316,7 +13876,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Start an OIDC login, for signing up and logging in alike  Answers the provider\'s authorization url to send the browser to.
      * Start an OIDC login, for signing up and logging in alike
      */
-    async startOidcLogin(requestParameters: StartOidcLoginOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StartOidcLogin200Response> {
+    async startOidcLogin(requestParameters: StartOidcLoginOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StartOidcLogin200Response> {
         const response = await this.startOidcLoginRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -13325,6 +13885,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for startRegistration without sending the request
      */
     async startRegistrationRequestOpts(requestParameters: StartRegistrationOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['StartRegistrationRequest'] == null) {
+            throw new runtime.RequiredError(
+                'StartRegistrationRequest',
+                'Required parameter "StartRegistrationRequest" was null or undefined when calling startRegistration().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -13358,7 +13925,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Start a passkey registration
      * Start a passkey registration
      */
-    async startRegistration(requestParameters: StartRegistrationOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StartRegistration200Response> {
+    async startRegistration(requestParameters: StartRegistrationOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StartRegistration200Response> {
         const response = await this.startRegistrationRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -13422,6 +13989,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for subscribePushDevice without sending the request
      */
     async subscribePushDeviceRequestOpts(requestParameters: SubscribePushDeviceOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['SubscribePushDeviceRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SubscribePushDeviceRequest',
+                'Required parameter "SubscribePushDeviceRequest" was null or undefined when calling subscribePushDevice().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -13455,7 +14029,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Subscribe this device to the logged-in account\'s pushes  A device subscribed for another account before gets this one\'s pushes from now on.
      * Subscribe this device to the logged-in account\'s pushes
      */
-    async subscribePushDevice(requestParameters: SubscribePushDeviceOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormErrorResponseForSubscribePushDeviceErrors> {
+    async subscribePushDevice(requestParameters: SubscribePushDeviceOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormErrorResponseForSubscribePushDeviceErrors> {
         const response = await this.subscribePushDeviceRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -13475,6 +14049,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'card',
                 'Required parameter "card" was null or undefined when calling swapDeckCard().'
+            );
+        }
+
+        if (requestParameters['SwapDeckCardRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SwapDeckCardRequest',
+                'Required parameter "SwapDeckCardRequest" was null or undefined when calling swapDeckCard().'
             );
         }
 
@@ -13522,6 +14103,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for swipeCommander without sending the request
      */
     async swipeCommanderRequestOpts(requestParameters: SwipeCommanderRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['SwipeRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SwipeRequest',
+                'Required parameter "SwipeRequest" was null or undefined when calling swipeCommander().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -13555,7 +14143,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Swipe on a Commander; a like is answered by the Commander
      * Swipe on a Commander; a like is answered by the Commander
      */
-    async swipeCommander(requestParameters: SwipeCommanderRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SwipeResponse> {
+    async swipeCommander(requestParameters: SwipeCommanderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SwipeResponse> {
         const response = await this.swipeCommanderRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -13568,6 +14156,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'deck',
                 'Required parameter "deck" was null or undefined when calling takeApartPhysicalDeck().'
+            );
+        }
+
+        if (requestParameters['TakeApartPhysicalDeckRequest'] == null) {
+            throw new runtime.RequiredError(
+                'TakeApartPhysicalDeckRequest',
+                'Required parameter "TakeApartPhysicalDeckRequest" was null or undefined when calling takeApartPhysicalDeck().'
             );
         }
 
@@ -13676,6 +14271,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['TakeDeckCardsRequest'] == null) {
+            throw new runtime.RequiredError(
+                'TakeDeckCardsRequest',
+                'Required parameter "TakeDeckCardsRequest" was null or undefined when calling takeDeckCards().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -13734,6 +14336,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'match',
                 'Required parameter "match" was null or undefined when calling takeoverMatchLifeHistory().'
+            );
+        }
+
+        if (requestParameters['ClaimMatchLifeRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ClaimMatchLifeRequest',
+                'Required parameter "ClaimMatchLifeRequest" was null or undefined when calling takeoverMatchLifeHistory().'
             );
         }
 
@@ -14060,6 +14669,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for unsubscribePushDevice without sending the request
      */
     async unsubscribePushDeviceRequestOpts(requestParameters: UnsubscribePushDeviceRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['PushDeviceRequest'] == null) {
+            throw new runtime.RequiredError(
+                'PushDeviceRequest',
+                'Required parameter "PushDeviceRequest" was null or undefined when calling unsubscribePushDevice().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -14097,7 +14713,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Unsubscribe one of the logged-in account\'s devices; a device that is none of its is left alone
      * Unsubscribe one of the logged-in account\'s devices; a device that is none of its is left alone
      */
-    async unsubscribePushDevice(requestParameters: UnsubscribePushDeviceRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
+    async unsubscribePushDevice(requestParameters: UnsubscribePushDeviceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
         const response = await this.unsubscribePushDeviceRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -14110,6 +14726,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'collection',
                 'Required parameter "collection" was null or undefined when calling updateCollection().'
+            );
+        }
+
+        if (requestParameters['UpdateCollectionRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdateCollectionRequest',
+                'Required parameter "UpdateCollectionRequest" was null or undefined when calling updateCollection().'
             );
         }
 
@@ -14170,6 +14793,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['UpdateCollectionEntryRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdateCollectionEntryRequest',
+                'Required parameter "UpdateCollectionEntryRequest" was null or undefined when calling updateCollectionEntry().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -14214,6 +14844,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for updateDatingProfile without sending the request
      */
     async updateDatingProfileRequestOpts(requestParameters: UpdateDatingProfileRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['DatingAnswers'] == null) {
+            throw new runtime.RequiredError(
+                'DatingAnswers',
+                'Required parameter "DatingAnswers" was null or undefined when calling updateDatingProfile().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -14247,7 +14884,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Answer the dating-profile questions
      * Answer the dating-profile questions
      */
-    async updateDatingProfile(requestParameters: UpdateDatingProfileRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DatingProfileResponse> {
+    async updateDatingProfile(requestParameters: UpdateDatingProfileRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DatingProfileResponse> {
         const response = await this.updateDatingProfileRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -14260,6 +14897,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'deck',
                 'Required parameter "deck" was null or undefined when calling updateDeck().'
+            );
+        }
+
+        if (requestParameters['UpdateDeckRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdateDeckRequest',
+                'Required parameter "UpdateDeckRequest" was null or undefined when calling updateDeck().'
             );
         }
 
@@ -14324,6 +14968,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['UpdateDeckCardRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdateDeckCardRequest',
+                'Required parameter "UpdateDeckCardRequest" was null or undefined when calling updateDeckCard().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -14376,6 +15027,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'folder',
                 'Required parameter "folder" was null or undefined when calling updateDeckFolder().'
+            );
+        }
+
+        if (requestParameters['UpdateDeckFolderRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdateDeckFolderRequest',
+                'Required parameter "UpdateDeckFolderRequest" was null or undefined when calling updateDeckFolder().'
             );
         }
 
@@ -14440,6 +15098,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['UpdateDeckTagRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdateDeckTagRequest',
+                'Required parameter "UpdateDeckTagRequest" was null or undefined when calling updateDeckTag().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -14495,6 +15160,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['UpdateGlobalTagRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdateGlobalTagRequest',
+                'Required parameter "UpdateGlobalTagRequest" was null or undefined when calling updateGlobalTag().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -14546,6 +15218,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'session',
                 'Required parameter "session" was null or undefined when calling updateScannerSession().'
+            );
+        }
+
+        if (requestParameters['UpdateScannerSessionRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdateScannerSessionRequest',
+                'Required parameter "UpdateScannerSessionRequest" was null or undefined when calling updateScannerSession().'
             );
         }
 
@@ -14610,6 +15289,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['UpdateScannerSessionEntryRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdateScannerSessionEntryRequest',
+                'Required parameter "UpdateScannerSessionEntryRequest" was null or undefined when calling updateScannerSessionEntry().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -14661,6 +15347,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['TournamentSettingsRequest'] == null) {
+            throw new runtime.RequiredError(
+                'TournamentSettingsRequest',
+                'Required parameter "TournamentSettingsRequest" was null or undefined when calling updateTournament().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -14708,6 +15401,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'list',
                 'Required parameter "list" was null or undefined when calling updateWatchList().'
+            );
+        }
+
+        if (requestParameters['UpdateWatchListRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdateWatchListRequest',
+                'Required parameter "UpdateWatchListRequest" was null or undefined when calling updateWatchList().'
             );
         }
 
@@ -14769,6 +15469,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'entry',
                 'Required parameter "entry" was null or undefined when calling updateWatchListEntry().'
+            );
+        }
+
+        if (requestParameters['UpdateWatchListEntryRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdateWatchListEntryRequest',
+                'Required parameter "UpdateWatchListEntryRequest" was null or undefined when calling updateWatchListEntry().'
             );
         }
 
