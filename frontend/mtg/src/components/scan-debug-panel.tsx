@@ -217,6 +217,18 @@ export function ScanDebugPanel({ open, onClose, tuning, onChange, log, onSaveFra
             title: t("heading.tuning-capture"),
             rows: [row("capture", "absentFrames", t("label.tuning-capture-absent"))],
         },
+        {
+            title: t("heading.tuning-pacing"),
+            rows: [
+                row(
+                    "pacing",
+                    "searchingMs",
+                    t("label.tuning-searching-pause"),
+                    t("description.tuning-searching-pause"),
+                ),
+                row("pacing", "idleMs", t("label.tuning-idle-pause")),
+            ],
+        },
     ];
 
     /**

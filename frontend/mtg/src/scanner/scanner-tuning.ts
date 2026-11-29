@@ -208,6 +208,14 @@ export type DisplayTuning = {
     readout: boolean;
 };
 
+/** How long the live scanner waits between recognition steps. */
+export type PacingTuning = {
+    /** Pause while a card in the guide is still unrecognised on a fast backend, in ms; 0 waits for the next camera frame */
+    searchingMs: number;
+    /** Shortest pause otherwise (empty guide, recognised card, WebKit or WASM), in ms */
+    idleMs: number;
+};
+
 /** The live scanner's whole configuration. */
 export type ScannerTuning = {
     gate: GateTuning;
@@ -217,6 +225,7 @@ export type ScannerTuning = {
     verification: VerificationTuning;
     capture: CaptureTuning;
     display: DisplayTuning;
+    pacing: PacingTuning;
 };
 
 /** One group of {@link ScannerTuning}. */
@@ -288,6 +297,10 @@ export const DEFAULT_SCANNER_TUNING: Readonly<ScannerTuning> = deepFreeze({
         hideStaleQuad: false,
         staleQuadMs: 700,
         readout: false,
+    },
+    pacing: {
+        searchingMs: 0,
+        idleMs: 250,
     },
 });
 
@@ -376,6 +389,10 @@ export const TUNING_SPEC: { [G in TuningGroup]: Record<TuningKey<G>, SettingSpec
         staleQuadMs: range(100, 5000, 50),
         readout: flag,
     },
+    pacing: {
+        searchingMs: range(0, 1000, 10),
+        idleMs: range(0, 2000, 10),
+    },
 };
 
 /** The groups in the order the debug panel shows them. */
@@ -387,6 +404,7 @@ export const TUNING_GROUPS: readonly TuningGroup[] = [
     "verification",
     "capture",
     "display",
+    "pacing",
 ];
 
 /**

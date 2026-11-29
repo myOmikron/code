@@ -25,6 +25,7 @@ import { ScanViewfinder } from "src/components/scan-viewfinder";
 import type { CardQuad } from "src/scanner/card-detect";
 import { createCaptureGate } from "src/scanner/capture-gate";
 import { conservativeScanner } from "src/scanner/runtime-policy";
+import { scanDelay } from "src/scanner/scan-pacing";
 import { createScanRest } from "src/scanner/scan-rest";
 import { complaintOf, createRecognitionWait, createScanHint } from "src/scanner/scan-hint";
 import { searchTip } from "src/scanner/scan-tip";
@@ -274,7 +275,9 @@ export function LiveScanner({ session }: LiveScannerProps) {
     const lastSample = useRef<Uint8ClampedArray | null>(null);
     const [hint, setHint] = useState<Shortcoming | null>(null);
     const sampleCanvas = useRef<HTMLCanvasElement | null>(null);
-    const nextScanDelay = useRef(250);
+    const nextScanDelay = useRef(DEFAULT_SCANNER_TUNING.pacing.idleMs);
+    const fastBackend = useRef(false);
+    fastBackend.current = status?.backend === "webgpu" && !conservativeScanner();
     const cropCanvas = useRef<HTMLCanvasElement | null>(null);
     const recognitions = useRef<ScannerRecognition[]>([]);
     const [report, setReport] = useState<ReportStart | null>(null);
@@ -366,6 +369,7 @@ export function LiveScanner({ session }: LiveScannerProps) {
             return;
         }
         const started = performance.now();
+        let searching = false;
         busy.current = true;
         try {
             const longSide = conservativeScanner() ? 960 : FRAME_LONG_SIDE;
@@ -424,6 +428,7 @@ export function LiveScanner({ session }: LiveScannerProps) {
                 return;
             }
             setFrame(result);
+            searching = !result.fromGuide && result.outcome?.status !== "recognised";
             const readout = result.readout;
             if (adminRef.current && readout) setReadouts((previous) => [...previous, readout].slice(-READOUTS_KEPT));
             const recognition = recognitionOf(result);
@@ -501,7 +506,10 @@ export function LiveScanner({ session }: LiveScannerProps) {
                 setError(reason instanceof Error ? reason.message : String(reason));
             }
         } finally {
-            nextScanDelay.current = Math.max(250, Math.min(2000, (performance.now() - started) / 2));
+            nextScanDelay.current = scanDelay(
+                { elapsedMs: performance.now() - started, searching, fast: fastBackend.current },
+                tuningRef.current.pacing,
+            );
             busy.current = false;
             // On the attempt finishing rather than on it succeeding: a chain that throws is going
             // to keep throwing, and leaving the scrim up would hide the error it is throwing.
@@ -533,18 +541,28 @@ export function LiveScanner({ session }: LiveScannerProps) {
         scanRest.current.reset();
         emptyFrames.current = 0;
         let timer: number | undefined;
+        let videoFrame: { video: HTMLVideoElement; handle: number } | undefined;
         let disposed = false;
         let scheduleGeneration = 0;
+        const cancel = () => {
+            window.clearTimeout(timer);
+            if (videoFrame) videoFrame.video.cancelVideoFrameCallback(videoFrame.handle);
+            videoFrame = undefined;
+        };
         const tick = async () => {
+            videoFrame = undefined;
             if (disposed || !running.current) return;
             const generation = scheduleGeneration;
             await step();
-            if (!disposed && running.current && generation === scheduleGeneration)
-                timer = window.setTimeout(tick, nextScanDelay.current);
+            if (disposed || !running.current || generation !== scheduleGeneration) return;
+            const video = camera.videoRef.current;
+            if (nextScanDelay.current <= 0 && video && "requestVideoFrameCallback" in video)
+                videoFrame = { video, handle: video.requestVideoFrameCallback(() => void tick()) };
+            else timer = window.setTimeout(tick, nextScanDelay.current);
         };
         const visibility = () => {
             scheduleGeneration += 1;
-            window.clearTimeout(timer);
+            cancel();
             running.current =
                 !document.hidden && !settings && !staging && !diagnostics && !debugPanel && report === null;
             recognitionWait.current.reset();
@@ -575,11 +593,11 @@ export function LiveScanner({ session }: LiveScannerProps) {
             disposed = true;
             running.current = false;
             scanGeneration.current += 1;
-            window.clearTimeout(timer);
+            cancel();
             window.clearInterval(tipClock);
             document.removeEventListener("visibilitychange", visibility);
         };
-    }, [camera.active, status, step, settings, staging, diagnostics, debugPanel, report]);
+    }, [camera.active, camera.videoRef, status, step, settings, staging, diagnostics, debugPanel, report]);
 
     const { hideStaleQuad, staleQuadMs } = tuning.display;
     useEffect(() => {

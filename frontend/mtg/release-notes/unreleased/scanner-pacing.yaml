@@ -1,0 +1,3 @@
+kind: improved
+de: Der Scanner erkennt eine Karte schneller, weil er zwischen zwei Versuchen keine Pause mehr macht, solange sie noch nicht erkannt ist.
+en: The scanner recognises a card sooner because it no longer pauses between attempts while the card is still unrecognised.

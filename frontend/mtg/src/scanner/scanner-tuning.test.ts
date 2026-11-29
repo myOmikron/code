@@ -85,6 +85,7 @@ describe("scanner tuning defaults", () => {
                 staleQuadMs: 700,
                 readout: false,
             },
+            pacing: { searchingMs: 0, idleMs: 250 },
         });
     });
 

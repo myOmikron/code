@@ -60,6 +60,7 @@
         "tuning-motion-per-time": "Rechnet die Bewegung auf das Bezugsintervall um. Lockert nur, wird nie strenger.",
         "tuning-ocr-mode": "Automatisch: nur mit DINOv2. Lädt die Lesedateien erst, wenn gelesen wird.",
         "tuning-prefetch": "Lädt die Referenzbilder, sobald ein Frame Kandidaten hat, statt erst im bestätigenden Frame.",
+        "tuning-searching-pause": "Gilt, solange eine Karte im Rahmen noch nicht erkannt ist, und nur mit WebGPU, nicht in Safari oder auf iPhone und iPad. 0 wartet nur auf das nächste Kamerabild.",
         "tuning-sight-on-fuzzy": "Prüft die Printings des ungefähren Namens zusammen mit den Treffern der Bildsuche."
     },
     "error": {
@@ -82,6 +83,7 @@
         "tuning-display": "Anzeige",
         "tuning-gate": "Bildprüfung",
         "tuning-ocr": "Namen lesen",
+        "tuning-pacing": "Takt",
         "tuning-verification": "Prüfung",
         "what-to-scan": "Was scannen wir?"
     },
@@ -163,6 +165,7 @@
         "tuning-hint-delay": "Hinweis erst nach (ms ohne Erkennung)",
         "tuning-hint-dwell": "Haltezeit eines Hinweises (ms)",
         "tuning-hits": "Nötige Treffer",
+        "tuning-idle-pause": "Pause sonst (ms)",
         "tuning-key": "Gezählt wird nach",
         "tuning-key-name": "Kartenname",
         "tuning-key-printing": "Printing",
@@ -194,6 +197,7 @@
         "tuning-readout": "Live-Auswertung im Bild",
         "tuning-relative-sharpness": "Anteil der Spitzenschärfe",
         "tuning-script-patience": "Frames je Schrift bei automatischer Sprache",
+        "tuning-searching-pause": "Pause beim Suchen (ms)",
         "tuning-shortlist": "Kandidaten der Bildsuche",
         "tuning-sight-on-fuzzy": "Bildsuche auch bei ungefährem Namen",
         "tuning-stale-quad": "Umriss gilt als alt nach (ms)",
