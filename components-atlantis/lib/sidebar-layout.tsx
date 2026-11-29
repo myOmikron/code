@@ -23,6 +23,8 @@ export type SidebarLayoutProps = {
     footer?: React.ReactNode;
     /** The middle of the top bar on small screens, under the frame's notch, usually the app's name */
     navbar?: React.ReactNode;
+    /** Fixed behind everything instead of the {@link Backdrop}, e.g. an animated scene */
+    backdrop?: React.ReactNode;
     /** The page */
     children?: React.ReactNode;
 };
@@ -35,7 +37,7 @@ export type SidebarLayoutProps = {
 export function SidebarLayout(props: SidebarLayoutProps) {
     return (
         <div className={"relative isolate flex min-h-dvh w-full flex-col lg:h-dvh lg:p-4"}>
-            <Backdrop />
+            {props.backdrop ?? <Backdrop />}
 
             <ScreenFrame />
 
@@ -56,6 +58,7 @@ export function SidebarLayout(props: SidebarLayoutProps) {
                 right={props.right}
                 footer={props.footer}
                 wideOnly={true}
+                translucent={true}
                 className={"min-h-0 grow"}
                 bodyClassName={"lg:flex-row! lg:gap-5 lg:px-4 lg:py-4"}
             >

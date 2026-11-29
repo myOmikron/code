@@ -16,6 +16,9 @@
         "@fontsource/share-tech-mono": "catalog:dependencies",
         "@headlessui/react": "catalog:dependencies",
         "@heroicons/react": "catalog:dependencies",
+        "@react-three/drei": "catalog:dependencies",
+        "@react-three/fiber": "catalog:dependencies",
+        "@react-three/postprocessing": "catalog:dependencies",
         "@tanstack/react-form": "catalog:dependencies",
         "@tanstack/react-router": "catalog:dependencies",
         "clsx": "catalog:dependencies",
@@ -27,7 +30,8 @@
         "react": "catalog:dependencies",
         "react-dom": "catalog:dependencies",
         "react-i18next": "catalog:dependencies",
-        "react-toastify": "catalog:dependencies"
+        "react-toastify": "catalog:dependencies",
+        "three": "catalog:dependencies"
     },
     "devDependencies": {
         "@eslint/js": "catalog:devDependencies",
@@ -37,6 +41,7 @@
         "@tanstack/router-plugin": "catalog:devDependencies",
         "@types/react": "catalog:devDependencies",
         "@types/react-dom": "catalog:devDependencies",
+        "@types/three": "catalog:devDependencies",
         "@vitejs/plugin-react-swc": "catalog:devDependencies",
         "eslint": "catalog:devDependencies",
         "eslint-plugin-jsdoc": "catalog:devDependencies",

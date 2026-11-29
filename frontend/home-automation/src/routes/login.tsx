@@ -1,6 +1,7 @@
 import { Navigate, createFileRoute } from "@tanstack/react-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { GridBackdrop } from "src/components/grid-backdrop";
 import { AuthLayout, Button, Heading, InlineError, Text } from "components-atlantis";
 import Logo from "src/assets/logo.svg?react";
 import { Api } from "src/api/api";
@@ -71,7 +72,7 @@ function Login() {
     if (session === "authenticated") return <Navigate to={"/"} replace />;
 
     return (
-        <AuthLayout title={tg("heading.app")}>
+        <AuthLayout title={tg("heading.app")} backdrop={<GridBackdrop />}>
             <div className={"flex w-full flex-col gap-8"}>
                 <div className={"flex flex-col items-center gap-4 text-center"}>
                     <Logo className={"size-16"} />

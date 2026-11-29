@@ -18,6 +18,7 @@ export {
     type AttachmentTriggerProps,
 } from "./attachment.tsx";
 export { AuthLayout, type AuthLayoutProps } from "./auth-layout.tsx";
+export { Backdrop } from "./backdrop.tsx";
 export { Avatar, AvatarButton, type AvatarButtonProps, type AvatarLinkProps, type AvatarProps } from "./avatar.tsx";
 export { Badge, type BadgeColor, type BadgeProps } from "./badge.tsx";
 export { Button, type ButtonProps, type ButtonVariant } from "./button.tsx";
