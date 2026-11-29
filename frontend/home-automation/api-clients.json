@@ -1,0 +1,3 @@
+[
+    { "backend": "home-automation", "out": "src/api/generated" }
+]

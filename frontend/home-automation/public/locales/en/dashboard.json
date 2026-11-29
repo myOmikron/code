@@ -1,0 +1,9 @@
+{
+    "description": {
+        "welcome": "Hi {{email}}, your home automation is taking shape here.",
+        "welcome-anonymous": "Hi, your home automation is taking shape here."
+    },
+    "heading": {
+        "dashboard": "Overview"
+    }
+}

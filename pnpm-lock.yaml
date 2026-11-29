@@ -685,6 +685,109 @@ importers:
         specifier: catalog:devDependencies
         version: 5.2.0(rollup@4.65.0)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
+  frontend/home-automation:
+    dependencies:
+      '@headlessui/react':
+        specifier: catalog:dependencies
+        version: 2.2.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@heroicons/react':
+        specifier: catalog:dependencies
+        version: 2.2.0(react@19.3.1)
+      '@tanstack/react-form':
+        specifier: catalog:dependencies
+        version: 1.33.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@tanstack/react-router':
+        specifier: catalog:dependencies
+        version: 1.170.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      clsx:
+        specifier: catalog:dependencies
+        version: 2.1.1
+      components:
+        specifier: link:../../components
+        version: link:../../components
+      i18next:
+        specifier: catalog:dependencies
+        version: 26.7.2(typescript@6.0.3)
+      i18next-browser-languagedetector:
+        specifier: catalog:dependencies
+        version: 8.3.1
+      i18next-http-backend:
+        specifier: catalog:dependencies
+        version: 4.1.0
+      motion:
+        specifier: catalog:dependencies
+        version: 14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: catalog:dependencies
+        version: 19.3.1
+      react-dom:
+        specifier: catalog:dependencies
+        version: 19.3.1(react@19.3.1)
+      react-i18next:
+        specifier: catalog:dependencies
+        version: 17.1.13(i18next@26.7.2(typescript@6.0.3))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
+      react-toastify:
+        specifier: catalog:dependencies
+        version: 11.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+    devDependencies:
+      '@eslint/js':
+        specifier: catalog:devDependencies
+        version: 10.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
+      '@openapitools/openapi-generator-cli':
+        specifier: catalog:devDependencies
+        version: 2.42.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@tailwindcss/vite':
+        specifier: catalog:devDependencies
+        version: 4.3.5(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+      '@tanstack/router-devtools':
+        specifier: catalog:devDependencies
+        version: 1.167.4(@tanstack/react-router@1.170.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@tanstack/router-core@1.171.39)(csstype@3.2.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@tanstack/router-plugin':
+        specifier: catalog:devDependencies
+        version: 1.169.0(@tanstack/react-router@1.170.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.65.0)(supports-color@10.2.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+      '@types/react':
+        specifier: catalog:devDependencies
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: catalog:devDependencies
+        version: 19.3.0(@types/react@19.3.0)
+      '@vitejs/plugin-react-swc':
+        specifier: catalog:devDependencies
+        version: 4.3.3(@swc/helpers@0.5.23)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+      eslint:
+        specifier: catalog:devDependencies
+        version: 10.15.0(jiti@2.7.0)(supports-color@10.2.2)
+      eslint-plugin-jsdoc:
+        specifier: catalog:devDependencies
+        version: 65.4.8(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
+      prettier:
+        specifier: catalog:devDependencies
+        version: 3.10.1
+      prettier-plugin-tailwindcss:
+        specifier: catalog:devDependencies
+        version: 0.8.1(prettier@3.10.1)
+      tailwindcss:
+        specifier: catalog:devDependencies
+        version: 4.3.5
+      typescript:
+        specifier: catalog:devDependencies
+        version: 6.0.3
+      typescript-eslint:
+        specifier: catalog:devDependencies
+        version: 8.73.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
+      vite:
+        specifier: catalog:devDependencies
+        version: 8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)
+      vite-plugin-pwa:
+        specifier: catalog:devDependencies
+        version: 2.0.0(supports-color@10.2.2)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))(workbox-build@7.4.1(supports-color@10.2.2))(workbox-window@7.4.1)
+      vite-plugin-static-copy:
+        specifier: catalog:devDependencies
+        version: 4.1.1(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+      vite-plugin-svgr:
+        specifier: catalog:devDependencies
+        version: 5.2.0(rollup@4.65.0)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.2)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+
   frontend/mtg:
     dependencies:
       '@headlessui/react':

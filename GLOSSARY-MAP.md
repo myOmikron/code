@@ -9,4 +9,4 @@
 
 ## Relationships
 
-- **semmelei, mtg → Identity**: each service's Account references one Identity; Login and Enrollment happen in Identity, roles and profile data stay in the service
+- **semmelei, mtg, home-automation → Identity**: each service's Account references one Identity; Login and Enrollment happen in Identity, roles and profile data stay in the service

@@ -2207,6 +2207,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "home-automation"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "galvyn",
+ "galvyn-identity",
+ "serde",
+ "serde_json",
+ "serde_urlencoded",
+ "service-bootstrap",
+ "time",
+ "tokio",
+ "tracing",
+ "url",
+ "uuid",
+]
+
+[[package]]
 name = "hostname"
 version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
