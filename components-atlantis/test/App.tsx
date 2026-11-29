@@ -44,6 +44,8 @@ import {
     RadioTileGroup,
     Readout,
     Ring,
+    Segment,
+    SegmentedControl,
     Sidebar,
     SidebarBody,
     SidebarFooter,
@@ -55,6 +57,7 @@ import {
     SidebarSection,
     SidebarSpacer,
     Sheet,
+    Slider,
     Sparkline,
     Stat,
     Strong,
@@ -74,6 +77,7 @@ type Room = "living" | "kitchen" | "bedroom";
 type Repeat = "once" | "daily" | "weekly" | "monthly";
 
 type Notify = "silent" | "push" | "alarm";
+type Mode = "off" | "auto" | "on";
 
 /**
  * Every component of the library on one page
@@ -87,6 +91,9 @@ export default function App() {
     const [more, setMore] = React.useState(false);
     const [repeat, setRepeat] = React.useState<Repeat>("weekly");
     const [notify, setNotify] = React.useState<Notify>("push");
+    const [dimmer, setDimmer] = React.useState(60);
+    const [target, setTarget] = React.useState(21.5);
+    const [mode, setMode] = React.useState<Mode>("auto");
 
     return (
         <SidebarLayout
@@ -380,6 +387,46 @@ export default function App() {
                         </div>
                         <Divider className={"my-4"} />
                         <InlineError>The gateway did not answer.</InlineError>
+                    </Panel>
+
+                    <Panel title={"Control"}>
+                        <FieldGroup>
+                            <Field>
+                                <Label>Dimmer {dimmer} %</Label>
+                                <Slider value={dimmer} onChange={setDimmer} aria-valuetext={`${dimmer} %`} />
+                            </Field>
+                            <Field>
+                                <Label>Thermostat {target.toFixed(1)} °C</Label>
+                                <Slider
+                                    value={target}
+                                    onChange={setTarget}
+                                    min={5}
+                                    max={30}
+                                    step={0.5}
+                                    segments={25}
+                                    aria-valuetext={`${target.toFixed(1)} °C`}
+                                />
+                            </Field>
+                            <Field disabled={true}>
+                                <Label>Shutters</Label>
+                                <Slider defaultValue={30} />
+                            </Field>
+                            <Field>
+                                <Label>Heating</Label>
+                                <SegmentedControl value={mode} onChange={setMode}>
+                                    <Segment value={"off"}>Aus</Segment>
+                                    <Segment value={"auto"}>Auto</Segment>
+                                    <Segment value={"on"}>An</Segment>
+                                </SegmentedControl>
+                            </Field>
+                            <Field>
+                                <Label>Ventilation</Label>
+                                <SegmentedControl defaultValue={"low"} disabled={true}>
+                                    <Segment value={"low"}>Low</Segment>
+                                    <Segment value={"high"}>High</Segment>
+                                </SegmentedControl>
+                            </Field>
+                        </FieldGroup>
                     </Panel>
                 </div>
             </PageLayout>
