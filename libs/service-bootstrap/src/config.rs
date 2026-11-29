@@ -21,10 +21,23 @@ impl EnvLoader {
 
     /// Load a required env var. Returns `None` and records an error if missing or empty.
     pub fn require(&mut self, name: &str) -> Option<String> {
+        self.lookup(name, false)
+    }
+
+    /// Load a required env var. Returns `None` if set to an empty string,
+    /// returns `None` and records an error if missing.
+    pub fn require_with_empty_as_none(&mut self, name: &str) -> Option<String> {
+        self.lookup(name, true)
+    }
+
+    /// Load a required env var, treating an empty value either as `None` or as an error.
+    fn lookup(&mut self, name: &str, allow_empty: bool) -> Option<String> {
         match env::var(name) {
             Ok(val) if !val.is_empty() => Some(val),
             Ok(_) => {
-                self.errors.push(format!("{name}: must not be empty"));
+                if !allow_empty {
+                    self.errors.push(format!("{name}: must not be empty"));
+                }
                 None
             }
             Err(VarError::NotPresent) => {
@@ -88,6 +101,12 @@ impl EnvLoader {
     /// Load an optional env var with a default, converting to the target type.
     pub fn optional_into<T: From<String>>(&self, name: &str, default: &str) -> T {
         self.optional(name, default).into()
+    }
+
+    /// Record an error for an env var that loaded but doesn't fit the others, e.g. a domain
+    /// that doesn't match a URL.
+    pub fn reject(&mut self, name: &str, reason: impl fmt::Display) {
+        self.errors.push(format!("{name}: {reason}"));
     }
 
     /// Finish loading. Returns `Ok(())` if no errors, or `Err` with all collected errors.

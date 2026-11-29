@@ -27,6 +27,7 @@ pub mod http;
 pub mod nats;
 pub mod o2o_helper;
 pub mod openapi;
+pub mod retry;
 pub mod tracing_init;
 pub mod utils;
 

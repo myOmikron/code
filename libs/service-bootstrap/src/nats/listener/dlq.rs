@@ -28,7 +28,13 @@ impl NatsListener {
             reason.debug = ?reason
         )
     )]
-    pub(crate) async fn push_to_dlq(&self, message: Message, receive_acker: Acker, reason: Reason) {
+    pub(crate) async fn push_to_dlq(
+        &self,
+        message: Message,
+        message_schema: Option<&str>,
+        receive_acker: Acker,
+        reason: Reason,
+    ) {
         let subject = Subject::from(format!("dlq.{}.{}", reason.kind(), message.subject));
 
         let now = OffsetDateTime::now_utc();
@@ -65,6 +71,7 @@ impl NatsListener {
                 seconds: now.unix_timestamp(),
                 nanos: 0,
             }),
+            payload_schema: message_schema.map(|x| x.to_string()),
         };
 
         let publish_result = self

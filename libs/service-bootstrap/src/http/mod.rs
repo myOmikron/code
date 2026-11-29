@@ -7,6 +7,7 @@ mod handler;
 pub mod rate_limit;
 mod trace;
 
+pub use trace::RecordStatus;
 pub use trace::RequestTraceLayer;
 pub use trace::trace_layer;
 

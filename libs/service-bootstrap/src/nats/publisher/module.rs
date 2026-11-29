@@ -7,6 +7,7 @@ use std::sync::RwLock;
 
 use async_nats::ConnectErrorKind;
 use async_nats::ConnectOptions;
+use async_nats::Event;
 use async_nats::jetstream;
 use async_nats::jetstream::context::KeyValueError;
 use async_nats::jetstream::kv::Store;
@@ -18,6 +19,7 @@ use secrecy::ExposeSecret;
 use secrecy::SecretBox;
 use tracing::debug;
 use tracing::info;
+use tracing::instrument;
 
 /// Global connection to the NATS server.
 pub struct Nats {
@@ -107,7 +109,7 @@ impl Module for Nats {
 
     async fn pre_init(setup: Self::Setup) -> Result<Self::PreInit, PreInitError> {
         let mut has_nkey = false;
-        let mut options = ConnectOptions::new();
+        let mut options = ConnectOptions::new().event_callback(log_nats_event);
         let address = match setup {
             NatsSetup::FromEnv => {
                 if let Ok(nkey_seed) = env::var("NATS_NKEY_SEED") {
@@ -160,5 +162,14 @@ impl Module for Nats {
 
     async fn init(this: Self::PreInit, (): &mut Self::Dependencies) -> Result<Self, PreInitError> {
         Ok(this)
+    }
+}
+
+/// Called by NATS client for "errors received from the server"
+#[instrument]
+async fn log_nats_event(event: Event) {
+    info!(%event, "Received NATS event from server"); // TODO: use different log levels for different events
+    if let Ok(nats) = Nats::try_global() {
+        debug!(server_info = ?nats.client.server_info());
     }
 }

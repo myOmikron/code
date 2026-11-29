@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::fmt;
 use std::future;
+use std::num::NonZeroUsize;
 use std::pin::pin;
 use std::sync::Mutex;
 use std::time::Duration;
@@ -13,11 +14,14 @@ use async_nats::jetstream::AckKind;
 use async_nats::jetstream::consumer;
 use async_nats::jetstream::consumer::Consumer;
 use async_nats::jetstream::consumer::pull;
+use async_nats::jetstream::consumer::pull::MessagesErrorKind;
 use async_nats::jetstream::message::Acker;
 use async_nats::jetstream::stream::DiscardPolicy;
 use async_nats::jetstream::stream::RetentionPolicy;
 use async_nats::jetstream::stream::StorageType;
 use futures::Stream;
+use futures::StreamExt;
+use futures::stream::FuturesUnordered;
 use galvyn::core::InitError;
 use galvyn::core::Module;
 use galvyn::core::PostInitError;
@@ -26,8 +30,10 @@ use galvyn::core::modules::shutdown::Shutdown;
 use galvyn::core::re_exports::tracing_opentelemetry::OpenTelemetrySpanExt;
 use nats_subjects::SubjectPattern;
 use prometheus::register_int_counter_vec;
+use prost::Name;
 use tokio::select;
 use tracing::Instrument;
+use tracing::debug;
 use tracing::error;
 use tracing::info;
 use tracing::info_span;
@@ -35,7 +41,6 @@ use tracing::warn;
 
 use crate::nats::BoxedError;
 use crate::nats::NatsPayload;
-use crate::nats::listener::RetryStrategy;
 use crate::nats::listener::StreamConfig;
 use crate::nats::listener::dlq;
 use crate::nats::listener::dlq::Reason::HandlerTimeout;
@@ -48,6 +53,7 @@ use crate::nats::listener::retry::RetryContext;
 use crate::nats::listener::retry::RetryResult;
 use crate::nats::opentelemetry::headers_to_context;
 use crate::nats::publisher::Nats;
+use crate::retry::RetryStrategy;
 
 /// Maximum number of consecutive pull errors before shutting down.
 const MAX_CONSECUTIVE_PULL_ERRORS: usize = 10; // Value is arbitrary
@@ -56,6 +62,9 @@ const MAX_CONSECUTIVE_PULL_ERRORS: usize = 10; // Value is arbitrary
 /// the function and sending the payload to the DLQ
 // TODO: define a sane default timeout for all projects (currently 12 seconds)
 const DEFAULT_NATS_HANDLER_TIMEOUT: Duration = Duration::from_secs(12);
+
+/// Heartbeat to detect whether the listen stream is still healthy
+const HEARTBEAT: Duration = Duration::from_secs(5); // Value is arbitrary
 
 /// Maximum number of messages async-nats may prefetch into its client-side
 /// buffer ahead of the one currently being processed.
@@ -102,6 +111,9 @@ pub struct NatsListener {
 
     /// Prometheus metric for the number of messages processed
     metric_processed: prometheus::IntCounterVec,
+
+    /// Prometheus metric for the number of each error kind while polling messages
+    metric_messages_error: prometheus::IntCounterVec,
 }
 
 /// Setup struct for the [`NatsListener`] module.
@@ -157,9 +169,26 @@ impl NatsListenerSetup {
     /// (Two consumers for two different streams may share the same name.)
     #[track_caller]
     pub fn add_consumer(
+        self,
+        stream: &str,
+        consumer: &str,
+        builder: impl FnOnce(&mut SubjectRouter),
+    ) -> Self {
+        self.add_consumer_with_options(stream, consumer, ConsumerOptions::default(), builder)
+    }
+
+    /// [`add_consumer`](Self::add_consumer) with [`ConsumerOptions`] for the entire consumer.
+    ///
+    /// # Panics
+    /// If a consumer is added twice.
+    ///
+    /// (Two consumers for two different streams may share the same name.)
+    #[track_caller]
+    pub fn add_consumer_with_options(
         mut self,
         stream: &str,
         consumer: &str,
+        consumer_options: ConsumerOptions,
         builder: impl FnOnce(&mut SubjectRouter),
     ) -> Self {
         match self
@@ -172,7 +201,7 @@ impl NatsListenerSetup {
                 panic!("Consumer was added twice");
             }
             Entry::Vacant(entry) => {
-                builder(entry.insert(SubjectRouter::default()));
+                builder(entry.insert(SubjectRouter::new(consumer_options)));
             }
         }
         self
@@ -236,24 +265,43 @@ impl NatsListenerSetup {
 
 /// A router maps NATS subjects to [`NatsHandler`].
 #[derive(Default)]
-pub struct SubjectRouter(matchit::Router<SubjectRoute>);
+pub struct SubjectRouter {
+    /// NATS subject -> method router
+    router: matchit::Router<SubjectRoute>,
+    /// Options for all the routes of this consumer
+    consumer_options: ConsumerOptions,
+}
+
+/// Options affecting an entire consumer
+pub struct ConsumerOptions {
+    /// Controls how many NATS messages can be processed in parallel in this
+    /// process by this consumer.
+    ///
+    /// For this to be effective, this must be equal or less than NATS consumer
+    /// `max_ack_pending` (default 1000)
+    ///
+    /// Default value is 1 (no parallelism)
+    pub max_parallel: NonZeroUsize,
+}
+
+impl Default for ConsumerOptions {
+    fn default() -> Self {
+        Self {
+            max_parallel: NonZeroUsize::MIN,
+        }
+    }
+}
 
 /// Route stored in [`SubjectRouter`]
 struct SubjectRoute {
     /// The handler function to call for this route
     handler: BoxedHandler,
 
-    /// `RetryStrategy` to use for this route
-    retry: RetryStrategy,
+    /// Package and name of the expected protobuf message
+    message_schema: String,
 
-    /// Maximum time the handler function is allowed to run before getting
-    /// aborted and pushed to DLQ.
-    ///
-    /// Note that you should not rely on this and should use this as last ditch
-    /// effort to catch programming faults or unexpectedly slow runs. You should
-    /// specify timeouts in your e.g. HTTP calls or other places to support
-    /// retrying depending on context.
-    timeout: Duration,
+    /// The route's configuration
+    config: RouteConfig,
 }
 
 /// Explicit configuration for a route
@@ -273,6 +321,14 @@ pub struct RouteConfig {
 }
 
 impl SubjectRouter {
+    /// Creates a new router with the given consumer options
+    fn new(consumer_options: ConsumerOptions) -> Self {
+        Self {
+            router: Default::default(),
+            consumer_options,
+        }
+    }
+
     /// Adds a new subject to the router
     ///
     /// # Wildcards
@@ -309,10 +365,10 @@ impl SubjectRouter {
     ) -> &mut Self {
         let route = SubjectRoute {
             handler: box_handler(handler),
-            retry: config.retry,
-            timeout: config.timeout,
+            message_schema: <T::Proto as Name>::full_name(),
+            config,
         };
-        self.0
+        self.router
             .insert(
                 subject
                     .into()
@@ -329,7 +385,7 @@ impl SubjectRouter {
     /// Retrieves the handler for a given subject
     fn lookup(&self, subject: &str) -> Option<&SubjectRoute> {
         let subject = subject.replace('.', "/");
-        let mtch = self.0.at(&subject).ok()?;
+        let mtch = self.router.at(&subject).ok()?;
         Some(mtch.value)
     }
 }
@@ -343,7 +399,9 @@ impl Default for RouteConfig {
     fn default() -> Self {
         Self {
             timeout: DEFAULT_NATS_HANDLER_TIMEOUT,
-            retry: RetryStrategy::default(),
+            // redelivered messages wait in their stream for free, so the default rides
+            // out an hours-long outage instead of pushing to DLQ within a minute
+            retry: RetryStrategy::REDELIVERY,
         }
     }
 }
@@ -451,6 +509,11 @@ impl Module for NatsListener {
                 "Number of messages the `NatsListener` received and processed\n\nRetried message are not de-duplicated",
                 &["result"]
             )?,
+            metric_messages_error: register_int_counter_vec!(
+                "svcbs_nats_listener_messages_error",
+                "Number of errors received while the `NatsListener` was polling for messages",
+                &["kind"]
+            )?,
         })
     }
 
@@ -476,6 +539,7 @@ impl Module for NatsListener {
             // cascades.
             match consumer
                 .stream()
+                .heartbeat(HEARTBEAT)
                 .max_messages_per_batch(MAX_MESSAGES_PER_BATCH)
                 .messages()
                 .await
@@ -511,7 +575,17 @@ impl NatsListener {
     ///
     /// It handles errors with the stream of messages and creates a new root span before calling [`Self::handle_message`].
     ///
+    /// Up to `max_parallel` messages are processed concurrently. Therefore,
+    /// messages of the same consumer (even of the same subject) may be handled
+    /// out of order. The server-side consumer's `max_ack_pending` must be at
+    /// least `max_parallel` for the parallelism to materialize. (NATS' default
+    /// is 1000)
+    ///
     /// It returns on a galvyn shutdown. (Triggering one if it failed)
+    ///
+    /// In-flight handlers are never cancelled: on shutdown or fatal stream
+    /// errors it stops pulling and drains the running handlers before returning.
+    //
     // not instrumented: infinite loops break opentelemetry; each loop item creates a span
     async fn handle_stream(
         &'static self,
@@ -520,19 +594,37 @@ impl NatsListener {
         router: SubjectRouter,
     ) {
         let _blocker = Shutdown::global().block();
-        let mut progress_acker = ProgressAcker::new(&consumer.config);
+        let max_parallel = router.consumer_options.max_parallel.get();
 
+        let record_result = |result: MsgResult| {
+            self.metric_processed
+                .with_label_values(&[match result {
+                    MsgResult::Success => "success",
+                    MsgResult::Retry => "retry",
+                    MsgResult::Failed => "failed",
+                }])
+                .inc();
+        };
+
+        let mut in_flight = FuturesUnordered::new();
         let mut stream = pin!(stream);
         let mut consecutive_errors: usize = 0;
         loop {
+            // Poll `stream` until shutdown, while driving up to `max_parallel`
+            // concurrently running handlers.
+            // If the stream terminates earlier, error and start shutdown.
             let result = select! {
-                _ = Shutdown::global().wait_for_started() => return,
-                option = future::poll_fn(|cx| stream.as_mut().poll_next(cx)) => if let Some(result) = option {
+                _ = Shutdown::global().wait_for_started() => break,
+                Some(result) = in_flight.next(), if !in_flight.is_empty() => {
+                    record_result(result);
+                    continue;
+                }
+                option = future::poll_fn(|cx| stream.as_mut().poll_next(cx)), if in_flight.len() < max_parallel => if let Some(result) = option {
                     result
                 } else {
                     error!("NATS terminated unexpectedly, shutting down entire service...");
                     Shutdown::global().start();
-                    return;
+                    break;
                 },
             };
 
@@ -542,6 +634,10 @@ impl NatsListener {
                     message
                 }
                 Err(error) => {
+                    self.metric_messages_error
+                        .with_label_values(&[format!("{:?}", error.kind())])
+                        .inc();
+
                     // Create an ad-hoc span for the logs to attach to
                     let _span = info_span!(
                         "NatsListener::handle_stream",
@@ -552,27 +648,50 @@ impl NatsListener {
 
                     consecutive_errors += 1;
                     if consecutive_errors < MAX_CONSECUTIVE_PULL_ERRORS {
-                        warn!(
-                            error.debug = ?error,
-                            error.display = %error,
-                            consecutive_errors,
-                            "Failed to receive message from stream"
-                        );
+                        match error.kind() {
+                            MessagesErrorKind::MissingHeartbeat => {
+                                debug!(error.debug = ?error, error.display = %error);
+                                info!(consecutive_errors, "Missing heartbeat from NATS cluster");
+                            }
+                            MessagesErrorKind::NoResponders => {
+                                debug!(error.debug = ?error, error.display = %error);
+                                info!(
+                                    consecutive_errors,
+                                    "No NATS instance is handling our consumer at the moment"
+                                );
+                            }
+                            MessagesErrorKind::Pull
+                            | MessagesErrorKind::PushBasedConsumer
+                            | MessagesErrorKind::ConsumerDeleted
+                            | MessagesErrorKind::RequestLimitExceeded
+                            | MessagesErrorKind::Other => {
+                                warn!(
+                                    error.debug = ?error,
+                                    error.display = %error,
+                                    consecutive_errors,
+                                    "Failed to receive message from stream"
+                                );
+                            }
+                        }
                         continue;
                     } else {
                         error!(
                             error.debug = ?error,
                             error.display = %error,
                             consecutive_errors,
+                            help = "Use the `svcbs_nats_listener_messages_error` metric to see the errors over time",
                             "Failed to receive message from stream. This happened too ofter, shutting down entire service."
                         );
                         Shutdown::global().start();
-                        return;
+                        break;
                     }
                 }
             };
 
-            let span = info_span!(parent: None, "NatsListener::handle_message",
+            let span = info_span!(
+                parent: None,
+                "NatsListener::handle_message",
+                otel.kind = "consumer",
                 stream.name = consumer.stream_name,
                 consumer.name,
                 message.subject = %message.subject
@@ -587,17 +706,14 @@ impl NatsListener {
                 }
             }
 
-            let result = self
-                .handle_message(message, &router, &mut progress_acker)
-                .instrument(span)
-                .await;
-            self.metric_processed
-                .with_label_values(&[match result {
-                    MsgResult::Success => "success",
-                    MsgResult::Retry => "retry",
-                    MsgResult::Failed => "failed",
-                }])
-                .inc();
+            in_flight.push(
+                self.handle_message(message, &router, ProgressAcker::new(&consumer.config))
+                    .instrument(span),
+            );
+        }
+
+        while let Some(result) = in_flight.next().await {
+            record_result(result);
         }
     }
 
@@ -616,7 +732,7 @@ impl NatsListener {
         &self,
         message: jetstream::Message,
         router: &SubjectRouter,
-        progress_acker: &mut ProgressAcker,
+        mut progress_acker: ProgressAcker,
     ) -> MsgResult {
         let info = match message.info() {
             Ok(info) => OwnedInfo::from(&info),
@@ -629,7 +745,7 @@ impl NatsListener {
                     "Received jetstream message with invalid reply subject. NATS should not do that!? Pushing to DLQ."
                 );
                 let (message, acker) = message.split();
-                self.push_to_dlq(message, acker, dlq::Reason::InvalidReply(error))
+                self.push_to_dlq(message, None, acker, dlq::Reason::InvalidReply(error))
                     .await;
                 return MsgResult::Failed;
             }
@@ -640,7 +756,7 @@ impl NatsListener {
             let retry_ctx = RetryContext::from(&info);
             let handler_result = select! {
                 x = (route.handler)(info, message.clone()) => x,
-                _ = tokio::time::sleep(route.timeout) => Err(ExtendedDontAck::Dlq(HandlerTimeout(route.timeout))),
+                _ = tokio::time::sleep(route.config.timeout) => Err(ExtendedDontAck::Dlq(HandlerTimeout(route.config.timeout))),
                 _ = progress_acker.continuos_ack(&acker) => unreachable!(),
             };
 
@@ -659,7 +775,7 @@ impl NatsListener {
                     MsgResult::Success
                 }
                 Err(ExtendedDontAck::Retry(retry_reason)) => {
-                    match route.retry.evaluate(retry_ctx) {
+                    match retry_ctx.evaluate(&route.config.retry) {
                         RetryResult::RetryIn(timeout) => {
                             info!(
                                 message.subject = %message.subject,
@@ -692,6 +808,7 @@ impl NatsListener {
                             );
                             self.push_to_dlq(
                                 message,
+                                Some(&route.message_schema),
                                 acker,
                                 dlq::Reason::Process(
                                     format!("Retry Strategy exhausted ({retry_reason})").into(),
@@ -703,7 +820,8 @@ impl NatsListener {
                     }
                 }
                 Err(ExtendedDontAck::Dlq(reason)) => {
-                    self.push_to_dlq(message, acker, reason).await;
+                    self.push_to_dlq(message, Some(&route.message_schema), acker, reason)
+                        .await;
                     MsgResult::Failed
                 }
             }
@@ -717,7 +835,7 @@ impl NatsListener {
             // 1. Every service has its own consumer (replicas share the consumer)
             // 2. A consumer's subject filter should match the subjects the code can handle
 
-            self.push_to_dlq(message, acker, dlq::Reason::UnknownSubject)
+            self.push_to_dlq(message, None, acker, dlq::Reason::UnknownSubject)
                 .await;
             MsgResult::Failed
         }

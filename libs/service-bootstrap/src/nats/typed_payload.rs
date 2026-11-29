@@ -33,7 +33,7 @@ where
     Self: Into<Self::Proto>,
 {
     /// Protobuf compatible struct storing the payload
-    type Proto: prost::Message + Default;
+    type Proto: prost::Name + Default;
 
     /// Encodes `self` into bytes.
     fn encode(self) -> Bytes {
@@ -54,7 +54,7 @@ impl<T> NatsPayload for T
 where
     Self: Send + Sync + 'static,
     Self: TryFrom<Self, Error: Into<BoxedError>>,
-    Self: prost::Message + Default,
+    Self: prost::Name + Default,
 {
     type Proto = Self;
 }
