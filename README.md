@@ -25,7 +25,7 @@ Docker images and rolls them out to the production host.
 | `mtg-graph`       | Graph-backed Commander deck advisor for mtg (Python, FastAPI, Neo4j)                              | via `frontend/mtg`         |
 | `semmelei`        | Pre-order shop of a neighbourhood-help association: customers order bakery goods for a pickup day | `frontend/semmelei`        |
 | `bnv-manager-v2`  | Manages clubs, their accounts and Mailcow mailboxes; acts as an OIDC provider                     | `frontend/bnv-manager-v2`  |
-| `home-automation` | Home automation of the household; so far only login through its OpenID provider                   | `frontend/home-automation` |
+| `home-automation` | Home automation of the household; presses the wall switches through Node-RED                      | `frontend/home-automation` |
 | `mail-gateway`    | Delivers `mail.>` NATS messages via SMTP; producers render the mail, the gateway only sends it    | none                       |
 
 Each Rust service is its own crate with a multi-stage `Dockerfile` and its rorm

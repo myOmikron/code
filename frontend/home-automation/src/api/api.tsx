@@ -1,5 +1,5 @@
 import { ERROR_STORE } from "src/context/error-context";
-import { Configuration, DefaultApi, RequiredError, ResponseError } from "src/api/generated";
+import { Configuration, DefaultApi, RequiredError, ResponseError, SwitchAction, SwitchId } from "src/api/generated";
 
 /** Hyphen separated uuid */
 export type UUID = string;
@@ -16,6 +16,12 @@ export const Api = {
         logout: () => handleError(defaultApi.logout()),
         provider: () => handleError(defaultApi.getOpenidProvider()),
         startLogin: () => defaultApi.startOidcLogin(),
+    },
+    switches: {
+        all: () => handleError(defaultApi.getSwitches()),
+        press: (id: SwitchId, action: SwitchAction) =>
+            handleError(defaultApi.pressSwitch({ _switch: id, PressSwitchRequest: { action } })),
+        allOff: () => handleError(defaultApi.pressAllOff()),
     },
 };
 

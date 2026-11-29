@@ -2319,12 +2319,15 @@ name = "home-automation"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "futures",
  "galvyn",
  "galvyn-identity",
+ "reqwest 0.13.5",
  "serde",
  "serde_json",
  "serde_urlencoded",
  "service-bootstrap",
+ "thiserror 2.0.21",
  "time",
  "tokio",
  "tracing",

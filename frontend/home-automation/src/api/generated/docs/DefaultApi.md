@@ -6,8 +6,11 @@ All URIs are relative to *http://localhost*
 |------------- | ------------- | -------------|
 | [**finishOidcLogin**](DefaultApi.md#finishoidclogin) | **GET** /api/frontend/v1/auth/oidc/callback | Finish an OIDC login: the provider sends the browser back here |
 | [**getOpenidProvider**](DefaultApi.md#getopenidprovider) | **GET** /api/frontend/v1/auth/oidc/provider | The OpenID provider the household logs in through |
+| [**getSwitches**](DefaultApi.md#getswitches) | **GET** /api/frontend/v1/switches | The rooms with Switches and what the app can press on them |
 | [**logout**](DefaultApi.md#logout) | **GET** /api/frontend/v1/auth/logout | Log out of the current session |
 | [**me**](DefaultApi.md#me) | **GET** /api/frontend/v1/auth/me | Get the currently logged-in account |
+| [**pressAllOff**](DefaultApi.md#pressalloff) | **POST** /api/frontend/v1/switches/all-off | Press &#x60;off&#x60; on every Switch |
+| [**pressSwitch**](DefaultApi.md#pressswitchoperation) | **POST** /api/frontend/v1/switches/{switch} | Press a button on a Switch |
 | [**startOidcLogin**](DefaultApi.md#startoidclogin) | **POST** /api/frontend/v1/auth/oidc/start | Start an OIDC login |
 
 
@@ -152,6 +155,65 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
 
+## getSwitches
+
+> GetSwitchesResponse getSwitches()
+
+The rooms with Switches and what the app can press on them
+
+The rooms with Switches and what the app can press on them
+
+### Example
+
+```ts
+import {
+  Configuration,
+  DefaultApi,
+} from '';
+import type { GetSwitchesRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const api = new DefaultApi();
+
+  try {
+    const data = await api.getSwitches();
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+This endpoint does not need any parameter.
+
+### Return type
+
+[**GetSwitchesResponse**](GetSwitchesResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** |  |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
 ## logout
 
 > logout()
@@ -262,6 +324,138 @@ No authorization required
 ### HTTP request headers
 
 - **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** |  |  -  |
+| **400** |  |  -  |
+| **500** |  |  -  |
+| **401** |  |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## pressAllOff
+
+> PressResponse pressAllOff()
+
+Press &#x60;off&#x60; on every Switch
+
+Press &#x60;off&#x60; on every Switch  The hallway goes back to motion control, as its &#x60;off&#x60; does.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  DefaultApi,
+} from '';
+import type { PressAllOffRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const api = new DefaultApi();
+
+  try {
+    const data = await api.pressAllOff();
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+This endpoint does not need any parameter.
+
+### Return type
+
+[**PressResponse**](PressResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** |  |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## pressSwitch
+
+> PressResponse pressSwitch(_switch, PressSwitchRequest)
+
+Press a button on a Switch
+
+Press a button on a Switch  An Action the Switch does not offer is a bad request. &#x60;failed&#x60; names the Switch when Node-RED did not take the press.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  DefaultApi,
+} from '';
+import type { PressSwitchOperationRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const api = new DefaultApi();
+
+  const body = {
+    // SwitchId
+    _switch: ...,
+    // PressSwitchRequest
+    PressSwitchRequest: ...,
+  } satisfies PressSwitchOperationRequest;
+
+  try {
+    const data = await api.pressSwitch(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **_switch** | [](.md) |  | [Defaults to `undefined`] [Enum: wz, kueche, kueche_ab, flur, sz] |
+| **PressSwitchRequest** | [PressSwitchRequest](PressSwitchRequest.md) |  | |
+
+### Return type
+
+[**PressResponse**](PressResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: `application/json`
 - **Accept**: `application/json`
 
 

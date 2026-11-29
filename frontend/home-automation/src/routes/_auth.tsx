@@ -1,5 +1,7 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import React from "react";
+import { useTranslation } from "react-i18next";
+import { Outlet } from "components-atlantis";
 import { AppShell } from "src/components/app-shell";
 import { LoginProvider } from "src/context/login";
 
@@ -9,10 +11,12 @@ import { LoginProvider } from "src/context/login";
  * @returns the guarded layout
  */
 function AuthLayoutRoute() {
+    const [tg] = useTranslation();
+
     return (
         <LoginProvider>
             <AppShell>
-                <Outlet />
+                <Outlet label={tg("accessibility.loading")} />
             </AppShell>
         </LoginProvider>
     );
