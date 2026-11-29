@@ -89,6 +89,9 @@ and the `@source` that lets Tailwind see the library's classes:
 | `Fieldset`, `Legend`, `FieldGroup`, `Field`, `Label`, `Description`         | Forms, wired up by Headless UI                                                                 |
 | `ErrorMessage`, `InlineError`                                               | Errors inside a `Field` and outside of one                                                     |
 | `Input`, `Listbox`, `Switch`, `SwitchField`                                 | Controls; `Listbox` is generic over its value                                                  |
+| `DateInput`, `TimeInput`, `DateTimeInput`                                   | Native date and time inputs in the dark scheme, phones open their own picker                   |
+| `RadioGroup`, `RadioField`, `Radio`                                         | One of a few options, a square slot that lights up                                             |
+| `RadioTileGroup`, `RadioTile`                                               | One of a few options as chamfered tiles, the selected one filled teal                          |
 | `Dialog`, `DialogTitle`, `DialogDescription`, `DialogBody`, `DialogActions` | Modal panel, docks to the bottom on small screens                                              |
 | `Badge`                                                                     | Status cell, outlined or filled (`on`)                                                         |
 | `Meter`                                                                     | A level as a stack of bars, horizontal or vertical                                             |

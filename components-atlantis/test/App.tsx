@@ -1,8 +1,10 @@
 import React from "react";
 import { Link } from "@tanstack/react-router";
 import {
+    BellIcon,
     BoltIcon,
     EllipsisHorizontalIcon,
+    CalendarDaysIcon,
     HomeIcon,
     LightBulbIcon,
     SunIcon,
@@ -16,6 +18,8 @@ import {
     DialogActions,
     DialogBody,
     DialogDescription,
+    DateInput,
+    DateTimeInput,
     DialogTitle,
     Divider,
     ErrorMessage,
@@ -33,6 +37,11 @@ import {
     Meter,
     PageLayout,
     Panel,
+    Radio,
+    RadioField,
+    RadioGroup,
+    RadioTile,
+    RadioTileGroup,
     Readout,
     Ring,
     Sidebar,
@@ -55,9 +64,14 @@ import {
     TabBarItem,
     Text,
     Tile,
+    TimeInput,
 } from "../lib/main.ts";
 
 type Room = "living" | "kitchen" | "bedroom";
+
+type Repeat = "once" | "daily" | "weekly" | "monthly";
+
+type Notify = "silent" | "push" | "alarm";
 
 /**
  * Every component of the library on one page
@@ -69,6 +83,8 @@ export default function App() {
     const [room, setRoom] = React.useState<Room>("living");
     const [loading, setLoading] = React.useState(false);
     const [more, setMore] = React.useState(false);
+    const [repeat, setRepeat] = React.useState<Repeat>("weekly");
+    const [notify, setNotify] = React.useState<Notify>("push");
 
     return (
         <SidebarLayout
@@ -252,6 +268,53 @@ export default function App() {
                                         </ListboxOption>
                                     </Listbox>
                                 </Field>
+                            </FieldGroup>
+                        </Fieldset>
+                    </Panel>
+
+                    <Panel title={"Reminders"}>
+                        <Fieldset>
+                            <Legend>Water the plants</Legend>
+                            <FieldGroup>
+                                <Field>
+                                    <Label>Due</Label>
+                                    <DateTimeInput defaultValue={"2026-12-01T08:30"} />
+                                </Field>
+                                <div className={"grid grid-cols-2 gap-3"}>
+                                    <Field>
+                                        <Label>Date</Label>
+                                        <DateInput defaultValue={"2026-12-01"} />
+                                    </Field>
+                                    <Field>
+                                        <Label>Time</Label>
+                                        <TimeInput invalid={true} defaultValue={"25:00"} />
+                                    </Field>
+                                </div>
+                                <Field>
+                                    <Label>Repeat</Label>
+                                    <RadioTileGroup value={repeat} onChange={setRepeat} className={"mt-2"}>
+                                        <RadioTile value={"once"} icon={<BellIcon />} label={"Once"} />
+                                        <RadioTile value={"daily"} icon={<SunIcon />} label={"Daily"} />
+                                        <RadioTile value={"weekly"} icon={<CalendarDaysIcon />} label={"Weekly"} />
+                                        <RadioTile value={"monthly"} label={"Monthly"} disabled={true} />
+                                    </RadioTileGroup>
+                                </Field>
+                                <RadioGroup value={notify} onChange={setNotify} aria-label={"Notify"}>
+                                    <RadioField>
+                                        <Radio value={"silent"} />
+                                        <Label>Silent</Label>
+                                    </RadioField>
+                                    <RadioField>
+                                        <Radio value={"push"} />
+                                        <Label>Push</Label>
+                                        <Description>A notification on every phone.</Description>
+                                    </RadioField>
+                                    <RadioField disabled={true}>
+                                        <Radio value={"alarm"} />
+                                        <Label>Alarm</Label>
+                                        <Description>No speaker is connected.</Description>
+                                    </RadioField>
+                                </RadioGroup>
                             </FieldGroup>
                         </Fieldset>
                     </Panel>
