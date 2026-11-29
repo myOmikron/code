@@ -1,0 +1,17 @@
+{
+    "button": {
+        "sign-in": "Anmelden mit {{provider}}"
+    },
+    "description": {
+        "login": "Melde dich \u00fcber das Konto deines Haushalts an."
+    },
+    "error": {
+        "oidc-cancelled": "Die Anmeldung wurde abgebrochen.",
+        "oidc-expired": "Die Anmeldung ist abgelaufen. Bitte versuche es noch einmal.",
+        "oidc-failed": "Die Anmeldung ist fehlgeschlagen.",
+        "oidc-provider-unavailable": "Der Anmeldedienst ist gerade nicht erreichbar."
+    },
+    "heading": {
+        "login": "Anmelden"
+    }
+}

@@ -1,0 +1,32 @@
+[package]
+name = "home-automation"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[dependencies]
+service-bootstrap = { workspace = true }
+galvyn = { workspace = true, default-features = true }
+
+# Identity and OIDC login
+galvyn-identity = { workspace = true, features = ["oidc"] }
+
+# Cli parser
+clap = { workspace = true }
+
+# Serialization and deserialization library
+serde = { workspace = true }
+serde_json = { workspace = true }
+uuid = { workspace = true }
+time = { workspace = true }
+url = { workspace = true }
+serde_urlencoded = { workspace = true }
+
+# Logging facade
+tracing = { workspace = true }
+
+# Async
+tokio = { workspace = true }
+
+[lints]
+workspace = true

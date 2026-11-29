@@ -96,7 +96,8 @@ mtg query cost). A review applies all of it; read the sections a change touches 
 ### Authentication
 
 - **Staff/user auth is passkey (WebAuthn)**: no passwords, ever. OIDC login (ADR-0002)
-  is the module's `oidc` feature; mtg enables it for "Continue with Google".
+  is the module's `oidc` feature; mtg enables it for "Continue with Google",
+  home-automation logs in only through its own OpenID provider (no passkeys).
   Backend: the `libs/galvyn-identity` galvyn module (`IdentityModule`, login methods as
   cargo features: `passkey`, `oidc`); frontend: `@simplewebauthn/browser`.
 - Passkey login is username first, then a Passkey of that account's Identity

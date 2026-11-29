@@ -1,0 +1,9 @@
+{
+    "description": {
+        "welcome": "Hallo {{email}}, hier entsteht deine Hausautomation.",
+        "welcome-anonymous": "Hallo, hier entsteht deine Hausautomation."
+    },
+    "heading": {
+        "dashboard": "\u00dcbersicht"
+    }
+}

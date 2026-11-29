@@ -1,0 +1,17 @@
+{
+    "button": {
+        "sign-in": "Sign in with {{provider}}"
+    },
+    "description": {
+        "login": "Sign in with your household account."
+    },
+    "error": {
+        "oidc-cancelled": "The sign-in was cancelled.",
+        "oidc-expired": "The sign-in has expired. Please try again.",
+        "oidc-failed": "The sign-in failed.",
+        "oidc-provider-unavailable": "The sign-in service cannot be reached right now."
+    },
+    "heading": {
+        "login": "Sign in"
+    }
+}

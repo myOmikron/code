@@ -2,29 +2,31 @@
 
 Home of a handful of self-hosted web apps: **mtg**, a Magic: The Gathering
 collection manager with a card scanner, deck advisor and tournament organizer;
-**semmelei**, the pre-order shop of a neighbourhood-help association; and
-**bnv-manager-v2**, which manages clubs and their mailboxes.
+**semmelei**, the pre-order shop of a neighbourhood-help association;
+**bnv-manager-v2**, which manages clubs and their mailboxes; and
+**home-automation**, the household's home automation.
 
 They share one way of being built. Each app is a Rust backend (galvyn, rorm on
-Postgres) with a React frontend in front of it. mtg and semmelei sign people in
-through the shared `galvyn-identity` library: passkeys, no passwords, plus
-Google login on mtg. Services talk to each other over NATS with protobuf
-payloads; mtg and semmelei, for example, send mail by publishing a message that
-`mail-gateway` delivers. Every
-release is a git tag that builds Docker images and rolls them out to the
-production host.
+Postgres) with a React frontend in front of it. They sign people in through
+the shared `galvyn-identity` library: mtg and semmelei with passkeys, no
+passwords, plus Google login on mtg; home-automation only through the
+household's own OpenID provider. Services talk to each other over NATS with
+protobuf payloads; mtg and semmelei, for example, send mail by publishing a
+message that `mail-gateway` delivers. Every release is a git tag that builds
+Docker images and rolls them out to the production host.
 
 ## What lives here
 
 ### Services (`services/`)
 
-| Service          | What it does                                                                                      | Frontend                  |
-| ---------------- | ------------------------------------------------------------------------------------------------- | ------------------------- |
-| `mtg`            | Magic: The Gathering collections, decks, tournaments and a card scanner                           | `frontend/mtg`            |
-| `mtg-graph`      | Graph-backed Commander deck advisor for mtg (Python, FastAPI, Neo4j)                              | via `frontend/mtg`        |
-| `semmelei`       | Pre-order shop of a neighbourhood-help association: customers order bakery goods for a pickup day | `frontend/semmelei`       |
-| `bnv-manager-v2` | Manages clubs, their accounts and Mailcow mailboxes; acts as an OIDC provider                     | `frontend/bnv-manager-v2` |
-| `mail-gateway`   | Delivers `mail.>` NATS messages via SMTP; producers render the mail, the gateway only sends it    | none                      |
+| Service           | What it does                                                                                      | Frontend                   |
+| ----------------- | ------------------------------------------------------------------------------------------------- | -------------------------- |
+| `mtg`             | Magic: The Gathering collections, decks, tournaments and a card scanner                           | `frontend/mtg`             |
+| `mtg-graph`       | Graph-backed Commander deck advisor for mtg (Python, FastAPI, Neo4j)                              | via `frontend/mtg`         |
+| `semmelei`        | Pre-order shop of a neighbourhood-help association: customers order bakery goods for a pickup day | `frontend/semmelei`        |
+| `bnv-manager-v2`  | Manages clubs, their accounts and Mailcow mailboxes; acts as an OIDC provider                     | `frontend/bnv-manager-v2`  |
+| `home-automation` | Home automation of the household; so far only login through its OpenID provider                   | `frontend/home-automation` |
+| `mail-gateway`    | Delivers `mail.>` NATS messages via SMTP; producers render the mail, the gateway only sends it    | none                       |
 
 Each Rust service is its own crate with a multi-stage `Dockerfile` and its rorm
 migrations in `migrations/`. Services that have a domain vocabulary keep it in

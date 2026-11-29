@@ -1,0 +1,12 @@
+{
+    "button": {
+        "close": "Close",
+        "dashboard": "Overview",
+        "logout": "Logout",
+        "profile": "Profile",
+        "save": "Save"
+    },
+    "heading": {
+        "app": "Home Automation"
+    }
+}
