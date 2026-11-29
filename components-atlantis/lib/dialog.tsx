@@ -2,6 +2,7 @@ import React from "react";
 import clsx from "clsx";
 import * as Headless from "@headlessui/react";
 import { Cut } from "./cut.tsx";
+import { useSheetDrag } from "./sheet-drag.ts";
 import { LABEL, MARK } from "./shape.ts";
 
 const SIZES = {
@@ -31,14 +32,16 @@ export type DialogProps = {
 /**
  * A modal console panel in a teal frame over a dimmed backdrop
  *
- * On small screens it docks to the bottom edge.
+ * On small screens it docks to the bottom edge, and swiping it down closes it.
  */
 export function Dialog(props: DialogProps) {
     const { size = "lg" } = props;
+    const sheet = useSheetDrag(() => props.onClose(false));
 
     return (
         <Headless.Dialog open={props.open} onClose={props.onClose}>
             <Headless.DialogBackdrop
+                ref={sheet.backdrop}
                 transition={true}
                 className={"bg-atl-void/80 fixed inset-0 transition duration-200 data-closed:opacity-0"}
             />
@@ -49,6 +52,7 @@ export function Dialog(props: DialogProps) {
                     }
                 >
                     <Headless.DialogPanel
+                        ref={sheet.panel}
                         transition={true}
                         className={clsx(
                             SIZES[size],
@@ -64,6 +68,13 @@ export function Dialog(props: DialogProps) {
                                 "p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6",
                             )}
                         >
+                            <div
+                                aria-hidden={"true"}
+                                data-sheet-handle={true}
+                                className={"-mx-6 -mt-6 flex touch-none justify-center pt-2 pb-4 sm:hidden"}
+                            >
+                                <span className={"bg-atl-line h-1 w-10"} />
+                            </div>
                             {props.children}
                         </Cut>
                     </Headless.DialogPanel>

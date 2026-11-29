@@ -2,6 +2,7 @@ import React from "react";
 import clsx from "clsx";
 import * as Headless from "@headlessui/react";
 import { LABEL, MARK } from "./shape.ts";
+import { useSheetDrag } from "./sheet-drag.ts";
 import { SIDEBAR_CLOSE } from "./sidebar.tsx";
 
 /**
@@ -20,64 +21,32 @@ export type SheetProps = {
     children?: React.ReactNode;
 };
 
-/** How far the sheet has to be dragged down before it closes, in pixels */
-const DISMISS_DISTANCE = 96;
-
 /**
  * A sheet that slides up from the bottom edge: grab handle, title, scrolling content
  *
- * Swipe it down by its handle or title to close it. From the `sm` breakpoint on it floats
- * above the bottom edge.
+ * On a phone, swipe it down to close it: by its handle or title, or anywhere once the
+ * content is scrolled to the top. From the `sm` breakpoint on it floats above the bottom edge.
  */
 export function Sheet(props: SheetProps) {
-    const [offset, setOffset] = React.useState(0);
-    const start = React.useRef<number | null>(null);
-
-    /**
-     * Follow the finger while dragging down
-     *
-     * @param event the pointer move
-     */
-    const drag = (event: React.PointerEvent) => {
-        if (start.current === null) return;
-        setOffset(Math.max(0, event.clientY - start.current));
-    };
-
-    /**
-     * Close the sheet when it was dragged far enough, snap back otherwise
-     */
-    const release = () => {
-        if (start.current === null) return;
-        start.current = null;
-        if (offset > DISMISS_DISTANCE) props.onClose();
-        setOffset(0);
-    };
+    const sheet = useSheetDrag(props.onClose);
 
     return (
         <Headless.Dialog open={props.open} onClose={props.onClose} className={"relative z-30"}>
             <Headless.DialogBackdrop
+                ref={sheet.backdrop}
                 transition={true}
                 className={"bg-atl-void/80 fixed inset-0 transition duration-200 data-closed:opacity-0"}
             />
             <div className={"fixed inset-x-0 bottom-0 flex justify-center sm:bottom-4 sm:px-4"}>
                 <Headless.DialogPanel
+                    ref={sheet.panel}
                     transition={true}
-                    style={offset ? { transform: `translateY(${offset}px)`, transition: "none" } : undefined}
                     className={clsx(
                         "border-atl-frame bg-atl-panel sm:border-x-atl-edge sm:border-b-atl-edge flex max-h-[85dvh] w-full flex-col border-t-[3px] sm:max-w-md sm:border-x sm:border-b",
                         "shadow-[0_-12px_40px_-12px_rgb(63_158_163/0.5)] transition duration-200 ease-out data-closed:translate-y-full sm:data-closed:translate-y-8 sm:data-closed:opacity-0",
                     )}
                 >
-                    <div
-                        onPointerDown={(event) => {
-                            start.current = event.clientY;
-                            event.currentTarget.setPointerCapture(event.pointerId);
-                        }}
-                        onPointerMove={drag}
-                        onPointerUp={release}
-                        onPointerCancel={release}
-                        className={"shrink-0 cursor-grab touch-none px-4 pt-2 pb-3 select-none"}
-                    >
+                    <div data-sheet-handle={true} className={"shrink-0 touch-none px-4 pt-2 pb-3 select-none"}>
                         <button
                             type={"button"}
                             aria-label={props.closeLabel}
