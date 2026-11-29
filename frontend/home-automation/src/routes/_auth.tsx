@@ -11,6 +11,8 @@ import {
     SidebarLabel,
     SidebarLayout,
     SidebarSection,
+    TabBar,
+    TabBarItem,
 } from "components-atlantis";
 import Logo from "src/assets/logo.svg?react";
 import { LoginProvider } from "src/context/login";
@@ -26,8 +28,18 @@ function Menu() {
     return (
         <SidebarLayout
             title={tg("heading.app")}
-            openLabel={tg("accessibility.open-navigation")}
-            closeLabel={tg("accessibility.close-navigation")}
+            tabBar={
+                <TabBar>
+                    <TabBarItem to={"/"} exact={true}>
+                        <HomeIcon data-slot={"icon"} />
+                        {tg("button.dashboard")}
+                    </TabBarItem>
+                    <TabBarItem to={"/profile"}>
+                        <UserCircleIcon data-slot={"icon"} />
+                        {tg("button.profile")}
+                    </TabBarItem>
+                </TabBar>
+            }
             navbar={
                 <span className={"font-atl-display text-atl-ink text-[0.625rem] tracking-[0.22em] uppercase"}>
                     {tg("heading.app")}

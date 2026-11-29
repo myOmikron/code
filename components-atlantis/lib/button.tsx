@@ -41,20 +41,27 @@ type Look = {
 const VARIANTS: Record<ButtonVariant, Look> = {
     primary: {
         line: "bg-atl-frame data-hover:bg-atl-cyan",
-        fill: "bg-atl-frame text-atl-on group-data-hover:bg-atl-cyan",
+        fill: "bg-atl-frame text-atl-on group-data-hover:bg-atl-cyan group-data-active:bg-atl-cyan",
     },
     secondary: {
         line: "bg-atl-frame data-hover:bg-atl-cyan",
-        fill: "bg-atl-wash text-atl-ink group-data-hover:bg-atl-wash-high",
+        fill: "bg-atl-wash text-atl-ink group-data-hover:bg-atl-wash-high group-data-active:bg-atl-wash-high",
     },
-    plain: { line: "bg-transparent", fill: "text-atl-mute group-data-hover:bg-atl-wash group-data-hover:text-atl-ink" },
-    danger: { line: "bg-atl-alert", fill: "bg-atl-void text-atl-alert group-data-hover:bg-atl-alert-wash" },
+    plain: {
+        line: "bg-transparent",
+        fill: "text-atl-mute group-data-hover:bg-atl-wash group-data-hover:text-atl-ink group-data-active:bg-atl-wash group-data-active:text-atl-ink",
+    },
+    danger: {
+        line: "bg-atl-alert",
+        fill: "bg-atl-void text-atl-alert group-data-hover:bg-atl-alert-wash group-data-active:bg-atl-alert-wash",
+    },
 };
 
 /**
  * A console button with the chamfered corner
  *
- * Focus lights the frame cyan; an outline would be cut off by the chamfer.
+ * Focus lights the frame cyan; an outline would be cut off by the chamfer. On small screens it is
+ * at least 44px tall, a finger's target.
  */
 export function Button(props: ButtonProps) {
     const { variant = "secondary", loading, disabled, className, children, ...other } = props;
@@ -76,7 +83,7 @@ export function Button(props: ButtonProps) {
                 className={clsx(
                     CUT_INNER.sm,
                     VARIANTS[variant].fill,
-                    "flex grow items-center justify-center gap-2 px-3.5 py-1.5 text-sm/5 tracking-wider uppercase transition duration-150",
+                    "flex min-h-[2.625rem] grow items-center justify-center gap-2 px-3.5 py-1.5 text-sm/5 tracking-wider uppercase transition duration-150 sm:min-h-0",
                     "*:data-[slot=icon]:size-4 *:data-[slot=icon]:shrink-0",
                 )}
             >
