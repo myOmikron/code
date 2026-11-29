@@ -96,6 +96,12 @@ and the `@source` that lets Tailwind see the library's classes:
 | `RadioTileGroup`, `RadioTile`                                               | One of a few options as chamfered tiles, the selected one filled teal                          |
 | `Slider`                                                                    | A dimmer or thermostat level on a track of bars, a native range input underneath               |
 | `SegmentedControl`, `Segment`                                               | Aus / Auto / An side by side, the selected segment filled teal; generic over its value         |
+| `Checkbox`, `CheckboxField`, `CheckboxGroup`                                | A square box that fills teal when checked, its label beside it                                 |
+| `Textarea`                                                                  | Multi-line `Input`, optionally growing with its content                                        |
+| `Combobox`, `ComboboxOption`, `ComboboxLabel`, `ComboboxDescription`        | Suggestions while typing, optionally the typed text as a new value                             |
+| `List`, `ListRow`, `ListContent`, `ListTitle`, `ListDetail`, `ListActions`  | Rows of a shopping or todo list: control, title, detail, actions; `done` strikes through       |
+| `ReorderList`, `ReorderItem`                                                | Sorted by dragging the grip, by touch, mouse or arrow keys                                     |
+| `EmptyState`                                                                | Icon, title, text and an action while a list has nothing to show                               |
 | `Dialog`, `DialogTitle`, `DialogDescription`, `DialogBody`, `DialogActions` | Modal panel, docks to the bottom on small screens                                              |
 | `Avatar`, `AvatarButton`                                                    | A person as a chamfered or square cell, initials or an image; tappable as a button or link     |
 | `Badge`                                                                     | Status cell, outlined or filled (`on`)                                                         |
