@@ -56,7 +56,7 @@ export function Listbox<T>(props: ListboxProps<T>) {
                 <span
                     className={clsx(
                         CUT_INNER.sm,
-                        "bg-atl-void text-atl-ink relative flex grow items-center py-1.5 pr-9 pl-3 text-sm/6",
+                        "bg-atl-void text-atl-ink relative flex grow items-center py-2.5 pr-9 pl-3 text-base/6 sm:py-1.5 sm:text-sm/6",
                     )}
                 >
                     <Headless.ListboxSelectedOption
@@ -121,7 +121,7 @@ export function ListboxOption<T>(props: ListboxOptionProps<T>) {
                         className={clsx(
                             props.className,
                             OPTION_CONTENT,
-                            "group/option text-atl-ink relative cursor-pointer py-1.5 pr-3 pl-7 text-sm/6",
+                            "group/option text-atl-ink relative cursor-pointer py-3 pr-3 pl-7 text-base/6 sm:py-1.5 sm:text-sm/6",
                             "data-focus:bg-atl-wash-high data-focus:*:data-[slot=icon]:text-atl-cyan",
                             "data-disabled:cursor-default data-disabled:opacity-50",
                         )}

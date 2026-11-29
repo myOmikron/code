@@ -4,7 +4,7 @@ import { Link, LinkProps } from "@tanstack/react-router";
 import { CUT, CUT_INNER, LABEL } from "./shape.ts";
 
 /**
- * Closes the mobile navigation, a no-op on wide screens
+ * Closes the {@link Sheet} a {@link SidebarItem} sits in, a no-op elsewhere
  */
 export const SIDEBAR_CLOSE = React.createContext<() => void>(() => {});
 
@@ -109,7 +109,7 @@ export function SidebarItem(props: SidebarItemProps) {
                     className={clsx(
                         CUT_INNER.sm,
                         isActive ? "bg-atl-frame text-atl-on" : "bg-atl-wash text-atl-ink group-hover:bg-atl-wash-high",
-                        "flex grow items-center gap-2.5 px-2.5 py-1.5 text-sm/5 tracking-wider uppercase transition duration-150",
+                        "group-active:bg-atl-wash-high flex min-h-[2.625rem] grow items-center gap-2.5 px-2.5 py-1.5 text-sm/5 tracking-wider uppercase transition duration-150 sm:min-h-0",
                         "*:data-[slot=icon]:size-4 *:data-[slot=icon]:shrink-0",
                     )}
                 >

@@ -56,7 +56,14 @@ export function Dialog(props: DialogProps) {
                             "transition duration-200 data-closed:translate-y-8 data-closed:opacity-0 sm:data-closed:translate-y-0 sm:data-closed:scale-95",
                         )}
                     >
-                        <Cut line={"bg-atl-frame"} fill={"bg-atl-panel"} innerClassName={clsx(props.className, "p-6")}>
+                        <Cut
+                            line={"bg-atl-frame"}
+                            fill={"bg-atl-panel"}
+                            innerClassName={clsx(
+                                props.className,
+                                "p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:pb-6",
+                            )}
+                        >
                             {props.children}
                         </Cut>
                     </Headless.DialogPanel>

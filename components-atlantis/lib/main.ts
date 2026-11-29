@@ -53,7 +53,9 @@ export {
     SidebarSpacer,
     type SidebarItemProps,
 } from "./sidebar.tsx";
+export { Sheet, type SheetProps } from "./sheet.tsx";
 export { SidebarLayout, type SidebarLayoutProps } from "./sidebar-layout.tsx";
 export { Switch, SwitchField, type SwitchFieldProps, type SwitchProps } from "./switch.tsx";
+export { TabBar, TabBarButton, TabBarItem, type TabBarButtonProps, type TabBarItemProps } from "./tab-bar.tsx";
 export { Heading, Strong, Subheading, Text, type HeadingProps } from "./text.tsx";
 export { Tile, type TileProps } from "./tile.tsx";
