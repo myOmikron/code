@@ -58,6 +58,12 @@
     }
 
     body {
-        @apply bg-atl-void font-atl text-atl-ink antialiased;
+        @apply bg-atl-void font-atl text-atl-ink antialiased [-webkit-tap-highlight-color:transparent];
+    }
+
+    a,
+    button,
+    [role="button"] {
+        touch-action: manipulation;
     }
 }

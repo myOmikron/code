@@ -13,6 +13,8 @@ export type SwitchProps = {
 
 /**
  * An on/off toggle: a square knob in a slot that fills teal when on
+ *
+ * Its touch target reaches 12px past the slot on every side.
  */
 export function Switch(props: SwitchProps) {
     const { className, ...other } = props;
@@ -24,7 +26,7 @@ export function Switch(props: SwitchProps) {
             className={clsx(
                 className,
                 FOCUS,
-                "group border-atl-line bg-atl-void relative inline-flex h-5 w-10 shrink-0 cursor-pointer items-center border p-0.5 transition duration-200",
+                "group border-atl-line bg-atl-void relative inline-flex h-5 w-10 shrink-0 cursor-pointer items-center border p-0.5 transition duration-200 after:absolute after:-inset-3",
                 "data-hover:border-atl-frame data-checked:border-atl-frame data-checked:bg-atl-wash-high",
                 "data-disabled:cursor-default data-disabled:opacity-40",
             )}

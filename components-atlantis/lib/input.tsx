@@ -19,6 +19,8 @@ export const CONTROL_LINE =
 
 /**
  * A text input: a black field in a thin frame with the chamfered corner
+ *
+ * Its text is 16px on small screens, smaller text makes iOS zoom in on focus.
  */
 export const Input = React.forwardRef(function Input(props: InputProps, ref: React.ForwardedRef<HTMLInputElement>) {
     const { className, ...other } = props;
@@ -30,7 +32,7 @@ export const Input = React.forwardRef(function Input(props: InputProps, ref: Rea
                     ref={ref}
                     {...other}
                     className={
-                        "text-atl-ink placeholder:text-atl-mute block w-full appearance-none bg-transparent px-3 py-1.5 text-sm/6 outline-none [&::-webkit-datetime-edit-fields-wrapper]:p-0"
+                        "text-atl-ink placeholder:text-atl-mute block w-full appearance-none bg-transparent px-3 py-2.5 text-base/6 outline-none sm:py-1.5 sm:text-sm/6 [&::-webkit-datetime-edit-fields-wrapper]:p-0"
                     }
                 />
             </Cut>

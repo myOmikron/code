@@ -1,17 +1,15 @@
 import React from "react";
-import * as Headless from "@headlessui/react";
-import { Bars3Icon, XMarkIcon } from "@heroicons/react/20/solid";
 import { Backdrop } from "./backdrop.tsx";
-import { Button } from "./button.tsx";
 import { ConsoleFrame } from "./console-frame.tsx";
-import { SIDEBAR_CLOSE } from "./sidebar.tsx";
 
 /**
  * The properties for {@link SidebarLayout}
  */
 export type SidebarLayoutProps = {
-    /** The {@link Sidebar}: a framed column inside the console frame on wide screens, a drawer on small ones */
+    /** The {@link Sidebar}, a framed column inside the console frame from the `lg` breakpoint on */
     sidebar: React.ReactNode;
+    /** The {@link TabBar}, the navigation below the `lg` breakpoint */
+    tabBar: React.ReactNode;
     /** The code line in the middle of the console frame's header */
     title?: React.ReactNode;
     /** The label on the left of the console frame's header */
@@ -20,57 +18,27 @@ export type SidebarLayoutProps = {
     right?: React.ReactNode;
     /** The console frame's footer line */
     footer?: React.ReactNode;
-    /** The top bar on small screens, right of the menu button */
+    /** The top bar on small screens, usually the app's name and a few actions */
     navbar?: React.ReactNode;
-    /** Label of the menu button for assistive technology */
-    openLabel: string;
-    /** Label of the drawer's close button for assistive technology */
-    closeLabel: string;
     /** The page */
     children?: React.ReactNode;
 };
 
 /**
  * The app shell: on wide screens one console frame with the navigation in a framed column, on
- * small screens a top bar with a drawer
+ * small screens a slim top bar and the {@link TabBar} at the bottom edge
  */
 export function SidebarLayout(props: SidebarLayoutProps) {
-    const [open, setOpen] = React.useState(false);
-    const close = React.useCallback(() => setOpen(false), []);
-
     return (
         <div className={"relative isolate flex min-h-dvh w-full flex-col lg:h-dvh lg:p-4"}>
             <Backdrop />
 
-            <Headless.Dialog open={open} onClose={close} className={"lg:hidden"}>
-                <Headless.DialogBackdrop
-                    transition={true}
-                    className={"bg-atl-void/80 fixed inset-0 transition data-closed:opacity-0"}
-                />
-                <Headless.DialogPanel
-                    transition={true}
-                    className={
-                        "border-atl-frame bg-atl-void fixed inset-y-0 left-0 flex w-full max-w-72 flex-col gap-3 border-r-[6px] p-3 transition duration-200 ease-out data-closed:-translate-x-full"
-                    }
-                >
-                    <div className={"flex justify-end"}>
-                        <Headless.CloseButton as={Button} variant={"plain"} aria-label={props.closeLabel}>
-                            <XMarkIcon data-slot={"icon"} />
-                        </Headless.CloseButton>
-                    </div>
-                    <SIDEBAR_CLOSE.Provider value={close}>{props.sidebar}</SIDEBAR_CLOSE.Provider>
-                </Headless.DialogPanel>
-            </Headless.Dialog>
-
             <header
                 className={
-                    "border-atl-frame bg-atl-void/95 sticky top-0 z-10 flex items-center gap-2 border-b-[6px] px-3 py-2 lg:hidden"
+                    "border-atl-frame bg-atl-void/95 sticky top-0 z-10 flex min-h-12 items-center gap-2 border-b-[3px] px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden"
                 }
             >
-                <Button variant={"plain"} onClick={() => setOpen(true)} aria-label={props.openLabel}>
-                    <Bars3Icon data-slot={"icon"} />
-                </Button>
-                <div className={"min-w-0 flex-1"}>{props.navbar}</div>
+                {props.navbar}
             </header>
 
             <ConsoleFrame
@@ -89,8 +57,16 @@ export function SidebarLayout(props: SidebarLayoutProps) {
                 >
                     {props.sidebar}
                 </aside>
-                <main className={"min-w-0 grow p-4 sm:p-6 lg:overflow-y-auto lg:p-2"}>{props.children}</main>
+                <main
+                    className={
+                        "min-w-0 grow px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:overflow-y-auto lg:p-2"
+                    }
+                >
+                    {props.children}
+                </main>
             </ConsoleFrame>
+
+            {props.tabBar}
         </div>
     );
 }

@@ -1,6 +1,13 @@
 import React from "react";
 import { Link } from "@tanstack/react-router";
-import { BoltIcon, HomeIcon, LightBulbIcon, SunIcon, UserCircleIcon } from "@heroicons/react/20/solid";
+import {
+    BoltIcon,
+    EllipsisHorizontalIcon,
+    HomeIcon,
+    LightBulbIcon,
+    SunIcon,
+    UserCircleIcon,
+} from "@heroicons/react/20/solid";
 import {
     Badge,
     Button,
@@ -38,9 +45,13 @@ import {
     SidebarLayout,
     SidebarSection,
     SidebarSpacer,
+    Sheet,
     Strong,
     Switch,
     SwitchField,
+    TabBar,
+    TabBarButton,
+    TabBarItem,
     Text,
     Tile,
 } from "../lib/main.ts";
@@ -56,6 +67,7 @@ export default function App() {
     const [heating, setHeating] = React.useState(false);
     const [room, setRoom] = React.useState<Room>("living");
     const [loading, setLoading] = React.useState(false);
+    const [more, setMore] = React.useState(false);
 
     return (
         <SidebarLayout
@@ -63,8 +75,26 @@ export default function App() {
             left={"Atlantis // Stadtübersicht"}
             right={"Qualität: L M H // Aktuell: Hoch"}
             footer={"Record    Enhance    Track motion"}
-            openLabel={"Open navigation"}
-            closeLabel={"Close navigation"}
+            tabBar={
+                <TabBar>
+                    <TabBarItem to={"/"} exact={true}>
+                        <HomeIcon data-slot={"icon"} />
+                        Overview
+                    </TabBarItem>
+                    <TabBarItem to={"/lights"}>
+                        <LightBulbIcon data-slot={"icon"} />
+                        Lights
+                    </TabBarItem>
+                    <TabBarItem to={"/power"}>
+                        <BoltIcon data-slot={"icon"} />
+                        Power
+                    </TabBarItem>
+                    <TabBarButton onClick={() => setMore(true)} current={more}>
+                        <EllipsisHorizontalIcon data-slot={"icon"} />
+                        More
+                    </TabBarButton>
+                </TabBar>
+            }
             navbar={<span className={"font-atl-display text-[0.625rem] tracking-[0.22em] uppercase"}>Atlantis</span>}
             sidebar={
                 <Sidebar>
@@ -246,6 +276,19 @@ export default function App() {
                     </Panel>
                 </div>
             </PageLayout>
+
+            <Sheet open={more} onClose={() => setMore(false)} title={"More"} closeLabel={"Close"}>
+                <div className={"flex flex-col gap-1.5"}>
+                    <SidebarItem to={"/profile"}>
+                        <UserCircleIcon data-slot={"icon"} />
+                        <SidebarLabel>Profile</SidebarLabel>
+                    </SidebarItem>
+                    <SidebarItem to={"/settings"}>
+                        <SunIcon data-slot={"icon"} />
+                        <SidebarLabel>Display</SidebarLabel>
+                    </SidebarItem>
+                </div>
+            </Sheet>
 
             <Dialog open={dialog} onClose={setDialog}>
                 <DialogTitle>Seal the doors</DialogTitle>
