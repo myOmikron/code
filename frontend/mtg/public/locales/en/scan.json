@@ -60,6 +60,7 @@
         "tuning-motion-per-time": "Scales the motion to the reference interval. Only relaxes, never stricter.",
         "tuning-ocr-mode": "Automatic: only with DINOv2. The reading files are downloaded only once reading runs.",
         "tuning-prefetch": "Fetches the reference images as soon as a frame has candidates, not only in the confirming frame.",
+        "tuning-searching-pause": "Applies while a card in the guide is still unrecognised, and only on WebGPU, not in Safari or on iPhone and iPad. 0 only waits for the next camera frame.",
         "tuning-sight-on-fuzzy": "Verifies the fuzzy name's printings together with the picture search's results."
     },
     "error": {
@@ -82,6 +83,7 @@
         "tuning-display": "Display",
         "tuning-gate": "Frame gate",
         "tuning-ocr": "Name reading",
+        "tuning-pacing": "Pacing",
         "tuning-verification": "Verification",
         "what-to-scan": "What are we scanning?"
     },
@@ -163,6 +165,7 @@
         "tuning-hint-delay": "Hint only after (ms without recognition)",
         "tuning-hint-dwell": "Hint hold time (ms)",
         "tuning-hits": "Required hits",
+        "tuning-idle-pause": "Pause otherwise (ms)",
         "tuning-key": "Counted by",
         "tuning-key-name": "Card name",
         "tuning-key-printing": "Printing",
@@ -194,6 +197,7 @@
         "tuning-readout": "Live readout over the picture",
         "tuning-relative-sharpness": "Share of the peak sharpness",
         "tuning-script-patience": "Frames per script with automatic language",
+        "tuning-searching-pause": "Pause while searching (ms)",
         "tuning-shortlist": "Candidates from the picture search",
         "tuning-sight-on-fuzzy": "Picture search on fuzzy names too",
         "tuning-stale-quad": "Outline counts as stale after (ms)",
