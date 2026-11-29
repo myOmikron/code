@@ -3,11 +3,13 @@ import { Link } from "@tanstack/react-router";
 import {
     BellIcon,
     BoltIcon,
+    ClipboardDocumentListIcon,
     EllipsisHorizontalIcon,
     CalendarDaysIcon,
     HomeIcon,
     LightBulbIcon,
     SunIcon,
+    TrashIcon,
     UserCircleIcon,
 } from "@heroicons/react/20/solid";
 import {
@@ -15,6 +17,13 @@ import {
     AvatarButton,
     Badge,
     Button,
+    Checkbox,
+    CheckboxField,
+    CheckboxGroup,
+    Combobox,
+    ComboboxDescription,
+    ComboboxLabel,
+    ComboboxOption,
     Description,
     DescriptionDetails,
     DescriptionList,
@@ -27,6 +36,7 @@ import {
     DateTimeInput,
     DialogTitle,
     Divider,
+    EmptyState,
     ErrorMessage,
     Field,
     FieldGroup,
@@ -35,6 +45,12 @@ import {
     Input,
     Label,
     Legend,
+    List,
+    ListActions,
+    ListContent,
+    ListDetail,
+    ListRow,
+    ListTitle,
     Listbox,
     ListboxDescription,
     ListboxLabel,
@@ -48,6 +64,8 @@ import {
     RadioTile,
     RadioTileGroup,
     Readout,
+    ReorderItem,
+    ReorderList,
     Ring,
     Segment,
     SegmentedControl,
@@ -79,6 +97,7 @@ import {
     TableHeader,
     TableRow,
     Text,
+    Textarea,
     Tile,
     TimeInput,
 } from "../lib/main.ts";
@@ -89,6 +108,8 @@ type Repeat = "once" | "daily" | "weekly" | "monthly";
 
 type Notify = "silent" | "push" | "alarm";
 type Mode = "off" | "auto" | "on";
+type Item = { name: string; amount: string; done: boolean; due?: boolean };
+const SUGGESTIONS = ["Milch", "Mehl", "Eier", "Butter", "Brot", "Bananen", "Kaffee"];
 
 /**
  * One member of the demo household
@@ -129,6 +150,14 @@ export default function App() {
     const members = [...MEMBERS].sort((a, b) =>
         order === "asc" ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name),
     );
+    const [items, setItems] = React.useState<Item[]>([
+        { name: "Milch", amount: "2 l", done: false },
+        { name: "Eier", amount: "10 Stück", done: true },
+        { name: "Kaffee", amount: "500 g", done: false, due: true },
+    ]);
+    const [chores, setChores] = React.useState(["Fenster putzen", "Müll rausbringen", "Pflanzen gießen"]);
+    const [pick, setPick] = React.useState<string | null>(null);
+    const [alerts, setAlerts] = React.useState({ due: true, done: false });
 
     return (
         <SidebarLayout
@@ -553,6 +582,124 @@ export default function App() {
                             </TableBody>
                         </Table>
                     </Panel>
+                </div>
+
+                <Divider label={"Listen //4-11"} />
+
+                <div className={"grid gap-4 lg:grid-cols-2"}>
+                    <Panel title={"Einkauf"}>
+                        <Field>
+                            <Label>Add item</Label>
+                            <Combobox
+                                options={SUGGESTIONS}
+                                displayValue={(name) => name ?? undefined}
+                                create={(query) => query}
+                                value={pick}
+                                onChange={(name) => {
+                                    setPick(null);
+                                    if (name) setItems((all) => [...all, { name, amount: "1", done: false }]);
+                                }}
+                                placeholder={"Milch, Brot, ..."}
+                            >
+                                {(name) => (
+                                    <ComboboxOption value={name}>
+                                        <ComboboxLabel>{name}</ComboboxLabel>
+                                        {!SUGGESTIONS.includes(name) && <ComboboxDescription>New</ComboboxDescription>}
+                                    </ComboboxOption>
+                                )}
+                            </Combobox>
+                        </Field>
+                        {items.length === 0 ? (
+                            <EmptyState
+                                className={"mt-4"}
+                                variant={"bare"}
+                                icon={<ClipboardDocumentListIcon />}
+                                title={"Nothing to buy"}
+                                description={"Add an item above, it shows up here."}
+                            />
+                        ) : (
+                            <List className={"mt-4"}>
+                                {items.map((item, index) => (
+                                    <ListRow key={item.name} done={item.done} alert={item.due && !item.done}>
+                                        <Checkbox
+                                            aria-label={item.name}
+                                            checked={item.done}
+                                            onChange={(done) =>
+                                                setItems((all) =>
+                                                    all.map((it, i) => (i === index ? { ...it, done } : it)),
+                                                )
+                                            }
+                                        />
+                                        <ListContent>
+                                            <ListTitle>{item.name}</ListTitle>
+                                            <ListDetail>{item.amount}</ListDetail>
+                                        </ListContent>
+                                        <ListActions>
+                                            {item.due && !item.done && <Badge color={"alert"}>Heute</Badge>}
+                                            <Button
+                                                variant={"plain"}
+                                                aria-label={`Remove ${item.name}`}
+                                                onClick={() => setItems((all) => all.filter((_, i) => i !== index))}
+                                            >
+                                                <TrashIcon data-slot={"icon"} />
+                                            </Button>
+                                        </ListActions>
+                                    </ListRow>
+                                ))}
+                            </List>
+                        )}
+                    </Panel>
+
+                    <Panel title={"Aufgaben"}>
+                        <ReorderList values={chores} onReorder={setChores}>
+                            {chores.map((chore) => (
+                                <ReorderItem key={chore} value={chore} handleLabel={`Move ${chore}`}>
+                                    <span className={"truncate text-sm/6"}>{chore}</span>
+                                </ReorderItem>
+                            ))}
+                        </ReorderList>
+                        <Field className={"mt-5"}>
+                            <Label>Note</Label>
+                            <Textarea autoGrow={true} placeholder={"Who does what this week"} />
+                        </Field>
+                        <Field className={"mt-5"}>
+                            <Label>Invalid note</Label>
+                            <Textarea invalid={true} defaultValue={"Too long"} />
+                            <ErrorMessage>At most 200 characters.</ErrorMessage>
+                        </Field>
+                        <Fieldset className={"mt-5"}>
+                            <Legend>Notify me</Legend>
+                            <CheckboxGroup className={"mt-3"}>
+                                <CheckboxField>
+                                    <Checkbox
+                                        checked={alerts.due}
+                                        onChange={(due) => setAlerts((all) => ({ ...all, due }))}
+                                    />
+                                    <Label>When due</Label>
+                                    <Description>Once in the morning.</Description>
+                                </CheckboxField>
+                                <CheckboxField>
+                                    <Checkbox
+                                        checked={alerts.done}
+                                        onChange={(done) => setAlerts((all) => ({ ...all, done }))}
+                                    />
+                                    <Label>When done</Label>
+                                </CheckboxField>
+                                <CheckboxField disabled={true}>
+                                    <Checkbox indeterminate={true} />
+                                    <Label>Everyone</Label>
+                                    <Description>Only the owner of the list can change this.</Description>
+                                </CheckboxField>
+                            </CheckboxGroup>
+                        </Fieldset>
+                    </Panel>
+
+                    <EmptyState
+                        icon={<ClipboardDocumentListIcon />}
+                        title={"No lists yet"}
+                        description={"A list for shopping, one for chores: everyone in the house sees them."}
+                        action={<Button variant={"primary"}>New list</Button>}
+                    />
                 </div>
             </PageLayout>
 
