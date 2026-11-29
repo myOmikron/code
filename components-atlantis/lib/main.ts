@@ -56,6 +56,8 @@ export {
 export { ScreenFrame } from "./screen-frame.tsx";
 export { Sheet, type SheetProps } from "./sheet.tsx";
 export { SidebarLayout, type SidebarLayoutProps } from "./sidebar-layout.tsx";
+export { Sparkline, type SparklineBand, type SparklineProps } from "./sparkline.tsx";
+export { Stat, type StatProps, type StatTrend } from "./stat.tsx";
 export { Switch, SwitchField, type SwitchFieldProps, type SwitchProps } from "./switch.tsx";
 export {
     TabBar,

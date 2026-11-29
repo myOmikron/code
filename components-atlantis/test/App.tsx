@@ -46,6 +46,8 @@ import {
     SidebarSection,
     SidebarSpacer,
     Sheet,
+    Sparkline,
+    Stat,
     Strong,
     Switch,
     SwitchField,
@@ -152,9 +154,49 @@ export default function App() {
             >
                 <div className={"grid gap-3 sm:grid-cols-3"}>
                     <Readout label={"Ortszeit // Lantea"} value={"14:02"} detail={"Sa 29.11."} />
-                    <Readout label={"Wohnzimmer // WZ1"} value={"21.4°"} detail={"42 % Feuchte"} />
-                    <Readout label={"Bad // BD4"} value={"23.0°"} detail={"68 % Feuchte"} alert={true} />
+                    <Readout
+                        label={"Wohnzimmer // WZ1"}
+                        value={"21.4"}
+                        unit={"°C"}
+                        change={"+0.4 / 1 h"}
+                        trend={"up"}
+                        detail={"42 % Feuchte"}
+                    >
+                        <Sparkline
+                            values={[19.8, 20.1, 20.0, 20.4, 20.9, null, 21.0, 21.2, 21.4]}
+                            aria-label={"Temperatur der letzten 24 h, 19.8 bis 21.4 °C"}
+                        />
+                    </Readout>
+                    <Readout
+                        label={"Bad // BD4"}
+                        value={"68"}
+                        unit={"%"}
+                        change={"+9 / 1 h"}
+                        trend={"up"}
+                        detail={"Feuchte zu hoch"}
+                        alert={true}
+                    >
+                        <Sparkline
+                            values={[52, 54, 53, 55, 58, 63, 66, 68]}
+                            min={40}
+                            max={80}
+                            bands={[
+                                { from: 60, to: 65, tone: "warm" },
+                                { from: 65, tone: "alert" },
+                            ]}
+                            aria-label={"Feuchte der letzten 24 h, 52 bis 68 %, über der Warnschwelle 60 %"}
+                        />
+                    </Readout>
                 </div>
+
+                <Panel title={"Sensoren"}>
+                    <div className={"grid grid-cols-2 gap-4 sm:grid-cols-4"}>
+                        <Stat label={"Außen"} value={"4.2"} unit={"°C"} change={"-1.1 / 3 h"} trend={"down"} />
+                        <Stat label={"CO₂ // WZ1"} value={"820"} unit={"ppm"} change={"±0"} trend={"flat"} />
+                        <Stat label={"Strom"} value={"412"} unit={"W"} detail={"Heute 3.1 kWh"} />
+                        <Stat label={"Kühlschrank"} value={"--"} detail={"Offline seit 13:40"} alert={true} />
+                    </div>
+                </Panel>
 
                 <Divider label={"Sensor-Scan //3-09"} />
 
