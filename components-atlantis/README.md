@@ -82,7 +82,9 @@ and the `@source` that lets Tailwind see the library's classes:
 | `PageLayout`                                                                | Heading, description and actions of a page                                                     |
 | `Panel`                                                                     | A framed pane titled behind the teal square, optionally lit                                    |
 | `Tile`                                                                      | A tile with a centred head and a hanging `\|\| TAG \|\|` plate                                 |
-| `Readout`                                                                   | Label, a large value, a detail line                                                            |
+| `Readout`                                                                   | A `Stat` in a small panel, its `Sparkline` below                                               |
+| `Stat`                                                                      | Label, a large value with unit, change and trend, a detail line                                |
+| `Sparkline`                                                                 | History of a value as a small line chart, warn and alert bands                                 |
 | `Cut`                                                                       | A framed surface with the chamfered corner, for your own                                       |
 | `Heading`, `Subheading`, `Text`, `Strong`                                   | Text                                                                                           |
 | `Button`                                                                    | `primary` filled, `secondary` framed, `plain`, `danger`                                        |
