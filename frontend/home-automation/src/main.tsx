@@ -2,6 +2,7 @@ import ReactDOM from "react-dom/client";
 import "./index.css";
 import { ToastContainer } from "react-toastify";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
+import { toastClassName } from "components-atlantis";
 import "react-toastify/dist/ReactToastify.css";
 
 // Import i18n to initialize it
@@ -23,7 +24,7 @@ declare module "@tanstack/react-router" {
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
     <>
-        <ToastContainer theme={"dark"} toastClassName={"toast-message"} closeOnClick={true} />
+        <ToastContainer theme={"dark"} toastClassName={toastClassName} closeOnClick={true} />
         <RouterProvider router={router} />
     </>,
 );

@@ -1,12 +1,2 @@
 @import "tailwindcss";
 @import "components-atlantis/styles";
-
-@layer base {
-    .toast-message {
-        @apply border-atl-frame bg-atl-panel! font-atl text-atl-ink! rounded-none! border;
-    }
-
-    .toast-message > .Toastify__close-button {
-        @apply text-atl-mute!;
-    }
-}
