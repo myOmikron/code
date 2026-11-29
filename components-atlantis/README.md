@@ -81,8 +81,10 @@ and the `@source` that lets Tailwind see the library's classes:
 | `SidebarLayout`, `Sidebar*`                                                 | App shell: console frame and sidebar from `lg`, top bar and tab bar below                      |
 | `AuthLayout`                                                                | One console frame in the middle of the screen, before login                                    |
 | `PageLayout`                                                                | Heading, description and actions of a page                                                     |
+| `Outlet`                                                                    | The router's `Outlet` in `Suspense`, the spinning gate ring while the child route loads        |
 | `Panel`                                                                     | A framed pane titled behind the teal square, optionally lit                                    |
 | `Tile`                                                                      | A tile with a centred head and a hanging `\|\| TAG \|\|` plate                                 |
+| `LinkCard`                                                                  | A chamfered card that leads to another page: icon cell, title, a line below, the arrow         |
 | `Readout`                                                                   | A `Stat` in a small panel, its `Sparkline` below                                               |
 | `Stat`                                                                      | Label, a large value with unit, change and trend, a detail line                                |
 | `Sparkline`                                                                 | History of a value as a small line chart, warn and alert bands                                 |
@@ -98,10 +100,12 @@ and the `@source` that lets Tailwind see the library's classes:
 | `DateInput`, `TimeInput`, `DateTimeInput`                                   | Native date and time inputs in the dark scheme, phones open their own picker                   |
 | `RadioGroup`, `RadioField`, `Radio`                                         | One of a few options, a square slot that lights up                                             |
 | `RadioTileGroup`, `RadioTile`                                               | One of a few options as chamfered tiles, the selected one filled teal                          |
+| `FilterTileGroup`, `FilterTile`, `CheckboxFilterTile`                       | Filters as tiles with their counts, the selected one filled teal; one of them or several       |
 | `Slider`                                                                    | A dimmer or thermostat level on a track of bars, a native range input underneath               |
 | `SegmentedControl`, `Segment`                                               | Aus / Auto / An side by side, the selected segment filled teal; generic over its value         |
 | `Checkbox`, `CheckboxField`, `CheckboxGroup`                                | A square box that fills teal when checked, its label beside it                                 |
 | `Textarea`                                                                  | Multi-line `Input`, optionally growing with its content                                        |
+| `Attachment`, `AttachmentMedia`, `AttachmentTrigger`, `Attachment*`         | A file: dashed while idle, the gate dials while it uploads, red when failed; picks and drops   |
 | `Combobox`, `ComboboxOption`, `ComboboxLabel`, `ComboboxDescription`        | Suggestions while typing, optionally the typed text as a new value                             |
 | `List`, `ListRow`, `ListContent`, `ListTitle`, `ListDetail`, `ListActions`  | Rows of a shopping or todo list: control, title, detail, actions; `done` strikes through       |
 | `ReorderList`, `ReorderItem`                                                | Sorted by dragging the grip, by touch, mouse or arrow keys                                     |
@@ -112,6 +116,7 @@ and the `@source` that lets Tailwind see the library's classes:
 | `Badge`                                                                     | Status cell, outlined or filled (`on`)                                                         |
 | `DescriptionList`, `DescriptionTerm`, `DescriptionDetails`                  | Term and value pairs, stacked on phones, side by side from `sm`                                |
 | `Table`, `TableHead`, `TableBody`, `TableRow`, `TableHeader`, `TableCell`   | Data table; scrolls sideways on phones or, `stacked`, shows each row as labelled cells         |
+| `DataTable`, `useDataTable`, `createColumnHelper`                           | A `Table` on TanStack Table: headers that sort, a global filter, pages, rows grouped           |
 | `ConfirmDialog`                                                             | Asks before an action, `danger` by default, the ring while it runs                             |
 | `toastClassName`                                                            | The console look for react-toastify, the `ToastContainer`'s `toastClassName`                   |
 | `Meter`                                                                     | A level as a stack of bars, horizontal or vertical                                             |
