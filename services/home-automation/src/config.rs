@@ -21,6 +21,9 @@ pub struct Config {
 
     /// The OpenID provider the household logs in through
     pub openid_provider: OpenIdProviderSetup,
+
+    /// Base url of Node-RED's http endpoints, which press the Switches
+    pub node_red_url: Url,
 }
 
 /// The id the OpenID provider is configured under
@@ -43,6 +46,8 @@ pub fn load() -> Result<Config, ConfigError> {
     let oidc_client_secret = env.require("OIDC_CLIENT_SECRET");
     let oidc_display_name = env.optional("OIDC_DISPLAY_NAME", "SSO");
 
+    let node_red_url = env.require_parse::<Url>("NODE_RED_URL");
+
     env.finish()?;
 
     Ok(Config {
@@ -62,5 +67,6 @@ pub fn load() -> Result<Config, ConfigError> {
             client_secret: ClientSecret::Shared(oidc_client_secret.unwrap()),
             admits_on_first_login: true,
         },
+        node_red_url: node_red_url.unwrap(),
     })
 }

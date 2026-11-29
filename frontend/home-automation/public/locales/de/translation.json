@@ -1,6 +1,7 @@
 {
     "accessibility": {
-        "close-menu": "Men\u00fc schlie\u00dfen"
+        "close-menu": "Men\u00fc schlie\u00dfen",
+        "loading": "Wird geladen"
     },
     "button": {
         "automations": "Automationen",
@@ -34,6 +35,12 @@
     "label": {
         "group-account": "Konto",
         "group-everyday": "Alltag",
-        "group-home": "Zuhause"
+        "group-home": "Zuhause",
+        "room-bathroom": "Bad",
+        "room-bedroom": "Schlafzimmer",
+        "room-hallway": "Flur",
+        "room-kitchen": "K\u00fcche",
+        "room-living-room": "Wohnzimmer",
+        "room-utility-room": "Hauswirtschaftsraum"
     }
 }

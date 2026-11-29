@@ -16,8 +16,12 @@ import * as runtime from '../runtime';
 import type {
     ApiErrorResponse,
     GetOpenIdProviderResponse,
+    GetSwitchesResponse,
     MeResponse,
+    PressResponse,
+    PressSwitchRequest,
     StartOidcLogin200Response,
+    SwitchId,
 } from '../models/index';
 
 export interface FinishOidcLoginRequest {
@@ -33,6 +37,17 @@ export interface FinishOidcLoginRequest {
      * 
      */
     state?: string;
+}
+
+export interface PressSwitchOperationRequest {
+    /**
+     * 
+     */
+    _switch: SwitchId;
+    /**
+     * 
+     */
+    PressSwitchRequest: PressSwitchRequest;
 }
 
 /**
@@ -130,6 +145,45 @@ export class DefaultApi extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for getSwitches without sending the request
+     */
+    async getSwitchesRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/api/frontend/v1/switches`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * The rooms with Switches and what the app can press on them
+     * The rooms with Switches and what the app can press on them
+     */
+    async getSwitchesRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetSwitchesResponse>> {
+        const requestOptions = await this.getSwitchesRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response);
+    }
+
+    /**
+     * The rooms with Switches and what the app can press on them
+     * The rooms with Switches and what the app can press on them
+     */
+    async getSwitches(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<GetSwitchesResponse> {
+        const response = await this.getSwitchesRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
      * Creates request options for logout without sending the request
      */
     async logoutRequestOpts(): Promise<runtime.RequestOpts> {
@@ -203,6 +257,102 @@ export class DefaultApi extends runtime.BaseAPI {
      */
     async me(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<MeResponse> {
         const response = await this.meRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for pressAllOff without sending the request
+     */
+    async pressAllOffRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/api/frontend/v1/switches/all-off`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Press `off` on every Switch  The hallway goes back to motion control, as its `off` does.
+     * Press `off` on every Switch
+     */
+    async pressAllOffRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PressResponse>> {
+        const requestOptions = await this.pressAllOffRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response);
+    }
+
+    /**
+     * Press `off` on every Switch  The hallway goes back to motion control, as its `off` does.
+     * Press `off` on every Switch
+     */
+    async pressAllOff(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PressResponse> {
+        const response = await this.pressAllOffRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for pressSwitch without sending the request
+     */
+    async pressSwitchRequestOpts(requestParameters: PressSwitchOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['_switch'] == null) {
+            throw new runtime.RequiredError(
+                '_switch',
+                'Required parameter "_switch" was null or undefined when calling pressSwitch().'
+            );
+        }
+
+        if (requestParameters['PressSwitchRequest'] == null) {
+            throw new runtime.RequiredError(
+                'PressSwitchRequest',
+                'Required parameter "PressSwitchRequest" was null or undefined when calling pressSwitch().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/api/frontend/v1/switches/{switch}`;
+        urlPath = urlPath.replace('{switch}', encodeURIComponent(String(requestParameters['_switch'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: requestParameters['PressSwitchRequest'],
+        };
+    }
+
+    /**
+     * Press a button on a Switch  An Action the Switch does not offer is a bad request. `failed` names the Switch when Node-RED did not take the press.
+     * Press a button on a Switch
+     */
+    async pressSwitchRaw(requestParameters: PressSwitchOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<PressResponse>> {
+        const requestOptions = await this.pressSwitchRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response);
+    }
+
+    /**
+     * Press a button on a Switch  An Action the Switch does not offer is a bad request. `failed` names the Switch when Node-RED did not take the press.
+     * Press a button on a Switch
+     */
+    async pressSwitch(requestParameters: PressSwitchOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PressResponse> {
+        const response = await this.pressSwitchRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

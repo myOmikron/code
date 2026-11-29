@@ -1,0 +1,18 @@
+{
+    "button": {
+        "all-off": "All off",
+        "automatic": "Automatic",
+        "off": "Off",
+        "on": "On",
+        "scene-moody": "Moody",
+        "scene-pen-and-paper": "Pen & Paper",
+        "stay-on": "Stay on"
+    },
+    "label": {
+        "switch-kitchen-counter": "Counter"
+    },
+    "toast": {
+        "all-off": "All off, the hallway follows motion again.",
+        "press-failed": "Node-RED did not respond. Please try again."
+    }
+}

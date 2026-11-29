@@ -23,11 +23,15 @@ use service_bootstrap::PUBLIC_HTTP;
 use crate::cli::Cli;
 use crate::cli::Command;
 use crate::config::Config;
+use crate::modules::node_red::NodeRed;
+use crate::modules::node_red::NodeRedSetup;
 
 pub mod cli;
 pub mod config;
+pub mod house;
 pub mod http;
 pub mod models;
+pub mod modules;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
@@ -72,7 +76,10 @@ pub async fn init_modules(
         .register_module::<Database>(DatabaseSetup::Custom(DatabaseConfiguration::new(
             config.database_driver.clone(),
         )))
-        .register_module::<IdentityModule>(identity_setup(config));
+        .register_module::<IdentityModule>(identity_setup(config))
+        .register_module::<NodeRed>(NodeRedSetup {
+            base_url: Some(config.node_red_url.clone()),
+        });
     builder.init_modules().await
 }
 

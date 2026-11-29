@@ -1,0 +1,18 @@
+{
+    "button": {
+        "all-off": "Alles aus",
+        "automatic": "Automatik",
+        "off": "Aus",
+        "on": "An",
+        "scene-moody": "Moody",
+        "scene-pen-and-paper": "Pen & Paper",
+        "stay-on": "Dauerhaft an"
+    },
+    "label": {
+        "switch-kitchen-counter": "Arbeitsplatte"
+    },
+    "toast": {
+        "all-off": "Alles aus, der Flur läuft wieder über die Bewegung.",
+        "press-failed": "Node-RED hat nicht reagiert. Bitte versuche es noch einmal."
+    }
+}

@@ -1,7 +1,7 @@
-import { createRootRoute, ErrorComponentProps, Outlet } from "@tanstack/react-router";
+import { createRootRoute, ErrorComponentProps } from "@tanstack/react-router";
 import React from "react";
 import { ErrorContext } from "src/context/error-context";
-import { Button, Heading, Panel, Text } from "components-atlantis";
+import { Button, Heading, Outlet, Panel, Text } from "components-atlantis";
 
 /**
  * The root error component

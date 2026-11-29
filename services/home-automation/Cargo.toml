@@ -27,6 +27,11 @@ tracing = { workspace = true }
 
 # Async
 tokio = { workspace = true }
+futures = { workspace = true }
+
+# Http client for Node-RED
+reqwest = { workspace = true }
+thiserror = { workspace = true }
 
 [lints]
 workspace = true
