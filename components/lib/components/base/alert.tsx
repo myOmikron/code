@@ -74,7 +74,7 @@ export function Alert(props: AlertProps) {
                         className={clsx(
                             className,
                             sizes[size],
-                            "row-start-2 w-full rounded-2xl bg-white p-(--gutter) shadow-lg ring-1 ring-zinc-950/10 [--gutter:--spacing(8)] sm:rounded-2xl sm:[--gutter:--spacing(6)] dark:bg-zinc-900 dark:ring-white/10 forced-colors:outline",
+                            "row-start-2 w-full rounded-2xl bg-(--surface-popover) p-(--gutter) shadow-lg ring-1 ring-zinc-950/10 [--gutter:--spacing(8)] sm:rounded-2xl sm:[--gutter:--spacing(6)] dark:ring-white/10 forced-colors:outline",
                             // Capped like {@link Dialog}, and for the same
                             // reason: the backdrop has to stay reachable.
                             "max-sm:max-h-[66vh] max-sm:overflow-y-auto max-sm:overscroll-contain",

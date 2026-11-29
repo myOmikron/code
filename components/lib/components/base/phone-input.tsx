@@ -256,7 +256,7 @@ export function PhoneInput(props: PhoneInputProps) {
                                 "[--anchor-gap:--spacing(2)] [--anchor-padding:--spacing(4)]",
                                 "isolate z-50 max-h-72 w-80 max-w-[calc(100vw-2rem)] scroll-py-1 rounded-xl p-1 select-none empty:invisible",
                                 "overflow-y-auto overscroll-contain outline outline-transparent focus:outline-hidden",
-                                "bg-white/90 backdrop-blur-xl dark:bg-zinc-800/90",
+                                "bg-[var(--surface-listbox,var(--color-white))]/90 backdrop-blur-xl dark:bg-[var(--surface-listbox,var(--color-zinc-800))]/90",
                                 "shadow-lg ring-1 ring-zinc-950/10 dark:ring-white/10 dark:ring-inset",
                                 "transition-opacity duration-100 ease-in data-closed:data-leave:opacity-0",
                             )}

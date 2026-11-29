@@ -38,6 +38,8 @@ export type PaginationPreviousProps = React.PropsWithChildren<{
     search?: LinkProps["search"];
     /** Additional CSS classes */
     className?: string;
+    /** Used to disable the button manually */
+    disabled?: boolean;
     /** Click handler */
     onClick?: () => void;
 }>;
@@ -46,12 +48,14 @@ export type PaginationPreviousProps = React.PropsWithChildren<{
  * The 'Previous' button of a {@link Pagination}
  */
 export function PaginationPrevious(props: PaginationPreviousProps) {
-    const { href = null, params, search, className, children = "Previous", onClick } = props;
+    const { href = null, params, search, className, children = "Previous", onClick, disabled } = props;
+    const isDisabled = disabled ?? href === null;
+
     return (
         <span className={clsx(className, "grow basis-0")}>
             <Button
                 onClick={onClick}
-                {...(href === null ? { disabled: true } : { href, params, search })}
+                {...(isDisabled ? { disabled: true } : href != null ? { href, params, search } : {})}
                 plain
                 aria-label="Previous page"
             >
@@ -81,6 +85,8 @@ export type PaginationNextProps = React.PropsWithChildren<{
     search?: LinkProps["search"];
     /** Additional CSS classes */
     className?: string;
+    /** Used to disable the button manually */
+    disabled?: boolean;
     /** Click handler */
     onClick?: () => void;
 }>;
@@ -89,16 +95,14 @@ export type PaginationNextProps = React.PropsWithChildren<{
  * The 'Next' button of a {@link Pagination}
  */
 export function PaginationNext(props: PaginationNextProps) {
-    const { href = null, params, search, className, children = "Next", onClick } = props;
+    const { href = null, params, search, className, children = "Next", onClick, disabled } = props;
+    const isDisabled = disabled ?? href === null;
+
     return (
         <span className={clsx(className, "flex grow basis-0 justify-end")}>
-            {/* `params` and `search` belong inside the branch, as in
-                `PaginationPrevious`: without an `href` the button renders as a
-                plain `<button>`, and routing props would be handed straight to
-                the DOM element. */}
             <Button
                 onClick={onClick}
-                {...(href === null ? { disabled: true } : { href, params, search })}
+                {...(isDisabled ? { disabled: true } : href != null ? { href, params, search } : {})}
                 plain
                 aria-label="Next page"
             >
@@ -146,21 +150,26 @@ export type PaginationPageProps = React.PropsWithChildren<{
  * A single page number button within a {@link PaginationList}
  */
 export function PaginationPage(props: PaginationPageProps) {
-    const { className, current = false, children, onClick, ...other } = props;
-    return (
-        <Button
-            {...other}
-            onClick={onClick}
-            plain
-            aria-label={`Page ${children}`}
-            aria-current={current ? "page" : undefined}
-            className={clsx(
-                className,
-                "min-w-[2.25rem] before:absolute before:-inset-px before:rounded-lg",
-                current && "before:bg-zinc-950/5 dark:before:bg-white/10",
-            )}
-        >
-            <span className="-mx-0.5">{children}</span>
+    const { className, current = false, children, onClick, href, params, search } = props;
+    const shared = {
+        plain: true,
+        "aria-label": `Page ${children}`,
+        "aria-current": current ? ("page" as const) : undefined,
+        className: clsx(
+            className,
+            "min-w-[2.25rem] before:absolute before:-inset-px before:rounded-lg",
+            current && "before:bg-zinc-950/5 dark:before:bg-white/10",
+        ),
+    } as const;
+    const content = <span className="-mx-0.5">{children}</span>;
+
+    return href !== undefined ? (
+        <Button {...shared} href={href} params={params} search={search} onClick={onClick}>
+            {content}
+        </Button>
+    ) : (
+        <Button {...shared} onClick={onClick}>
+            {content}
         </Button>
     );
 }

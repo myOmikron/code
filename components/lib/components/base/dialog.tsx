@@ -115,7 +115,7 @@ export function Dialog(props: RawDialogProps) {
                         className={clsx(
                             className,
                             sizes[size],
-                            "row-start-2 w-full min-w-0 rounded-t-3xl bg-white p-(--gutter) shadow-lg ring-1 ring-zinc-950/10 [--gutter:--spacing(8)] sm:mb-auto sm:rounded-2xl dark:bg-zinc-900 dark:ring-white/10 forced-colors:outline",
+                            "row-start-2 w-full min-w-0 rounded-t-3xl bg-(--surface-popover) p-(--gutter) shadow-lg ring-1 ring-zinc-950/10 [--gutter:--spacing(8)] sm:mb-auto sm:rounded-2xl dark:ring-white/10 forced-colors:outline",
                             "max-sm:pb-[max(var(--gutter),calc(env(safe-area-inset-bottom)+0.75rem))]",
                             "max-h-[85dvh] overflow-y-auto overscroll-contain max-sm:max-h-[calc(100dvh-2.5rem-env(safe-area-inset-top))]",
                             "transition duration-100 will-change-transform data-closed:translate-y-12 data-closed:opacity-0 data-enter:ease-out data-leave:ease-in sm:data-closed:translate-y-0 sm:data-closed:data-enter:scale-95",
@@ -170,7 +170,7 @@ export function DialogCloseButton(props: DialogCloseButtonProps) {
             <Headless.Button
                 onClick={props.onClose}
                 aria-label={tg("button.close", { defaultValue: "Close" })}
-                className="absolute -top-[calc(var(--gutter)-0.75rem)] -right-[calc(var(--gutter)-0.75rem)] rounded-full bg-white p-1.5 text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-950 focus:outline-hidden data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-blue-500 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white pointer-coarse:p-2"
+                className="absolute -top-[calc(var(--gutter)-0.75rem)] -right-[calc(var(--gutter)-0.75rem)] rounded-full bg-(--surface-popover) p-1.5 text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-950 focus:outline-hidden data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-blue-500 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white pointer-coarse:p-2"
             >
                 <XMarkIcon className="size-5" />
             </Headless.Button>

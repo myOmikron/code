@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, LinkProps } from "./link";
-import { motion } from "motion/react";
+import { LayoutGroup, motion } from "motion/react";
 import { TouchTarget } from "./button";
 import clsx from "clsx";
 
@@ -16,14 +16,17 @@ export type TabLayoutProps = {
  * Tabs
  */
 export function TabMenu(props: TabLayoutProps) {
+    const id = React.useId();
     return (
-        <nav
-            className={
-                "flex [scrollbar-width:none] gap-6 overflow-x-auto border-b border-zinc-300 pb-1.5 dark:border-zinc-700 [&::-webkit-scrollbar]:hidden"
-            }
-        >
-            {props.children}
-        </nav>
+        <LayoutGroup id={id}>
+            <nav
+                className={
+                    "flex [scrollbar-width:none] gap-6 overflow-x-auto border-b border-zinc-300 pb-1.5 dark:border-zinc-700 [&::-webkit-scrollbar]:hidden"
+                }
+            >
+                {props.children}
+            </nav>
+        </LayoutGroup>
     );
 }
 
