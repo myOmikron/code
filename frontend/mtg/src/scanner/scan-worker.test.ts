@@ -35,8 +35,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     mocks.backend = "wasm";
     mocks.loadIndex.mockResolvedValue({ manifest: { count: 1 }, warm: mocks.warm });
-    mocks.loadModel.mockImplementation(async (_progress, _strategy, model = "dinov2-small") => ({
-        model,
+    mocks.loadModel.mockImplementation(async () => ({
         backend: mocks.backend,
         runtime: "test",
         notes: [],
@@ -105,10 +104,10 @@ describe("live worker scheduling", () => {
         });
         mocks.loadModel.mockImplementationOnce(async () => {
             expect(mocks.loadCv).not.toHaveBeenCalled();
-            return { model: "dhv-embed", backend: "wasm", runtime: "test", notes: [] };
+            return { backend: "wasm", runtime: "test", notes: [] };
         });
         await scan();
-        expect(mocks.loadModel).toHaveBeenCalledWith(expect.any(Function), "off", "dhv-embed");
+        expect(mocks.loadModel).toHaveBeenCalledWith(expect.any(Function), "off");
         expect(mocks.loadCv).toHaveBeenCalledOnce();
         expect(mocks.loadOcr).not.toHaveBeenCalled();
         expect(mocks.warm).not.toHaveBeenCalled();
@@ -262,35 +261,21 @@ describe("embedding model", () => {
         return scope;
     }
 
-    it("loads the requested model with its own index and reports it", async () => {
+    it("loads dhv-embed with its index, without the title reader, and reports it", async () => {
         const scope = await worker();
-        await scope.onmessage({ data: { type: "load", id: 1, model: "dhv-embed" } });
-        expect(mocks.loadIndex).toHaveBeenCalledWith(expect.any(Function), "dhv-embed");
-        expect(mocks.loadModel).toHaveBeenCalledWith(expect.any(Function), "full", "dhv-embed");
+        await scope.onmessage({ data: { type: "load", id: 1, language: "de", model: "dinov2-small" } });
+        expect(mocks.loadIndex).toHaveBeenCalledWith(expect.any(Function));
+        expect(mocks.loadModel).toHaveBeenCalledWith(expect.any(Function), "full");
+        expect(mocks.loadCv).toHaveBeenCalledOnce();
+        expect(mocks.loadOcr).not.toHaveBeenCalled();
         expect(scope.postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "ready", model: "dhv-embed" }));
     });
 
-    it("refuses a load for another model than the one it holds", async () => {
+    it("answers a second load from the first", async () => {
         const scope = await worker();
         await scope.onmessage({ data: { type: "load", id: 1 } });
-        await scope.onmessage({ data: { type: "load", id: 2, model: "dinov2-small" } });
-        expect(scope.postMessage).toHaveBeenCalledWith(
-            expect.objectContaining({ type: "error", id: 2, message: expect.stringContaining("dhv-embed") }),
-        );
+        await scope.onmessage({ data: { type: "load", id: 2 } });
+        expect(scope.postMessage).toHaveBeenCalledWith(expect.objectContaining({ type: "ready", id: 2 }));
         expect(mocks.loadModel).toHaveBeenCalledOnce();
-    });
-
-    it("loads dhv-embed when no model is named, without the title reader", async () => {
-        const scope = await worker();
-        await scope.onmessage({ data: { type: "load", id: 1 } });
-        expect(mocks.loadModel).toHaveBeenCalledWith(expect.any(Function), "full", "dhv-embed");
-        expect(mocks.loadCv).toHaveBeenCalledOnce();
-        expect(mocks.loadOcr).not.toHaveBeenCalled();
-    });
-
-    it("warms the title reader alongside DINOv2", async () => {
-        const scope = await worker();
-        await scope.onmessage({ data: { type: "load", id: 1, model: "dinov2-small", language: "de" } });
-        expect(mocks.loadOcr).toHaveBeenCalledWith("de");
     });
 });

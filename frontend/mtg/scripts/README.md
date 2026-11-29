@@ -1,17 +1,18 @@
 # Scanner index
 
-The scanner searches a packed index of reference vectors (`public/data/scan-index` for
-DINOv2, `public/data/scan-index-dhv` for dhv-embed), built in three steps:
+The scanner searches a packed index of dhv-embed reference vectors (`public/data/scan-index-dhv`),
+built in three steps:
 
 | Step | Command | Writes |
 | --- | --- | --- |
 | fetch | `pnpm run scan:fetch` | Scryfall bulk files, `images/`, `faces.jsonl` in the cache |
-| embed | `pnpm run scan:embed --model M` | a vector store under the embeddings directory |
-| pack | `pnpm run scan:pack --model M` | `public/data/<index>/` (PCA, int8, `cards.json.gz`, manifest) |
+| embed | `pnpm run scan:embed` | a vector store under the embeddings directory |
+| pack | `pnpm run scan:pack` | `public/data/scan-index-dhv/` (PCA, int8, `cards.json.gz`, manifest) |
 
-`pnpm run scan:selftest --model M` then embeds sample reference images and expects each to
-find itself; `pnpm run scan:verify <photos> <truth> --recall-only --model M` measures recall
-on photographed cards.
+`pnpm run scan:selftest` then embeds sample reference images and expects each to find itself;
+`pnpm run scan:verify <photos> <truth> --recall-only` measures recall on photographed cards.
+`--model-file F` runs another export of the model (the index manifest records which one it was
+built with).
 
 ## Where things live
 
@@ -58,15 +59,18 @@ different index even when its faces and vectors are the same.
 
 1. `pnpm run scan:fetch`. Downloads the current bulk files, the new images and every image
    Scryfall replaced, and rewrites `faces.jsonl`.
-2. `pnpm run scan:embed --model dinov2-small` and `pnpm run scan:embed --model dhv-embed`.
-   Only the new and changed faces are embedded: a set of ~2,000 faces in six languages takes
-   about a minute per model.
-3. `pnpm run scan:pack --model dinov2-small` and `pnpm run scan:pack --model dhv-embed`.
-4. `pnpm run scan:selftest` and `pnpm run scan:selftest --model dhv-embed`; for a recall
-   check, `scan:verify --recall-only` on the photo sets.
+2. `pnpm run scan:embed`. Only the new and changed faces are embedded: a set of ~2,000 faces in
+   six languages takes about a minute.
+3. `pnpm run scan:pack`.
+4. `pnpm run scan:selftest`; for a recall check, `scan:verify --recall-only` on the photo sets.
 5. Ship the assets: `just mtg-assets vN`, `just mtg-assets-push vN`, set
    `ARG MTG_ASSETS_VERSION=vN` in `frontend/mtg/Dockerfile`, commit with a Release note fragment
    (`release-notes/README.md`), and release with `just release mtg <version>`.
+
+The asset image takes `public/data/scan-index-dhv` and nothing else from `public/data`
+(`frontend/mtg/assets.Dockerfile`), and the app build copies only that directory out of it. A
+`public/data/scan-index` left from the DINOv2 scanner is therefore never shipped again, from any
+asset image; it can be deleted, together with `public/models/dinov2-small.onnx`.
 
 All of this, from fetch to the signed tag, is one command on a clean, up-to-date `main` of the
 machine that holds the corpus:
@@ -76,14 +80,14 @@ SCAN_CACHE=/path/to/.cache/scryfall just mtg-index-release v3 0.74.0
 ```
 
 It refuses to start on a dirty or outdated `main`, an existing tag or an asset version already
-pinned, embeds and packs both models, stops on a failed self-test, pushes the asset image, pins it,
+pinned, embeds and packs the index, stops on a failed self-test, pushes the asset image, pins it,
 adds a Release note, commits and runs `just release mtg <version>`. It never pushes git; it prints
 the `git push origin main mtg/v<version>` to run.
 
 ## Full build
 
 The same commands from an empty cache, with `--parallel 4 --threads 6` on `scan:embed`: some
-hours of downloads (450k images) and about an hour of embedding per model on 24 cores.
+hours of downloads (450k images) and about an hour of embedding on 24 cores.
 
 ## Converting a row-ordered vector file
 
@@ -91,7 +95,7 @@ Vector files of the old builder (`<model>.<slug>.f32`, one row per line of the `
 were built against) convert without inference:
 
 ```sh
-pnpm run scan:embed --model dhv-embed --import-rows .cache/embeddings/dhv-embed.bilinear.mtg_embed_fp32.f32 --dry-run
+pnpm run scan:embed --import-rows .cache/embeddings/dhv-embed.bilinear.mtg_embed_fp32.f32 --dry-run
 ```
 
 It refuses a file whose row count or sidecar disagrees with the catalogue, embeds ~100 sampled

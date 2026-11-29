@@ -45,7 +45,7 @@ const SCAN_CHUNK = 4096;
  */
 export type StoreIdentity = {
     formatVersion: 1;
-    /** The embedding model's id, `EmbeddingModel` */
+    /** The embedding model's id, `EMBEDDING_MODEL.id` */
     model: string;
     /** Base name of the ONNX file, which the index manifest carries */
     modelFile: string;

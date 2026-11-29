@@ -19,7 +19,7 @@ import { titleStrip } from "../src/scanner/ocr";
 import type { RgbaImage } from "../src/scanner/card-detect";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const indexDir = join(here, "..", "public", "data", "scan-index");
+const indexDir = join(here, "..", "public", "data", "scan-index-dhv");
 
 function option(flag: string, fallback: string): string {
     const index = process.argv.indexOf(flag);
@@ -32,15 +32,12 @@ const width = Number(option("--width", "1080"));
 const langPath = option("--lang", join(here, "..", "public", "tesseract"));
 
 const manifest = JSON.parse(await readFile(join(indexDir, "manifest.json"), "utf8"));
-const index = createEmbeddingIndex(
-    {
-        manifest,
-        projection: (await readFile(join(indexDir, "projection.f32"))).buffer as ArrayBuffer,
-        vectors: (await readFile(join(indexDir, "vectors.i8"))).buffer as ArrayBuffer,
-        cards: JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8")),
-    },
-    { model: "dinov2-small" },
-);
+const index = createEmbeddingIndex({
+    manifest,
+    projection: (await readFile(join(indexDir, "projection.f32"))).buffer as ArrayBuffer,
+    vectors: (await readFile(join(indexDir, "vectors.i8"))).buffer as ArrayBuffer,
+    cards: JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8")),
+});
 
 const worker = await createWorker(option("--model", "mtg"), 1, {
     langPath,

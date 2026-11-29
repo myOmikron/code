@@ -5,11 +5,11 @@ import type { IndexBuffers, IndexManifest } from "./embedding-index";
 /**
  * A two-row index whose manifest says it was built a given way
  *
- * @param manifest what differs from a DINOv2 index
+ * @param manifest what differs from a dhv-embed index
  * @returns the buffers
  */
 function buffers(manifest: Partial<IndexManifest>): IndexBuffers {
-    const sourceDim = manifest.sourceDim ?? 768;
+    const sourceDim = manifest.sourceDim ?? 256;
     const dim = 2;
     const projection = new Float32Array((dim + 1) * sourceDim);
     projection[sourceDim] = 1;
@@ -17,8 +17,9 @@ function buffers(manifest: Partial<IndexManifest>): IndexBuffers {
     return {
         manifest: {
             formatVersion: 1,
-            model: "dinov2-small",
-            preprocessing: "area224",
+            model: "dhv-embed",
+            modelFile: "mtg_embed_fp32.onnx",
+            preprocessing: "bilinear448x320",
             sourceDim,
             dim,
             count: 2,
@@ -34,61 +35,48 @@ function buffers(manifest: Partial<IndexManifest>): IndexBuffers {
     };
 }
 
-const dhv: Partial<IndexManifest> = {
-    model: "dhv-embed",
-    modelFile: "mtg_embed_fp32.onnx",
-    preprocessing: "bilinear448x320",
-    sourceDim: 256,
+/** The manifest of the DINOv2 index earlier asset images shipped. */
+const dinov2: Partial<IndexManifest> = {
+    model: "dinov2-small",
+    modelFile: undefined,
+    preprocessing: "area224",
+    sourceDim: 768,
 };
 
 describe("model and index pairing", () => {
-    it("opens the shipped DINOv2 index, which predates the model file record", () => {
-        const index = createEmbeddingIndex(buffers({}), { model: "dinov2-small" });
-        const query = new Float32Array(768);
+    it("opens a dhv-embed index", () => {
+        const index = createEmbeddingIndex(buffers({}));
+        const query = new Float32Array(256);
         query[1] = 1;
         expect(index.search(index.project(query), 1)[0].printing.name).toBe("Beta");
     });
 
-    it("opens a dhv-embed index for dhv-embed queries", () => {
-        const index = createEmbeddingIndex(buffers(dhv), { model: "dhv-embed" });
-        const query = new Float32Array(256);
-        query[0] = 1;
-        expect(index.search(index.project(query), 1)[0].printing.name).toBe("Alpha");
+    it("refuses the DINOv2 index", () => {
+        expect(() => createEmbeddingIndex(buffers(dinov2))).toThrow('"dinov2-small"');
     });
 
-    it("refuses a DINOv2 index for dhv-embed queries", () => {
-        expect(() => createEmbeddingIndex(buffers({}), { model: "dhv-embed" })).toThrow('"dinov2-small"');
-    });
-
-    it("refuses a dhv-embed index for DINOv2 queries", () => {
-        expect(() => createEmbeddingIndex(buffers(dhv), { model: "dinov2-small" })).toThrow('"dhv-embed"');
-    });
-
-    it("refuses an index built with another export of the same model", () => {
+    it("refuses an index built with another export of the model", () => {
+        expect(() => createEmbeddingIndex(buffers({ modelFile: "mtg_embed_int8.onnx" }))).toThrow(
+            "mtg_embed_int8.onnx",
+        );
+        expect(() => createEmbeddingIndex(buffers({}), { modelFile: "mtg_embed_int8.onnx" })).toThrow(
+            "mtg_embed_fp32.onnx",
+        );
         expect(() =>
-            createEmbeddingIndex(buffers({ ...dhv, modelFile: "mtg_embed_int8.onnx" }), { model: "dhv-embed" }),
-        ).toThrow("mtg_embed_int8.onnx");
-        expect(() =>
-            createEmbeddingIndex(buffers(dhv), { model: "dhv-embed", modelFile: "mtg_embed_int8.onnx" }),
-        ).toThrow("mtg_embed_fp32.onnx");
+            createEmbeddingIndex(buffers({ modelFile: "mtg_embed_int8.onnx" }), { modelFile: "mtg_embed_int8.onnx" }),
+        ).not.toThrow();
+    });
+
+    it("refuses an index that does not say which model file it was built with", () => {
+        expect(() => createEmbeddingIndex(buffers({ modelFile: undefined }))).toThrow("unbekannt");
     });
 
     it("refuses an index built with other preprocessing", () => {
-        expect(() =>
-            createEmbeddingIndex(buffers({ ...dhv, preprocessing: "area224" }), { model: "dhv-embed" }),
-        ).toThrow("bilinear448x320");
-        expect(() =>
-            createEmbeddingIndex(buffers({}), { model: "dinov2-small", preprocessing: "clahe4+area224" }),
-        ).toThrow("clahe4");
+        expect(() => createEmbeddingIndex(buffers({ preprocessing: "area224" }))).toThrow("bilinear448x320");
     });
 
     it("refuses an index whose source vectors are not the model's length", () => {
-        expect(() => createEmbeddingIndex(buffers({ ...dhv, sourceDim: 768 }), { model: "dhv-embed" })).toThrow("768");
-    });
-
-    it("expects dhv-embed when the caller names no model", () => {
-        expect(() => createEmbeddingIndex(buffers({}))).toThrow('"dhv-embed"');
-        expect(() => createEmbeddingIndex(buffers(dhv))).not.toThrow();
+        expect(() => createEmbeddingIndex(buffers({ sourceDim: 768 }))).toThrow("768");
     });
 
     it("refuses a manifest that names no model", () => {
@@ -108,7 +96,7 @@ describe("name matching", () => {
             { i: "f", n: "Findar", s: "aaa", c: "1", l: "en", f: 0 },
             { i: "w", n: "Windfall", s: "bbb", c: "2", l: "en", f: 0 },
         ];
-        return createEmbeddingIndex(source, { model: "dinov2-small" });
+        return createEmbeddingIndex(source);
     }
 
     it("says how a reading matched", () => {

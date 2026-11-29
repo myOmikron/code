@@ -23,7 +23,7 @@ import type { Shortcoming } from "./frame-gate";
 import { measureFrame } from "./image-quality";
 import { decideScan } from "./scan-decision";
 import type { ScanOutcome } from "./scan-decision";
-import { DEFAULT_SCANNER_TUNING, readsTitle } from "./scanner-tuning";
+import { DEFAULT_SCANNER_TUNING } from "./scanner-tuning";
 import type { AgreementTuning, DetectionTuning, ScannerTuning } from "./scanner-tuning";
 import type { PreviewReadout, VerificationReadout } from "./scan-readout";
 
@@ -255,10 +255,8 @@ export function resetFrameGate(): void {
     frameGate.reset();
 }
 
-/** Why the title was not read on a device where an Admin switched reading off. */
-const OCR_SWITCHED_OFF = "OCR im Debug-Modus abgeschaltet";
-/** Why the title was not read with a model whose picture path is quick enough on its own. */
-const OCR_NOT_FOR_MODEL = "OCR für dieses Modell standardmäßig aus";
+/** Why the title was not read unless an Admin switched reading on. */
+const OCR_SWITCHED_OFF = "OCR aus, im Debug-Modus einschaltbar";
 
 const NO_NAME: NameMatch = { name: "", kind: "none", distance: 0 };
 
@@ -326,13 +324,7 @@ export async function previewFrame(
     });
     // A timed-out read keeps running. On WebKit that would boot a third WASM heap
     // alongside the first inference, defeating the low-memory startup policy.
-    const ocrSkipped = conservativeScanner()
-        ? OCR_DISABLED
-        : readsTitle(reading, embedder.model)
-          ? ""
-          : reading.mode === "off"
-            ? OCR_SWITCHED_OFF
-            : OCR_NOT_FOR_MODEL;
+    const ocrSkipped = conservativeScanner() ? OCR_DISABLED : reading.mode === "on" ? "" : OCR_SWITCHED_OFF;
     const useOcr = !ocrSkipped;
     const readout: PreviewReadout = {
         detection: { pass: card ? pass : "none", areaFraction: card?.areaFraction ?? 0 },

@@ -28,7 +28,7 @@ import { fileURLToPath } from "node:url";
 import { createEmbeddingIndex, nameKey } from "../src/scanner/embedding-index";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const indexDir = join(here, "..", "public", "data", "scan-index");
+const indexDir = join(here, "..", "public", "data", "scan-index-dhv");
 const cacheDir = join(here, "..", ".cache", "scryfall");
 const pairsDir = process.argv[2];
 
@@ -63,15 +63,12 @@ function resolverFor(
     cards: { i: string; n: string; p?: string }[],
     manifest: { dim: number; sourceDim: number },
 ): Resolver {
-    const index = createEmbeddingIndex(
-        {
-            manifest: { ...manifest, count: cards.length } as never,
-            projection: new Float32Array((manifest.dim + 1) * manifest.sourceDim).buffer,
-            vectors: new Int8Array(cards.length * manifest.dim).buffer,
-            cards: cards as never,
-        },
-        { model: "dinov2-small" },
-    );
+    const index = createEmbeddingIndex({
+        manifest: { ...manifest, count: cards.length } as never,
+        projection: new Float32Array((manifest.dim + 1) * manifest.sourceDim).buffer,
+        vectors: new Int8Array(cards.length * manifest.dim).buffer,
+        cards: cards as never,
+    });
 
     const idsByName = new Map<string, Set<string>>();
     for (const card of cards) {

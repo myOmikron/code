@@ -6,40 +6,15 @@
 //! only the inference backend differs (onnxruntime-node when building the index,
 //! onnxruntime-web in the app).
 import type { RgbaImage } from "./card-detect";
-import type { EmbeddingModelSpec, Preprocessing } from "./embedding-models";
-import { equaliseLocalContrast } from "./image-quality";
+import { EMBEDDING_MODEL } from "./embedding-model";
 
-export { DEFAULT_EMBEDDING_MODEL, EMBEDDING_MODELS, isEmbeddingModel } from "./embedding-models";
-export type { EmbeddingModel, EmbeddingModelSpec, Preprocessing } from "./embedding-models";
-
-/**
- * The variant the shipped index is built with.
- *
- * Written into the index manifest and checked when it is loaded. Query and index have to go
- * through identical arithmetic, and a mismatch does not fail loudly, it just quietly returns the
- * wrong card. A version string is the cheapest way to make that impossible.
- */
-export const PREPROCESSING: Preprocessing = "area224";
-
-/** Input geometry the model was exported with. */
-export const IMAGE_SIZE = 224;
-/** Width of one token in the model's hidden state. */
-export const HIDDEN_DIM = 384;
-/** Length of a pooled vector: CLS token followed by the patch-token mean. */
-export const EMBEDDING_DIM = HIDDEN_DIM * 2;
+/** Width of the model input, which stretches the card like the training warps */
+export const INPUT_WIDTH = 320;
+/** Height of the model input */
+export const INPUT_HEIGHT = 448;
 
 const MEAN = [0.485, 0.456, 0.406];
 const STD = [0.229, 0.224, 0.225];
-
-/**
- * The model input geometry a preprocessing variant produces
- *
- * @param variant
- * @returns width and height of the CHW planes
- */
-export function inputSize(variant: Preprocessing): { width: number; height: number } {
-    return variant === "bilinear448x320" ? { width: 320, height: 448 } : { width: IMAGE_SIZE, height: IMAGE_SIZE };
-}
 
 /**
  * Resizes an RGBA image bilinearly and normalizes it into CHW float planes.
@@ -132,106 +107,6 @@ export function greyWorldBalance(image: RgbaImage): RgbaImage {
 }
 
 /**
- * Resamples an RGBA image to the model input and normalizes it into CHW float planes.
- *
- * The resampling is an area average over the source pixels covered by each target pixel, which
- * is the same family as the reference images' own downscale and, unlike point sampling, does not
- * alias. That matters more than it sounds: a rectified card is 488×680 and the model input is
- * 224×224, so more than four source pixels fall into every target pixel. Point sampling would
- * discard most of them and would discard *different* ones than the index build did, putting a
- * query into a systematically different space than the vectors it is compared against.
- *
- * The aspect ratio is deliberately not preserved: a rectified card and a reference scan are both
- * 488×680 and are squashed the same way, so consistency matters and letterboxing would only
- * waste input area.
- *
- * @param image any RGBA buffer, typically a rectified card
- * @returns normalized CHW floats, ready as model input
- */
-export function preprocess(image: RgbaImage): Float32Array {
-    const { data, width, height } = image;
-    const pixels = IMAGE_SIZE * IMAGE_SIZE;
-    const output = new Float32Array(3 * pixels);
-
-    for (let y = 0; y < IMAGE_SIZE; y += 1) {
-        const fromY = Math.floor((y * height) / IMAGE_SIZE);
-        const toY = Math.max(fromY + 1, Math.floor(((y + 1) * height) / IMAGE_SIZE));
-        for (let x = 0; x < IMAGE_SIZE; x += 1) {
-            const fromX = Math.floor((x * width) / IMAGE_SIZE);
-            const toX = Math.max(fromX + 1, Math.floor(((x + 1) * width) / IMAGE_SIZE));
-
-            let red = 0;
-            let green = 0;
-            let blue = 0;
-            for (let sourceY = fromY; sourceY < toY; sourceY += 1) {
-                let offset = (sourceY * width + fromX) * 4;
-                for (let sourceX = fromX; sourceX < toX; sourceX += 1) {
-                    red += data[offset];
-                    green += data[offset + 1];
-                    blue += data[offset + 2];
-                    offset += 4;
-                }
-            }
-            const area = (toY - fromY) * (toX - fromX);
-            const target = y * IMAGE_SIZE + x;
-            output[target] = (red / area / 255 - MEAN[0]) / STD[0];
-            output[pixels + target] = (green / area / 255 - MEAN[1]) / STD[1];
-            output[2 * pixels + target] = (blue / area / 255 - MEAN[2]) / STD[2];
-        }
-    }
-    return output;
-}
-
-/**
- * Pools one model output into unit-length vectors.
- *
- * The CLS token carries the card's global impression, the patch mean the local detail that
- * separates two printings sharing an illustration. Each half is normalized before being
- * concatenated so neither can dominate by magnitude, and the result is normalized again so a
- * dot product is a cosine.
- *
- * @param hidden flat last_hidden_state of shape [count, tokens, HIDDEN_DIM]
- * @param count images in the batch
- * @param tokens tokens per image, the CLS token first
- * @returns one vector of length {@link EMBEDDING_DIM} per image
- */
-export function poolHidden(hidden: Float32Array | number[], count: number, tokens: number): Float32Array[] {
-    const vectors: Float32Array[] = [];
-    for (let item = 0; item < count; item += 1) {
-        const base = item * tokens * HIDDEN_DIM;
-        const vector = new Float32Array(EMBEDDING_DIM);
-
-        let clsNorm = 0;
-        for (let d = 0; d < HIDDEN_DIM; d += 1) {
-            const value = hidden[base + d];
-            vector[d] = value;
-            clsNorm += value * value;
-        }
-        clsNorm = Math.sqrt(clsNorm) || 1;
-        for (let d = 0; d < HIDDEN_DIM; d += 1) vector[d] /= clsNorm;
-
-        let patchNorm = 0;
-        for (let d = 0; d < HIDDEN_DIM; d += 1) {
-            let sum = 0;
-            for (let token = 1; token < tokens; token += 1) sum += hidden[base + token * HIDDEN_DIM + d];
-            const value = sum / (tokens - 1);
-            vector[HIDDEN_DIM + d] = value;
-            patchNorm += value * value;
-        }
-        patchNorm = Math.sqrt(patchNorm) || 1;
-        for (let d = 0; d < HIDDEN_DIM; d += 1) vector[HIDDEN_DIM + d] /= patchNorm;
-
-        let norm = 0;
-        for (let d = 0; d < EMBEDDING_DIM; d += 1) norm += vector[d] * vector[d];
-        norm = Math.sqrt(norm) || 1;
-        for (let d = 0; d < EMBEDDING_DIM; d += 1) vector[d] /= norm;
-
-        vectors.push(vector);
-    }
-    return vectors;
-}
-
-/**
  * The full path from a rectified card to model input.
  *
  * The one entry point for both sides. Anything that embeds a card, whether it is the index
@@ -239,37 +114,26 @@ export function poolHidden(hidden: Float32Array | number[], count: number, token
  * differ the nearest neighbour of a query stops being the right card.
  *
  * @param image a rectified card
- * @param variant which preprocessing to apply; the shipped one unless a tool is comparing
  * @returns normalized CHW floats, ready as model input
  */
-export async function prepareForModel(image: RgbaImage, variant: Preprocessing = PREPROCESSING): Promise<Float32Array> {
-    if (variant === "bilinear448x320") {
-        const { width, height } = inputSize(variant);
-        return preprocessBilinear(image, width, height);
-    }
-    return preprocess(variant === "clahe4+area224" ? await equaliseLocalContrast(image) : image);
+export function prepareForModel(image: RgbaImage): Float32Array {
+    return preprocessBilinear(image, INPUT_WIDTH, INPUT_HEIGHT);
 }
 
 /**
- * Turns one model output into unit-length vectors, the way the model's index was built.
+ * Turns one model output into unit-length vectors, the way the index was built.
  *
- * @param model which model produced the output
  * @param output the flat output tensor
  * @param dims the output tensor's shape, the batch first
- * @returns one vector of length `model.dim` per image
+ * @returns one vector of length `EMBEDDING_MODEL.dim` per image
  */
-export function poolOutput(
-    model: EmbeddingModelSpec,
-    output: Float32Array | number[],
-    dims: readonly number[],
-): Float32Array[] {
-    const count = dims[0];
-    if (model.pooling === "cls+patchmean") return poolHidden(output, count, dims[1]);
-    if (dims[1] !== model.dim) throw new Error(`${model.id} liefert ${dims[1]} Werte, erwartet ${model.dim}`);
+export function poolOutput(output: Float32Array | number[], dims: readonly number[]): Float32Array[] {
+    const { id, dim } = EMBEDDING_MODEL;
+    if (dims[1] !== dim) throw new Error(`${id} liefert ${dims[1]} Werte, erwartet ${dim}`);
 
     const vectors: Float32Array[] = [];
-    for (let item = 0; item < count; item += 1) {
-        const vector = Float32Array.from(output.slice(item * model.dim, (item + 1) * model.dim));
+    for (let item = 0; item < dims[0]; item += 1) {
+        const vector = Float32Array.from(output.slice(item * dim, (item + 1) * dim));
         let norm = 0;
         for (const value of vector) norm += value * value;
         norm = Math.sqrt(norm) || 1;
