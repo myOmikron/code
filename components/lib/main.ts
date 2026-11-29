@@ -1,4 +1,22 @@
 export { Alert, AlertTitle, AlertDescription, AlertBody, AlertActions } from "./components/base/alert.tsx";
+export {
+    type AttachmentState,
+    type AttachmentSize,
+    type AttachmentOrientation,
+    type AttachmentProps,
+    type AttachmentMediaProps,
+    type AttachmentActionProps,
+    type AttachmentTriggerProps,
+    Attachment,
+    AttachmentMedia,
+    AttachmentContent,
+    AttachmentTitle,
+    AttachmentDescription,
+    AttachmentActions,
+    AttachmentAction,
+    AttachmentTrigger,
+    AttachmentGroup,
+} from "./components/base/attachment.tsx";
 export { AuthLayout, type AuthLayoutProps } from "./components/base/auth-layout.tsx";
 export { type ConfirmDialogProps, ConfirmDialog } from "./components/base/confirm-dialog.tsx";
 export {
@@ -9,6 +27,26 @@ export {
     type FilterChipProps,
     FilterChip,
 } from "./components/base/filter-bar.tsx";
+export {
+    type FilterTileGroupProps,
+    type FilterTileProps,
+    type CheckboxFilterTileProps,
+    FilterTileGroup,
+    FilterTile,
+    CheckboxFilterTile,
+} from "./components/base/filter-tile.tsx";
+export {
+    type DataTableColumnMeta,
+    type DataTableFeatures,
+    type DataTableColumnDef,
+    type DataTableInstance,
+    type UseDataTableParams,
+    type UseDataTableResult,
+    type DataTableProps,
+    createColumnHelper,
+    useDataTable,
+    DataTable,
+} from "./components/base/data-table.tsx";
 export { type CopyButtonProps, CopyButton } from "./components/base/copy-button.tsx";
 export { type EmptyStateProps, EmptyState } from "./components/base/empty-state.tsx";
 export { type PasswordStrengthProps, PasswordStrength } from "./components/base/pw-strength.tsx";
@@ -99,6 +137,7 @@ export { Heading, Subheading } from "./components/base/heading.tsx";
 export { InputGroup, Input } from "./components/base/input.tsx";
 export { type Lang, type LanguageSelectProps, default as LanguageSelect } from "./components/base/language-select.tsx";
 export { type LinkProps, Link } from "./components/base/link.tsx";
+export { type LinkCardColor, type LinkCardProps, LinkCard } from "./components/base/link-card.tsx";
 export { Listbox, ListboxOption, ListboxLabel, ListboxDescription } from "./components/base/listbox.tsx";
 export {
     Navbar,
@@ -108,6 +147,7 @@ export {
     NavbarItem,
     NavbarLabel,
 } from "./components/base/navbar.tsx";
+export { type OutletProps, Outlet } from "./components/base/outlet.tsx";
 export {
     Pagination,
     PaginationPrevious,

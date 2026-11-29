@@ -1,1 +1,14 @@
 @source "./lib/**/*.{ts,tsx}";
+
+@theme {
+    --animate-attachment-orbit: attachment-orbit 1.2s linear infinite;
+
+    @keyframes attachment-orbit {
+        from {
+            stroke-dashoffset: -10;
+        }
+        to {
+            stroke-dashoffset: -110;
+        }
+    }
+}
