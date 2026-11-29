@@ -1,7 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Panel, Subheading } from "components-atlantis";
-import { ActionEffect, Room, RoomSwitches as RoomSwitchesData, SwitchAction, SwitchId } from "src/api/generated";
+import { useRoomNames } from "src/utils/rooms";
+import { ActionEffect, RoomSwitches as RoomSwitchesData, SwitchAction, SwitchId } from "src/api/generated";
 
 /**
  * The properties for {@link RoomSwitches}
@@ -32,16 +33,8 @@ export type Press = {
  */
 export function RoomSwitches(props: RoomSwitchesProps) {
     const [t] = useTranslation("control");
-    const [tg] = useTranslation();
 
-    const rooms: Record<Room, string> = {
-        living_room: tg("label.room-living-room"),
-        kitchen: tg("label.room-kitchen"),
-        hallway: tg("label.room-hallway"),
-        bedroom: tg("label.room-bedroom"),
-        bathroom: tg("label.room-bathroom"),
-        utility_room: tg("label.room-utility-room"),
-    };
+    const rooms = useRoomNames();
     const special: Partial<Record<SwitchId, string>> = {
         kueche_ab: t("label.switch-kitchen-counter"),
     };

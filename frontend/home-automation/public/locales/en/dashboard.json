@@ -1,9 +1,24 @@
 {
+    "accessibility": {
+        "globe": "Globe with the rooms orbiting it as satellites"
+    },
+    "button": {
+        "control-room": "Go to control"
+    },
     "description": {
+        "select-room": "Pick a satellite or a room in the network.",
         "welcome": "Hi {{email}}, your home automation is taking shape here.",
         "welcome-anonymous": "Hi, your home automation is taking shape here."
     },
     "heading": {
         "dashboard": "Overview"
+    },
+    "label": {
+        "local-time": "Local time",
+        "network": "Network",
+        "orbital-view": "Orbital view",
+        "switches_one": "{{count}} switch",
+        "switches_other": "{{count}} switches",
+        "target-lock": "Target lock"
     }
 }

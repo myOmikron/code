@@ -1,9 +1,24 @@
 {
+    "accessibility": {
+        "globe": "Globus, um den die R\u00e4ume als Satelliten kreisen"
+    },
+    "button": {
+        "control-room": "Zur Steuerung"
+    },
     "description": {
+        "select-room": "W\u00e4hle einen Satelliten oder einen Raum im Netzwerk.",
         "welcome": "Hallo {{email}}, hier entsteht deine Hausautomation.",
         "welcome-anonymous": "Hallo, hier entsteht deine Hausautomation."
     },
     "heading": {
         "dashboard": "\u00dcbersicht"
+    },
+    "label": {
+        "local-time": "Ortszeit",
+        "network": "Netzwerk",
+        "orbital-view": "Orbitalansicht",
+        "switches_one": "{{count}} Schalter",
+        "switches_other": "{{count}} Schalter",
+        "target-lock": "Zielerfassung"
     }
 }

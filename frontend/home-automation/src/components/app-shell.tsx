@@ -30,6 +30,7 @@ import {
     TabBarItem,
 } from "components-atlantis";
 import Logo from "src/assets/logo.svg?react";
+import { GridBackdrop } from "src/components/grid-backdrop";
 
 /**
  * The routes behind the "More" tab on phones
@@ -56,6 +57,7 @@ export function AppShell(props: AppShellProps) {
 
     return (
         <SidebarLayout
+            backdrop={<GridBackdrop />}
             title={tg("heading.app")}
             navbar={
                 <span className={"font-atl-display text-atl-ink text-[0.625rem] tracking-[0.22em] uppercase"}>

@@ -20,6 +20,9 @@ catalogs:
     '@fontsource/share-tech-mono': ^5.3.0
     '@headlessui/react': ^2.2.10
     '@heroicons/react': ^2.2.0
+    '@react-three/drei': ^10.7.9
+    '@react-three/fiber': ^9.8.2
+    '@react-three/postprocessing': ^3.2.2
     '@simplewebauthn/browser': ^14.0.0
     '@techstark/opencv-js': ^5.0.0-release.1
     '@tanstack/react-form': ^1.33.0
@@ -53,6 +56,7 @@ catalogs:
     recharts: ^3.8.1
     tesseract.js: ^7.0.0
     tesseract.js-core: ^7.0.0
+    three: ^0.187.0
   devDependencies:
     '@eslint/js': 10.0.1
     '@openapitools/openapi-generator-cli': 2.42.2
@@ -65,6 +69,7 @@ catalogs:
     '@types/node': 26.6.6
     '@types/react': 19.3.0
     '@types/react-dom': 19.3.0
+    '@types/three': 0.187.0
     '@vitejs/plugin-react': 6.3.0
     '@vitejs/plugin-react-swc': 4.3.3
     esbuild: 0.28.2
