@@ -7,9 +7,11 @@ use async_nats::jetstream::message::OutboundMessage;
 use async_nats::jetstream::publish::PublishAck;
 use galvyn::core::re_exports::tracing_opentelemetry::OpenTelemetrySpanExt;
 use tracing::Span;
+use tracing::debug;
 use tracing::instrument;
 
 use crate::nats::NatsPayload;
+use crate::nats::listener::DontAck;
 use crate::nats::opentelemetry::context_to_headers;
 use crate::nats::publisher::Nats;
 use crate::nats::publisher::typed_message::TypedOutboundMessage;
@@ -63,7 +65,11 @@ impl Nats {
     /// as payloads; other services should likely refrain from using this function.
     #[instrument(
         name = "Nats::send_publish",
-        skip_all, fields(message.subject = %message.subject)
+        skip_all,
+        fields(
+            otel.kind = "producer",
+            message.subject = %message.subject,
+        )
     )]
     pub async fn send_publish(
         &self,
@@ -92,5 +98,29 @@ impl Nats {
         let ack = self.context.publish_message(message).await?.await?;
         self.metric_published.inc();
         Ok(ack)
+    }
+}
+
+/// Redelivers on transient failures, dlq's when the message itself can't be published.
+impl From<PublishError> for DontAck {
+    fn from(error: PublishError) -> Self {
+        use async_nats::jetstream::context::PublishErrorKind;
+
+        match error.kind() {
+            PublishErrorKind::MaxPayloadExceeded => {
+                debug!(error.display = %error, error.debug = ?error, "NATS publish rejected");
+                Self::dlq(error)
+            }
+            PublishErrorKind::WrongLastMessageId
+            | PublishErrorKind::StreamNotFound
+            | PublishErrorKind::WrongLastSequence
+            | PublishErrorKind::TimedOut
+            | PublishErrorKind::BrokenPipe
+            | PublishErrorKind::MaxAckPending
+            | PublishErrorKind::Other => {
+                debug!(error.display = %error, error.debug = ?error, "NATS publish failed");
+                Self::retry(error)
+            }
+        }
     }
 }

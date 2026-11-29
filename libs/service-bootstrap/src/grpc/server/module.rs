@@ -13,12 +13,9 @@ use galvyn::core::middleware::catch_unwind::CatchUnwindMiddleware;
 use galvyn::core::modules::shutdown::Shutdown;
 use galvyn::core::re_exports::axum;
 use tokio::net::TcpListener;
-use tower_http::trace::DefaultOnFailure;
-use tower_http::trace::TraceLayer;
-use tracing::Level;
 
 use crate::grpc::server::GrpcService;
-use crate::grpc::server::tracing::span_for_grpc_request;
+use crate::grpc::server::tracing::trace_layer;
 use crate::nats::publisher::Nats;
 
 /// Galvyn module implementing a grpc server.
@@ -136,11 +133,7 @@ impl Module for GrpcServer {
 
         let (axum_router, _) = post_init
             .router
-            .layer(
-                TraceLayer::new_for_grpc()
-                    .make_span_with(span_for_grpc_request)
-                    .on_failure(DefaultOnFailure::new().level(Level::DEBUG)),
-            )
+            .layer(trace_layer())
             .wrap(CatchUnwindMiddleware {
                 then: |_panic| tonic::Status::internal("Uncaught panic").into_http(),
             })

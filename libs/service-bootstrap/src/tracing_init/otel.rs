@@ -1,5 +1,7 @@
 //! [`opentelemetry_layer`]
 
+use std::time::Duration;
+
 use galvyn::core::re_exports::opentelemetry::trace::TracerProvider;
 use galvyn::core::re_exports::opentelemetry_otlp::ExporterBuildError;
 use galvyn::core::re_exports::opentelemetry_otlp::SpanExporter;
@@ -22,6 +24,7 @@ pub fn opentelemetry_layer<S: Subscriber + for<'span> LookupSpan<'span>>(
     let exporter = SpanExporter::builder()
         .with_tonic()
         .with_endpoint(endpoint)
+        .with_timeout(Duration::from_secs(60))
         .build()?;
 
     let resource = Resource::builder()

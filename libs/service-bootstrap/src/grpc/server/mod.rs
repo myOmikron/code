@@ -25,7 +25,7 @@ pub use module::GrpcServerSetup;
 pub mod codegen;
 pub mod dispatcher;
 mod module;
-pub(crate) mod tracing;
+pub mod tracing;
 
 /// Implementation of a grpc service
 ///

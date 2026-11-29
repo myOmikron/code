@@ -31,13 +31,14 @@ use tonic_prost::ProstCodec;
 use tonic_prost::prost::Message;
 use tracing::warn;
 
+use crate::grpc::MAX_MESSAGE_SIZE;
 use crate::grpc::boxed::BoxedError;
 use crate::grpc::boxed::BoxedStream;
 use crate::nats::publisher::Nats;
 use crate::nats::publisher::dlq_proto;
 
 /// Config for [`Dispatcher`]
-#[derive(Debug, Default, Copy, Clone)]
+#[derive(Debug, Copy, Clone)]
 pub struct DispatchConfig {
     /// Compression encodings the server accepts in requests.
     pub accept_encodings: EnabledCompressionEncodings,
@@ -52,6 +53,18 @@ pub struct DispatchConfig {
     pub max_encoding_message_size: Option<usize>,
 }
 
+impl Default for DispatchConfig {
+    /// Defaults to no compression and [`MAX_MESSAGE_SIZE`] in both directions.
+    fn default() -> Self {
+        Self {
+            accept_encodings: EnabledCompressionEncodings::default(),
+            send_encodings: EnabledCompressionEncodings::default(),
+            max_decoding_message_size: Some(MAX_MESSAGE_SIZE),
+            max_encoding_message_size: Some(MAX_MESSAGE_SIZE),
+        }
+    }
+}
+
 /// Boilerplate to process a grpc request using an async closure.
 ///
 /// It is a thin wrapper around `tonic`'s [`Grpc`].
@@ -64,7 +77,7 @@ impl<Req, Res, RawReq, RawRes> Default for Dispatcher<Req, Res, RawReq, RawRes>
 where
     Req: TryFrom<RawReq, Error: Into<BoxedError>> + Send + 'static,
     Res: Into<RawRes> + Send + 'static,
-    RawReq: Message + Default + Send + 'static,
+    RawReq: Message + prost::Name + Default + Send + 'static,
     RawRes: Message + Send + 'static,
 {
     fn default() -> Self {
@@ -76,7 +89,7 @@ impl<Req, Res, RawReq, RawRes> Dispatcher<Req, Res, RawReq, RawRes>
 where
     Req: TryFrom<RawReq, Error: Into<BoxedError>> + Send + 'static,
     Res: Into<RawRes> + Send + 'static,
-    RawReq: Message + Default + Send + 'static,
+    RawReq: Message + prost::Name + Default + Send + 'static,
     RawRes: Message + Send + 'static,
 {
     /// Constructs a new `Dispatcher` for a given config.
@@ -255,7 +268,7 @@ async fn try_map_request<Req, Raw>(
 ) -> Result<TonicRequest<Req>, Status>
 where
     Req: TryFrom<Raw, Error: Into<BoxedError>> + Send + 'static,
-    Raw: prost::Message,
+    Raw: prost::Message + prost::Name,
 {
     let (meta, ext, raw_body) = raw_request.into_parts();
     let body = try_map_request_body(raw_body).await?;
@@ -267,7 +280,7 @@ fn map_streamed_request<Req, Raw>(
 ) -> TonicRequest<BoxedStream<Req>>
 where
     Req: TryFrom<Raw, Error: Into<BoxedError>> + Send + 'static,
-    Raw: prost::Message + Send + 'static,
+    Raw: prost::Message + prost::Name + Send + 'static,
 {
     let (meta, ext, raw_body) = raw_request.into_parts();
     let body = BoxedStream::new(raw_body.and_then(try_map_request_body));
@@ -300,7 +313,7 @@ fn try_map_request_body<Req, Raw>(
 ) -> impl Future<Output = Result<Req, Status>> + Send + 'static
 where
     Req: TryFrom<Raw, Error: Into<BoxedError>> + Send + 'static,
-    Raw: prost::Message,
+    Raw: prost::Message + prost::Name,
 {
     let raw_bytes = raw_body.encode_to_vec();
 
@@ -326,6 +339,7 @@ where
                         seconds: now.unix_timestamp(),
                         nanos: 0,
                     }),
+                    payload_schema: Some(Raw::full_name()),
                 };
 
                 let result = Nats::global().publish(subject, payload).await;

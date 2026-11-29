@@ -24,6 +24,13 @@ message DeadLetterQueueItem {
 
   // When the message was pushed to the DLQ.
   google.protobuf.Timestamp pushed_at = 6;
+
+  // Full path of the protobuf message `payload` is expected to be
+  //
+  // For example: `mail.v1.SendEmail`
+  //
+  // This field (if present) SHOULD always be of the format `{package}.{name}`.
+  optional string payload_schema = 7;
 }
 
 // A single NATS header of a `DeadLetterQueueItem`
