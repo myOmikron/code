@@ -1,22 +1,15 @@
 //! What the Node tools share to embed cards and open an index exactly as the app does.
 //!
 //! The index builder and the harnesses all need the same three things: the reference cache, a
-//! session over the chosen model, and an index that is checked against that model. Kept in one
-//! place so a harness cannot measure one model against another model's index.
+//! session over the model, and an index that is checked against that model. Kept in one place so a
+//! harness cannot measure the model against an index built some other way.
 import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import ort from "onnxruntime-node";
 import type { RgbaImage } from "../src/scanner/card-detect";
-import {
-    DEFAULT_EMBEDDING_MODEL,
-    EMBEDDING_MODELS,
-    inputSize,
-    isEmbeddingModel,
-    poolOutput,
-    prepareForModel,
-} from "../src/scanner/embedding";
-import type { EmbeddingModelSpec, Preprocessing } from "../src/scanner/embedding";
+import { INPUT_HEIGHT, INPUT_WIDTH, poolOutput, prepareForModel } from "../src/scanner/embedding";
+import { EMBEDDING_MODEL } from "../src/scanner/embedding-model";
 import { createEmbeddingIndex } from "../src/scanner/embedding-index";
 import type { EmbeddingIndex } from "../src/scanner/embedding-index";
 import { option, root } from "./scan-paths";
@@ -24,34 +17,18 @@ import { option, root } from "./scan-paths";
 export { cacheDir, embeddingsDir, facesPath, option } from "./scan-paths";
 
 /**
- * The model a tool runs, from `--model`
- *
- * @returns the model's spec
- */
-export function chosenModel(): EmbeddingModelSpec {
-    const name = option("--model", DEFAULT_EMBEDDING_MODEL);
-    if (!isEmbeddingModel(name)) {
-        throw new Error(`Unbekanntes Modell "${name}", bekannt: ${Object.keys(EMBEDDING_MODELS).join(", ")}`);
-    }
-    return EMBEDDING_MODELS[name];
-}
-
-/**
  * The ONNX file a tool loads: `--model-file`, else the one the app serves
  *
- * @param spec the model
  * @returns the path
  */
-export function modelFile(spec: EmbeddingModelSpec): string {
-    return option("--model-file", join(root, "public", "models", spec.file));
+export function modelFile(): string {
+    return option("--model-file", join(root, "public", "models", EMBEDDING_MODEL.file));
 }
 
 /**
  * A model session in Node
  */
 export type NodeEmbedder = {
-    spec: EmbeddingModelSpec;
-    preprocessing: Preprocessing;
     /** Base name of the ONNX file, which the index manifest records */
     file: string;
     /**
@@ -71,31 +48,22 @@ export type NodeEmbedder = {
 };
 
 /**
- * Opens a session over a model, preprocessing and pooling as the app does
+ * Opens a session over the model, preprocessing and pooling as the app does
  *
- * @param spec the model
  * @param path the ONNX file
  * @param threads intra-op threads
- * @param preprocessing which variant to prepare inputs with, the model's own by default
  * @param spinning whether idle threads busy-wait, which buys latency and costs throughput when
  *     several processes share the cores
  * @returns the embedder
  */
-export async function createNodeEmbedder(
-    spec: EmbeddingModelSpec,
-    path: string,
-    threads = 12,
-    preprocessing: Preprocessing = spec.preprocessing,
-    spinning = true,
-): Promise<NodeEmbedder> {
+export async function createNodeEmbedder(path: string, threads = 12, spinning = true): Promise<NodeEmbedder> {
     const session = await ort.InferenceSession.create(path, {
         intraOpNumThreads: threads,
         extra: { session: { intra_op: { allow_spinning: spinning ? "1" : "0" } } },
     });
     const inputName = session.inputNames[0];
     const outputName = session.outputNames[0];
-    const { width, height } = inputSize(preprocessing);
-    const planes = 3 * width * height;
+    const planes = 3 * INPUT_WIDTH * INPUT_HEIGHT;
 
     const embedPrepared = async (inputs: (Float32Array | null)[]): Promise<Float32Array[]> => {
         const batch = new Float32Array(inputs.length * planes);
@@ -103,18 +71,16 @@ export async function createNodeEmbedder(
             if (input) batch.set(input, item * planes);
         });
         const output = await session.run({
-            [inputName]: new ort.Tensor("float32", batch, [inputs.length, 3, height, width]),
+            [inputName]: new ort.Tensor("float32", batch, [inputs.length, 3, INPUT_HEIGHT, INPUT_WIDTH]),
         });
         const tensor = output[outputName];
-        return poolOutput(spec, tensor.data as Float32Array, tensor.dims);
+        return poolOutput(tensor.data as Float32Array, tensor.dims);
     };
 
     return {
-        spec,
-        preprocessing,
         file: basename(path),
         embedPrepared,
-        embed: async (image) => (await embedPrepared([await prepareForModel(image, preprocessing)]))[0],
+        embed: async (image) => (await embedPrepared([prepareForModel(image)]))[0],
     };
 }
 
@@ -133,16 +99,15 @@ export async function loadIndex(dir: string, embedder: NodeEmbedder): Promise<Em
             vectors: (await readFile(join(dir, "vectors.i8"))).buffer as ArrayBuffer,
             cards: JSON.parse(gunzipSync(await readFile(join(dir, "cards.json.gz"))).toString("utf8")),
         },
-        { model: embedder.spec.id, preprocessing: embedder.preprocessing, modelFile: embedder.file },
+        { modelFile: embedder.file },
     );
 }
 
 /**
- * The index a tool opens: `--index`, else the one the app serves for the model
+ * The index a tool opens: `--index`, else the one the app serves
  *
- * @param spec the model
  * @returns the directory
  */
-export function indexDir(spec: EmbeddingModelSpec): string {
-    return option("--index", join(root, "public", "data", spec.index));
+export function indexDir(): string {
+    return option("--index", join(root, "public", "data", EMBEDDING_MODEL.index));
 }

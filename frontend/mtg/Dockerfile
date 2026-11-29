@@ -34,7 +34,7 @@ COPY ./ .
 # hides these two directories from the context on purpose: a working copy that happens to have
 # them would otherwise stand in for the pinned image and hide the fact that a checkout has
 # neither, which is how released images came to ship without a card index.
-COPY --from=scanner-assets /data frontend/mtg/public/data
+COPY --from=scanner-assets /data/scan-index-dhv frontend/mtg/public/data/scan-index-dhv
 COPY --from=scanner-assets /tesseract frontend/mtg/public/tesseract
 
 # Build context is the repo root: the app is a pnpm workspace member and needs

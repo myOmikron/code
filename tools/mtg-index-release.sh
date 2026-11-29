@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Ships a new mtg card index and releases it: fetches the current Scryfall catalogue, embeds
-# the new and changed faces for every shipped model, packs and self-tests both indexes, builds
-# and pushes the asset image, pins it in the frontend Dockerfile, adds a Release note, commits,
-# then cuts the Release through tools/release.sh. Never pushes git.
+# the new and changed faces with dhv-embed, packs and self-tests the index, builds and pushes the
+# asset image, pins it in the frontend Dockerfile, adds a Release note, commits, then cuts the
+# Release through tools/release.sh. Never pushes git. The asset image carries only
+# public/data/scan-index-dhv (see frontend/mtg/assets.Dockerfile), so a DINOv2 index left in
+# public/data/scan-index is not shipped.
 #
 # Has to run on the machine that holds the reference corpus: point SCAN_CACHE at it (and
 # SCAN_EMBEDDINGS, if the vector stores live elsewhere than <cache>/embeddings).
@@ -64,12 +66,10 @@ pnpm --dir "$app" run --silent scan:assets
 echo "== catalogue"
 pnpm --dir "$app" run scan:fetch
 
-for model in dinov2-small dhv-embed; do
-    echo "== $model"
-    pnpm --dir "$app" run scan:embed --model "$model" --parallel 4 --threads 6
-    pnpm --dir "$app" run scan:pack --model "$model"
-    pnpm --dir "$app" run scan:selftest --model "$model"
-done
+echo "== index"
+pnpm --dir "$app" run scan:embed --parallel 4 --threads 6
+pnpm --dir "$app" run scan:pack
+pnpm --dir "$app" run scan:selftest
 
 echo "== asset image $assets"
 just mtg-assets "$assets"

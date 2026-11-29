@@ -107,7 +107,7 @@ export default defineConfig({
                         // The manifest names the index build and carries the content hash the
                         // payload URLs below are keyed on, so it is the one file that must never
                         // come from the cache: a stale copy pins a stale index forever.
-                        urlPattern: /\/data\/scan-index(-dhv)?\/manifest\.json$/,
+                        urlPattern: /\/data\/scan-index-dhv\/manifest\.json$/,
                         handler: "NetworkFirst",
                         options: { cacheName: "scanner-entry" },
                     },
@@ -115,16 +115,7 @@ export default defineConfig({
                         // The index payload, keyed by the content hash in its query string. It
                         // gets its own cache with a tight entry limit, because a versioned URL is
                         // never overwritten: without the limit every index build would leave its
-                        // 20 MB predecessor behind for good. Three entries is exactly one build.
-                        urlPattern: /\/data\/scan-index\/(vectors\.i8|projection\.f32|cards\.json\.gz)/,
-                        handler: "CacheFirst",
-                        options: {
-                            cacheName: "scanner-index",
-                            cacheableResponse: { statuses: [200] },
-                            expiration: { maxEntries: 3 },
-                        },
-                    },
-                    {
+                        // 85 MB predecessor behind for good. Three entries is exactly one build.
                         urlPattern: /\/data\/scan-index-dhv\/(vectors\.i8|projection\.f32|cards\.json\.gz)/,
                         handler: "CacheFirst",
                         options: {

@@ -10,24 +10,13 @@
 //! cards is a hard case for the second one.
 //!
 //! Usage: node test/deck-harness.mjs <photoDir> <decklist> [--quads 2] [--limit 5]
-import { gunzipSync } from "node:zlib";
 import { readFile, readdir } from "node:fs/promises";
-import { dirname, extname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { extname, join } from "node:path";
 import sharp from "sharp";
 import { detectCardsIn, rectifyCardIn, shrinkQuad } from "../src/scanner/card-detect";
 import type { RgbaImage } from "../src/scanner/card-detect";
-import type { Preprocessing } from "../src/scanner/embedding";
 import type { IndexMatch } from "../src/scanner/embedding-index";
-import {
-    chosenModel,
-    createNodeEmbedder,
-    indexDir as servedIndex,
-    loadIndex,
-    modelFile,
-} from "../scripts/node-scanner";
-
-const here = dirname(fileURLToPath(import.meta.url));
+import { createNodeEmbedder, indexDir, loadIndex, modelFile } from "../scripts/node-scanner";
 
 /**
  * One line of a decklist
@@ -45,21 +34,6 @@ const resultLimit = Number(option("--limit", "5"));
 
 /** Trim fractions tried per quad, covering an unsleeved card and common sleeve thicknesses. */
 const INSETS = [0, 0.04];
-/** Search the unprojected float vectors instead of the packed index, to measure the ceiling. */
-const useRawVectors = process.argv.includes("--raw");
-/** Which half of the stored vector the raw search uses: cls, patch or both. */
-const rawHalf = option("--half", "both");
-
-/**
- * Which index to search and which preprocessing to send queries through.
- *
- * The two belong together: an index built one way and a query prepared the other way land in
- * different spaces, so a mismatch is a measurement of nothing. `createEmbeddingIndex` is told
- * what this run applies and refuses the pairing if the manifest disagrees.
- */
-const spec = chosenModel();
-const variant = option("--preprocessing", spec.preprocessing) as Preprocessing;
-const indexDir = servedIndex(spec);
 
 /**
  * Parses a decklist in the "1 Name (SET) NUMBER *F*" format.
@@ -102,78 +76,9 @@ async function readImage(path: string): Promise<RgbaImage> {
 async function main(): Promise<void> {
     if (!photoDir || !decklistPath) throw new Error("Aufruf: deck-harness.mjs <fotoOrdner> <deckliste>");
 
-    const embedder = await createNodeEmbedder(spec, modelFile(spec), 12, variant);
-    const index = await loadIndex(indexDir, embedder);
+    const embedder = await createNodeEmbedder(modelFile());
+    const index = await loadIndex(indexDir(), embedder);
     const manifest = index.manifest;
-
-    let searchRaw: ((query: Float32Array, limit: number) => IndexMatch[]) | null = null;
-    if (useRawVectors) {
-        const raw = new Float32Array(
-            (await readFile(join(here, "..", ".cache", "scryfall", "embeddings", "dinov2-small.f32")))
-                .buffer as ArrayBuffer,
-        );
-        const cards = JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8"));
-        const dim = 768;
-        const rows = raw.length / dim;
-        const from = rawHalf === "patch" ? 384 : 0;
-        const to = rawHalf === "cls" ? 384 : 768;
-        const width = to - from;
-        const slice = new Float32Array(rows * width);
-        for (let row = 0; row < rows; row += 1) {
-            let norm = 0;
-            for (let d = 0; d < width; d += 1) {
-                const value = raw[row * dim + from + d];
-                slice[row * width + d] = value;
-                norm += value * value;
-            }
-            norm = Math.sqrt(norm) || 1;
-            for (let d = 0; d < width; d += 1) slice[row * width + d] /= norm;
-        }
-        searchRaw = (query, limit) => {
-            const scores = new Float32Array(limit).fill(-Infinity);
-            const picks = new Int32Array(limit).fill(-1);
-            const cut = new Float32Array(width);
-            let queryNorm = 0;
-            for (let d = 0; d < width; d += 1) {
-                cut[d] = query[from + d];
-                queryNorm += cut[d] * cut[d];
-            }
-            queryNorm = Math.sqrt(queryNorm) || 1;
-            for (let d = 0; d < width; d += 1) cut[d] /= queryNorm;
-
-            for (let row = 0; row < rows; row += 1) {
-                const offset = row * width;
-                let sum = 0;
-                for (let d = 0; d < width; d += 1) sum += cut[d] * slice[offset + d];
-                if (sum <= scores[limit - 1]) continue;
-                let slot = limit - 1;
-                while (slot > 0 && scores[slot - 1] < sum) {
-                    scores[slot] = scores[slot - 1];
-                    picks[slot] = picks[slot - 1];
-                    slot -= 1;
-                }
-                scores[slot] = sum;
-                picks[slot] = row;
-            }
-            return Array.from({ length: limit }, (_unused, rank) => rank)
-                .filter((rank) => picks[rank] >= 0)
-                .map((rank) => {
-                    const card = cards[picks[rank]];
-                    return {
-                        score: scores[rank],
-                        printing: {
-                            id: card.i,
-                            name: card.n,
-                            set: card.s,
-                            collectorNumber: card.c,
-                            lang: card.l,
-                            face: card.f,
-                        },
-                    };
-                });
-        };
-        process.stdout.write(`Rohvektoren: ${rows} Zeilen, Hälfte "${rawHalf}", ${width} Dim.\n`);
-    }
 
     const wanted = parseDecklist(await readFile(decklistPath, "utf8"));
     const wantedPrintings = new Set(wanted.map((entry) => `${entry.set}/${entry.number}`));
@@ -213,9 +118,7 @@ async function main(): Promise<void> {
                 for (let rotation = 0; rotation < 4; rotation += 1) {
                     const rectified = await rectifyCardIn(pixels, quad, rotation);
                     const embedding = await embed(rectified);
-                    const matches = searchRaw
-                        ? searchRaw(embedding, resultLimit)
-                        : index.search(index.project(embedding), resultLimit);
+                    const matches = index.search(index.project(embedding), resultLimit);
                     if (matches.length && (!best.length || matches[0].score > best[0].score)) best = matches;
                 }
             }
