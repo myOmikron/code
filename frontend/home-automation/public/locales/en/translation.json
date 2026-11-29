@@ -1,12 +1,39 @@
 {
+    "accessibility": {
+        "close-menu": "Close menu"
+    },
     "button": {
+        "automations": "Automations",
         "close": "Close",
+        "control": "Control",
         "dashboard": "Overview",
+        "household": "Household",
+        "lists": "Lists",
         "logout": "Logout",
+        "more": "More",
         "profile": "Profile",
-        "save": "Save"
+        "reminders": "Reminders",
+        "save": "Save",
+        "sensors": "Sensors",
+        "voice": "Speak"
+    },
+    "description": {
+        "coming-soon": "This is being built."
     },
     "heading": {
-        "app": "Home Automation"
+        "app": "Home Automation",
+        "automations": "Automations",
+        "control": "Control",
+        "household": "Household",
+        "lists": "Lists",
+        "more": "More",
+        "reminders": "Reminders",
+        "sensors": "Sensors",
+        "voice": "Speak"
+    },
+    "label": {
+        "group-account": "Account",
+        "group-everyday": "Everyday",
+        "group-home": "Home"
     }
 }
