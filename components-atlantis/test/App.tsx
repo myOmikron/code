@@ -3,16 +3,19 @@ import { Link } from "@tanstack/react-router";
 import {
     BellIcon,
     BoltIcon,
+    ChevronDownIcon,
     ClipboardDocumentListIcon,
     EllipsisHorizontalIcon,
     CalendarDaysIcon,
+    PencilIcon,
+    TrashIcon,
     HomeIcon,
     LightBulbIcon,
     SunIcon,
-    TrashIcon,
     UserCircleIcon,
 } from "@heroicons/react/20/solid";
 import {
+    Alert,
     Avatar,
     AvatarButton,
     Badge,
@@ -24,6 +27,7 @@ import {
     ComboboxDescription,
     ComboboxLabel,
     ComboboxOption,
+    ConfirmDialog,
     Description,
     DescriptionDetails,
     DescriptionList,
@@ -36,11 +40,21 @@ import {
     DateTimeInput,
     DialogTitle,
     Divider,
+    Dropdown,
+    DropdownButton,
+    DropdownDescription,
+    DropdownDivider,
+    DropdownHeading,
+    DropdownItem,
+    DropdownLabel,
+    DropdownMenu,
+    DropdownSection,
     EmptyState,
     ErrorMessage,
     Field,
     FieldGroup,
     Fieldset,
+    Form,
     InlineError,
     Input,
     Label,
@@ -51,6 +65,7 @@ import {
     ListDetail,
     ListRow,
     ListTitle,
+    Link as TextLink,
     Listbox,
     ListboxDescription,
     ListboxLabel,
@@ -80,12 +95,15 @@ import {
     SidebarSection,
     SidebarSpacer,
     Sheet,
+    Skeleton,
+    SkeletonText,
     Slider,
     Sparkline,
     Stat,
     Strong,
     Switch,
     SwitchField,
+    Tab,
     TabBar,
     TabBarButton,
     TabBarGate,
@@ -96,10 +114,15 @@ import {
     TableHead,
     TableHeader,
     TableRow,
+    TabList,
+    TabPanel,
+    TabPanels,
+    Tabs,
     Text,
     Textarea,
     Tile,
     TimeInput,
+    toastClassName,
 } from "../lib/main.ts";
 
 type Room = "living" | "kitchen" | "bedroom";
@@ -158,6 +181,8 @@ export default function App() {
     const [chores, setChores] = React.useState(["Fenster putzen", "Müll rausbringen", "Pflanzen gießen"]);
     const [pick, setPick] = React.useState<string | null>(null);
     const [alerts, setAlerts] = React.useState({ due: true, done: false });
+    const [confirm, setConfirm] = React.useState(false);
+    const [submitted, setSubmitted] = React.useState("");
 
     return (
         <SidebarLayout
@@ -582,6 +607,117 @@ export default function App() {
                             </TableBody>
                         </Table>
                     </Panel>
+
+                    <Panel title={"Alerts"}>
+                        <div className={"flex flex-col gap-3"}>
+                            <Alert title={"Update"}>Firmware 2.4 is ready for the gateway.</Alert>
+                            <Alert variant={"warm"} title={"Battery"}>
+                                The door sensor in the hall is at 12 %.
+                            </Alert>
+                            <Alert
+                                variant={"alert"}
+                                title={"Offline"}
+                                actions={<Button variant={"danger"}>Restart gateway</Button>}
+                            >
+                                The heating controller has not answered for 20 minutes.
+                            </Alert>
+                        </div>
+                    </Panel>
+
+                    <Panel title={"Menus and dialogs"}>
+                        <div className={"flex flex-wrap gap-2"}>
+                            <Dropdown>
+                                <DropdownButton>
+                                    Actions
+                                    <ChevronDownIcon data-slot={"icon"} />
+                                </DropdownButton>
+                                <DropdownMenu>
+                                    <DropdownItem href={"/lights"}>
+                                        <LightBulbIcon data-slot={"icon"} />
+                                        <DropdownLabel>Lights</DropdownLabel>
+                                        <DropdownDescription>4 on</DropdownDescription>
+                                    </DropdownItem>
+                                    <DropdownItem onClick={() => setDialog(true)}>
+                                        <PencilIcon data-slot={"icon"} />
+                                        <DropdownLabel>Rename</DropdownLabel>
+                                    </DropdownItem>
+                                    <DropdownItem disabled={true}>
+                                        <DropdownLabel>Move</DropdownLabel>
+                                    </DropdownItem>
+                                    <DropdownDivider />
+                                    <DropdownSection>
+                                        <DropdownHeading>Danger zone</DropdownHeading>
+                                        <DropdownItem danger={true} onClick={() => setConfirm(true)}>
+                                            <TrashIcon data-slot={"icon"} />
+                                            <DropdownLabel>Delete room</DropdownLabel>
+                                        </DropdownItem>
+                                    </DropdownSection>
+                                </DropdownMenu>
+                            </Dropdown>
+                            <Button variant={"danger"} onClick={() => setConfirm(true)}>
+                                Delete room
+                            </Button>
+                        </div>
+                        <Text className={"mt-4"}>
+                            Text with a <TextLink href={"/lights"}>link to the lights</TextLink> inside.
+                        </Text>
+                    </Panel>
+
+                    <Panel title={"Tabs"}>
+                        <Tabs>
+                            <TabList>
+                                <Tab>Today</Tab>
+                                <Tab>Week</Tab>
+                                <Tab>Month</Tab>
+                                <Tab disabled={true}>Year</Tab>
+                            </TabList>
+                            <TabPanels>
+                                <TabPanel>
+                                    <Meter value={40} aria-label={"Today"} />
+                                </TabPanel>
+                                <TabPanel>
+                                    <Meter value={65} aria-label={"Week"} />
+                                </TabPanel>
+                                <TabPanel>
+                                    <Meter value={85} aria-label={"Month"} />
+                                </TabPanel>
+                                <TabPanel />
+                            </TabPanels>
+                        </Tabs>
+                    </Panel>
+
+                    <Panel title={"Loading"}>
+                        <div className={"flex flex-col gap-3"}>
+                            <Skeleton className={"h-16"} />
+                            <SkeletonText />
+                        </div>
+                    </Panel>
+
+                    <Panel title={"Submit"}>
+                        <Form className={"flex flex-col gap-4"} onSubmit={() => setSubmitted("Saved")}>
+                            <Field>
+                                <Label>Scene</Label>
+                                <Input name={"scene"} placeholder={"Evening"} />
+                            </Field>
+                            <div className={"flex items-center gap-3"}>
+                                <Button type={"submit"} variant={"primary"}>
+                                    Save
+                                </Button>
+                                <Text>{submitted}</Text>
+                            </div>
+                        </Form>
+                    </Panel>
+
+                    <Panel title={"Toasts"}>
+                        <Text>Without react-toastify here, only the classes on a stand-in.</Text>
+                        <div className={"mt-3 flex flex-col gap-2"}>
+                            <div className={toastClassName({ type: "success" }) + " bg-atl-panel p-3"}>Scene saved</div>
+                            <div className={toastClassName({ type: "warning" }) + " bg-atl-panel p-3"}>Battery low</div>
+                            <div className={toastClassName({ type: "error" }) + " bg-atl-panel p-3"}>
+                                Gateway offline
+                            </div>
+                        </div>
+                    </Panel>
                 </div>
 
                 <Divider label={"Listen //4-11"} />
@@ -715,6 +851,16 @@ export default function App() {
                     </SidebarItem>
                 </div>
             </Sheet>
+
+            <ConfirmDialog
+                open={confirm}
+                onClose={() => setConfirm(false)}
+                onConfirm={() => new Promise((resolve) => setTimeout(resolve, 1500)).then(() => setConfirm(false))}
+                title={"Delete the living room?"}
+                description={"Its devices stay paired and move to no room."}
+                confirmLabel={"Delete"}
+                cancelLabel={"Cancel"}
+            />
 
             <Dialog open={dialog} onClose={setDialog}>
                 <DialogTitle>Seal the doors</DialogTitle>

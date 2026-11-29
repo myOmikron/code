@@ -76,6 +76,7 @@ and the `@source` that lets Tailwind see the library's classes:
 | `ScreenFrame`                                                               | The band around the whole screen on phones, content scrolls inside it                          |
 | `ConsoleFrame`                                                              | The band around a whole screen, header and footer lines                                        |
 | `TabBar`, `TabBarItem`, `TabBarButton`, `TabBarGate`                        | Bottom navigation below `lg`; the "More" tab as a button, a raised gate ring as the centre tab |
+| `Tabs`, `TabList`, `Tab`, `TabPanels`, `TabPanel`                           | Views of one page behind a row of tabs, the selected one filled teal                           |
 | `Sheet`                                                                     | Bottom sheet, swipe down to close, closes when a `SidebarItem` in it is tapped                 |
 | `SidebarLayout`, `Sidebar*`                                                 | App shell: console frame and sidebar from `lg`, top bar and tab bar below                      |
 | `AuthLayout`                                                                | One console frame in the middle of the screen, before login                                    |
@@ -87,9 +88,12 @@ and the `@source` that lets Tailwind see the library's classes:
 | `Sparkline`                                                                 | History of a value as a small line chart, warn and alert bands                                 |
 | `Cut`                                                                       | A framed surface with the chamfered corner, for your own                                       |
 | `Heading`, `Subheading`, `Text`, `Strong`                                   | Text                                                                                           |
+| `Link`                                                                      | Router link inside text, cyan and underlined                                                   |
 | `Button`                                                                    | `primary` filled, `secondary` framed, `plain`, `danger`                                        |
 | `Fieldset`, `Legend`, `FieldGroup`, `Field`, `Label`, `Description`         | Forms, wired up by Headless UI                                                                 |
+| `Form`                                                                      | Hands its submit to a callback, for TanStack Form's `form.handleSubmit`                        |
 | `ErrorMessage`, `InlineError`                                               | Errors inside a `Field` and outside of one                                                     |
+| `Alert`                                                                     | A message inside a page: `info`, `warm` or `alert`                                             |
 | `Input`, `Listbox`, `Switch`, `SwitchField`                                 | Controls; `Listbox` is generic over its value                                                  |
 | `DateInput`, `TimeInput`, `DateTimeInput`                                   | Native date and time inputs in the dark scheme, phones open their own picker                   |
 | `RadioGroup`, `RadioField`, `Radio`                                         | One of a few options, a square slot that lights up                                             |
@@ -102,13 +106,17 @@ and the `@source` that lets Tailwind see the library's classes:
 | `List`, `ListRow`, `ListContent`, `ListTitle`, `ListDetail`, `ListActions`  | Rows of a shopping or todo list: control, title, detail, actions; `done` strikes through       |
 | `ReorderList`, `ReorderItem`                                                | Sorted by dragging the grip, by touch, mouse or arrow keys                                     |
 | `EmptyState`                                                                | Icon, title, text and an action while a list has nothing to show                               |
+| `Dropdown`, `DropdownButton`, `DropdownMenu`, `DropdownItem`, `Dropdown*`   | A menu of actions behind a button, anchored on phones too; `danger` items in red               |
 | `Dialog`, `DialogTitle`, `DialogDescription`, `DialogBody`, `DialogActions` | Modal panel, docks to the bottom on small screens                                              |
 | `Avatar`, `AvatarButton`                                                    | A person as a chamfered or square cell, initials or an image; tappable as a button or link     |
 | `Badge`                                                                     | Status cell, outlined or filled (`on`)                                                         |
 | `DescriptionList`, `DescriptionTerm`, `DescriptionDetails`                  | Term and value pairs, stacked on phones, side by side from `sm`                                |
 | `Table`, `TableHead`, `TableBody`, `TableRow`, `TableHeader`, `TableCell`   | Data table; scrolls sideways on phones or, `stacked`, shows each row as labelled cells         |
+| `ConfirmDialog`                                                             | Asks before an action, `danger` by default, the ring while it runs                             |
+| `toastClassName`                                                            | The console look for react-toastify, the `ToastContainer`'s `toastClassName`                   |
 | `Meter`                                                                     | A level as a stack of bars, horizontal or vertical                                             |
 | `Ring`                                                                      | A Pegasus gate, `chevrons` lit, `spinning` while loading                                       |
+| `Skeleton`, `SkeletonText`                                                  | Square placeholders that breathe while loading, motionless with reduced motion                 |
 | `Divider`                                                                   | Teal bars between sections, optionally captioned                                               |
 
 Shared shapes live in `lib/shape.ts` (`CUT`, `FRAME_BAND`, `LABEL`, `MARK`, `FOCUS`);
