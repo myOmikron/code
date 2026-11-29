@@ -155,7 +155,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // CreateAccountRequest (optional)
+    // CreateAccountRequest
     CreateAccountRequest: ...,
   } satisfies CreateAccountOperationRequest;
 
@@ -176,7 +176,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **CreateAccountRequest** | [CreateAccountRequest](CreateAccountRequest.md) |  | [Optional] |
+| **CreateAccountRequest** | [CreateAccountRequest](CreateAccountRequest.md) |  | |
 
 ### Return type
 
@@ -225,7 +225,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // CategoryRequest (optional)
+    // CategoryRequest
     CategoryRequest: ...,
   } satisfies CreateCategoryRequest;
 
@@ -246,7 +246,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **CategoryRequest** | [CategoryRequest](CategoryRequest.md) |  | [Optional] |
+| **CategoryRequest** | [CategoryRequest](CategoryRequest.md) |  | |
 
 ### Return type
 
@@ -365,7 +365,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // ItemRequest (optional)
+    // ItemRequest
     ItemRequest: ...,
   } satisfies CreateItemRequest;
 
@@ -386,7 +386,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **ItemRequest** | [ItemRequest](ItemRequest.md) |  | [Optional] |
+| **ItemRequest** | [ItemRequest](ItemRequest.md) |  | |
 
 ### Return type
 
@@ -435,7 +435,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // NewsPostRequest (optional)
+    // NewsPostRequest
     NewsPostRequest: ...,
   } satisfies CreateNewsPostRequest;
 
@@ -456,7 +456,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **NewsPostRequest** | [NewsPostRequest](NewsPostRequest.md) |  | [Optional] |
+| **NewsPostRequest** | [NewsPostRequest](NewsPostRequest.md) |  | |
 
 ### Return type
 
@@ -505,7 +505,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // CreateOrderRequest (optional)
+    // CreateOrderRequest
     CreateOrderRequest: ...,
   } satisfies CreateOrderOperationRequest;
 
@@ -526,7 +526,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **CreateOrderRequest** | [CreateOrderRequest](CreateOrderRequest.md) |  | [Optional] |
+| **CreateOrderRequest** | [CreateOrderRequest](CreateOrderRequest.md) |  | |
 
 ### Return type
 
@@ -995,7 +995,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // FinishAddPasskeyRequest (optional)
+    // FinishAddPasskeyRequest
     FinishAddPasskeyRequest: ...,
   } satisfies FinishAddPasskeyOperationRequest;
 
@@ -1016,7 +1016,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **FinishAddPasskeyRequest** | [FinishAddPasskeyRequest](FinishAddPasskeyRequest.md) |  | [Optional] |
+| **FinishAddPasskeyRequest** | [FinishAddPasskeyRequest](FinishAddPasskeyRequest.md) |  | |
 
 ### Return type
 
@@ -1065,7 +1065,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // FinishLoginRequest (optional)
+    // FinishLoginRequest
     FinishLoginRequest: ...,
   } satisfies FinishLoginOperationRequest;
 
@@ -1086,7 +1086,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **FinishLoginRequest** | [FinishLoginRequest](FinishLoginRequest.md) |  | [Optional] |
+| **FinishLoginRequest** | [FinishLoginRequest](FinishLoginRequest.md) |  | |
 
 ### Return type
 
@@ -1135,7 +1135,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // FinishRegistrationRequest (optional)
+    // FinishRegistrationRequest
     FinishRegistrationRequest: ...,
   } satisfies FinishRegistrationOperationRequest;
 
@@ -1156,7 +1156,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **FinishRegistrationRequest** | [FinishRegistrationRequest](FinishRegistrationRequest.md) |  | [Optional] |
+| **FinishRegistrationRequest** | [FinishRegistrationRequest](FinishRegistrationRequest.md) |  | |
 
 ### Return type
 
@@ -2765,7 +2765,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SetItemImageRequest (optional)
+    // SetItemImageRequest
     SetItemImageRequest: ...,
   } satisfies SetItemImageOperationRequest;
 
@@ -2787,7 +2787,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **SetItemImageRequest** | [SetItemImageRequest](SetItemImageRequest.md) |  | [Optional] |
+| **SetItemImageRequest** | [SetItemImageRequest](SetItemImageRequest.md) |  | |
 
 ### Return type
 
@@ -2898,7 +2898,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // StartLoginRequest (optional)
+    // StartLoginRequest
     StartLoginRequest: ...,
   } satisfies StartLoginOperationRequest;
 
@@ -2919,7 +2919,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **StartLoginRequest** | [StartLoginRequest](StartLoginRequest.md) |  | [Optional] |
+| **StartLoginRequest** | [StartLoginRequest](StartLoginRequest.md) |  | |
 
 ### Return type
 
@@ -2968,7 +2968,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // StartRegistrationRequest (optional)
+    // StartRegistrationRequest
     StartRegistrationRequest: ...,
   } satisfies StartRegistrationOperationRequest;
 
@@ -2989,7 +2989,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **StartRegistrationRequest** | [StartRegistrationRequest](StartRegistrationRequest.md) |  | [Optional] |
+| **StartRegistrationRequest** | [StartRegistrationRequest](StartRegistrationRequest.md) |  | |
 
 ### Return type
 
@@ -3099,7 +3099,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // UpdateAccountRequest (optional)
+    // UpdateAccountRequest
     UpdateAccountRequest: ...,
   } satisfies UpdateAccountOperationRequest;
 
@@ -3121,7 +3121,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **UpdateAccountRequest** | [UpdateAccountRequest](UpdateAccountRequest.md) |  | [Optional] |
+| **UpdateAccountRequest** | [UpdateAccountRequest](UpdateAccountRequest.md) |  | |
 
 ### Return type
 
@@ -3170,7 +3170,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // BakeryAddresses (optional)
+    // BakeryAddresses
     BakeryAddresses: ...,
   } satisfies UpdateBakeryAddressesRequest;
 
@@ -3191,7 +3191,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **BakeryAddresses** | [BakeryAddresses](BakeryAddresses.md) |  | [Optional] |
+| **BakeryAddresses** | [BakeryAddresses](BakeryAddresses.md) |  | |
 
 ### Return type
 
@@ -3242,7 +3242,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // CategoryRequest (optional)
+    // CategoryRequest
     CategoryRequest: ...,
   } satisfies UpdateCategoryRequest;
 
@@ -3264,7 +3264,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **CategoryRequest** | [CategoryRequest](CategoryRequest.md) |  | [Optional] |
+| **CategoryRequest** | [CategoryRequest](CategoryRequest.md) |  | |
 
 ### Return type
 
@@ -3315,7 +3315,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // ItemRequest (optional)
+    // ItemRequest
     ItemRequest: ...,
   } satisfies UpdateItemRequest;
 
@@ -3337,7 +3337,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **ItemRequest** | [ItemRequest](ItemRequest.md) |  | [Optional] |
+| **ItemRequest** | [ItemRequest](ItemRequest.md) |  | |
 
 ### Return type
 
@@ -3386,7 +3386,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // LegalLinks (optional)
+    // LegalLinks
     LegalLinks: ...,
   } satisfies UpdateLegalSettingsRequest;
 
@@ -3407,7 +3407,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **LegalLinks** | [LegalLinks](LegalLinks.md) |  | [Optional] |
+| **LegalLinks** | [LegalLinks](LegalLinks.md) |  | |
 
 ### Return type
 
@@ -3458,7 +3458,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // NewsPostRequest (optional)
+    // NewsPostRequest
     NewsPostRequest: ...,
   } satisfies UpdateNewsPostRequest;
 
@@ -3480,7 +3480,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **NewsPostRequest** | [NewsPostRequest](NewsPostRequest.md) |  | [Optional] |
+| **NewsPostRequest** | [NewsPostRequest](NewsPostRequest.md) |  | |
 
 ### Return type
 
@@ -3531,7 +3531,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // UpdateOrderItemPackedRequest (optional)
+    // UpdateOrderItemPackedRequest
     UpdateOrderItemPackedRequest: ...,
   } satisfies UpdateOrderItemPackedOperationRequest;
 
@@ -3553,7 +3553,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **UpdateOrderItemPackedRequest** | [UpdateOrderItemPackedRequest](UpdateOrderItemPackedRequest.md) |  | [Optional] |
+| **UpdateOrderItemPackedRequest** | [UpdateOrderItemPackedRequest](UpdateOrderItemPackedRequest.md) |  | |
 
 ### Return type
 
@@ -3604,7 +3604,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // UpdateOrderStatusRequest (optional)
+    // UpdateOrderStatusRequest
     UpdateOrderStatusRequest: ...,
   } satisfies UpdateOrderStatusOperationRequest;
 
@@ -3626,7 +3626,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **UpdateOrderStatusRequest** | [UpdateOrderStatusRequest](UpdateOrderStatusRequest.md) |  | [Optional] |
+| **UpdateOrderStatusRequest** | [UpdateOrderStatusRequest](UpdateOrderStatusRequest.md) |  | |
 
 ### Return type
 
@@ -3677,7 +3677,7 @@ async function example() {
   const body = {
     // string
     rule_date: Thu Jan 01 00:00:00 UTC 1970,
-    // UpdatePickupDayRequest (optional)
+    // UpdatePickupDayRequest
     UpdatePickupDayRequest: ...,
   } satisfies UpdatePickupDayOperationRequest;
 
@@ -3699,7 +3699,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **rule_date** | `string` |  | [Defaults to `undefined`] |
-| **UpdatePickupDayRequest** | [UpdatePickupDayRequest](UpdatePickupDayRequest.md) |  | [Optional] |
+| **UpdatePickupDayRequest** | [UpdatePickupDayRequest](UpdatePickupDayRequest.md) |  | |
 
 ### Return type
 
@@ -3748,7 +3748,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // ScheduleSchema (optional)
+    // ScheduleSchema
     ScheduleSchema: ...,
   } satisfies UpdateScheduleRequest;
 
@@ -3769,7 +3769,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **ScheduleSchema** | [ScheduleSchema](ScheduleSchema.md) |  | [Optional] |
+| **ScheduleSchema** | [ScheduleSchema](ScheduleSchema.md) |  | |
 
 ### Return type
 

@@ -60,7 +60,7 @@ export interface AcceptInviteRequest {
     /**
      * 
      */
-    AcceptInvite?: AcceptInvite;
+    AcceptInvite: AcceptInvite;
 }
 
 export interface AssociateDomainOperationRequest {
@@ -71,7 +71,7 @@ export interface AssociateDomainOperationRequest {
     /**
      * 
      */
-    AssociateDomainRequest?: AssociateDomainRequest;
+    AssociateDomainRequest: AssociateDomainRequest;
 }
 
 export interface AuthRequest {
@@ -125,14 +125,14 @@ export interface CreateClubOperationRequest {
     /**
      * 
      */
-    CreateClubRequest?: CreateClubRequest;
+    CreateClubRequest: CreateClubRequest;
 }
 
 export interface CreateInviteRequest {
     /**
      * 
      */
-    CreateInviteRequestAdmin?: CreateInviteRequestAdmin;
+    CreateInviteRequestAdmin: CreateInviteRequestAdmin;
 }
 
 export interface CreateMemberInviteOperationRequest {
@@ -143,14 +143,14 @@ export interface CreateMemberInviteOperationRequest {
     /**
      * 
      */
-    CreateMemberInviteRequest?: CreateMemberInviteRequest;
+    CreateMemberInviteRequest: CreateMemberInviteRequest;
 }
 
 export interface CreateOidcClientOperationRequest {
     /**
      * 
      */
-    CreateOidcClientRequest?: CreateOidcClientRequest;
+    CreateOidcClientRequest: CreateOidcClientRequest;
 }
 
 export interface DeleteClubRequest {
@@ -193,7 +193,7 @@ export interface ExtendInviteExpiryRequest {
     /**
      * 
      */
-    ExtendInviteRequest?: ExtendInviteRequest;
+    ExtendInviteRequest: ExtendInviteRequest;
 }
 
 export interface ExtendInviteExpiryAsClubAdminRequest {
@@ -208,7 +208,7 @@ export interface ExtendInviteExpiryAsClubAdminRequest {
     /**
      * 
      */
-    ExtendInviteRequest?: ExtendInviteRequest;
+    ExtendInviteRequest: ExtendInviteRequest;
 }
 
 export interface FinishAuthRequest {
@@ -391,7 +391,7 @@ export interface ResetPasswordOperationRequest {
     /**
      * 
      */
-    ResetPasswordRequest?: ResetPasswordRequest;
+    ResetPasswordRequest: ResetPasswordRequest;
 }
 
 export interface ResetPasswordByUuidRequest {
@@ -402,7 +402,7 @@ export interface ResetPasswordByUuidRequest {
     /**
      * 
      */
-    ResetPasswordRequest?: ResetPasswordRequest;
+    ResetPasswordRequest: ResetPasswordRequest;
 }
 
 export interface RetractInviteRequest {
@@ -427,14 +427,14 @@ export interface SetPasswordOperationRequest {
     /**
      * 
      */
-    SetPasswordRequest?: SetPasswordRequest;
+    SetPasswordRequest: SetPasswordRequest;
 }
 
 export interface SignInOperationRequest {
     /**
      * 
      */
-    SignInRequest?: SignInRequest;
+    SignInRequest: SignInRequest;
 }
 
 export interface UnassociateDomainOperationRequest {
@@ -445,14 +445,14 @@ export interface UnassociateDomainOperationRequest {
     /**
      * 
      */
-    UnassociateDomainRequest?: UnassociateDomainRequest;
+    UnassociateDomainRequest: UnassociateDomainRequest;
 }
 
 export interface UpdateMeOperationRequest {
     /**
      * 
      */
-    UpdateMeRequest?: UpdateMeRequest;
+    UpdateMeRequest: UpdateMeRequest;
 }
 
 export interface VerifyCodeRequest {
@@ -482,6 +482,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'uuid',
                 'Required parameter "uuid" was null or undefined when calling acceptInvite().'
+            );
+        }
+
+        if (requestParameters['AcceptInvite'] == null) {
+            throw new runtime.RequiredError(
+                'AcceptInvite',
+                'Required parameter "AcceptInvite" was null or undefined when calling acceptInvite().'
             );
         }
 
@@ -528,6 +535,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'uuid',
                 'Required parameter "uuid" was null or undefined when calling associateDomain().'
+            );
+        }
+
+        if (requestParameters['AssociateDomainRequest'] == null) {
+            throw new runtime.RequiredError(
+                'AssociateDomainRequest',
+                'Required parameter "AssociateDomainRequest" was null or undefined when calling associateDomain().'
             );
         }
 
@@ -651,6 +665,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for createClub without sending the request
      */
     async createClubRequestOpts(requestParameters: CreateClubOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['CreateClubRequest'] == null) {
+            throw new runtime.RequiredError(
+                'CreateClubRequest',
+                'Required parameter "CreateClubRequest" was null or undefined when calling createClub().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -680,7 +701,7 @@ export class DefaultApi extends runtime.BaseAPI {
 
     /**
      */
-    async createClub(requestParameters: CreateClubOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormResultForClubUuidAndCreateClubError> {
+    async createClub(requestParameters: CreateClubOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormResultForClubUuidAndCreateClubError> {
         const response = await this.createClubRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -689,6 +710,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for createInvite without sending the request
      */
     async createInviteRequestOpts(requestParameters: CreateInviteRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['CreateInviteRequestAdmin'] == null) {
+            throw new runtime.RequiredError(
+                'CreateInviteRequestAdmin',
+                'Required parameter "CreateInviteRequestAdmin" was null or undefined when calling createInvite().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -718,7 +746,7 @@ export class DefaultApi extends runtime.BaseAPI {
 
     /**
      */
-    async createInvite(requestParameters: CreateInviteRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormResultForSingleLinkAndCreateInviteError> {
+    async createInvite(requestParameters: CreateInviteRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormResultForSingleLinkAndCreateInviteError> {
         const response = await this.createInviteRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -731,6 +759,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'club_uuid',
                 'Required parameter "club_uuid" was null or undefined when calling createMemberInvite().'
+            );
+        }
+
+        if (requestParameters['CreateMemberInviteRequest'] == null) {
+            throw new runtime.RequiredError(
+                'CreateMemberInviteRequest',
+                'Required parameter "CreateMemberInviteRequest" was null or undefined when calling createMemberInvite().'
             );
         }
 
@@ -773,6 +808,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for createOidcClient without sending the request
      */
     async createOidcClientRequestOpts(requestParameters: CreateOidcClientOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['CreateOidcClientRequest'] == null) {
+            throw new runtime.RequiredError(
+                'CreateOidcClientRequest',
+                'Required parameter "CreateOidcClientRequest" was null or undefined when calling createOidcClient().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -806,7 +848,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Register a new OIDC client  The response contains the client secret, which is not retrievable afterwards.
      * Register a new OIDC client
      */
-    async createOidcClient(requestParameters: CreateOidcClientOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormResultForCreatedOidcClientAndCreateOidcClientError> {
+    async createOidcClient(requestParameters: CreateOidcClientOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormResultForCreatedOidcClientAndCreateOidcClientError> {
         const response = await this.createOidcClientRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -1041,6 +1083,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['ExtendInviteRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ExtendInviteRequest',
+                'Required parameter "ExtendInviteRequest" was null or undefined when calling extendInviteExpiry().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -1091,6 +1140,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'invite_uuid',
                 'Required parameter "invite_uuid" was null or undefined when calling extendInviteExpiryAsClubAdmin().'
+            );
+        }
+
+        if (requestParameters['ExtendInviteRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ExtendInviteRequest',
+                'Required parameter "ExtendInviteRequest" was null or undefined when calling extendInviteExpiryAsClubAdmin().'
             );
         }
 
@@ -2259,6 +2315,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['ResetPasswordRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ResetPasswordRequest',
+                'Required parameter "ResetPasswordRequest" was null or undefined when calling resetPassword().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2302,6 +2365,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'uuid',
                 'Required parameter "uuid" was null or undefined when calling resetPasswordByUuid().'
+            );
+        }
+
+        if (requestParameters['ResetPasswordRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ResetPasswordRequest',
+                'Required parameter "ResetPasswordRequest" was null or undefined when calling resetPasswordByUuid().'
             );
         }
 
@@ -2436,6 +2506,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for setPassword without sending the request
      */
     async setPasswordRequestOpts(requestParameters: SetPasswordOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['SetPasswordRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetPasswordRequest',
+                'Required parameter "SetPasswordRequest" was null or undefined when calling setPassword().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2465,7 +2542,7 @@ export class DefaultApi extends runtime.BaseAPI {
 
     /**
      */
-    async setPassword(requestParameters: SetPasswordOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormResultForNullAndSetPasswordErrors> {
+    async setPassword(requestParameters: SetPasswordOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<FormResultForNullAndSetPasswordErrors> {
         const response = await this.setPasswordRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -2474,6 +2551,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for signIn without sending the request
      */
     async signInRequestOpts(requestParameters: SignInOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['SignInRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SignInRequest',
+                'Required parameter "SignInRequest" was null or undefined when calling signIn().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2507,7 +2591,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Sign in with username (or email) and password  An unknown username and a wrong password fail alike, so the response does not tell which usernames exist. On success the session gets a new id, so an id planted or seen before the login does not become a signed in session (session fixation).
      * Sign in with username (or email) and password
      */
-    async signIn(requestParameters: SignInOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
+    async signIn(requestParameters: SignInOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.signInRaw(requestParameters, initOverrides);
     }
 
@@ -2560,6 +2644,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['UnassociateDomainRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UnassociateDomainRequest',
+                'Required parameter "UnassociateDomainRequest" was null or undefined when calling unassociateDomain().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2598,6 +2689,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for updateMe without sending the request
      */
     async updateMeRequestOpts(requestParameters: UpdateMeOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['UpdateMeRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdateMeRequest',
+                'Required parameter "UpdateMeRequest" was null or undefined when calling updateMe().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2627,7 +2725,7 @@ export class DefaultApi extends runtime.BaseAPI {
 
     /**
      */
-    async updateMe(requestParameters: UpdateMeOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
+    async updateMe(requestParameters: UpdateMeOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.updateMeRaw(requestParameters, initOverrides);
     }
 

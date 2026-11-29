@@ -79,7 +79,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // AcceptInvite (optional)
+    // AcceptInvite
     AcceptInvite: ...,
   } satisfies AcceptInviteRequest;
 
@@ -101,7 +101,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **AcceptInvite** | [AcceptInvite](AcceptInvite.md) |  | [Optional] |
+| **AcceptInvite** | [AcceptInvite](AcceptInvite.md) |  | |
 
 ### Return type
 
@@ -150,7 +150,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // AssociateDomainRequest (optional)
+    // AssociateDomainRequest
     AssociateDomainRequest: ...,
   } satisfies AssociateDomainOperationRequest;
 
@@ -172,7 +172,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **AssociateDomainRequest** | [AssociateDomainRequest](AssociateDomainRequest.md) |  | [Optional] |
+| **AssociateDomainRequest** | [AssociateDomainRequest](AssociateDomainRequest.md) |  | |
 
 ### Return type
 
@@ -319,7 +319,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // CreateClubRequest (optional)
+    // CreateClubRequest
     CreateClubRequest: ...,
   } satisfies CreateClubOperationRequest;
 
@@ -340,7 +340,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **CreateClubRequest** | [CreateClubRequest](CreateClubRequest.md) |  | [Optional] |
+| **CreateClubRequest** | [CreateClubRequest](CreateClubRequest.md) |  | |
 
 ### Return type
 
@@ -387,7 +387,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // CreateInviteRequestAdmin (optional)
+    // CreateInviteRequestAdmin
     CreateInviteRequestAdmin: ...,
   } satisfies CreateInviteRequest;
 
@@ -408,7 +408,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **CreateInviteRequestAdmin** | [CreateInviteRequestAdmin](CreateInviteRequestAdmin.md) |  | [Optional] |
+| **CreateInviteRequestAdmin** | [CreateInviteRequestAdmin](CreateInviteRequestAdmin.md) |  | |
 
 ### Return type
 
@@ -457,7 +457,7 @@ async function example() {
   const body = {
     // string
     club_uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // CreateMemberInviteRequest (optional)
+    // CreateMemberInviteRequest
     CreateMemberInviteRequest: ...,
   } satisfies CreateMemberInviteOperationRequest;
 
@@ -479,7 +479,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **club_uuid** | `string` |  | [Defaults to `undefined`] |
-| **CreateMemberInviteRequest** | [CreateMemberInviteRequest](CreateMemberInviteRequest.md) |  | [Optional] |
+| **CreateMemberInviteRequest** | [CreateMemberInviteRequest](CreateMemberInviteRequest.md) |  | |
 
 ### Return type
 
@@ -528,7 +528,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // CreateOidcClientRequest (optional)
+    // CreateOidcClientRequest
     CreateOidcClientRequest: ...,
   } satisfies CreateOidcClientOperationRequest;
 
@@ -549,7 +549,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **CreateOidcClientRequest** | [CreateOidcClientRequest](CreateOidcClientRequest.md) |  | [Optional] |
+| **CreateOidcClientRequest** | [CreateOidcClientRequest](CreateOidcClientRequest.md) |  | |
 
 ### Return type
 
@@ -937,7 +937,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // ExtendInviteRequest (optional)
+    // ExtendInviteRequest
     ExtendInviteRequest: ...,
   } satisfies ExtendInviteExpiryRequest;
 
@@ -959,7 +959,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **ExtendInviteRequest** | [ExtendInviteRequest](ExtendInviteRequest.md) |  | [Optional] |
+| **ExtendInviteRequest** | [ExtendInviteRequest](ExtendInviteRequest.md) |  | |
 
 ### Return type
 
@@ -1010,7 +1010,7 @@ async function example() {
     club_uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     invite_uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // ExtendInviteRequest (optional)
+    // ExtendInviteRequest
     ExtendInviteRequest: ...,
   } satisfies ExtendInviteExpiryAsClubAdminRequest;
 
@@ -1033,7 +1033,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **club_uuid** | `string` |  | [Defaults to `undefined`] |
 | **invite_uuid** | `string` |  | [Defaults to `undefined`] |
-| **ExtendInviteRequest** | [ExtendInviteRequest](ExtendInviteRequest.md) |  | [Optional] |
+| **ExtendInviteRequest** | [ExtendInviteRequest](ExtendInviteRequest.md) |  | |
 
 ### Return type
 
@@ -2763,7 +2763,7 @@ async function example() {
   const body = {
     // string
     code: code_example,
-    // ResetPasswordRequest (optional)
+    // ResetPasswordRequest
     ResetPasswordRequest: ...,
   } satisfies ResetPasswordOperationRequest;
 
@@ -2785,7 +2785,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **code** | `string` |  | [Defaults to `undefined`] |
-| **ResetPasswordRequest** | [ResetPasswordRequest](ResetPasswordRequest.md) |  | [Optional] |
+| **ResetPasswordRequest** | [ResetPasswordRequest](ResetPasswordRequest.md) |  | |
 
 ### Return type
 
@@ -2834,7 +2834,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // ResetPasswordRequest (optional)
+    // ResetPasswordRequest
     ResetPasswordRequest: ...,
   } satisfies ResetPasswordByUuidRequest;
 
@@ -2856,7 +2856,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **ResetPasswordRequest** | [ResetPasswordRequest](ResetPasswordRequest.md) |  | [Optional] |
+| **ResetPasswordRequest** | [ResetPasswordRequest](ResetPasswordRequest.md) |  | |
 
 ### Return type
 
@@ -3042,7 +3042,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // SetPasswordRequest (optional)
+    // SetPasswordRequest
     SetPasswordRequest: ...,
   } satisfies SetPasswordOperationRequest;
 
@@ -3063,7 +3063,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **SetPasswordRequest** | [SetPasswordRequest](SetPasswordRequest.md) |  | [Optional] |
+| **SetPasswordRequest** | [SetPasswordRequest](SetPasswordRequest.md) |  | |
 
 ### Return type
 
@@ -3112,7 +3112,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // SignInRequest (optional)
+    // SignInRequest
     SignInRequest: ...,
   } satisfies SignInOperationRequest;
 
@@ -3133,7 +3133,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **SignInRequest** | [SignInRequest](SignInRequest.md) |  | [Optional] |
+| **SignInRequest** | [SignInRequest](SignInRequest.md) |  | |
 
 ### Return type
 
@@ -3244,7 +3244,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // UnassociateDomainRequest (optional)
+    // UnassociateDomainRequest
     UnassociateDomainRequest: ...,
   } satisfies UnassociateDomainOperationRequest;
 
@@ -3266,7 +3266,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **UnassociateDomainRequest** | [UnassociateDomainRequest](UnassociateDomainRequest.md) |  | [Optional] |
+| **UnassociateDomainRequest** | [UnassociateDomainRequest](UnassociateDomainRequest.md) |  | |
 
 ### Return type
 
@@ -3313,7 +3313,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // UpdateMeRequest (optional)
+    // UpdateMeRequest
     UpdateMeRequest: ...,
   } satisfies UpdateMeOperationRequest;
 
@@ -3334,7 +3334,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **UpdateMeRequest** | [UpdateMeRequest](UpdateMeRequest.md) |  | [Optional] |
+| **UpdateMeRequest** | [UpdateMeRequest](UpdateMeRequest.md) |  | |
 
 ### Return type
 

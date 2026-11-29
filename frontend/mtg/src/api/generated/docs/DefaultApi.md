@@ -423,7 +423,7 @@ async function example() {
   const body = {
     // string
     collection: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // AddCollectionEntriesRequest (optional)
+    // AddCollectionEntriesRequest
     AddCollectionEntriesRequest: ...,
   } satisfies AddCollectionEntriesOperationRequest;
 
@@ -445,7 +445,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **collection** | `string` |  | [Defaults to `undefined`] |
-| **AddCollectionEntriesRequest** | [AddCollectionEntriesRequest](AddCollectionEntriesRequest.md) |  | [Optional] |
+| **AddCollectionEntriesRequest** | [AddCollectionEntriesRequest](AddCollectionEntriesRequest.md) |  | |
 
 ### Return type
 
@@ -496,7 +496,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // AddDeckCardRequest (optional)
+    // AddDeckCardRequest
     AddDeckCardRequest: ...,
   } satisfies AddDeckCardOperationRequest;
 
@@ -518,7 +518,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **AddDeckCardRequest** | [AddDeckCardRequest](AddDeckCardRequest.md) |  | [Optional] |
+| **AddDeckCardRequest** | [AddDeckCardRequest](AddDeckCardRequest.md) |  | |
 
 ### Return type
 
@@ -569,7 +569,7 @@ async function example() {
   const body = {
     // string
     session: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // AddScannerSessionEntryRequest (optional)
+    // AddScannerSessionEntryRequest
     AddScannerSessionEntryRequest: ...,
   } satisfies AddScannerSessionEntryOperationRequest;
 
@@ -591,7 +591,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **session** | `string` |  | [Defaults to `undefined`] |
-| **AddScannerSessionEntryRequest** | [AddScannerSessionEntryRequest](AddScannerSessionEntryRequest.md) |  | [Optional] |
+| **AddScannerSessionEntryRequest** | [AddScannerSessionEntryRequest](AddScannerSessionEntryRequest.md) |  | |
 
 ### Return type
 
@@ -642,7 +642,7 @@ async function example() {
   const body = {
     // string
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // AddAccountParticipantRequest (optional)
+    // AddAccountParticipantRequest
     AddAccountParticipantRequest: ...,
   } satisfies AddTournamentAccountRequest;
 
@@ -664,7 +664,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
-| **AddAccountParticipantRequest** | [AddAccountParticipantRequest](AddAccountParticipantRequest.md) |  | [Optional] |
+| **AddAccountParticipantRequest** | [AddAccountParticipantRequest](AddAccountParticipantRequest.md) |  | |
 
 ### Return type
 
@@ -715,7 +715,7 @@ async function example() {
   const body = {
     // string
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // NameAccountRequest (optional)
+    // NameAccountRequest
     NameAccountRequest: ...,
   } satisfies AddTournamentCoOrganizerRequest;
 
@@ -737,7 +737,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
-| **NameAccountRequest** | [NameAccountRequest](NameAccountRequest.md) |  | [Optional] |
+| **NameAccountRequest** | [NameAccountRequest](NameAccountRequest.md) |  | |
 
 ### Return type
 
@@ -788,7 +788,7 @@ async function example() {
   const body = {
     // string
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // AddGuestParticipantRequest (optional)
+    // AddGuestParticipantRequest
     AddGuestParticipantRequest: ...,
   } satisfies AddTournamentGuestRequest;
 
@@ -810,7 +810,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
-| **AddGuestParticipantRequest** | [AddGuestParticipantRequest](AddGuestParticipantRequest.md) |  | [Optional] |
+| **AddGuestParticipantRequest** | [AddGuestParticipantRequest](AddGuestParticipantRequest.md) |  | |
 
 ### Return type
 
@@ -861,7 +861,7 @@ async function example() {
   const body = {
     // string
     list: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // AddWatchListEntryRequest (optional)
+    // AddWatchListEntryRequest
     AddWatchListEntryRequest: ...,
   } satisfies AddWatchListEntryOperationRequest;
 
@@ -883,7 +883,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **list** | `string` |  | [Defaults to `undefined`] |
-| **AddWatchListEntryRequest** | [AddWatchListEntryRequest](AddWatchListEntryRequest.md) |  | [Optional] |
+| **AddWatchListEntryRequest** | [AddWatchListEntryRequest](AddWatchListEntryRequest.md) |  | |
 
 ### Return type
 
@@ -934,7 +934,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // AdminDeleteAccountRequest (optional)
+    // AdminDeleteAccountRequest
     AdminDeleteAccountRequest: ...,
   } satisfies AdminDeleteAccountOperationRequest;
 
@@ -956,7 +956,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **AdminDeleteAccountRequest** | [AdminDeleteAccountRequest](AdminDeleteAccountRequest.md) |  | [Optional] |
+| **AdminDeleteAccountRequest** | [AdminDeleteAccountRequest](AdminDeleteAccountRequest.md) |  | |
 
 ### Return type
 
@@ -1578,7 +1578,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // AdminLockAccountRequest (optional)
+    // AdminLockAccountRequest
     AdminLockAccountRequest: ...,
   } satisfies AdminLockAccountOperationRequest;
 
@@ -1600,7 +1600,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **AdminLockAccountRequest** | [AdminLockAccountRequest](AdminLockAccountRequest.md) |  | [Optional] |
+| **AdminLockAccountRequest** | [AdminLockAccountRequest](AdminLockAccountRequest.md) |  | |
 
 ### Return type
 
@@ -1721,7 +1721,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // AdminRenameAccountRequest (optional)
+    // AdminRenameAccountRequest
     AdminRenameAccountRequest: ...,
   } satisfies AdminRenameAccountOperationRequest;
 
@@ -1743,7 +1743,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **AdminRenameAccountRequest** | [AdminRenameAccountRequest](AdminRenameAccountRequest.md) |  | [Optional] |
+| **AdminRenameAccountRequest** | [AdminRenameAccountRequest](AdminRenameAccountRequest.md) |  | |
 
 ### Return type
 
@@ -1864,7 +1864,7 @@ async function example() {
   const body = {
     // number
     number: 789,
-    // AdminSetBugReportNoteRequest (optional)
+    // AdminSetBugReportNoteRequest
     AdminSetBugReportNoteRequest: ...,
   } satisfies AdminSetBugReportNoteOperationRequest;
 
@@ -1886,7 +1886,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **number** | `number` |  | [Defaults to `undefined`] |
-| **AdminSetBugReportNoteRequest** | [AdminSetBugReportNoteRequest](AdminSetBugReportNoteRequest.md) |  | [Optional] |
+| **AdminSetBugReportNoteRequest** | [AdminSetBugReportNoteRequest](AdminSetBugReportNoteRequest.md) |  | |
 
 ### Return type
 
@@ -1937,7 +1937,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // AdminSetRoleRequest (optional)
+    // AdminSetRoleRequest
     AdminSetRoleRequest: ...,
   } satisfies AdminSetRoleOperationRequest;
 
@@ -1959,7 +1959,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **AdminSetRoleRequest** | [AdminSetRoleRequest](AdminSetRoleRequest.md) |  | [Optional] |
+| **AdminSetRoleRequest** | [AdminSetRoleRequest](AdminSetRoleRequest.md) |  | |
 
 ### Return type
 
@@ -2010,7 +2010,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // AdminStartImpersonationRequest (optional)
+    // AdminStartImpersonationRequest
     AdminStartImpersonationRequest: ...,
   } satisfies AdminStartImpersonationOperationRequest;
 
@@ -2032,7 +2032,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **AdminStartImpersonationRequest** | [AdminStartImpersonationRequest](AdminStartImpersonationRequest.md) |  | [Optional] |
+| **AdminStartImpersonationRequest** | [AdminStartImpersonationRequest](AdminStartImpersonationRequest.md) |  | |
 
 ### Return type
 
@@ -2083,7 +2083,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // AdminUnlockAccountRequest (optional)
+    // AdminUnlockAccountRequest
     AdminUnlockAccountRequest: ...,
   } satisfies AdminUnlockAccountOperationRequest;
 
@@ -2105,7 +2105,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **AdminUnlockAccountRequest** | [AdminUnlockAccountRequest](AdminUnlockAccountRequest.md) |  | [Optional] |
+| **AdminUnlockAccountRequest** | [AdminUnlockAccountRequest](AdminUnlockAccountRequest.md) |  | |
 
 ### Return type
 
@@ -2156,7 +2156,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // AnswerDateRequest (optional)
+    // AnswerDateRequest
     AnswerDateRequest: ...,
   } satisfies AnswerDateOperationRequest;
 
@@ -2178,7 +2178,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **AnswerDateRequest** | [AnswerDateRequest](AnswerDateRequest.md) |  | [Optional] |
+| **AnswerDateRequest** | [AnswerDateRequest](AnswerDateRequest.md) |  | |
 
 ### Return type
 
@@ -2231,7 +2231,7 @@ async function example() {
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // number
     number: 56,
-    // ArrangeRoundRequest (optional)
+    // ArrangeRoundRequest
     ArrangeRoundRequest: ...,
   } satisfies ArrangeTournamentRoundRequest;
 
@@ -2254,7 +2254,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
 | **number** | `number` |  | [Defaults to `undefined`] |
-| **ArrangeRoundRequest** | [ArrangeRoundRequest](ArrangeRoundRequest.md) |  | [Optional] |
+| **ArrangeRoundRequest** | [ArrangeRoundRequest](ArrangeRoundRequest.md) |  | |
 
 ### Return type
 
@@ -2457,7 +2457,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // BringThemeRequest (optional)
+    // BringThemeRequest
     BringThemeRequest: ...,
   } satisfies BringThemeOperationRequest;
 
@@ -2479,7 +2479,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **BringThemeRequest** | [BringThemeRequest](BringThemeRequest.md) |  | [Optional] |
+| **BringThemeRequest** | [BringThemeRequest](BringThemeRequest.md) |  | |
 
 ### Return type
 
@@ -2602,7 +2602,7 @@ async function example() {
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     match: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // CaptureMatchLifeConflictRequest (optional)
+    // CaptureMatchLifeConflictRequest
     CaptureMatchLifeConflictRequest: ...,
   } satisfies CaptureMatchLifeConflictOperationRequest;
 
@@ -2625,7 +2625,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
 | **match** | `string` |  | [Defaults to `undefined`] |
-| **CaptureMatchLifeConflictRequest** | [CaptureMatchLifeConflictRequest](CaptureMatchLifeConflictRequest.md) |  | [Optional] |
+| **CaptureMatchLifeConflictRequest** | [CaptureMatchLifeConflictRequest](CaptureMatchLifeConflictRequest.md) |  | |
 
 ### Return type
 
@@ -2744,7 +2744,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // PushDeviceRequest (optional)
+    // PushDeviceRequest
     PushDeviceRequest: ...,
   } satisfies CheckPushDeviceRequest;
 
@@ -2765,7 +2765,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **PushDeviceRequest** | [PushDeviceRequest](PushDeviceRequest.md) |  | [Optional] |
+| **PushDeviceRequest** | [PushDeviceRequest](PushDeviceRequest.md) |  | |
 
 ### Return type
 
@@ -2814,7 +2814,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // ChooseUsernameRequest (optional)
+    // ChooseUsernameRequest
     ChooseUsernameRequest: ...,
   } satisfies ChooseUsernameOperationRequest;
 
@@ -2835,7 +2835,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **ChooseUsernameRequest** | [ChooseUsernameRequest](ChooseUsernameRequest.md) |  | [Optional] |
+| **ChooseUsernameRequest** | [ChooseUsernameRequest](ChooseUsernameRequest.md) |  | |
 
 ### Return type
 
@@ -2888,7 +2888,7 @@ async function example() {
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     match: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // ClaimMatchLifeRequest (optional)
+    // ClaimMatchLifeRequest
     ClaimMatchLifeRequest: ...,
   } satisfies ClaimMatchLifeHistoryRequest;
 
@@ -2911,7 +2911,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
 | **match** | `string` |  | [Defaults to `undefined`] |
-| **ClaimMatchLifeRequest** | [ClaimMatchLifeRequest](ClaimMatchLifeRequest.md) |  | [Optional] |
+| **ClaimMatchLifeRequest** | [ClaimMatchLifeRequest](ClaimMatchLifeRequest.md) |  | |
 
 ### Return type
 
@@ -3098,7 +3098,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // CreateCollectionRequest (optional)
+    // CreateCollectionRequest
     CreateCollectionRequest: ...,
   } satisfies CreateCollectionOperationRequest;
 
@@ -3119,7 +3119,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **CreateCollectionRequest** | [CreateCollectionRequest](CreateCollectionRequest.md) |  | [Optional] |
+| **CreateCollectionRequest** | [CreateCollectionRequest](CreateCollectionRequest.md) |  | |
 
 ### Return type
 
@@ -3168,7 +3168,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // CreateDeckRequest (optional)
+    // CreateDeckRequest
     CreateDeckRequest: ...,
   } satisfies CreateDeckOperationRequest;
 
@@ -3189,7 +3189,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **CreateDeckRequest** | [CreateDeckRequest](CreateDeckRequest.md) |  | [Optional] |
+| **CreateDeckRequest** | [CreateDeckRequest](CreateDeckRequest.md) |  | |
 
 ### Return type
 
@@ -3238,7 +3238,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // CreateDeckFolderRequest (optional)
+    // CreateDeckFolderRequest
     CreateDeckFolderRequest: ...,
   } satisfies CreateDeckFolderOperationRequest;
 
@@ -3259,7 +3259,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **CreateDeckFolderRequest** | [CreateDeckFolderRequest](CreateDeckFolderRequest.md) |  | [Optional] |
+| **CreateDeckFolderRequest** | [CreateDeckFolderRequest](CreateDeckFolderRequest.md) |  | |
 
 ### Return type
 
@@ -3310,7 +3310,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // CreateDeckTagRequest (optional)
+    // CreateDeckTagRequest
     CreateDeckTagRequest: ...,
   } satisfies CreateDeckTagOperationRequest;
 
@@ -3332,7 +3332,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **CreateDeckTagRequest** | [CreateDeckTagRequest](CreateDeckTagRequest.md) |  | [Optional] |
+| **CreateDeckTagRequest** | [CreateDeckTagRequest](CreateDeckTagRequest.md) |  | |
 
 ### Return type
 
@@ -3381,7 +3381,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // CreateGlobalTagRequest (optional)
+    // CreateGlobalTagRequest
     CreateGlobalTagRequest: ...,
   } satisfies CreateGlobalTagOperationRequest;
 
@@ -3402,7 +3402,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **CreateGlobalTagRequest** | [CreateGlobalTagRequest](CreateGlobalTagRequest.md) |  | [Optional] |
+| **CreateGlobalTagRequest** | [CreateGlobalTagRequest](CreateGlobalTagRequest.md) |  | |
 
 ### Return type
 
@@ -3451,7 +3451,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // CreateScannerSessionRequest (optional)
+    // CreateScannerSessionRequest
     CreateScannerSessionRequest: ...,
   } satisfies CreateScannerSessionOperationRequest;
 
@@ -3472,7 +3472,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **CreateScannerSessionRequest** | [CreateScannerSessionRequest](CreateScannerSessionRequest.md) |  | [Optional] |
+| **CreateScannerSessionRequest** | [CreateScannerSessionRequest](CreateScannerSessionRequest.md) |  | |
 
 ### Return type
 
@@ -3521,7 +3521,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // TournamentSettingsRequest (optional)
+    // TournamentSettingsRequest
     TournamentSettingsRequest: ...,
   } satisfies CreateTournamentRequest;
 
@@ -3542,7 +3542,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **TournamentSettingsRequest** | [TournamentSettingsRequest](TournamentSettingsRequest.md) |  | [Optional] |
+| **TournamentSettingsRequest** | [TournamentSettingsRequest](TournamentSettingsRequest.md) |  | |
 
 ### Return type
 
@@ -3591,7 +3591,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // CreateWatchListRequest (optional)
+    // CreateWatchListRequest
     CreateWatchListRequest: ...,
   } satisfies CreateWatchListOperationRequest;
 
@@ -3612,7 +3612,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **CreateWatchListRequest** | [CreateWatchListRequest](CreateWatchListRequest.md) |  | [Optional] |
+| **CreateWatchListRequest** | [CreateWatchListRequest](CreateWatchListRequest.md) |  | |
 
 ### Return type
 
@@ -3801,7 +3801,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // DeleteAccountRequest (optional)
+    // DeleteAccountRequest
     DeleteAccountRequest: ...,
   } satisfies DeleteAccountOperationRequest;
 
@@ -3822,7 +3822,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **DeleteAccountRequest** | [DeleteAccountRequest](DeleteAccountRequest.md) |  | [Optional] |
+| **DeleteAccountRequest** | [DeleteAccountRequest](DeleteAccountRequest.md) |  | |
 
 ### Return type
 
@@ -4796,7 +4796,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // DiscardDeckCardsRequest (optional)
+    // DiscardDeckCardsRequest
     DiscardDeckCardsRequest: ...,
   } satisfies DiscardDeckCardsOperationRequest;
 
@@ -4818,7 +4818,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **DiscardDeckCardsRequest** | [DiscardDeckCardsRequest](DiscardDeckCardsRequest.md) |  | [Optional] |
+| **DiscardDeckCardsRequest** | [DiscardDeckCardsRequest](DiscardDeckCardsRequest.md) |  | |
 
 ### Return type
 
@@ -5293,7 +5293,7 @@ async function example() {
   const body = {
     // string
     session: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // FileScannerSessionRequest (optional)
+    // FileScannerSessionRequest
     FileScannerSessionRequest: ...,
   } satisfies FileScannerSessionOperationRequest;
 
@@ -5315,7 +5315,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **session** | `string` |  | [Defaults to `undefined`] |
-| **FileScannerSessionRequest** | [FileScannerSessionRequest](FileScannerSessionRequest.md) |  | [Optional] |
+| **FileScannerSessionRequest** | [FileScannerSessionRequest](FileScannerSessionRequest.md) |  | |
 
 ### Return type
 
@@ -5366,7 +5366,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // FillDeckCollectionRequest (optional)
+    // FillDeckCollectionRequest
     FillDeckCollectionRequest: ...,
   } satisfies FillDeckCollectionOperationRequest;
 
@@ -5388,7 +5388,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **FillDeckCollectionRequest** | [FillDeckCollectionRequest](FillDeckCollectionRequest.md) |  | [Optional] |
+| **FillDeckCollectionRequest** | [FillDeckCollectionRequest](FillDeckCollectionRequest.md) |  | |
 
 ### Return type
 
@@ -5437,7 +5437,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // FinishAddPasskeyRequest (optional)
+    // FinishAddPasskeyRequest
     FinishAddPasskeyRequest: ...,
   } satisfies FinishAddPasskeyOperationRequest;
 
@@ -5458,7 +5458,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **FinishAddPasskeyRequest** | [FinishAddPasskeyRequest](FinishAddPasskeyRequest.md) |  | [Optional] |
+| **FinishAddPasskeyRequest** | [FinishAddPasskeyRequest](FinishAddPasskeyRequest.md) |  | |
 
 ### Return type
 
@@ -5507,7 +5507,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // FinishLoginRequest (optional)
+    // FinishLoginRequest
     FinishLoginRequest: ...,
   } satisfies FinishLoginOperationRequest;
 
@@ -5528,7 +5528,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **FinishLoginRequest** | [FinishLoginRequest](FinishLoginRequest.md) |  | [Optional] |
+| **FinishLoginRequest** | [FinishLoginRequest](FinishLoginRequest.md) |  | |
 
 ### Return type
 
@@ -5655,7 +5655,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // FinishRegistrationRequest (optional)
+    // FinishRegistrationRequest
     FinishRegistrationRequest: ...,
   } satisfies FinishRegistrationOperationRequest;
 
@@ -5676,7 +5676,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **FinishRegistrationRequest** | [FinishRegistrationRequest](FinishRegistrationRequest.md) |  | [Optional] |
+| **FinishRegistrationRequest** | [FinishRegistrationRequest](FinishRegistrationRequest.md) |  | |
 
 ### Return type
 
@@ -6235,7 +6235,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // BracketFlagsRequest (optional)
+    // BracketFlagsRequest
     BracketFlagsRequest: ...,
   } satisfies GetBracketFlagsRequest;
 
@@ -6256,7 +6256,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **BracketFlagsRequest** | [BracketFlagsRequest](BracketFlagsRequest.md) |  | [Optional] |
+| **BracketFlagsRequest** | [BracketFlagsRequest](BracketFlagsRequest.md) |  | |
 
 ### Return type
 
@@ -6761,7 +6761,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // DatingStackRequest (optional)
+    // DatingStackRequest
     DatingStackRequest: ...,
   } satisfies GetDatingStackRequest;
 
@@ -6782,7 +6782,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **DatingStackRequest** | [DatingStackRequest](DatingStackRequest.md) |  | [Optional] |
+| **DatingStackRequest** | [DatingStackRequest](DatingStackRequest.md) |  | |
 
 ### Return type
 
@@ -9434,7 +9434,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // ImportDeckCardsRequest (optional)
+    // ImportDeckCardsRequest
     ImportDeckCardsRequest: ...,
   } satisfies ImportDeckCardsOperationRequest;
 
@@ -9456,7 +9456,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **ImportDeckCardsRequest** | [ImportDeckCardsRequest](ImportDeckCardsRequest.md) |  | [Optional] |
+| **ImportDeckCardsRequest** | [ImportDeckCardsRequest](ImportDeckCardsRequest.md) |  | |
 
 ### Return type
 
@@ -11476,7 +11476,7 @@ async function example() {
   const body = {
     // string
     collection: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // MergeCollectionEntriesRequest (optional)
+    // MergeCollectionEntriesRequest
     MergeCollectionEntriesRequest: ...,
   } satisfies MergeCollectionEntriesOperationRequest;
 
@@ -11498,7 +11498,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **collection** | `string` |  | [Defaults to `undefined`] |
-| **MergeCollectionEntriesRequest** | [MergeCollectionEntriesRequest](MergeCollectionEntriesRequest.md) |  | [Optional] |
+| **MergeCollectionEntriesRequest** | [MergeCollectionEntriesRequest](MergeCollectionEntriesRequest.md) |  | |
 
 ### Return type
 
@@ -11549,7 +11549,7 @@ async function example() {
   const body = {
     // string
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // NameAccountRequest (optional)
+    // NameAccountRequest
     NameAccountRequest: ...,
   } satisfies OfferTournamentHandoverRequest;
 
@@ -11571,7 +11571,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
-| **NameAccountRequest** | [NameAccountRequest](NameAccountRequest.md) |  | [Optional] |
+| **NameAccountRequest** | [NameAccountRequest](NameAccountRequest.md) |  | |
 
 ### Return type
 
@@ -11692,7 +11692,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // PutDeckCollaboratorRequest (optional)
+    // PutDeckCollaboratorRequest
     PutDeckCollaboratorRequest: ...,
   } satisfies PutDeckCollaboratorOperationRequest;
 
@@ -11714,7 +11714,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **PutDeckCollaboratorRequest** | [PutDeckCollaboratorRequest](PutDeckCollaboratorRequest.md) |  | [Optional] |
+| **PutDeckCollaboratorRequest** | [PutDeckCollaboratorRequest](PutDeckCollaboratorRequest.md) |  | |
 
 ### Return type
 
@@ -11765,7 +11765,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // PutDeckProxiesRequest (optional)
+    // PutDeckProxiesRequest
     PutDeckProxiesRequest: ...,
   } satisfies PutDeckProxiesOperationRequest;
 
@@ -11787,7 +11787,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **PutDeckProxiesRequest** | [PutDeckProxiesRequest](PutDeckProxiesRequest.md) |  | [Optional] |
+| **PutDeckProxiesRequest** | [PutDeckProxiesRequest](PutDeckProxiesRequest.md) |  | |
 
 ### Return type
 
@@ -11836,7 +11836,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // ReadDeckUrlRequest (optional)
+    // ReadDeckUrlRequest
     ReadDeckUrlRequest: ...,
   } satisfies ReadDeckUrlOperationRequest;
 
@@ -11857,7 +11857,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **ReadDeckUrlRequest** | [ReadDeckUrlRequest](ReadDeckUrlRequest.md) |  | [Optional] |
+| **ReadDeckUrlRequest** | [ReadDeckUrlRequest](ReadDeckUrlRequest.md) |  | |
 
 ### Return type
 
@@ -11906,7 +11906,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // RecoverAccountRequest (optional)
+    // RecoverAccountRequest
     RecoverAccountRequest: ...,
   } satisfies RecoverAccountOperationRequest;
 
@@ -11927,7 +11927,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **RecoverAccountRequest** | [RecoverAccountRequest](RecoverAccountRequest.md) |  | [Optional] |
+| **RecoverAccountRequest** | [RecoverAccountRequest](RecoverAccountRequest.md) |  | |
 
 ### Return type
 
@@ -12048,7 +12048,7 @@ async function example() {
   const body = {
     // string
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // RegisterDeckRequest (optional)
+    // RegisterDeckRequest
     RegisterDeckRequest: ...,
   } satisfies RegisterMyTournamentDeckRequest;
 
@@ -12070,7 +12070,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
-| **RegisterDeckRequest** | [RegisterDeckRequest](RegisterDeckRequest.md) |  | [Optional] |
+| **RegisterDeckRequest** | [RegisterDeckRequest](RegisterDeckRequest.md) |  | |
 
 ### Return type
 
@@ -12123,7 +12123,7 @@ async function example() {
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     participant: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // RegisterDeckRequest (optional)
+    // RegisterDeckRequest
     RegisterDeckRequest: ...,
   } satisfies RegisterTournamentParticipantDeckRequest;
 
@@ -12146,7 +12146,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
 | **participant** | `string` |  | [Defaults to `undefined`] |
-| **RegisterDeckRequest** | [RegisterDeckRequest](RegisterDeckRequest.md) |  | [Optional] |
+| **RegisterDeckRequest** | [RegisterDeckRequest](RegisterDeckRequest.md) |  | |
 
 ### Return type
 
@@ -12199,7 +12199,7 @@ async function example() {
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     match: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // ClaimMatchLifeRequest (optional)
+    // ClaimMatchLifeRequest
     ClaimMatchLifeRequest: ...,
   } satisfies ReleaseMatchLifeHistoryRequest;
 
@@ -12222,7 +12222,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
 | **match** | `string` |  | [Defaults to `undefined`] |
-| **ClaimMatchLifeRequest** | [ClaimMatchLifeRequest](ClaimMatchLifeRequest.md) |  | [Optional] |
+| **ClaimMatchLifeRequest** | [ClaimMatchLifeRequest](ClaimMatchLifeRequest.md) |  | |
 
 ### Return type
 
@@ -12706,7 +12706,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // RenameAccountRequest (optional)
+    // RenameAccountRequest
     RenameAccountRequest: ...,
   } satisfies RenameAccountOperationRequest;
 
@@ -12727,7 +12727,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **RenameAccountRequest** | [RenameAccountRequest](RenameAccountRequest.md) |  | [Optional] |
+| **RenameAccountRequest** | [RenameAccountRequest](RenameAccountRequest.md) |  | |
 
 ### Return type
 
@@ -12778,7 +12778,7 @@ async function example() {
   const body = {
     // string
     uuid: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // RenamePasskeyRequest (optional)
+    // RenamePasskeyRequest
     RenamePasskeyRequest: ...,
   } satisfies RenamePasskeyOperationRequest;
 
@@ -12800,7 +12800,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **uuid** | `string` |  | [Defaults to `undefined`] |
-| **RenamePasskeyRequest** | [RenamePasskeyRequest](RenamePasskeyRequest.md) |  | [Optional] |
+| **RenamePasskeyRequest** | [RenamePasskeyRequest](RenamePasskeyRequest.md) |  | |
 
 ### Return type
 
@@ -12851,7 +12851,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // ReplaceDeckProxyRequest (optional)
+    // ReplaceDeckProxyRequest
     ReplaceDeckProxyRequest: ...,
   } satisfies ReplaceDeckProxyOperationRequest;
 
@@ -12873,7 +12873,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **ReplaceDeckProxyRequest** | [ReplaceDeckProxyRequest](ReplaceDeckProxyRequest.md) |  | [Optional] |
+| **ReplaceDeckProxyRequest** | [ReplaceDeckProxyRequest](ReplaceDeckProxyRequest.md) |  | |
 
 ### Return type
 
@@ -12924,7 +12924,7 @@ async function example() {
   const body = {
     // string
     favorite: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // ReplaceMpcFillFavoriteRequest (optional)
+    // ReplaceMpcFillFavoriteRequest
     ReplaceMpcFillFavoriteRequest: ...,
   } satisfies ReplaceMpcfillFavoriteRequest;
 
@@ -12946,7 +12946,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **favorite** | `string` |  | [Defaults to `undefined`] |
-| **ReplaceMpcFillFavoriteRequest** | [ReplaceMpcFillFavoriteRequest](ReplaceMpcFillFavoriteRequest.md) |  | [Optional] |
+| **ReplaceMpcFillFavoriteRequest** | [ReplaceMpcFillFavoriteRequest](ReplaceMpcFillFavoriteRequest.md) |  | |
 
 ### Return type
 
@@ -12999,7 +12999,7 @@ async function example() {
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     match: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // ReportResultRequest (optional)
+    // ReportResultRequest
     ReportResultRequest: ...,
   } satisfies ReportTournamentMatchResultRequest;
 
@@ -13022,7 +13022,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
 | **match** | `string` |  | [Defaults to `undefined`] |
-| **ReportResultRequest** | [ReportResultRequest](ReportResultRequest.md) |  | [Optional] |
+| **ReportResultRequest** | [ReportResultRequest](ReportResultRequest.md) |  | |
 
 ### Return type
 
@@ -13206,7 +13206,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // ResolvePrintingsRequest (optional)
+    // ResolvePrintingsRequest
     ResolvePrintingsRequest: ...,
   } satisfies ResolvePrintingsOperationRequest;
 
@@ -13227,7 +13227,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **ResolvePrintingsRequest** | [ResolvePrintingsRequest](ResolvePrintingsRequest.md) |  | [Optional] |
+| **ResolvePrintingsRequest** | [ResolvePrintingsRequest](ResolvePrintingsRequest.md) |  | |
 
 ### Return type
 
@@ -13278,7 +13278,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // ReturnDeckCardsRequest (optional)
+    // ReturnDeckCardsRequest
     ReturnDeckCardsRequest: ...,
   } satisfies ReturnDeckCardsOperationRequest;
 
@@ -13300,7 +13300,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **ReturnDeckCardsRequest** | [ReturnDeckCardsRequest](ReturnDeckCardsRequest.md) |  | [Optional] |
+| **ReturnDeckCardsRequest** | [ReturnDeckCardsRequest](ReturnDeckCardsRequest.md) |  | |
 
 ### Return type
 
@@ -13555,7 +13555,7 @@ async function example() {
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     match: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SaveMatchLifeRequest (optional)
+    // SaveMatchLifeRequest
     SaveMatchLifeRequest: ...,
   } satisfies SaveMatchLifeHistoryRequest;
 
@@ -13578,7 +13578,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
 | **match** | `string` |  | [Defaults to `undefined`] |
-| **SaveMatchLifeRequest** | [SaveMatchLifeRequest](SaveMatchLifeRequest.md) |  | [Optional] |
+| **SaveMatchLifeRequest** | [SaveMatchLifeRequest](SaveMatchLifeRequest.md) |  | |
 
 ### Return type
 
@@ -13700,7 +13700,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // MpcFillSearchRequest (optional)
+    // MpcFillSearchRequest
     MpcFillSearchRequest: ...,
   } satisfies SearchMpcfillArtRequest;
 
@@ -13721,7 +13721,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **MpcFillSearchRequest** | [MpcFillSearchRequest](MpcFillSearchRequest.md) |  | [Optional] |
+| **MpcFillSearchRequest** | [MpcFillSearchRequest](MpcFillSearchRequest.md) |  | |
 
 ### Return type
 
@@ -13936,7 +13936,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SetAdvisorSettingsRequest (optional)
+    // SetAdvisorSettingsRequest
     SetAdvisorSettingsRequest: ...,
   } satisfies SetDeckAdvisorSettingsRequest;
 
@@ -13958,7 +13958,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **SetAdvisorSettingsRequest** | [SetAdvisorSettingsRequest](SetAdvisorSettingsRequest.md) |  | [Optional] |
+| **SetAdvisorSettingsRequest** | [SetAdvisorSettingsRequest](SetAdvisorSettingsRequest.md) |  | |
 
 ### Return type
 
@@ -14009,7 +14009,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SetDeckBracketRequest (optional)
+    // SetDeckBracketRequest
     SetDeckBracketRequest: ...,
   } satisfies SetDeckBracketOperationRequest;
 
@@ -14031,7 +14031,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **SetDeckBracketRequest** | [SetDeckBracketRequest](SetDeckBracketRequest.md) |  | [Optional] |
+| **SetDeckBracketRequest** | [SetDeckBracketRequest](SetDeckBracketRequest.md) |  | |
 
 ### Return type
 
@@ -14084,7 +14084,7 @@ async function example() {
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     change: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SetDeckCheckpointRequest (optional)
+    // SetDeckCheckpointRequest
     SetDeckCheckpointRequest: ...,
   } satisfies SetDeckCheckpointOperationRequest;
 
@@ -14107,7 +14107,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
 | **change** | `string` |  | [Defaults to `undefined`] |
-| **SetDeckCheckpointRequest** | [SetDeckCheckpointRequest](SetDeckCheckpointRequest.md) |  | [Optional] |
+| **SetDeckCheckpointRequest** | [SetDeckCheckpointRequest](SetDeckCheckpointRequest.md) |  | |
 
 ### Return type
 
@@ -14158,7 +14158,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SetDeckColorsRequest (optional)
+    // SetDeckColorsRequest
     SetDeckColorsRequest: ...,
   } satisfies SetDeckColorsOperationRequest;
 
@@ -14180,7 +14180,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **SetDeckColorsRequest** | [SetDeckColorsRequest](SetDeckColorsRequest.md) |  | [Optional] |
+| **SetDeckColorsRequest** | [SetDeckColorsRequest](SetDeckColorsRequest.md) |  | |
 
 ### Return type
 
@@ -14231,7 +14231,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SetDeckFolderRequest (optional)
+    // SetDeckFolderRequest
     SetDeckFolderRequest: ...,
   } satisfies SetDeckFolderOperationRequest;
 
@@ -14253,7 +14253,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **SetDeckFolderRequest** | [SetDeckFolderRequest](SetDeckFolderRequest.md) |  | [Optional] |
+| **SetDeckFolderRequest** | [SetDeckFolderRequest](SetDeckFolderRequest.md) |  | |
 
 ### Return type
 
@@ -14304,7 +14304,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SetDeckRuleZeroRequest (optional)
+    // SetDeckRuleZeroRequest
     SetDeckRuleZeroRequest: ...,
   } satisfies SetDeckRuleZeroOperationRequest;
 
@@ -14326,7 +14326,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **SetDeckRuleZeroRequest** | [SetDeckRuleZeroRequest](SetDeckRuleZeroRequest.md) |  | [Optional] |
+| **SetDeckRuleZeroRequest** | [SetDeckRuleZeroRequest](SetDeckRuleZeroRequest.md) |  | |
 
 ### Return type
 
@@ -14375,7 +14375,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // SetDefaultPrintingOrderRequest (optional)
+    // SetDefaultPrintingOrderRequest
     SetDefaultPrintingOrderRequest: ...,
   } satisfies SetDefaultPrintingOrderOperationRequest;
 
@@ -14396,7 +14396,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **SetDefaultPrintingOrderRequest** | [SetDefaultPrintingOrderRequest](SetDefaultPrintingOrderRequest.md) |  | [Optional] |
+| **SetDefaultPrintingOrderRequest** | [SetDefaultPrintingOrderRequest](SetDefaultPrintingOrderRequest.md) |  | |
 
 ### Return type
 
@@ -14445,7 +14445,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // SetMpcFillFavoriteDrivesRequest (optional)
+    // SetMpcFillFavoriteDrivesRequest
     SetMpcFillFavoriteDrivesRequest: ...,
   } satisfies SetMpcfillFavoriteDrivesRequest;
 
@@ -14466,7 +14466,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **SetMpcFillFavoriteDrivesRequest** | [SetMpcFillFavoriteDrivesRequest](SetMpcFillFavoriteDrivesRequest.md) |  | [Optional] |
+| **SetMpcFillFavoriteDrivesRequest** | [SetMpcFillFavoriteDrivesRequest](SetMpcFillFavoriteDrivesRequest.md) |  | |
 
 ### Return type
 
@@ -14517,7 +14517,7 @@ async function example() {
   const body = {
     // string
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SetListSharingRequest (optional)
+    // SetListSharingRequest
     SetListSharingRequest: ...,
   } satisfies SetMyTournamentListSharingRequest;
 
@@ -14539,7 +14539,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
-| **SetListSharingRequest** | [SetListSharingRequest](SetListSharingRequest.md) |  | [Optional] |
+| **SetListSharingRequest** | [SetListSharingRequest](SetListSharingRequest.md) |  | |
 
 ### Return type
 
@@ -14588,7 +14588,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // SetPushSettingsRequest (optional)
+    // SetPushSettingsRequest
     SetPushSettingsRequest: ...,
   } satisfies SetPushSettingsOperationRequest;
 
@@ -14609,7 +14609,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **SetPushSettingsRequest** | [SetPushSettingsRequest](SetPushSettingsRequest.md) |  | [Optional] |
+| **SetPushSettingsRequest** | [SetPushSettingsRequest](SetPushSettingsRequest.md) |  | |
 
 ### Return type
 
@@ -14662,7 +14662,7 @@ async function example() {
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     match: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SetResultRequest (optional)
+    // SetResultRequest
     SetResultRequest: ...,
   } satisfies SetTournamentMatchResultRequest;
 
@@ -14685,7 +14685,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
 | **match** | `string` |  | [Defaults to `undefined`] |
-| **SetResultRequest** | [SetResultRequest](SetResultRequest.md) |  | [Optional] |
+| **SetResultRequest** | [SetResultRequest](SetResultRequest.md) |  | |
 
 ### Return type
 
@@ -14738,7 +14738,7 @@ async function example() {
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     participant: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SetCheckedInRequest (optional)
+    // SetCheckedInRequest
     SetCheckedInRequest: ...,
   } satisfies SetTournamentParticipantCheckedInRequest;
 
@@ -14761,7 +14761,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
 | **participant** | `string` |  | [Defaults to `undefined`] |
-| **SetCheckedInRequest** | [SetCheckedInRequest](SetCheckedInRequest.md) |  | [Optional] |
+| **SetCheckedInRequest** | [SetCheckedInRequest](SetCheckedInRequest.md) |  | |
 
 ### Return type
 
@@ -14814,7 +14814,7 @@ async function example() {
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     participant: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SetPaidRequest (optional)
+    // SetPaidRequest
     SetPaidRequest: ...,
   } satisfies SetTournamentParticipantPaidRequest;
 
@@ -14837,7 +14837,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
 | **participant** | `string` |  | [Defaults to `undefined`] |
-| **SetPaidRequest** | [SetPaidRequest](SetPaidRequest.md) |  | [Optional] |
+| **SetPaidRequest** | [SetPaidRequest](SetPaidRequest.md) |  | |
 
 ### Return type
 
@@ -14890,7 +14890,7 @@ async function example() {
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // number
     number: 56,
-    // SetRoundTimerRequest (optional)
+    // SetRoundTimerRequest
     SetRoundTimerRequest: ...,
   } satisfies SetTournamentRoundTimerRequest;
 
@@ -14913,7 +14913,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
 | **number** | `number` |  | [Defaults to `undefined`] |
-| **SetRoundTimerRequest** | [SetRoundTimerRequest](SetRoundTimerRequest.md) |  | [Optional] |
+| **SetRoundTimerRequest** | [SetRoundTimerRequest](SetRoundTimerRequest.md) |  | |
 
 ### Return type
 
@@ -14964,7 +14964,7 @@ async function example() {
   const body = {
     // string
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SetSwissRoundsRequest (optional)
+    // SetSwissRoundsRequest
     SetSwissRoundsRequest: ...,
   } satisfies SetTournamentSwissRoundsRequest;
 
@@ -14986,7 +14986,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
-| **SetSwissRoundsRequest** | [SetSwissRoundsRequest](SetSwissRoundsRequest.md) |  | [Optional] |
+| **SetSwissRoundsRequest** | [SetSwissRoundsRequest](SetSwissRoundsRequest.md) |  | |
 
 ### Return type
 
@@ -15037,7 +15037,7 @@ async function example() {
   const body = {
     // string
     collection: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SetCollectionVisibilityRequest (optional)
+    // SetCollectionVisibilityRequest
     SetCollectionVisibilityRequest: ...,
   } satisfies SetVisibilityCollectionRequest;
 
@@ -15059,7 +15059,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **collection** | `string` |  | [Defaults to `undefined`] |
-| **SetCollectionVisibilityRequest** | [SetCollectionVisibilityRequest](SetCollectionVisibilityRequest.md) |  | [Optional] |
+| **SetCollectionVisibilityRequest** | [SetCollectionVisibilityRequest](SetCollectionVisibilityRequest.md) |  | |
 
 ### Return type
 
@@ -15110,7 +15110,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SetDeckVisibilityRequest (optional)
+    // SetDeckVisibilityRequest
     SetDeckVisibilityRequest: ...,
   } satisfies SetVisibilityDeckRequest;
 
@@ -15132,7 +15132,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **SetDeckVisibilityRequest** | [SetDeckVisibilityRequest](SetDeckVisibilityRequest.md) |  | [Optional] |
+| **SetDeckVisibilityRequest** | [SetDeckVisibilityRequest](SetDeckVisibilityRequest.md) |  | |
 
 ### Return type
 
@@ -15321,7 +15321,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // SignupRequest (optional)
+    // SignupRequest
     SignupRequest: ...,
   } satisfies SignupOperationRequest;
 
@@ -15342,7 +15342,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **SignupRequest** | [SignupRequest](SignupRequest.md) |  | [Optional] |
+| **SignupRequest** | [SignupRequest](SignupRequest.md) |  | |
 
 ### Return type
 
@@ -15395,7 +15395,7 @@ async function example() {
     collection: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     entry: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SplitCollectionEntryRequest (optional)
+    // SplitCollectionEntryRequest
     SplitCollectionEntryRequest: ...,
   } satisfies SplitCollectionEntryOperationRequest;
 
@@ -15418,7 +15418,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **collection** | `string` |  | [Defaults to `undefined`] |
 | **entry** | `string` |  | [Defaults to `undefined`] |
-| **SplitCollectionEntryRequest** | [SplitCollectionEntryRequest](SplitCollectionEntryRequest.md) |  | [Optional] |
+| **SplitCollectionEntryRequest** | [SplitCollectionEntryRequest](SplitCollectionEntryRequest.md) |  | |
 
 ### Return type
 
@@ -15467,7 +15467,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // StarMpcFillImageRequest (optional)
+    // StarMpcFillImageRequest
     StarMpcFillImageRequest: ...,
   } satisfies StarMpcfillImageRequest;
 
@@ -15488,7 +15488,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **StarMpcFillImageRequest** | [StarMpcFillImageRequest](StarMpcFillImageRequest.md) |  | [Optional] |
+| **StarMpcFillImageRequest** | [StarMpcFillImageRequest](StarMpcFillImageRequest.md) |  | |
 
 ### Return type
 
@@ -15601,7 +15601,7 @@ async function example() {
   const body = {
     // string
     commander: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // StartDateRequest (optional)
+    // StartDateRequest
     StartDateRequest: ...,
   } satisfies StartDateOperationRequest;
 
@@ -15623,7 +15623,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **commander** | `string` |  | [Defaults to `undefined`] |
-| **StartDateRequest** | [StartDateRequest](StartDateRequest.md) |  | [Optional] |
+| **StartDateRequest** | [StartDateRequest](StartDateRequest.md) |  | |
 
 ### Return type
 
@@ -15672,7 +15672,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // StartLoginRequest (optional)
+    // StartLoginRequest
     StartLoginRequest: ...,
   } satisfies StartLoginOperationRequest;
 
@@ -15693,7 +15693,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **StartLoginRequest** | [StartLoginRequest](StartLoginRequest.md) |  | [Optional] |
+| **StartLoginRequest** | [StartLoginRequest](StartLoginRequest.md) |  | |
 
 ### Return type
 
@@ -15742,7 +15742,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // StartOidcLoginRequest (optional)
+    // StartOidcLoginRequest
     StartOidcLoginRequest: ...,
   } satisfies StartOidcLoginOperationRequest;
 
@@ -15763,7 +15763,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **StartOidcLoginRequest** | [StartOidcLoginRequest](StartOidcLoginRequest.md) |  | [Optional] |
+| **StartOidcLoginRequest** | [StartOidcLoginRequest](StartOidcLoginRequest.md) |  | |
 
 ### Return type
 
@@ -15812,7 +15812,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // StartRegistrationRequest (optional)
+    // StartRegistrationRequest
     StartRegistrationRequest: ...,
   } satisfies StartRegistrationOperationRequest;
 
@@ -15833,7 +15833,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **StartRegistrationRequest** | [StartRegistrationRequest](StartRegistrationRequest.md) |  | [Optional] |
+| **StartRegistrationRequest** | [StartRegistrationRequest](StartRegistrationRequest.md) |  | |
 
 ### Return type
 
@@ -15955,7 +15955,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // SubscribePushDeviceRequest (optional)
+    // SubscribePushDeviceRequest
     SubscribePushDeviceRequest: ...,
   } satisfies SubscribePushDeviceOperationRequest;
 
@@ -15976,7 +15976,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **SubscribePushDeviceRequest** | [SubscribePushDeviceRequest](SubscribePushDeviceRequest.md) |  | [Optional] |
+| **SubscribePushDeviceRequest** | [SubscribePushDeviceRequest](SubscribePushDeviceRequest.md) |  | |
 
 ### Return type
 
@@ -16029,7 +16029,7 @@ async function example() {
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     card: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // SwapDeckCardRequest (optional)
+    // SwapDeckCardRequest
     SwapDeckCardRequest: ...,
   } satisfies SwapDeckCardOperationRequest;
 
@@ -16052,7 +16052,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
 | **card** | `string` |  | [Defaults to `undefined`] |
-| **SwapDeckCardRequest** | [SwapDeckCardRequest](SwapDeckCardRequest.md) |  | [Optional] |
+| **SwapDeckCardRequest** | [SwapDeckCardRequest](SwapDeckCardRequest.md) |  | |
 
 ### Return type
 
@@ -16101,7 +16101,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // SwipeRequest (optional)
+    // SwipeRequest
     SwipeRequest: ...,
   } satisfies SwipeCommanderRequest;
 
@@ -16122,7 +16122,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **SwipeRequest** | [SwipeRequest](SwipeRequest.md) |  | [Optional] |
+| **SwipeRequest** | [SwipeRequest](SwipeRequest.md) |  | |
 
 ### Return type
 
@@ -16173,7 +16173,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // TakeApartPhysicalDeckRequest (optional)
+    // TakeApartPhysicalDeckRequest
     TakeApartPhysicalDeckRequest: ...,
   } satisfies TakeApartPhysicalDeckOperationRequest;
 
@@ -16195,7 +16195,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **TakeApartPhysicalDeckRequest** | [TakeApartPhysicalDeckRequest](TakeApartPhysicalDeckRequest.md) |  | [Optional] |
+| **TakeApartPhysicalDeckRequest** | [TakeApartPhysicalDeckRequest](TakeApartPhysicalDeckRequest.md) |  | |
 
 ### Return type
 
@@ -16319,7 +16319,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // TakeDeckCardsRequest (optional)
+    // TakeDeckCardsRequest
     TakeDeckCardsRequest: ...,
   } satisfies TakeDeckCardsOperationRequest;
 
@@ -16341,7 +16341,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **TakeDeckCardsRequest** | [TakeDeckCardsRequest](TakeDeckCardsRequest.md) |  | [Optional] |
+| **TakeDeckCardsRequest** | [TakeDeckCardsRequest](TakeDeckCardsRequest.md) |  | |
 
 ### Return type
 
@@ -16394,7 +16394,7 @@ async function example() {
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     match: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // ClaimMatchLifeRequest (optional)
+    // ClaimMatchLifeRequest
     ClaimMatchLifeRequest: ...,
   } satisfies TakeoverMatchLifeHistoryRequest;
 
@@ -16417,7 +16417,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
 | **match** | `string` |  | [Defaults to `undefined`] |
-| **ClaimMatchLifeRequest** | [ClaimMatchLifeRequest](ClaimMatchLifeRequest.md) |  | [Optional] |
+| **ClaimMatchLifeRequest** | [ClaimMatchLifeRequest](ClaimMatchLifeRequest.md) |  | |
 
 ### Return type
 
@@ -16828,7 +16828,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // PushDeviceRequest (optional)
+    // PushDeviceRequest
     PushDeviceRequest: ...,
   } satisfies UnsubscribePushDeviceRequest;
 
@@ -16849,7 +16849,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **PushDeviceRequest** | [PushDeviceRequest](PushDeviceRequest.md) |  | [Optional] |
+| **PushDeviceRequest** | [PushDeviceRequest](PushDeviceRequest.md) |  | |
 
 ### Return type
 
@@ -16898,7 +16898,7 @@ async function example() {
   const body = {
     // string
     collection: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // UpdateCollectionRequest (optional)
+    // UpdateCollectionRequest
     UpdateCollectionRequest: ...,
   } satisfies UpdateCollectionOperationRequest;
 
@@ -16920,7 +16920,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **collection** | `string` |  | [Defaults to `undefined`] |
-| **UpdateCollectionRequest** | [UpdateCollectionRequest](UpdateCollectionRequest.md) |  | [Optional] |
+| **UpdateCollectionRequest** | [UpdateCollectionRequest](UpdateCollectionRequest.md) |  | |
 
 ### Return type
 
@@ -16973,7 +16973,7 @@ async function example() {
     collection: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     entry: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // UpdateCollectionEntryRequest (optional)
+    // UpdateCollectionEntryRequest
     UpdateCollectionEntryRequest: ...,
   } satisfies UpdateCollectionEntryOperationRequest;
 
@@ -16996,7 +16996,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **collection** | `string` |  | [Defaults to `undefined`] |
 | **entry** | `string` |  | [Defaults to `undefined`] |
-| **UpdateCollectionEntryRequest** | [UpdateCollectionEntryRequest](UpdateCollectionEntryRequest.md) |  | [Optional] |
+| **UpdateCollectionEntryRequest** | [UpdateCollectionEntryRequest](UpdateCollectionEntryRequest.md) |  | |
 
 ### Return type
 
@@ -17045,7 +17045,7 @@ async function example() {
   const api = new DefaultApi();
 
   const body = {
-    // DatingAnswers (optional)
+    // DatingAnswers
     DatingAnswers: ...,
   } satisfies UpdateDatingProfileRequest;
 
@@ -17066,7 +17066,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **DatingAnswers** | [DatingAnswers](DatingAnswers.md) |  | [Optional] |
+| **DatingAnswers** | [DatingAnswers](DatingAnswers.md) |  | |
 
 ### Return type
 
@@ -17117,7 +17117,7 @@ async function example() {
   const body = {
     // string
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // UpdateDeckRequest (optional)
+    // UpdateDeckRequest
     UpdateDeckRequest: ...,
   } satisfies UpdateDeckOperationRequest;
 
@@ -17139,7 +17139,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
-| **UpdateDeckRequest** | [UpdateDeckRequest](UpdateDeckRequest.md) |  | [Optional] |
+| **UpdateDeckRequest** | [UpdateDeckRequest](UpdateDeckRequest.md) |  | |
 
 ### Return type
 
@@ -17192,7 +17192,7 @@ async function example() {
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     card: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // UpdateDeckCardRequest (optional)
+    // UpdateDeckCardRequest
     UpdateDeckCardRequest: ...,
   } satisfies UpdateDeckCardOperationRequest;
 
@@ -17215,7 +17215,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
 | **card** | `string` |  | [Defaults to `undefined`] |
-| **UpdateDeckCardRequest** | [UpdateDeckCardRequest](UpdateDeckCardRequest.md) |  | [Optional] |
+| **UpdateDeckCardRequest** | [UpdateDeckCardRequest](UpdateDeckCardRequest.md) |  | |
 
 ### Return type
 
@@ -17266,7 +17266,7 @@ async function example() {
   const body = {
     // string
     folder: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // UpdateDeckFolderRequest (optional)
+    // UpdateDeckFolderRequest
     UpdateDeckFolderRequest: ...,
   } satisfies UpdateDeckFolderOperationRequest;
 
@@ -17288,7 +17288,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **folder** | `string` |  | [Defaults to `undefined`] |
-| **UpdateDeckFolderRequest** | [UpdateDeckFolderRequest](UpdateDeckFolderRequest.md) |  | [Optional] |
+| **UpdateDeckFolderRequest** | [UpdateDeckFolderRequest](UpdateDeckFolderRequest.md) |  | |
 
 ### Return type
 
@@ -17341,7 +17341,7 @@ async function example() {
     deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     tag: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // UpdateDeckTagRequest (optional)
+    // UpdateDeckTagRequest
     UpdateDeckTagRequest: ...,
   } satisfies UpdateDeckTagOperationRequest;
 
@@ -17364,7 +17364,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
 | **tag** | `string` |  | [Defaults to `undefined`] |
-| **UpdateDeckTagRequest** | [UpdateDeckTagRequest](UpdateDeckTagRequest.md) |  | [Optional] |
+| **UpdateDeckTagRequest** | [UpdateDeckTagRequest](UpdateDeckTagRequest.md) |  | |
 
 ### Return type
 
@@ -17415,7 +17415,7 @@ async function example() {
   const body = {
     // string
     tag: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // UpdateGlobalTagRequest (optional)
+    // UpdateGlobalTagRequest
     UpdateGlobalTagRequest: ...,
   } satisfies UpdateGlobalTagOperationRequest;
 
@@ -17437,7 +17437,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **tag** | `string` |  | [Defaults to `undefined`] |
-| **UpdateGlobalTagRequest** | [UpdateGlobalTagRequest](UpdateGlobalTagRequest.md) |  | [Optional] |
+| **UpdateGlobalTagRequest** | [UpdateGlobalTagRequest](UpdateGlobalTagRequest.md) |  | |
 
 ### Return type
 
@@ -17488,7 +17488,7 @@ async function example() {
   const body = {
     // string
     session: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // UpdateScannerSessionRequest (optional)
+    // UpdateScannerSessionRequest
     UpdateScannerSessionRequest: ...,
   } satisfies UpdateScannerSessionOperationRequest;
 
@@ -17510,7 +17510,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **session** | `string` |  | [Defaults to `undefined`] |
-| **UpdateScannerSessionRequest** | [UpdateScannerSessionRequest](UpdateScannerSessionRequest.md) |  | [Optional] |
+| **UpdateScannerSessionRequest** | [UpdateScannerSessionRequest](UpdateScannerSessionRequest.md) |  | |
 
 ### Return type
 
@@ -17563,7 +17563,7 @@ async function example() {
     session: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     entry: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // UpdateScannerSessionEntryRequest (optional)
+    // UpdateScannerSessionEntryRequest
     UpdateScannerSessionEntryRequest: ...,
   } satisfies UpdateScannerSessionEntryOperationRequest;
 
@@ -17586,7 +17586,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **session** | `string` |  | [Defaults to `undefined`] |
 | **entry** | `string` |  | [Defaults to `undefined`] |
-| **UpdateScannerSessionEntryRequest** | [UpdateScannerSessionEntryRequest](UpdateScannerSessionEntryRequest.md) |  | [Optional] |
+| **UpdateScannerSessionEntryRequest** | [UpdateScannerSessionEntryRequest](UpdateScannerSessionEntryRequest.md) |  | |
 
 ### Return type
 
@@ -17637,7 +17637,7 @@ async function example() {
   const body = {
     // string
     tournament: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // TournamentSettingsRequest (optional)
+    // TournamentSettingsRequest
     TournamentSettingsRequest: ...,
   } satisfies UpdateTournamentRequest;
 
@@ -17659,7 +17659,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **tournament** | `string` |  | [Defaults to `undefined`] |
-| **TournamentSettingsRequest** | [TournamentSettingsRequest](TournamentSettingsRequest.md) |  | [Optional] |
+| **TournamentSettingsRequest** | [TournamentSettingsRequest](TournamentSettingsRequest.md) |  | |
 
 ### Return type
 
@@ -17710,7 +17710,7 @@ async function example() {
   const body = {
     // string
     list: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // UpdateWatchListRequest (optional)
+    // UpdateWatchListRequest
     UpdateWatchListRequest: ...,
   } satisfies UpdateWatchListOperationRequest;
 
@@ -17732,7 +17732,7 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **list** | `string` |  | [Defaults to `undefined`] |
-| **UpdateWatchListRequest** | [UpdateWatchListRequest](UpdateWatchListRequest.md) |  | [Optional] |
+| **UpdateWatchListRequest** | [UpdateWatchListRequest](UpdateWatchListRequest.md) |  | |
 
 ### Return type
 
@@ -17785,7 +17785,7 @@ async function example() {
     list: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // string
     entry: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-    // UpdateWatchListEntryRequest (optional)
+    // UpdateWatchListEntryRequest
     UpdateWatchListEntryRequest: ...,
   } satisfies UpdateWatchListEntryOperationRequest;
 
@@ -17808,7 +17808,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **list** | `string` |  | [Defaults to `undefined`] |
 | **entry** | `string` |  | [Defaults to `undefined`] |
-| **UpdateWatchListEntryRequest** | [UpdateWatchListEntryRequest](UpdateWatchListEntryRequest.md) |  | [Optional] |
+| **UpdateWatchListEntryRequest** | [UpdateWatchListEntryRequest](UpdateWatchListEntryRequest.md) |  | |
 
 ### Return type
 

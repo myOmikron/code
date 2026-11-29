@@ -69,14 +69,14 @@ export interface CreateAccountOperationRequest {
     /**
      * 
      */
-    CreateAccountRequest?: CreateAccountRequest;
+    CreateAccountRequest: CreateAccountRequest;
 }
 
 export interface CreateCategoryRequest {
     /**
      * 
      */
-    CategoryRequest?: CategoryRequest;
+    CategoryRequest: CategoryRequest;
 }
 
 export interface CreateInviteRequest {
@@ -90,21 +90,21 @@ export interface CreateItemRequest {
     /**
      * 
      */
-    ItemRequest?: ItemRequest;
+    ItemRequest: ItemRequest;
 }
 
 export interface CreateNewsPostRequest {
     /**
      * 
      */
-    NewsPostRequest?: NewsPostRequest;
+    NewsPostRequest: NewsPostRequest;
 }
 
 export interface CreateOrderOperationRequest {
     /**
      * 
      */
-    CreateOrderRequest?: CreateOrderRequest;
+    CreateOrderRequest: CreateOrderRequest;
 }
 
 export interface DeleteAccountRequest {
@@ -153,21 +153,21 @@ export interface FinishAddPasskeyOperationRequest {
     /**
      * 
      */
-    FinishAddPasskeyRequest?: FinishAddPasskeyRequest;
+    FinishAddPasskeyRequest: FinishAddPasskeyRequest;
 }
 
 export interface FinishLoginOperationRequest {
     /**
      * 
      */
-    FinishLoginRequest?: FinishLoginRequest;
+    FinishLoginRequest: FinishLoginRequest;
 }
 
 export interface FinishRegistrationOperationRequest {
     /**
      * 
      */
-    FinishRegistrationRequest?: FinishRegistrationRequest;
+    FinishRegistrationRequest: FinishRegistrationRequest;
 }
 
 export interface GetNewsPostRequest {
@@ -242,21 +242,21 @@ export interface SetItemImageOperationRequest {
     /**
      * 
      */
-    SetItemImageRequest?: SetItemImageRequest;
+    SetItemImageRequest: SetItemImageRequest;
 }
 
 export interface StartLoginOperationRequest {
     /**
      * 
      */
-    StartLoginRequest?: StartLoginRequest;
+    StartLoginRequest: StartLoginRequest;
 }
 
 export interface StartRegistrationOperationRequest {
     /**
      * 
      */
-    StartRegistrationRequest?: StartRegistrationRequest;
+    StartRegistrationRequest: StartRegistrationRequest;
 }
 
 export interface UpdateAccountOperationRequest {
@@ -267,14 +267,14 @@ export interface UpdateAccountOperationRequest {
     /**
      * 
      */
-    UpdateAccountRequest?: UpdateAccountRequest;
+    UpdateAccountRequest: UpdateAccountRequest;
 }
 
 export interface UpdateBakeryAddressesRequest {
     /**
      * 
      */
-    BakeryAddresses?: BakeryAddresses;
+    BakeryAddresses: BakeryAddresses;
 }
 
 export interface UpdateCategoryRequest {
@@ -285,7 +285,7 @@ export interface UpdateCategoryRequest {
     /**
      * 
      */
-    CategoryRequest?: CategoryRequest;
+    CategoryRequest: CategoryRequest;
 }
 
 export interface UpdateItemRequest {
@@ -296,14 +296,14 @@ export interface UpdateItemRequest {
     /**
      * 
      */
-    ItemRequest?: ItemRequest;
+    ItemRequest: ItemRequest;
 }
 
 export interface UpdateLegalSettingsRequest {
     /**
      * 
      */
-    LegalLinks?: LegalLinks;
+    LegalLinks: LegalLinks;
 }
 
 export interface UpdateNewsPostRequest {
@@ -314,7 +314,7 @@ export interface UpdateNewsPostRequest {
     /**
      * 
      */
-    NewsPostRequest?: NewsPostRequest;
+    NewsPostRequest: NewsPostRequest;
 }
 
 export interface UpdateOrderItemPackedOperationRequest {
@@ -325,7 +325,7 @@ export interface UpdateOrderItemPackedOperationRequest {
     /**
      * 
      */
-    UpdateOrderItemPackedRequest?: UpdateOrderItemPackedRequest;
+    UpdateOrderItemPackedRequest: UpdateOrderItemPackedRequest;
 }
 
 export interface UpdateOrderStatusOperationRequest {
@@ -336,7 +336,7 @@ export interface UpdateOrderStatusOperationRequest {
     /**
      * 
      */
-    UpdateOrderStatusRequest?: UpdateOrderStatusRequest;
+    UpdateOrderStatusRequest: UpdateOrderStatusRequest;
 }
 
 export interface UpdatePickupDayOperationRequest {
@@ -347,14 +347,14 @@ export interface UpdatePickupDayOperationRequest {
     /**
      * 
      */
-    UpdatePickupDayRequest?: UpdatePickupDayRequest;
+    UpdatePickupDayRequest: UpdatePickupDayRequest;
 }
 
 export interface UpdateScheduleRequest {
     /**
      * 
      */
-    ScheduleSchema?: ScheduleSchema;
+    ScheduleSchema: ScheduleSchema;
 }
 
 export interface WithdrawNewsPostRequest {
@@ -420,6 +420,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for createAccount without sending the request
      */
     async createAccountRequestOpts(requestParameters: CreateAccountOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['CreateAccountRequest'] == null) {
+            throw new runtime.RequiredError(
+                'CreateAccountRequest',
+                'Required parameter "CreateAccountRequest" was null or undefined when calling createAccount().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -453,7 +460,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Create a staff account and return its one-time registration link
      * Create a staff account and return its one-time registration link
      */
-    async createAccount(requestParameters: CreateAccountOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<InviteResponse> {
+    async createAccount(requestParameters: CreateAccountOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<InviteResponse> {
         const response = await this.createAccountRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -462,6 +469,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for createCategory without sending the request
      */
     async createCategoryRequestOpts(requestParameters: CreateCategoryRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['CategoryRequest'] == null) {
+            throw new runtime.RequiredError(
+                'CategoryRequest',
+                'Required parameter "CategoryRequest" was null or undefined when calling createCategory().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -499,7 +513,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Create a category
      * Create a category
      */
-    async createCategory(requestParameters: CreateCategoryRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string> {
+    async createCategory(requestParameters: CreateCategoryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string> {
         const response = await this.createCategoryRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -555,6 +569,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for createItem without sending the request
      */
     async createItemRequestOpts(requestParameters: CreateItemRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['ItemRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ItemRequest',
+                'Required parameter "ItemRequest" was null or undefined when calling createItem().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -592,7 +613,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Create an item
      * Create an item
      */
-    async createItem(requestParameters: CreateItemRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string> {
+    async createItem(requestParameters: CreateItemRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string> {
         const response = await this.createItemRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -601,6 +622,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for createNewsPost without sending the request
      */
     async createNewsPostRequestOpts(requestParameters: CreateNewsPostRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['NewsPostRequest'] == null) {
+            throw new runtime.RequiredError(
+                'NewsPostRequest',
+                'Required parameter "NewsPostRequest" was null or undefined when calling createNewsPost().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -638,7 +666,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Create a News Post as a Draft
      * Create a News Post as a Draft
      */
-    async createNewsPost(requestParameters: CreateNewsPostRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string> {
+    async createNewsPost(requestParameters: CreateNewsPostRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<string> {
         const response = await this.createNewsPostRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -647,6 +675,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for createOrder without sending the request
      */
     async createOrderRequestOpts(requestParameters: CreateOrderOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['CreateOrderRequest'] == null) {
+            throw new runtime.RequiredError(
+                'CreateOrderRequest',
+                'Required parameter "CreateOrderRequest" was null or undefined when calling createOrder().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -680,7 +715,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Place a pre-order  Customers need no account: name plus phone or email is enough. The pickup date is not chosen by the customer — it is whichever day is currently open, and the order closes with that day\'s deadline.
      * Place a pre-order
      */
-    async createOrder(requestParameters: CreateOrderOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CreateOrderResponse> {
+    async createOrder(requestParameters: CreateOrderOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CreateOrderResponse> {
         const response = await this.createOrderRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -965,6 +1000,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for finishAddPasskey without sending the request
      */
     async finishAddPasskeyRequestOpts(requestParameters: FinishAddPasskeyOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['FinishAddPasskeyRequest'] == null) {
+            throw new runtime.RequiredError(
+                'FinishAddPasskeyRequest',
+                'Required parameter "FinishAddPasskeyRequest" was null or undefined when calling finishAddPasskey().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -998,7 +1040,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Finish adding another passkey to the logged-in account
      * Finish adding another passkey to the logged-in account
      */
-    async finishAddPasskey(requestParameters: FinishAddPasskeyOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
+    async finishAddPasskey(requestParameters: FinishAddPasskeyOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.finishAddPasskeyRaw(requestParameters, initOverrides);
     }
 
@@ -1006,6 +1048,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for finishLogin without sending the request
      */
     async finishLoginRequestOpts(requestParameters: FinishLoginOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['FinishLoginRequest'] == null) {
+            throw new runtime.RequiredError(
+                'FinishLoginRequest',
+                'Required parameter "FinishLoginRequest" was null or undefined when calling finishLogin().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -1039,7 +1088,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Finish a passkey login  Verifies the browser\'s credential and logs the account in.
      * Finish a passkey login
      */
-    async finishLogin(requestParameters: FinishLoginOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<MeResponse> {
+    async finishLogin(requestParameters: FinishLoginOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<MeResponse> {
         const response = await this.finishLoginRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -1048,6 +1097,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for finishRegistration without sending the request
      */
     async finishRegistrationRequestOpts(requestParameters: FinishRegistrationOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['FinishRegistrationRequest'] == null) {
+            throw new runtime.RequiredError(
+                'FinishRegistrationRequest',
+                'Required parameter "FinishRegistrationRequest" was null or undefined when calling finishRegistration().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -1081,7 +1137,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Finish an invite-based passkey registration
      * Finish an invite-based passkey registration
      */
-    async finishRegistration(requestParameters: FinishRegistrationOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
+    async finishRegistration(requestParameters: FinishRegistrationOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.finishRegistrationRaw(requestParameters, initOverrides);
     }
 
@@ -2095,6 +2151,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['SetItemImageRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetItemImageRequest',
+                'Required parameter "SetItemImageRequest" was null or undefined when calling setItemImage().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2176,6 +2239,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for startLogin without sending the request
      */
     async startLoginRequestOpts(requestParameters: StartLoginOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['StartLoginRequest'] == null) {
+            throw new runtime.RequiredError(
+                'StartLoginRequest',
+                'Required parameter "StartLoginRequest" was null or undefined when calling startLogin().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2209,7 +2279,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Start a passkey login for a given username  The account\'s passkeys are sent as the credential allow-list, so this works with roaming authenticators (e.g. YubiKeys) whose credentials are not client-side discoverable.
      * Start a passkey login for a given username
      */
-    async startLogin(requestParameters: StartLoginOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StartLoginResponse> {
+    async startLogin(requestParameters: StartLoginOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StartLoginResponse> {
         const response = await this.startLoginRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -2218,6 +2288,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for startRegistration without sending the request
      */
     async startRegistrationRequestOpts(requestParameters: StartRegistrationOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['StartRegistrationRequest'] == null) {
+            throw new runtime.RequiredError(
+                'StartRegistrationRequest',
+                'Required parameter "StartRegistrationRequest" was null or undefined when calling startRegistration().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2251,7 +2328,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Start an invite-based passkey registration
      * Start an invite-based passkey registration
      */
-    async startRegistration(requestParameters: StartRegistrationOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StartRegistrationResponse> {
+    async startRegistration(requestParameters: StartRegistrationOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<StartRegistrationResponse> {
         const response = await this.startRegistrationRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -2305,6 +2382,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['UpdateAccountRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdateAccountRequest',
+                'Required parameter "UpdateAccountRequest" was null or undefined when calling updateAccount().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2347,6 +2431,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for updateBakeryAddresses without sending the request
      */
     async updateBakeryAddressesRequestOpts(requestParameters: UpdateBakeryAddressesRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['BakeryAddresses'] == null) {
+            throw new runtime.RequiredError(
+                'BakeryAddresses',
+                'Required parameter "BakeryAddresses" was null or undefined when calling updateBakeryAddresses().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2380,7 +2471,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Change the Bakery and copy address  An empty value unsets the address. Without a Bakery address no pickup day is Dispatched; setting one Dispatches the waiting days on the next tick.
      * Change the Bakery and copy address
      */
-    async updateBakeryAddresses(requestParameters: UpdateBakeryAddressesRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BakeryAddresses> {
+    async updateBakeryAddresses(requestParameters: UpdateBakeryAddressesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BakeryAddresses> {
         const response = await this.updateBakeryAddressesRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -2393,6 +2484,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'uuid',
                 'Required parameter "uuid" was null or undefined when calling updateCategory().'
+            );
+        }
+
+        if (requestParameters['CategoryRequest'] == null) {
+            throw new runtime.RequiredError(
+                'CategoryRequest',
+                'Required parameter "CategoryRequest" was null or undefined when calling updateCategory().'
             );
         }
 
@@ -2445,6 +2543,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['ItemRequest'] == null) {
+            throw new runtime.RequiredError(
+                'ItemRequest',
+                'Required parameter "ItemRequest" was null or undefined when calling updateItem().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2487,6 +2592,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for updateLegalSettings without sending the request
      */
     async updateLegalSettingsRequestOpts(requestParameters: UpdateLegalSettingsRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['LegalLinks'] == null) {
+            throw new runtime.RequiredError(
+                'LegalLinks',
+                'Required parameter "LegalLinks" was null or undefined when calling updateLegalSettings().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2520,7 +2632,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Change the imprint and privacy policy links  An empty value removes the link from the footer.
      * Change the imprint and privacy policy links
      */
-    async updateLegalSettings(requestParameters: UpdateLegalSettingsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<LegalLinks> {
+    async updateLegalSettings(requestParameters: UpdateLegalSettingsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<LegalLinks> {
         const response = await this.updateLegalSettingsRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -2533,6 +2645,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'uuid',
                 'Required parameter "uuid" was null or undefined when calling updateNewsPost().'
+            );
+        }
+
+        if (requestParameters['NewsPostRequest'] == null) {
+            throw new runtime.RequiredError(
+                'NewsPostRequest',
+                'Required parameter "NewsPostRequest" was null or undefined when calling updateNewsPost().'
             );
         }
 
@@ -2586,6 +2705,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['UpdateOrderItemPackedRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdateOrderItemPackedRequest',
+                'Required parameter "UpdateOrderItemPackedRequest" was null or undefined when calling updateOrderItemPacked().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2632,6 +2758,13 @@ export class DefaultApi extends runtime.BaseAPI {
             throw new runtime.RequiredError(
                 'uuid',
                 'Required parameter "uuid" was null or undefined when calling updateOrderStatus().'
+            );
+        }
+
+        if (requestParameters['UpdateOrderStatusRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdateOrderStatusRequest',
+                'Required parameter "UpdateOrderStatusRequest" was null or undefined when calling updateOrderStatus().'
             );
         }
 
@@ -2685,6 +2818,13 @@ export class DefaultApi extends runtime.BaseAPI {
             );
         }
 
+        if (requestParameters['UpdatePickupDayRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdatePickupDayRequest',
+                'Required parameter "UpdatePickupDayRequest" was null or undefined when calling updatePickupDay().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2728,6 +2868,13 @@ export class DefaultApi extends runtime.BaseAPI {
      * Creates request options for updateSchedule without sending the request
      */
     async updateScheduleRequestOpts(requestParameters: UpdateScheduleRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['ScheduleSchema'] == null) {
+            throw new runtime.RequiredError(
+                'ScheduleSchema',
+                'Required parameter "ScheduleSchema" was null or undefined when calling updateSchedule().'
+            );
+        }
+
         const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -2761,7 +2908,7 @@ export class DefaultApi extends runtime.BaseAPI {
      * Change the recurring rule  Only affects days that have no override yet — a day somebody already touched keeps the date and deadline it was given.
      * Change the recurring rule
      */
-    async updateSchedule(requestParameters: UpdateScheduleRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ScheduleSchema> {
+    async updateSchedule(requestParameters: UpdateScheduleRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ScheduleSchema> {
         const response = await this.updateScheduleRaw(requestParameters, initOverrides);
         return await response.value();
     }

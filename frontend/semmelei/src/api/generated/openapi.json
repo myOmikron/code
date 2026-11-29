@@ -17,7 +17,8 @@
                                 "$ref": "#/components/schemas/StartLoginRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -75,7 +76,8 @@
                                 "$ref": "#/components/schemas/FinishLoginRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -133,7 +135,8 @@
                                 "$ref": "#/components/schemas/StartRegistrationRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -191,7 +194,8 @@
                                 "$ref": "#/components/schemas/FinishRegistrationRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -446,7 +450,8 @@
                                 "$ref": "#/components/schemas/FinishAddPasskeyRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -748,7 +753,8 @@
                                 "$ref": "#/components/schemas/CreateOrderRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1127,7 +1133,8 @@
                                 "$ref": "#/components/schemas/UpdateOrderStatusRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1260,7 +1267,8 @@
                                 "$ref": "#/components/schemas/UpdateOrderItemPackedRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1358,7 +1366,8 @@
                                 "$ref": "#/components/schemas/CategoryRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1429,7 +1438,8 @@
                                 "$ref": "#/components/schemas/CategoryRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1580,7 +1590,8 @@
                                 "$ref": "#/components/schemas/ItemRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1651,7 +1662,8 @@
                                 "$ref": "#/components/schemas/ItemRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1768,7 +1780,8 @@
                                 "$ref": "#/components/schemas/SetItemImageRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1919,7 +1932,8 @@
                                 "$ref": "#/components/schemas/CreateAccountRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -1990,7 +2004,8 @@
                                 "$ref": "#/components/schemas/UpdateAccountRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2203,7 +2218,8 @@
                                 "$ref": "#/components/schemas/ScheduleSchema"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2323,7 +2339,8 @@
                                 "$ref": "#/components/schemas/UpdatePickupDayRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2567,7 +2584,8 @@
                                 "$ref": "#/components/schemas/LegalLinks"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2672,7 +2690,8 @@
                                 "$ref": "#/components/schemas/BakeryAddresses"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2777,7 +2796,8 @@
                                 "$ref": "#/components/schemas/NewsPostRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -2908,7 +2928,8 @@
                                 "$ref": "#/components/schemas/NewsPostRequest"
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
