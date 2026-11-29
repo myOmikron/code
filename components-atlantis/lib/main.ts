@@ -51,6 +51,7 @@ export {
 export { RadioTile, RadioTileGroup, type RadioTileGroupProps, type RadioTileProps } from "./radio-tile.tsx";
 export { Readout, type ReadoutProps } from "./readout.tsx";
 export { Ring, type RingProps } from "./ring.tsx";
+export { Segment, SegmentedControl, type SegmentedControlProps, type SegmentProps } from "./segmented-control.tsx";
 export {
     Sidebar,
     SidebarBody,
@@ -66,6 +67,7 @@ export {
 export { ScreenFrame } from "./screen-frame.tsx";
 export { Sheet, type SheetProps } from "./sheet.tsx";
 export { SidebarLayout, type SidebarLayoutProps } from "./sidebar-layout.tsx";
+export { Slider, type SliderProps } from "./slider.tsx";
 export { Sparkline, type SparklineBand, type SparklineProps } from "./sparkline.tsx";
 export { Stat, type StatProps, type StatTrend } from "./stat.tsx";
 export { Switch, SwitchField, type SwitchFieldProps, type SwitchProps } from "./switch.tsx";

@@ -94,6 +94,8 @@ and the `@source` that lets Tailwind see the library's classes:
 | `DateInput`, `TimeInput`, `DateTimeInput`                                   | Native date and time inputs in the dark scheme, phones open their own picker                   |
 | `RadioGroup`, `RadioField`, `Radio`                                         | One of a few options, a square slot that lights up                                             |
 | `RadioTileGroup`, `RadioTile`                                               | One of a few options as chamfered tiles, the selected one filled teal                          |
+| `Slider`                                                                    | A dimmer or thermostat level on a track of bars, a native range input underneath               |
+| `SegmentedControl`, `Segment`                                               | Aus / Auto / An side by side, the selected segment filled teal; generic over its value         |
 | `Dialog`, `DialogTitle`, `DialogDescription`, `DialogBody`, `DialogActions` | Modal panel, docks to the bottom on small screens                                              |
 | `Badge`                                                                     | Status cell, outlined or filled (`on`)                                                         |
 | `Meter`                                                                     | A level as a stack of bars, horizontal or vertical                                             |
