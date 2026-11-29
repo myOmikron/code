@@ -12,7 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthIndexRouteImport } from './routes/_auth/index'
+import { Route as AuthAutomationsRouteImport } from './routes/_auth/automations'
+import { Route as AuthControlRouteImport } from './routes/_auth/control'
+import { Route as AuthHouseholdRouteImport } from './routes/_auth/household'
+import { Route as AuthListsRouteImport } from './routes/_auth/lists'
 import { Route as AuthProfileRouteImport } from './routes/_auth/profile'
+import { Route as AuthRemindersRouteImport } from './routes/_auth/reminders'
+import { Route as AuthSensorsRouteImport } from './routes/_auth/sensors'
+import { Route as AuthVoiceRouteImport } from './routes/_auth/voice'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
@@ -28,35 +35,123 @@ const AuthIndexRoute = AuthIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthAutomationsRoute = AuthAutomationsRouteImport.update({
+  id: '/automations',
+  path: '/automations',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthControlRoute = AuthControlRouteImport.update({
+  id: '/control',
+  path: '/control',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthHouseholdRoute = AuthHouseholdRouteImport.update({
+  id: '/household',
+  path: '/household',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthListsRoute = AuthListsRouteImport.update({
+  id: '/lists',
+  path: '/lists',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthProfileRoute = AuthProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthRemindersRoute = AuthRemindersRouteImport.update({
+  id: '/reminders',
+  path: '/reminders',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSensorsRoute = AuthSensorsRouteImport.update({
+  id: '/sensors',
+  path: '/sensors',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthVoiceRoute = AuthVoiceRouteImport.update({
+  id: '/voice',
+  path: '/voice',
   getParentRoute: () => AuthRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthIndexRoute
   '/login': typeof LoginRoute
+  '/automations': typeof AuthAutomationsRoute
+  '/control': typeof AuthControlRoute
+  '/household': typeof AuthHouseholdRoute
+  '/lists': typeof AuthListsRoute
   '/profile': typeof AuthProfileRoute
+  '/reminders': typeof AuthRemindersRoute
+  '/sensors': typeof AuthSensorsRoute
+  '/voice': typeof AuthVoiceRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/automations': typeof AuthAutomationsRoute
+  '/control': typeof AuthControlRoute
+  '/household': typeof AuthHouseholdRoute
+  '/lists': typeof AuthListsRoute
   '/profile': typeof AuthProfileRoute
+  '/reminders': typeof AuthRemindersRoute
+  '/sensors': typeof AuthSensorsRoute
+  '/voice': typeof AuthVoiceRoute
   '/': typeof AuthIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_auth': typeof AuthRouteWithChildren
   '/login': typeof LoginRoute
+  '/_auth/automations': typeof AuthAutomationsRoute
+  '/_auth/control': typeof AuthControlRoute
+  '/_auth/household': typeof AuthHouseholdRoute
+  '/_auth/lists': typeof AuthListsRoute
   '/_auth/profile': typeof AuthProfileRoute
+  '/_auth/reminders': typeof AuthRemindersRoute
+  '/_auth/sensors': typeof AuthSensorsRoute
+  '/_auth/voice': typeof AuthVoiceRoute
   '/_auth/': typeof AuthIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/profile'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/automations'
+    | '/control'
+    | '/household'
+    | '/lists'
+    | '/profile'
+    | '/reminders'
+    | '/sensors'
+    | '/voice'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/profile' | '/'
-  id: '__root__' | '/_auth' | '/login' | '/_auth/profile' | '/_auth/'
+  to:
+    | '/login'
+    | '/automations'
+    | '/control'
+    | '/household'
+    | '/lists'
+    | '/profile'
+    | '/reminders'
+    | '/sensors'
+    | '/voice'
+    | '/'
+  id:
+    | '__root__'
+    | '/_auth'
+    | '/login'
+    | '/_auth/automations'
+    | '/_auth/control'
+    | '/_auth/household'
+    | '/_auth/lists'
+    | '/_auth/profile'
+    | '/_auth/reminders'
+    | '/_auth/sensors'
+    | '/_auth/voice'
+    | '/_auth/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -87,6 +182,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthIndexRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/automations': {
+      id: '/_auth/automations'
+      path: '/automations'
+      fullPath: '/automations'
+      preLoaderRoute: typeof AuthAutomationsRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/control': {
+      id: '/_auth/control'
+      path: '/control'
+      fullPath: '/control'
+      preLoaderRoute: typeof AuthControlRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/household': {
+      id: '/_auth/household'
+      path: '/household'
+      fullPath: '/household'
+      preLoaderRoute: typeof AuthHouseholdRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/lists': {
+      id: '/_auth/lists'
+      path: '/lists'
+      fullPath: '/lists'
+      preLoaderRoute: typeof AuthListsRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/profile': {
       id: '/_auth/profile'
       path: '/profile'
@@ -94,16 +217,51 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthProfileRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/reminders': {
+      id: '/_auth/reminders'
+      path: '/reminders'
+      fullPath: '/reminders'
+      preLoaderRoute: typeof AuthRemindersRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/sensors': {
+      id: '/_auth/sensors'
+      path: '/sensors'
+      fullPath: '/sensors'
+      preLoaderRoute: typeof AuthSensorsRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/voice': {
+      id: '/_auth/voice'
+      path: '/voice'
+      fullPath: '/voice'
+      preLoaderRoute: typeof AuthVoiceRouteImport
+      parentRoute: typeof AuthRoute
+    }
   }
 }
 
 interface AuthRouteChildren {
+  AuthAutomationsRoute: typeof AuthAutomationsRoute
+  AuthControlRoute: typeof AuthControlRoute
+  AuthHouseholdRoute: typeof AuthHouseholdRoute
+  AuthListsRoute: typeof AuthListsRoute
   AuthProfileRoute: typeof AuthProfileRoute
+  AuthRemindersRoute: typeof AuthRemindersRoute
+  AuthSensorsRoute: typeof AuthSensorsRoute
+  AuthVoiceRoute: typeof AuthVoiceRoute
   AuthIndexRoute: typeof AuthIndexRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
+  AuthAutomationsRoute: AuthAutomationsRoute,
+  AuthControlRoute: AuthControlRoute,
+  AuthHouseholdRoute: AuthHouseholdRoute,
+  AuthListsRoute: AuthListsRoute,
   AuthProfileRoute: AuthProfileRoute,
+  AuthRemindersRoute: AuthRemindersRoute,
+  AuthSensorsRoute: AuthSensorsRoute,
+  AuthVoiceRoute: AuthVoiceRoute,
   AuthIndexRoute: AuthIndexRoute,
 }
 

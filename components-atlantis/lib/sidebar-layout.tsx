@@ -1,6 +1,9 @@
 import React from "react";
+import clsx from "clsx";
 import { Backdrop } from "./backdrop.tsx";
 import { ConsoleFrame } from "./console-frame.tsx";
+import { ScreenFrame } from "./screen-frame.tsx";
+import { LABEL } from "./shape.ts";
 
 /**
  * The properties for {@link SidebarLayout}
@@ -18,7 +21,7 @@ export type SidebarLayoutProps = {
     right?: React.ReactNode;
     /** The console frame's footer line */
     footer?: React.ReactNode;
-    /** The top bar on small screens, usually the app's name and a few actions */
+    /** The middle of the top bar on small screens, under the frame's notch, usually the app's name */
     navbar?: React.ReactNode;
     /** The page */
     children?: React.ReactNode;
@@ -26,19 +29,25 @@ export type SidebarLayoutProps = {
 
 /**
  * The app shell: on wide screens one console frame with the navigation in a framed column, on
- * small screens a slim top bar and the {@link TabBar} at the bottom edge
+ * small screens the {@link ScreenFrame} around the whole screen, a top bar under its notch and the
+ * {@link TabBar} above its bottom edge
  */
 export function SidebarLayout(props: SidebarLayoutProps) {
     return (
         <div className={"relative isolate flex min-h-dvh w-full flex-col lg:h-dvh lg:p-4"}>
             <Backdrop />
 
+            <ScreenFrame />
+
             <header
-                className={
-                    "border-atl-frame bg-atl-void/95 sticky top-0 z-10 flex min-h-12 items-center gap-2 border-b-[3px] px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden"
-                }
+                className={clsx(
+                    LABEL,
+                    "border-atl-edge bg-atl-void/95 sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b px-5 pt-[calc(env(safe-area-inset-top)+1.125rem)] pb-2.5 backdrop-blur-md lg:hidden",
+                )}
             >
-                {props.navbar}
+                <span className={"text-atl-mute truncate"}>{props.left}</span>
+                <span className={"text-atl-ink"}>{props.navbar}</span>
+                <span className={"text-atl-mute truncate text-right"}>{props.right}</span>
             </header>
 
             <ConsoleFrame
@@ -59,7 +68,7 @@ export function SidebarLayout(props: SidebarLayoutProps) {
                 </aside>
                 <main
                     className={
-                        "min-w-0 grow px-4 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:overflow-y-auto lg:p-2"
+                        "min-w-0 grow px-5 pt-4 pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:overflow-y-auto lg:p-2"
                     }
                 >
                     {props.children}
