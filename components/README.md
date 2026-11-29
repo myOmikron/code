@@ -41,6 +41,9 @@ provides:
 - `@layer base` — surface tokens (`--surface-page`, `--surface-card`, `--surface-popover`, `--surface-muted`) for both
   light and dark mode, scrollbar styling, and dark-mode toast overrides
 
+`components/styles` itself registers the library's sources with Tailwind and adds the animations components need
+(`animate-attachment-orbit` for a processing `Attachment`), so import it after `tailwindcss`.
+
 ```css
 /* src/index.css */
 @import "tailwindcss";
@@ -69,13 +72,13 @@ import "react-toastify/dist/ReactToastify.css";
 Then render `<ToastContainer />` near the root of your component tree:
 
 ```tsx
-import {ToastContainer} from "react-toastify";
+import { ToastContainer } from "react-toastify";
 
 export function App() {
     return (
         <>
-            <Router/>
-            <ToastContainer/>
+            <Router />
+            <ToastContainer />
         </>
     );
 }
@@ -116,6 +119,46 @@ Add the following `theme.js` script to your app entry point:
 
 The default layout, `WizardStageLayout`, puts the steps on a `BrandSurface`, which takes its colors from the app's
 `--color-brand-*` ramp.
+
+## Data tables
+
+`DataTable` renders a sortable, filterable, paginated table built on [TanStack Table](https://tanstack.com/table)
+(`@tanstack/react-table`, a peer dependency). It comes as a pair: `useDataTable` owns the table state and returns
+`{ table, isGrouped, setGrouping }`, `<DataTable table={table} />` renders it.
+
+1. Define the columns with `createColumnHelper<Row>()`. A column's `header` is the header's content; `DataTable` wraps it
+   in a `TableHeader`, sortable for every accessor column unless it sets `enableSorting: false`. `meta.className` goes
+   on each of the column's cells, `meta.headerClassName` on its header.
+2. Keep the page in the route's search (`page`), pass it as `pageIndex` and update it in `onPageChange`. The page
+   survives reloads and back/forward navigation; a page beyond the last one moves to the last one.
+3. `initialSorting` is the order before any click and the one a cleared sort falls back to. `groupBy` keeps rows of
+   the same group together; pass the same column IDs to `<DataTable groupBy={...} />` while `isGrouped` to draw a
+   separator between the groups. Both are captured on mount.
+4. Filter through the table: `table.setGlobalFilter(search)` matches any cell case-insensitively,
+   `table.getColumn(id)?.setFilterValue(value)` one column. The page is not reset on sort or filter changes.
+5. `rowHref` with `rowParams`/`rowSearch` turns every row into a router link; `dense`, `striped`, `grid`, `bleed`,
+   `stickyHeader` and `scrollable` are passed on to `Table`.
+
+## Translation keys
+
+A few components fall back to English through `defaultValue` and read these general keys, which an app adds to its
+`translation.json` to translate them: `accessibility.loading` (`Outlet`), `accessibility.pagination`,
+`button.previous` and `button.next` (`DataTable`).
+
+## Other components
+
+- `Outlet`: TanStack Router's `Outlet` inside a `Suspense` boundary that shows a spinner while the child route loads;
+  use it in layout routes.
+- `FilterTileGroup`/`FilterTile` and `CheckboxFilterTile`: filter options drawn like a `StatTile` with a count, with
+  radio or checkbox semantics. Only worth it when every option has a count; otherwise use a `FilterChip` in a
+  `FilterBar`.
+- `Attachment` with `AttachmentMedia`, `AttachmentContent`, `AttachmentTitle`, `AttachmentDescription`,
+  `AttachmentActions`/`AttachmentAction` and `AttachmentGroup`: a file card whose `state` (`idle`, `uploading`,
+  `processing`, `error`, `done`) drives its border and the progress ring of its media. `AttachmentTrigger` makes the
+  whole card clickable: a router link (`href`), an external link (`external href`), a download with a busy state
+  (`onDownload`) or a drop target that opens a file dialog (`onSelectFiles`, `accept`, `multiple`).
+- `LinkCard`: a compact card linking to another page (router `href`, or `external href`), for shortcuts and quick
+  actions; `color` tints its icon bubble (`brand` by default).
 
 ---
 
