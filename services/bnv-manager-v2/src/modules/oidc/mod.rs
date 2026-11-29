@@ -16,7 +16,7 @@ use jsonwebtoken::Algorithm;
 use jsonwebtoken::DecodingKey;
 use jsonwebtoken::EncodingKey;
 use jsonwebtoken::Header;
-use rsa::RsaPrivateKey;
+use rsa::PrivateKey;
 use rsa::pkcs1::EncodeRsaPrivateKey;
 use rsa::pkcs8::DecodePrivateKey;
 use rsa::pkcs8::EncodePrivateKey;
@@ -82,8 +82,8 @@ impl Module for Oidc {
     ) -> Result<Self, InitError> {
         let private_key = load_or_generate_key(&key_path)?;
 
-        let n = Base64UrlUnpadded::encode_string(&private_key.n().to_bytes_be());
-        let e = Base64UrlUnpadded::encode_string(&private_key.e().to_bytes_be());
+        let n = Base64UrlUnpadded::encode_string(&private_key.n().to_be_bytes_trimmed_vartime());
+        let e = Base64UrlUnpadded::encode_string(&private_key.e().to_be_bytes_trimmed_vartime());
         let kid = jwk_thumbprint(&n, &e);
 
         let jwks = serde_json::json!({
@@ -102,8 +102,8 @@ impl Module for Oidc {
         Ok(Self {
             encoding_key: EncodingKey::from_rsa_der(private_key.to_pkcs1_der()?.as_bytes()),
             decoding_key: DecodingKey::from_rsa_raw_components(
-                &private_key.n().to_bytes_be(),
-                &private_key.e().to_bytes_be(),
+                &private_key.n().to_be_bytes_trimmed_vartime(),
+                &private_key.e().to_be_bytes_trimmed_vartime(),
             ),
             jwks,
             kid,
@@ -112,15 +112,15 @@ impl Module for Oidc {
 }
 
 /// Load the PKCS#8 PEM key at `path`, or generate one and write it there owner-only (`0600`)
-fn load_or_generate_key(path: &Path) -> Result<RsaPrivateKey, InitError> {
+fn load_or_generate_key(path: &Path) -> Result<PrivateKey, InitError> {
     if path.exists() {
         info!("RSA key exists, loading from disk ..");
         let pem = fs::read_to_string(path)?;
-        return Ok(RsaPrivateKey::from_pkcs8_pem(&pem)?);
+        return Ok(PrivateKey::from_pkcs8_pem(&pem)?);
     }
 
     info!("Generating new 2048-bit RSA signing key ..");
-    let key = RsaPrivateKey::new(&mut rsa::rand_core::OsRng, 2048)?;
+    let key = PrivateKey::new(&mut rand::rng(), 2048)?;
     let pem = key.to_pkcs8_pem(rsa::pkcs8::LineEnding::LF)?;
     OpenOptions::new()
         .write(true)
