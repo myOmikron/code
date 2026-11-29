@@ -173,6 +173,12 @@ settings:
 
 catalogs:
   dependencies:
+    '@fontsource/michroma':
+      specifier: ^5.3.0
+      version: 5.3.0
+    '@fontsource/share-tech-mono':
+      specifier: ^5.3.0
+      version: 5.3.0
     '@headlessui/react':
       specifier: ^2.2.10
       version: 2.2.10
@@ -479,6 +485,75 @@ importers:
         specifier: catalog:devDependencies
         version: 5.1.1(@types/node@26.6.6)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
+  components-atlantis:
+    devDependencies:
+      '@eslint/js':
+        specifier: catalog:devDependencies
+        version: 10.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
+      '@fontsource/michroma':
+        specifier: catalog:dependencies
+        version: 5.3.0
+      '@fontsource/share-tech-mono':
+        specifier: catalog:dependencies
+        version: 5.3.0
+      '@headlessui/react':
+        specifier: catalog:dependencies
+        version: 2.2.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@heroicons/react':
+        specifier: catalog:dependencies
+        version: 2.2.0(react@19.3.1)
+      '@tailwindcss/vite':
+        specifier: catalog:devDependencies
+        version: 4.3.5(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+      '@tanstack/react-router':
+        specifier: catalog:dependencies
+        version: 1.170.46(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@types/node':
+        specifier: catalog:devDependencies
+        version: 26.6.6
+      '@types/react':
+        specifier: catalog:devDependencies
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: catalog:devDependencies
+        version: 19.3.0(@types/react@19.3.0)
+      '@vitejs/plugin-react-swc':
+        specifier: catalog:devDependencies
+        version: 4.3.3(@swc/helpers@0.5.23)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+      clsx:
+        specifier: catalog:dependencies
+        version: 2.1.1
+      eslint:
+        specifier: catalog:devDependencies
+        version: 10.15.0(jiti@2.7.0)(supports-color@10.2.2)
+      eslint-plugin-jsdoc:
+        specifier: catalog:devDependencies
+        version: 65.4.8(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
+      prettier:
+        specifier: catalog:devDependencies
+        version: 3.10.1
+      prettier-plugin-tailwindcss:
+        specifier: catalog:devDependencies
+        version: 0.8.1(prettier@3.10.1)
+      react:
+        specifier: catalog:dependencies
+        version: 19.3.1
+      react-dom:
+        specifier: catalog:dependencies
+        version: 19.3.1(react@19.3.1)
+      tailwindcss:
+        specifier: catalog:devDependencies
+        version: 4.3.5
+      typescript:
+        specifier: catalog:devDependencies
+        version: 6.0.3
+      typescript-eslint:
+        specifier: catalog:devDependencies
+        version: 8.73.0(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
+      vite:
+        specifier: catalog:devDependencies
+        version: 8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)
+
   frontend/bnv-manager-v2:
     dependencies:
       '@headlessui/react':
@@ -687,6 +762,12 @@ importers:
 
   frontend/home-automation:
     dependencies:
+      '@fontsource/michroma':
+        specifier: catalog:dependencies
+        version: 5.3.0
+      '@fontsource/share-tech-mono':
+        specifier: catalog:dependencies
+        version: 5.3.0
       '@headlessui/react':
         specifier: catalog:dependencies
         version: 2.2.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -702,9 +783,9 @@ importers:
       clsx:
         specifier: catalog:dependencies
         version: 2.1.1
-      components:
-        specifier: link:../../components
-        version: link:../../components
+      components-atlantis:
+        specifier: link:../../components-atlantis
+        version: link:../../components-atlantis
       i18next:
         specifier: catalog:dependencies
         version: 27.2.10(typescript@6.0.3)
@@ -1850,6 +1931,12 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource/michroma@5.3.0':
+    resolution: {integrity: sha512-9sbGD7ek1hGvq0TmgNPFbuI3k7qwXVdZ+zCDsTHDGRIQqfYrpYWwEYcwH2fzOtvn8uiGqzAoJ72vuFE3v/hDdg==}
+
+  '@fontsource/share-tech-mono@5.3.0':
+    resolution: {integrity: sha512-hVEzVCzEid/fBfhggMyvkfDzn9ODrMihxC0EiOeQK3BuQNvdjmith2ERnoDNUkbW8zhufbKNuCgaSoT8LUNpuQ==}
 
   '@headlessui/react@2.2.10':
     resolution: {integrity: sha512-5pVLNK9wlpxTUTy9GpgbX/SdcRh+HBnPktjM2wbiLTH4p+2EPHBO1aoSryUCuKUIItdDWO9ITlhUL8UnUN/oIA==}
@@ -6727,6 +6814,10 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
+  '@fontsource/michroma@5.3.0': {}
+
+  '@fontsource/share-tech-mono@5.3.0': {}
+
   '@headlessui/react@2.2.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@floating-ui/react': 0.26.28(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -7706,7 +7797,7 @@ snapshots:
 
   '@types/mute-stream@0.0.4':
     dependencies:
-      '@types/node': 20.19.43
+      '@types/node': 26.6.6
 
   '@types/node@20.19.43':
     dependencies:

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { HeadingLayout, Text } from "components";
+import { PageLayout, Panel, Text } from "components-atlantis";
 import { LOGIN_CONTEXT } from "src/context/login";
 
 /**
@@ -14,9 +14,13 @@ function Dashboard() {
     const { me } = React.useContext(LOGIN_CONTEXT);
 
     return (
-        <HeadingLayout heading={t("heading.dashboard")}>
-            <Text>{me.email ? t("description.welcome", { email: me.email }) : t("description.welcome-anonymous")}</Text>
-        </HeadingLayout>
+        <PageLayout heading={t("heading.dashboard")}>
+            <Panel>
+                <Text>
+                    {me.email ? t("description.welcome", { email: me.email }) : t("description.welcome-anonymous")}
+                </Text>
+            </Panel>
+        </PageLayout>
     );
 }
 

@@ -1,4 +1,8 @@
 {
+    "accessibility": {
+        "close-navigation": "Navigation schlie\u00dfen",
+        "open-navigation": "Navigation \u00f6ffnen"
+    },
     "button": {
         "close": "Schlie\u00dfen",
         "dashboard": "\u00dcbersicht",
