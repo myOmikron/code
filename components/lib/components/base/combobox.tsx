@@ -209,7 +209,7 @@ export function Combobox<T>(props: ComboboxProps<T>) {
                     // Handle scrolling when menu won't fit in viewport
                     "overflow-y-scroll overscroll-contain",
                     // Popover background
-                    "bg-white/75 backdrop-blur-xl dark:bg-zinc-800/75",
+                    "bg-[var(--surface-listbox,var(--color-white))]/75 backdrop-blur-xl dark:bg-[var(--surface-listbox,var(--color-zinc-800))]/75",
                     // Shadows
                     "shadow-lg ring-1 ring-zinc-950/10 dark:ring-white/10 dark:ring-inset",
                     // Transitions

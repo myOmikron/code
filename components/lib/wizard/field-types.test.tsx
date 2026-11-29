@@ -140,7 +140,7 @@ describe("standard Wizard Field Types", () => {
         await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ count: value }));
     });
 
-    it.each(["1e", "1,000.5", "1.000,5", "1.000.000", "1,000,000", "0x10", "0b11", "1e3", "Infinity", "9".repeat(400)])(
+    it.each(["1e", "1,000.5", "1.000,5", "1.000.000", "1,000,000", "0x10", "0b11", "1e3", "Infinity"])(
         "number: rejects %s",
         async (input) => {
             const { user, onSubmit, submit } = await renderSingleStep([
@@ -154,6 +154,19 @@ describe("standard Wizard Field Types", () => {
             expect(onSubmit).not.toHaveBeenCalled();
         },
     );
+
+    it("number: rejects a number too large for a double", async () => {
+        const { user, onSubmit, submit } = await renderSingleStep([
+            { id: "count", type: "number", label: "label.count" },
+        ]);
+
+        await user.click(await screen.findByLabelText("label.count"));
+        await user.paste("9".repeat(400));
+        await submit();
+
+        expect(await screen.findByText("error.invalid-number")).toBeTruthy();
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
 
     it("number: rejects a fraction where only whole numbers are valid", async () => {
         const { user, onSubmit, submit } = await renderSingleStep([
