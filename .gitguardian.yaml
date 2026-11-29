@@ -1,0 +1,7 @@
+version: 2
+
+secret:
+  # WebAuthn ceremonies recorded with a software authenticator for a dummy origin:
+  # public keys, challenges and signatures, no private key material
+  ignored_paths:
+    - libs/galvyn-identity/src/passkey/compat/*.json
