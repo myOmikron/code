@@ -26,6 +26,9 @@ the Atlantis city screens. These rules hold for every component:
 
 The apps are used on phones first. Every component holds to:
 
+- The console band frames the whole phone screen (`ScreenFrame`) between the
+  safe areas, so the look holds below `lg` too
+- Tab names in Share Tech Mono, one word each: Michroma is too wide for five tabs
 - Navigation at the bottom edge in thumb reach: a `TabBar` with three to five
   destinations, the rest behind a "More" tab that opens a `Sheet`. No hamburger
   menu. From `lg` on the sidebar takes over
@@ -68,28 +71,29 @@ and the `@source` that lets Tailwind see the library's classes:
 
 ## Components
 
-| Component                                                                   | For                                                                            |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `ConsoleFrame`                                                              | The band around a whole screen, header and footer lines                        |
-| `TabBar`, `TabBarItem`, `TabBarButton`                                      | Bottom navigation below `lg`, the "More" tab as a button                       |
-| `Sheet`                                                                     | Bottom sheet, swipe down to close, closes when a `SidebarItem` in it is tapped |
-| `SidebarLayout`, `Sidebar*`                                                 | App shell: console frame and sidebar from `lg`, top bar and tab bar below      |
-| `AuthLayout`                                                                | One console frame in the middle of the screen, before login                    |
-| `PageLayout`                                                                | Heading, description and actions of a page                                     |
-| `Panel`                                                                     | A framed pane titled behind the teal square, optionally lit                    |
-| `Tile`                                                                      | A tile with a centred head and a hanging `\|\| TAG \|\|` plate                 |
-| `Readout`                                                                   | Label, a large value, a detail line                                            |
-| `Cut`                                                                       | A framed surface with the chamfered corner, for your own                       |
-| `Heading`, `Subheading`, `Text`, `Strong`                                   | Text                                                                           |
-| `Button`                                                                    | `primary` filled, `secondary` framed, `plain`, `danger`                        |
-| `Fieldset`, `Legend`, `FieldGroup`, `Field`, `Label`, `Description`         | Forms, wired up by Headless UI                                                 |
-| `ErrorMessage`, `InlineError`                                               | Errors inside a `Field` and outside of one                                     |
-| `Input`, `Listbox`, `Switch`, `SwitchField`                                 | Controls; `Listbox` is generic over its value                                  |
-| `Dialog`, `DialogTitle`, `DialogDescription`, `DialogBody`, `DialogActions` | Modal panel, docks to the bottom on small screens                              |
-| `Badge`                                                                     | Status cell, outlined or filled (`on`)                                         |
-| `Meter`                                                                     | A level as a stack of bars, horizontal or vertical                             |
-| `Ring`                                                                      | A Pegasus gate, `chevrons` lit, `spinning` while loading                       |
-| `Divider`                                                                   | Teal bars between sections, optionally captioned                               |
+| Component                                                                   | For                                                                                            |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `ScreenFrame`                                                               | The band around the whole screen on phones, content scrolls inside it                          |
+| `ConsoleFrame`                                                              | The band around a whole screen, header and footer lines                                        |
+| `TabBar`, `TabBarItem`, `TabBarButton`, `TabBarGate`                        | Bottom navigation below `lg`; the "More" tab as a button, a raised gate ring as the centre tab |
+| `Sheet`                                                                     | Bottom sheet, swipe down to close, closes when a `SidebarItem` in it is tapped                 |
+| `SidebarLayout`, `Sidebar*`                                                 | App shell: console frame and sidebar from `lg`, top bar and tab bar below                      |
+| `AuthLayout`                                                                | One console frame in the middle of the screen, before login                                    |
+| `PageLayout`                                                                | Heading, description and actions of a page                                                     |
+| `Panel`                                                                     | A framed pane titled behind the teal square, optionally lit                                    |
+| `Tile`                                                                      | A tile with a centred head and a hanging `\|\| TAG \|\|` plate                                 |
+| `Readout`                                                                   | Label, a large value, a detail line                                                            |
+| `Cut`                                                                       | A framed surface with the chamfered corner, for your own                                       |
+| `Heading`, `Subheading`, `Text`, `Strong`                                   | Text                                                                                           |
+| `Button`                                                                    | `primary` filled, `secondary` framed, `plain`, `danger`                                        |
+| `Fieldset`, `Legend`, `FieldGroup`, `Field`, `Label`, `Description`         | Forms, wired up by Headless UI                                                                 |
+| `ErrorMessage`, `InlineError`                                               | Errors inside a `Field` and outside of one                                                     |
+| `Input`, `Listbox`, `Switch`, `SwitchField`                                 | Controls; `Listbox` is generic over its value                                                  |
+| `Dialog`, `DialogTitle`, `DialogDescription`, `DialogBody`, `DialogActions` | Modal panel, docks to the bottom on small screens                                              |
+| `Badge`                                                                     | Status cell, outlined or filled (`on`)                                                         |
+| `Meter`                                                                     | A level as a stack of bars, horizontal or vertical                                             |
+| `Ring`                                                                      | A Pegasus gate, `chevrons` lit, `spinning` while loading                                       |
+| `Divider`                                                                   | Teal bars between sections, optionally captioned                                               |
 
 Shared shapes live in `lib/shape.ts` (`CUT`, `FRAME_BAND`, `LABEL`, `MARK`, `FOCUS`);
 build new components from them and from `Cut` so every surface reads as one console.

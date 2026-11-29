@@ -1,12 +1,39 @@
 {
+    "accessibility": {
+        "close-menu": "Men\u00fc schlie\u00dfen"
+    },
     "button": {
+        "automations": "Automationen",
         "close": "Schlie\u00dfen",
+        "control": "Steuerung",
         "dashboard": "\u00dcbersicht",
+        "household": "Haushalt",
+        "lists": "Listen",
         "logout": "Abmelden",
+        "more": "Mehr",
         "profile": "Profil",
-        "save": "Sichern"
+        "reminders": "Erinnerungen",
+        "save": "Sichern",
+        "sensors": "Sensoren",
+        "voice": "Sprechen"
+    },
+    "description": {
+        "coming-soon": "Hier entsteht gerade etwas."
     },
     "heading": {
-        "app": "Home Automation"
+        "app": "Home Automation",
+        "automations": "Automationen",
+        "control": "Steuerung",
+        "household": "Haushalt",
+        "lists": "Listen",
+        "more": "Mehr",
+        "reminders": "Erinnerungen",
+        "sensors": "Sensoren",
+        "voice": "Sprechen"
+    },
+    "label": {
+        "group-account": "Konto",
+        "group-everyday": "Alltag",
+        "group-home": "Zuhause"
     }
 }

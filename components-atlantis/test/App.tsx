@@ -51,6 +51,7 @@ import {
     SwitchField,
     TabBar,
     TabBarButton,
+    TabBarGate,
     TabBarItem,
     Text,
     Tile,
@@ -77,20 +78,21 @@ export default function App() {
             footer={"Record    Enhance    Track motion"}
             tabBar={
                 <TabBar>
-                    <TabBarItem to={"/"} exact={true}>
-                        <HomeIcon data-slot={"icon"} />
+                    <TabBarItem to={"/"} exact={true} icon={<HomeIcon data-slot={"icon"} />}>
                         Overview
                     </TabBarItem>
-                    <TabBarItem to={"/lights"}>
-                        <LightBulbIcon data-slot={"icon"} />
+                    <TabBarItem to={"/lights"} icon={<LightBulbIcon data-slot={"icon"} />}>
                         Lights
                     </TabBarItem>
-                    <TabBarItem to={"/power"}>
-                        <BoltIcon data-slot={"icon"} />
+                    <TabBarGate to={"/voice"}>Speak</TabBarGate>
+                    <TabBarItem to={"/power"} icon={<BoltIcon data-slot={"icon"} />}>
                         Power
                     </TabBarItem>
-                    <TabBarButton onClick={() => setMore(true)} current={more}>
-                        <EllipsisHorizontalIcon data-slot={"icon"} />
+                    <TabBarButton
+                        onClick={() => setMore(true)}
+                        current={more}
+                        icon={<EllipsisHorizontalIcon data-slot={"icon"} />}
+                    >
                         More
                     </TabBarButton>
                 </TabBar>
