@@ -38,6 +38,6 @@ mv frontend/example/dist /frontend
 EOF
 
 
-FROM nginx:1.31.9@sha256:84f7876d21d154885f99554d7ae325d8c2213f9169726ea7ab60642f2573a787 AS final
+FROM nginx:1.31.10@sha256:a786635fd3c7b9a57ea089ab1c0713e510f3b548b65fe699ce3d59e4a926b37e AS final
 
 COPY --from=build-frontend /frontend /usr/share/nginx/html
