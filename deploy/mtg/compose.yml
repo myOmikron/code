@@ -2,7 +2,7 @@ name: mtg
 
 services:
   traefik:
-    image: traefik:v3.7.19
+    image: traefik:v3.8.0
     restart: unless-stopped
     ports:
       - "80:80"

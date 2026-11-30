@@ -6,7 +6,7 @@ name: home-automation
 
 services:
   traefik:
-    image: traefik:v3.7.19
+    image: traefik:v3.8.0
     network_mode: service:tailscale
     depends_on:
       tailscale:
