@@ -68,7 +68,7 @@ EOF
 # has no shell user that could `mkdir` one there.
 RUN mkdir -p /build/state
 
-FROM dhi.io/alpine-base:3.24@sha256:6278da77eb7e000c38b95711f93d199b2eb108e371a9eb95fb67b911c1f5e2cd
+FROM dhi.io/alpine-base:3.24@sha256:ff1709cb32f8094601d524121d945119b36afbe6b2de106e507437b238123692
 
 COPY --from=builder /build/bnv-manager-v2 /usr/local/bin/
 
