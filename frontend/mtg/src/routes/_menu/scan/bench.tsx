@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { HeadingLayout, Text } from "components";
 import { PrimaryButton } from "src/components/primary-button";
-import { ScanModelSwitch } from "src/components/scan-model-switch";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { loadScanner, scanFrame } from "src/scanner/scan-client";
@@ -69,8 +68,6 @@ function NewScannerRoute() {
             headingDescription={<Text>{t("description.new-scanner")}</Text>}
         >
             <div className="mt-6 flex flex-col gap-4">
-                <ScanModelSwitch className={"w-full max-w-xs"} />
-
                 <Text>
                     {status
                         ? t("label.scanner-ready", {

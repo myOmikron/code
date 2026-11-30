@@ -341,7 +341,7 @@ export function LiveScanner({ session }: LiveScannerProps) {
         let cancelled = false;
         loadScanner((update) => {
             if (!cancelled) setProgress(update);
-        }, languageRef.current)
+        })
             .then((loaded) => {
                 if (!cancelled) setStatus(loaded);
             })

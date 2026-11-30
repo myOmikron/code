@@ -127,7 +127,6 @@ export function ScanDebugPanel({ open, onClose, tuning, onChange, log, onSaveFra
         on: t("label.on"),
         hint: t("label.tuning-mode-hint"),
         refuse: t("label.tuning-mode-refuse"),
-        auto: t("label.tuning-mode-auto"),
     };
 
     const sections: { title: string; rows: Row[] }[] = [

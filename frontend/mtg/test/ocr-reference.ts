@@ -31,17 +31,14 @@ function option(flag: string, fallback: string): string {
 }
 
 const count = Number(option("--count", "60"));
-const indexDir = join(here, "..", "public", "data", "scan-index");
+const indexDir = join(here, "..", "public", "data", "scan-index-dhv");
 const manifest = JSON.parse(await readFile(join(indexDir, "manifest.json"), "utf8"));
-const index = createEmbeddingIndex(
-    {
-        manifest,
-        projection: (await readFile(join(indexDir, "projection.f32"))).buffer as ArrayBuffer,
-        vectors: (await readFile(join(indexDir, "vectors.i8"))).buffer as ArrayBuffer,
-        cards: JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8")),
-    },
-    { model: "dinov2-small" },
-);
+const index = createEmbeddingIndex({
+    manifest,
+    projection: (await readFile(join(indexDir, "projection.f32"))).buffer as ArrayBuffer,
+    vectors: (await readFile(join(indexDir, "vectors.i8"))).buffer as ArrayBuffer,
+    cards: JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8")),
+});
 const langPath = option("--lang", join(here, "..", "public", "tesseract"));
 
 // The printed name, not the metadata's. A Spanish Plains says "Llanura" and a Japanese card says

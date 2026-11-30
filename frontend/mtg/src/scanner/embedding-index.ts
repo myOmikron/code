@@ -8,8 +8,7 @@
 //! The index is also the scanner's card detector of last resort. A quad that rectified into a
 //! piece of playmat has no near neighbour here, so a low best score is the signal that the
 //! detection was wrong, not that the card is unknown.
-import { DEFAULT_EMBEDDING_MODEL, EMBEDDING_MODELS } from "./embedding-models";
-import type { EmbeddingModel, Preprocessing } from "./embedding-models";
+import { EMBEDDING_MODEL } from "./embedding-model";
 
 /**
  * What the index says about one printing
@@ -48,9 +47,9 @@ export type IndexManifest = {
     formatVersion: number;
     /** Content hash of the payload files; part of their URL so a rebuilt index invalidates */
     version?: string;
-    /** Which {@link EmbeddingModel} the vectors come from; must match the one embedding queries */
+    /** Which model the vectors come from; must be `EMBEDDING_MODEL.id` */
     model: string;
-    /** Base name of the ONNX file the vectors come from, absent on indexes packed before it was kept */
+    /** Base name of the ONNX file the vectors come from */
     modelFile?: string;
     /** Which preprocessing the vectors were built with; must match what the app applies */
     preprocessing?: string;
@@ -278,11 +277,7 @@ export function nameKey(name: string): string {
  * What the queries an index will answer are made with
  */
 export type IndexExpectation = {
-    /** The model embedding the queries, the default model when absent */
-    model?: EmbeddingModel;
-    /** The preprocessing applied to the queries, the model's own when absent */
-    preprocessing?: Preprocessing;
-    /** Base name of the ONNX file embedding the queries, the model's served file when absent */
+    /** Base name of the ONNX file embedding the queries, the served file when absent */
     modelFile?: string;
 };
 
@@ -297,20 +292,21 @@ export type IndexExpectation = {
  * @param expected how the queries are made
  */
 export function checkIndexPairing(manifest: IndexManifest, expected: IndexExpectation = {}): void {
-    const spec = EMBEDDING_MODELS[expected.model ?? DEFAULT_EMBEDDING_MODEL];
-    const preprocessing = expected.preprocessing ?? spec.preprocessing;
+    const spec = EMBEDDING_MODEL;
     const modelFile = expected.modelFile ?? spec.file;
     if (manifest.model !== spec.id) {
         throw new Error(
             `Index gehört zum Modell "${manifest.model ?? "unbekannt"}", die Anfragen kommen von "${spec.id}"`,
         );
     }
-    if (manifest.modelFile !== undefined && manifest.modelFile !== modelFile) {
-        throw new Error(`Index wurde mit "${manifest.modelFile}" gebaut, die Anfragen kommen von "${modelFile}"`);
-    }
-    if (manifest.preprocessing !== preprocessing) {
+    if (manifest.modelFile !== modelFile) {
         throw new Error(
-            `Index wurde mit "${manifest.preprocessing ?? "unbekannt"}" gebaut, die App erwartet "${preprocessing}"`,
+            `Index wurde mit "${manifest.modelFile ?? "unbekannt"}" gebaut, die Anfragen kommen von "${modelFile}"`,
+        );
+    }
+    if (manifest.preprocessing !== spec.preprocessing) {
+        throw new Error(
+            `Index wurde mit "${manifest.preprocessing ?? "unbekannt"}" gebaut, die App erwartet "${spec.preprocessing}"`,
         );
     }
     if (manifest.sourceDim !== spec.dim) {

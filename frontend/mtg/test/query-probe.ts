@@ -1,66 +1,40 @@
 //! Compares one photo's rectified crop with the reference image of the card it shows.
 //!
 //! Isolates where similarity is lost: in the model, or in the projection to the index space.
-import { gunzipSync } from "node:zlib";
-import { readFile } from "node:fs/promises";
-import { createInterface } from "node:readline";
+//!
+//! Usage: node test/query-probe.mjs <crop> <set> <collectorNumber> [--model-file F] [--index DIR] [--cache DIR]
 import { createReadStream } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import ort from "onnxruntime-node";
+import { createInterface } from "node:readline";
+import { join } from "node:path";
 import sharp from "sharp";
-import { IMAGE_SIZE, poolHidden, preprocess } from "../src/scanner/embedding";
-import { createEmbeddingIndex } from "../src/scanner/embedding-index";
+import { EMBEDDING_MODEL } from "../src/scanner/embedding-model";
 import type { RgbaImage } from "../src/scanner/card-detect";
-
-const here = dirname(fileURLToPath(import.meta.url));
-const indexDir = join(here, "..", "public", "data", "scan-index");
-const cacheDir = join(here, "..", ".cache", "scryfall");
+import { cacheDir, createNodeEmbedder, facesPath, indexDir, loadIndex, modelFile } from "../scripts/node-scanner";
 
 const [cropPath, wantSet, wantNumber] = process.argv.slice(2);
 
-const manifest = JSON.parse(await readFile(join(indexDir, "manifest.json"), "utf8"));
-const index = createEmbeddingIndex(
-    {
-        manifest,
-        projection: (await readFile(join(indexDir, "projection.f32"))).buffer as ArrayBuffer,
-        vectors: (await readFile(join(indexDir, "vectors.i8"))).buffer as ArrayBuffer,
-        cards: JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8")),
-    },
-    { model: "dinov2-small" },
-);
+const embedder = await createNodeEmbedder(modelFile());
+const index = await loadIndex(indexDir(), embedder);
 
 const faces: { image: string; name: string; set: string; collectorNumber: string }[] = [];
-const lines = createInterface({ input: createReadStream(join(cacheDir, "faces.jsonl")), crlfDelay: Infinity });
+const lines = createInterface({ input: createReadStream(facesPath()), crlfDelay: Infinity });
 for await (const line of lines) if (line) faces.push(JSON.parse(line));
 const reference = faces.find(
     (face) => face.set === wantSet && face.collectorNumber.toUpperCase() === wantNumber.toUpperCase(),
 );
 if (!reference) throw new Error("Referenz nicht gefunden");
 
-const session = await ort.InferenceSession.create(join(here, "..", ".cache", "models", "model.onnx"), {
-    intraOpNumThreads: 12,
-});
-const inputName = session.inputNames[0];
-const outputName = session.outputNames[0];
-
 async function read(path: string): Promise<RgbaImage> {
     const { data, info } = await sharp(path).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     return { data: new Uint8ClampedArray(data), width: info.width, height: info.height };
 }
 
-async function embed(image: RgbaImage): Promise<Float32Array> {
-    const output = await session.run({
-        [inputName]: new ort.Tensor("float32", preprocess(image), [1, 3, IMAGE_SIZE, IMAGE_SIZE]),
-    });
-    const tensor = output[outputName];
-    return poolHidden(tensor.data as Float32Array, 1, tensor.dims[1] as number)[0];
-}
+const embed = (image: RgbaImage): Promise<Float32Array> => embedder.embed(image);
 
 const dot = (a: Float32Array, b: Float32Array) => a.reduce((sum, value, i) => sum + value * b[i], 0);
 
 const cropImage = await read(cropPath);
-const referenceImage = await read(join(cacheDir, reference.image));
+const referenceImage = await read(join(cacheDir(), reference.image));
 console.log(
     `Ausschnitt ${cropImage.width}x${cropImage.height}, Referenz ${referenceImage.width}x${referenceImage.height}`,
 );
@@ -80,7 +54,7 @@ async function inset(image: RgbaImage, fraction: number): Promise<RgbaImage> {
 
 const cropRaw = await embed(cropImage);
 const referenceRaw = await embed(referenceImage);
-console.log(`roh 768-dim  cos(Ausschnitt, Referenz) = ${dot(cropRaw, referenceRaw).toFixed(4)}`);
+console.log(`roh ${EMBEDDING_MODEL.dim}-dim  cos(Ausschnitt, Referenz) = ${dot(cropRaw, referenceRaw).toFixed(4)}`);
 
 const cropProjected = index.project(cropRaw);
 const referenceProjected = index.project(referenceRaw);

@@ -10,23 +10,13 @@ import type { CardQuad, RgbaImage } from "./card-detect";
 import { createEmbeddingIndex } from "./embedding-index";
 import type { EmbeddingIndex, IndexManifest, IndexMatch } from "./embedding-index";
 import type { Embedder } from "./embedder";
-import { DEFAULT_EMBEDDING_MODEL, EMBEDDING_MODELS } from "./embedding-models";
-import type { EmbeddingModel } from "./embedding-models";
+import { INDEX_ROOT } from "./embedding-model";
 import { describeCard, discriminatePrintings, verifyAgainst } from "./feature-verify";
 import type { CardFeatures } from "./feature-verify";
 import { loadReferenceImage } from "./reference-images";
 import { decideScan } from "./scan-decision";
 import type { ScanOutcome } from "./scan-decision";
 
-/**
- * Where a model's packed index is served from
- *
- * @param model the model whose vectors the index holds
- * @returns the directory URL, without a trailing slash
- */
-export function indexRoot(model: EmbeddingModel): string {
-    return `/data/${EMBEDDING_MODELS[model].index}`;
-}
 /** Trim fractions tried per quad: none for a bare card, a little for a sleeved one. */
 const INSETS = [0, 0.04];
 /** Quads examined per frame, best-scoring first. */
@@ -137,17 +127,13 @@ async function fetchMaybeGzippedJson(url: string, onChunk: (bytes: number) => vo
 }
 
 /**
- * Loads a model's packed index.
+ * Loads the packed index, refusing one built for another model.
  *
  * @param onProgress receives a short status per file
- * @param model the model the queries will come from, which picks the index and is checked against it
  * @returns the searchable index
  */
-export async function loadScanIndex(
-    onProgress?: (progress: ScanLoadProgress) => void,
-    model: EmbeddingModel = DEFAULT_EMBEDDING_MODEL,
-): Promise<LoadedIndex> {
-    const root = indexRoot(model);
+export async function loadScanIndex(onProgress?: (progress: ScanLoadProgress) => void): Promise<LoadedIndex> {
+    const root = INDEX_ROOT;
     let loaded = 0;
     let total = 0;
     const report = (stage: ScanLoadStage) => onProgress?.({ stage, loaded, total, detail: "" });
@@ -199,7 +185,7 @@ export async function loadScanIndex(
         count("cards", sizes["cards.json.gz"] ?? 0),
     )) as Parameters<typeof createEmbeddingIndex>[0]["cards"];
 
-    const index = createEmbeddingIndex({ manifest, projection, vectors, cards }, { model });
+    const index = createEmbeddingIndex({ manifest, projection, vectors, cards });
     return Object.assign(index, { manifest });
 }
 

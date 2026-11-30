@@ -9,7 +9,7 @@
 //! Verification runs on the unrotated crops.
 //!
 //! Usage: node test/verify-harness.mjs <photoDir> <decklist|labels.json> [--candidates 20] [--crops 2]
-//!            [--recall-only] [--model dinov2-small|dhv-embed] [--model-file F] [--index DIR] [--cache DIR]
+//!            [--recall-only] [--model-file F] [--index DIR] [--cache DIR]
 import { createReadStream } from "node:fs";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
@@ -20,9 +20,9 @@ import type { RgbaImage } from "../src/scanner/card-detect";
 import { describeCard, discriminatePrintings, verifyAgainst } from "../src/scanner/feature-verify";
 import { MIN_ACCEPT_INLIERS } from "../src/scanner/scan-decision";
 import type { CardFeatures } from "../src/scanner/feature-verify";
+import { EMBEDDING_MODEL } from "../src/scanner/embedding-model";
 import {
     cacheDir as chosenCache,
-    chosenModel,
     createNodeEmbedder,
     indexDir,
     loadIndex,
@@ -108,11 +108,10 @@ async function main(): Promise<void> {
         }
     }
 
-    const spec = chosenModel();
-    const embedder = await createNodeEmbedder(spec, modelFile(spec));
-    const index = await loadIndex(indexDir(spec), embedder);
+    const embedder = await createNodeEmbedder(modelFile());
+    const index = await loadIndex(indexDir(), embedder);
     process.stdout.write(
-        `Modell ${spec.id} (${embedder.file}), Index ${indexDir(spec)}: ${index.manifest.count} × ${index.manifest.dim}\n`,
+        `Modell ${EMBEDDING_MODEL.id} (${embedder.file}), Index ${indexDir()}: ${index.manifest.count} × ${index.manifest.dim}\n`,
     );
 
     const imagePaths = new Map<string, string>();

@@ -19,7 +19,7 @@ Which model, model file, pooling and preprocessing the vectors come from is read
 segment headers and carried into the manifest, which the app checks against what it embeds its
 queries with.
 
-Usage: python3 scripts/pack-embedding-index.py (--store DIR | --model M) [--faces F] [--cache DIR]
+Usage: python3 scripts/pack-embedding-index.py [--store DIR | --model M] [--faces F] [--cache DIR]
            [--embeddings DIR] [--dim 128] [--projection pca|identity] [--sample 50000] [--out DIR]
            [--skip-missing]
 """
@@ -54,7 +54,9 @@ def parse_args():
     parser.add_argument("--sample", type=int, default=50000, help="vectors used to fit the PCA")
     parser.add_argument("--seed", type=int, default=17)
     parser.add_argument("--store", default=None, help="vector store directory, or its name under --embeddings")
-    parser.add_argument("--model", default=None, help="without --store: the one store of this model under --embeddings")
+    parser.add_argument(
+        "--model", default="dhv-embed", help="without --store: the one store of this model under --embeddings"
+    )
     parser.add_argument(
         "--cache",
         default=os.environ.get("SCAN_CACHE", str(HERE.parent / ".cache" / "scryfall")),
@@ -80,8 +82,6 @@ def find_store(args):
     if args.store:
         path = Path(args.store)
         return path if path.is_dir() else embeddings / args.store
-    if not args.model:
-        raise SystemExit("--store oder --model angeben")
     found = sorted(p for p in embeddings.glob(f"{args.model}.*") if p.is_dir())
     if len(found) != 1:
         names = [p.name for p in found]
@@ -309,7 +309,7 @@ def main():
     manifest = {
         "formatVersion": 1,
         "version": digest.hexdigest(),
-        # Must match the model's entry in EMBEDDING_MODELS in src/scanner/embedding.ts. The app
+        # Must match EMBEDDING_MODEL in src/scanner/embedding-model.ts. The app
         # refuses an index whose vectors were made by a different model, model file or
         # preprocessing than its queries.
         "model": meta["model"],

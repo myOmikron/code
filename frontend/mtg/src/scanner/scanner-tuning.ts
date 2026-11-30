@@ -6,8 +6,6 @@
 //!
 //! Nothing here imports the image pipeline, so the main thread can read and store a tuning without
 //! loading OpenCV or the model.
-import { EMBEDDING_MODELS } from "./embedding-models";
-import type { EmbeddingModel } from "./embedding-models";
 
 /** What the agreement window counts as the same answer. */
 export type AgreementKey = "printing" | "name";
@@ -21,8 +19,14 @@ export type AgreementKey = "printing" | "name";
  */
 export type GateMode = "off" | "hint" | "refuse";
 
-/** Whether the live scanner reads the card's title; `auto` follows the embedding model's `readsTitle`. */
-export type OcrMode = "auto" | "on" | "off";
+/**
+ * Whether the live scanner reads the card's title.
+ *
+ * Off by default: reading costs about 350 ms a frame on a phone and the OCR files weigh about
+ * 95 MB, while the picture path takes 40 to 57 ms, and on the phone tests reading found a name in
+ * 3 of about 30 frames.
+ */
+export type OcrMode = "on" | "off";
 
 /** Limits the frame gate holds a detected card to before the expensive half runs. */
 export type GateTuning = {
@@ -115,8 +119,8 @@ export type OcrTuning = {
     /**
      * Whether the title is read at all; off, every frame goes to the picture search.
      *
-     * Off, the reader and its models are never downloaded; on with a model that does not read by
-     * default, they load with the first frame that tries.
+     * Off, the reader and its models are never downloaded; on, they load with the first frame
+     * that reads.
      */
     mode: OcrMode;
     /** How long a frame waits for a reading, in ms */
@@ -265,7 +269,7 @@ export const DEFAULT_SCANNER_TUNING: Readonly<ScannerTuning> = deepFreeze({
         quickPass: true,
     },
     ocr: {
-        mode: "auto",
+        mode: "off",
         budgetMs: 350,
         scriptPatience: 6,
         fuzzy: true,
@@ -356,7 +360,7 @@ export const TUNING_SPEC: { [G in TuningGroup]: Record<TuningKey<G>, SettingSpec
         quickPass: flag,
     },
     ocr: {
-        mode: { kind: "choice", options: ["auto", "on", "off"] },
+        mode: { kind: "choice", options: ["off", "on"] },
         budgetMs: range(50, 3000, 10),
         scriptPatience: range(1, 50, 1),
         fuzzy: flag,
@@ -583,16 +587,4 @@ export function saveScannerTuning(tuning: ScannerTuning): void {
     } catch {
         return;
     }
-}
-
-/**
- * Whether a live frame reads the card's title
- *
- * @param ocr the reading settings
- * @param model the embedding model in use, unknown when the embedder does not say
- * @returns whether to read
- */
-export function readsTitle(ocr: OcrTuning, model: EmbeddingModel | undefined): boolean {
-    if (ocr.mode === "auto") return model !== undefined && EMBEDDING_MODELS[model].readsTitle;
-    return ocr.mode === "on";
 }
