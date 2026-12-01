@@ -10,7 +10,8 @@ allowBuilds:
   '@tsparticles/engine': false
   protobufjs: false
   esbuild: true
-  onnxruntime-node: true
+  # Its postinstall only downloads the CUDA providers from NuGet; the CPU runtime ships in the tarball.
+  onnxruntime-node: false
   sharp: true
   tesseract.js: true
 
