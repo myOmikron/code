@@ -45,9 +45,11 @@ COPY --from=scanner-assets /tesseract frontend/mtg/public/tesseract
 # the workspace manifest, lockfile, catalogs and the linked `components` package.
 # The self-hosted OCR runtime is copied out of the tesseract.js packages into
 # public/ (see scripts/setup-ocr-assets.mjs) — the app never talks to a CDN.
+# `--trust-lockfile`: `pnpm fetch` above already checked this lockfile against
+# the supply-chain policies online; offline the check lacks the full metadata.
 RUN <<EOF
 set -e
-pnpm install --frozen-lockfile --offline
+pnpm install --frozen-lockfile --offline --trust-lockfile
 pnpm --dir frontend/mtg run ocr:assets
 EOF
 
