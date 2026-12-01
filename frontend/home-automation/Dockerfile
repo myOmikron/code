@@ -26,9 +26,11 @@ COPY ./ .
 
 # Build context is the repo root: the app is a pnpm workspace member and needs
 # the workspace manifest, lockfile, catalogs and the linked `components-atlantis` package.
+# `--trust-lockfile`: `pnpm fetch` above already checked this lockfile against
+# the supply-chain policies online; offline the check lacks the full metadata.
 RUN <<EOF
 set -e
-pnpm install --frozen-lockfile --offline
+pnpm install --frozen-lockfile --offline --trust-lockfile
 pnpm --dir frontend/home-automation run build
 mv frontend/home-automation/dist /frontend
 EOF
