@@ -1,2 +1,4 @@
 @import "tailwindcss";
-@import "components-atlantis/styles";
+@import "components/styles";
+
+@custom-variant dark (&:where(.dark, .dark *));

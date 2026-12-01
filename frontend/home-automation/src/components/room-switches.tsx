@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Panel, Subheading } from "components-atlantis";
+import { Button, Panel, Subheading } from "components";
 import { useRoomNames } from "src/utils/rooms";
 import { ActionEffect, RoomSwitches as RoomSwitchesData, SwitchAction, SwitchId } from "src/api/generated";
 
@@ -56,7 +56,8 @@ export function RoomSwitches(props: RoomSwitchesProps) {
                         {sw.actions.map(({ action, effect }) => (
                             <Button
                                 key={action}
-                                variant={effect === "off" ? "secondary" : "primary"}
+                                outline={effect === "off"}
+                                color={effect === "off" ? undefined : "blue"}
                                 loading={props.pending?.id === sw.id && props.pending.action === action}
                                 disabled={props.disabled}
                                 onClick={() => props.onPress({ id: sw.id, action })}

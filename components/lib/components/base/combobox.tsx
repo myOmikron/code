@@ -14,6 +14,12 @@ export type ComboboxProps<T> = {
     displayValue: (value: T | null) => string | undefined;
     /** Custom filter function for options */
     filter?: (value: T, query: string) => boolean;
+    /**
+     * Offer the typed text itself as the last option when no option is named exactly like it
+     *
+     * Turns the query into a value, for an item that is not on the list yet.
+     */
+    create?: (query: string) => T;
     /** Which options cannot be picked and are skipped by the keyboard, such as a {@link ComboboxHeading} */
     optionDisabled?: (value: T) => boolean;
     /** Additional CSS classes */
@@ -92,6 +98,7 @@ export function Combobox<T>(props: ComboboxProps<T>) {
         options,
         displayValue,
         filter,
+        create,
         optionDisabled,
         anchor = "bottom",
         className,
@@ -104,12 +111,15 @@ export function Combobox<T>(props: ComboboxProps<T>) {
     } = props;
     const [query, setQuery] = useState("");
 
-    const filteredOptions =
+    const needle = query.trim().toLowerCase();
+    const matches =
         query === ""
             ? options
             : options.filter((option) =>
                   filter ? filter(option, query) : displayValue(option)?.toLowerCase().includes(query.toLowerCase()),
               );
+    const named = options.some((option) => displayValue(option)?.trim().toLowerCase() === needle);
+    const filteredOptions = create && needle !== "" && !named ? [...matches, create(query.trim())] : matches;
 
     return (
         <Headless.Combobox

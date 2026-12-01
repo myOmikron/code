@@ -136,23 +136,7 @@ export type HorizontalFieldProps = {
 export function HorizontalField(props: HorizontalFieldProps) {
     const { className, children, ...passThrough } = props;
 
-    const left: Array<React.ReactNode> = [];
-    const right: Array<React.ReactNode> = [];
-    let seenDivider = false;
-    React.Children.forEach(children, (child) => {
-        if (seenDivider) {
-            right.push(child);
-        } else if (
-            typeof child === "object" &&
-            child !== null &&
-            "type" in child &&
-            child?.type === HorizontalFieldDivider
-        ) {
-            seenDivider = true;
-        } else {
-            left.push(child);
-        }
-    });
+    const [left, right] = splitHorizontalField(children);
 
     return (
         <Headless.Field
@@ -174,6 +158,33 @@ export function HorizontalField(props: HorizontalFieldProps) {
             <div className={clsx("[&>[data-slot=control]+[data-slot=error]]:mt-3")}>{right}</div>
         </Headless.Field>
     );
+}
+
+/**
+ * The children of a {@link HorizontalField} before and after its {@link HorizontalFieldDivider}
+ *
+ * @param children the children of the field
+ * @returns the left and the right half, the divider left out
+ */
+export function splitHorizontalField(children: React.ReactNode): [Array<React.ReactNode>, Array<React.ReactNode>] {
+    const left: Array<React.ReactNode> = [];
+    const right: Array<React.ReactNode> = [];
+    let seenDivider = false;
+    React.Children.forEach(children, (child) => {
+        if (seenDivider) {
+            right.push(child);
+        } else if (
+            typeof child === "object" &&
+            child !== null &&
+            "type" in child &&
+            child?.type === HorizontalFieldDivider
+        ) {
+            seenDivider = true;
+        } else {
+            left.push(child);
+        }
+    });
+    return [left, right];
 }
 
 /** Divider for {@link HorizontalField} to split left and right content */
@@ -228,7 +239,6 @@ export function RequiredLabel(props: RequiredLabelProps) {
             className={clsx(
                 className,
                 "text-base/6 text-zinc-950 select-none data-disabled:opacity-50 sm:text-sm/6 dark:text-white",
-                // asterics
                 "after:ml-1 after:text-red-500 after:content-['*']",
             )}
         />
@@ -285,6 +295,20 @@ export function ErrorMessage(props: ErrorMessageProps) {
                 className,
                 "text-base/6 text-red-600 data-disabled:opacity-50 sm:text-sm/6 dark:text-red-500",
             )}
+        />
+    );
+}
+
+/**
+ * Error text outside a {@link Field}, styled like {@link ErrorMessage}
+ */
+export function InlineError(props: React.ComponentPropsWithoutRef<"p">) {
+    const { className, ...rest } = props;
+    return (
+        <p
+            role={"alert"}
+            {...rest}
+            className={clsx(className, "text-base/6 text-red-600 sm:text-sm/6 dark:text-red-500")}
         />
     );
 }

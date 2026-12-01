@@ -1,5 +1,5 @@
 import type React from "react";
-import { Checkbox } from "../../components/base/checkbox";
+import { Checkbox } from "../../components/themed/checkbox.tsx";
 import { useWizardAccent } from "../field-types";
 import { type BooleanFieldConfig, booleanFieldType } from "./boolean";
 

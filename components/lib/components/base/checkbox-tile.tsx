@@ -20,7 +20,7 @@ export type TileContentProps = {
     /** An icon drawn in the current text color, 32px; without one the tile shows only its label */
     icon?: React.ReactNode;
     /** What the tile stands for */
-    label: string;
+    label: React.ReactNode;
 };
 
 /**

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Outlet } from "components-atlantis";
+import { Outlet } from "components";
 import { AppShell } from "src/components/app-shell";
 import { LoginProvider } from "src/context/login";
 

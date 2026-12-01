@@ -1,5 +1,12 @@
 import React from "react";
-import { toast, type ToastOptions, type Id } from "react-toastify";
+import clsx from "clsx";
+import {
+    toast,
+    ToastContainer as ToastifyContainer,
+    type ToastContainerProps,
+    type ToastOptions,
+    type Id,
+} from "react-toastify";
 
 const baseOptions: ToastOptions = {
     position: "bottom-right",
@@ -8,8 +15,41 @@ const baseOptions: ToastOptions = {
     closeOnClick: true,
     pauseOnHover: true,
     draggable: false,
-    className: "toast-message",
 };
+
+/**
+ * What react-toastify hands a `toastClassName` function
+ */
+type ToastClassContext = {
+    /** The toast's kind: `info`, `success`, `warning`, `error` or `default` */
+    type?: string;
+    /** react-toastify's own classes, kept for its layout */
+    defaultClassName?: string;
+};
+
+/**
+ * The Catalyst look of a toast: react-toastify's light toast, zinc in dark mode; it keeps the
+ * `toast-message` class apps may still style
+ *
+ * @param context what react-toastify knows about the toast
+ * @returns the toast's classes
+ */
+export function catalystToastClassName(context?: ToastClassContext): string {
+    return clsx(
+        context?.defaultClassName,
+        "toast-message dark:bg-zinc-900! dark:text-zinc-50! dark:[&>.Toastify__close-button]:text-zinc-50!",
+    );
+}
+
+/**
+ * Where the toasts of {@link notify} show up, in the Catalyst look; render it once near the root
+ *
+ * @param props the properties of react-toastify's `ToastContainer`
+ * @returns the container
+ */
+export function ToastContainer(props: ToastContainerProps) {
+    return <ToastifyContainer toastClassName={catalystToastClassName} {...props} />;
+}
 
 /**
  * Labels displayed by a {@link notify.promise} call while the promise is
@@ -29,16 +69,16 @@ type PromiseMessages = {
  *
  * ## Why this exists
  * Instead of calling `react-toastify` directly across the codebase, all
- * call-sites go through `notify`. This keeps position, timing, dark-mode
- * styling, and other defaults in one place — changing `baseOptions` here
- * propagates everywhere automatically.
+ * call-sites go through `notify`. This keeps position, timing and the other
+ * defaults in one place: changing `baseOptions` here propagates everywhere.
  *
  * ## Setup
- * Render `<ToastContainer />` once near the root of your app (e.g. in
- * `App.tsx`). Without it, toasts are queued but never displayed.
+ * Render this library's `<ToastContainer />` once near the root of your app (e.g. in
+ * `App.tsx`). Without it, toasts are queued but never displayed. It styles the
+ * toasts in the look of the current theme.
  *
  * ```tsx
- * import { ToastContainer } from "react-toastify";
+ * import { ToastContainer } from "components";
  * import "react-toastify/dist/ReactToastify.css";
  *
  * export function App() {
@@ -51,18 +91,15 @@ type PromiseMessages = {
  * }
  * ```
  *
- * Dark-mode styling for the container is wired via the `.toast-message` class
- * in `index.css` — make sure that file is imported in your app entry point.
- *
  * ## Usage
  * ```tsx
  * // Fire-and-forget notifications
  * notify.success("Settings saved");
- * notify.error("Something went wrong — please try again.");
+ * notify.error("Something went wrong, please try again.");
  * notify.warning("Your session expires in 5 minutes.");
  * notify.info("A new version is available.");
  *
- * // Promise-based: shows pending → resolves to success or error automatically
+ * // Promise-based: shows pending, resolves to success or error automatically
  * await notify.promise(saveSettings(), {
  *   pending: "Saving…",
  *   success: "Settings saved!",

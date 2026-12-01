@@ -1,5 +1,5 @@
 import React from "react";
-import { Backdrop } from "components-atlantis";
+import { Backdrop } from "components";
 
 const GridScene = React.lazy(() => import("src/components/grid-scene"));
 

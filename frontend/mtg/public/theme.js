@@ -1,19 +1,19 @@
 /*
- * Puts the dark class on <html> before the first paint, so a dark page never
- * flashes white on its way in.
+ * Puts the stored theme on <html> before the first paint, so the page never flashes in the wrong
+ * theme on its way in.
  *
- * Its own file rather than an inline script: inline would force the content
- * security policy to allow `unsafe-inline` for scripts, or to carry a hash that
- * has to be regenerated on every edit. Referenced from index.html as a plain
- * blocking script in the head — `type="module"` would defer it until after the
- * document is parsed, which is exactly the flash this avoids.
- *
- * Kept in step with src/utils/theme.ts, which owns the same rule at runtime.
- * Duplicated on purpose: the bundle is not loaded yet at this point.
+ * Its own file rather than an inline script: inline would force the content security policy to
+ * allow `unsafe-inline` for scripts. Referenced from index.html as a plain blocking script in the
+ * head. Copied from `components/public/theme.js`, `fallback` is the `defaultTheme` of the app's
+ * `ThemeProvider`.
  */
-if (
-    localStorage.theme === "dark" ||
-    (!("theme" in localStorage) && window.matchMedia("(prefers-color-scheme: dark)").matches)
-) {
-    document.documentElement.classList.add("dark");
-}
+(function () {
+    var fallback = "system";
+    var theme = localStorage.getItem("theme");
+    if (["system", "light", "dark", "atlantis"].indexOf(theme) < 0) theme = fallback;
+    var dark = theme === "system" ? window.matchMedia("(prefers-color-scheme: dark)").matches : theme !== "light";
+    var root = document.documentElement;
+    root.classList.toggle("dark", dark);
+    root.style.colorScheme = dark ? "dark" : "light";
+    if (theme === "atlantis") root.dataset.theme = "atlantis";
+})();

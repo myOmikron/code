@@ -1,5 +1,5 @@
-import { Label } from "../../components/base/fieldset";
-import { Radio, RadioField, RadioGroup } from "../../components/base/radio";
+import { Label } from "../../components/themed/fieldset.tsx";
+import { Radio, RadioField, RadioGroup } from "../../components/themed/radio.tsx";
 import { type WizardFieldComponentProps, type WizardFieldType, useWizardAccent } from "../field-types";
 import { type OptionsFieldConfig, nonEmptyOptions, optionLabel, validateOption } from "./options";
 

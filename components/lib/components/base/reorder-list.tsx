@@ -56,6 +56,8 @@ export type ReorderItemProps<T> = {
     children?: React.ReactNode;
     /** Additional classnames */
     className?: string;
+    /** Label of the item's grip for assistive technology, such as "Move milk"; the Atlantis look draws a grip */
+    handleLabel?: string;
     /** Callback when item is just tapped instead of dragged */
     onClick?: (event: MouseEvent | TouchEvent | PointerEvent) => void;
     /** Callback when the drag event is finished */

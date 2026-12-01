@@ -1,5 +1,5 @@
-import { Button } from "../components/base/button";
-import { Description, ErrorMessage, Field, Label, RequiredLabel } from "../components/base/fieldset";
+import { Button } from "../components/themed/button.tsx";
+import { Description, ErrorMessage, Field, Label, RequiredLabel } from "../components/themed/fieldset.tsx";
 import { Text } from "../components/base/text";
 import type { WizardFieldDefinition } from "./definition";
 import type { AnyWizardFieldType, WizardFieldI18n, WizardIconRegistry } from "./field-types";

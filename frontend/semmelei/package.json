@@ -13,13 +13,14 @@
         "ci": "bash scripts/run-ci.sh"
     },
     "dependencies": {
+        "@fontsource/michroma": "catalog:dependencies",
+        "@fontsource/share-tech-mono": "catalog:dependencies",
         "@headlessui/react": "catalog:dependencies",
         "@heroicons/react": "catalog:dependencies",
         "@simplewebauthn/browser": "catalog:dependencies",
         "@tanstack/react-form": "catalog:dependencies",
         "@tanstack/react-router": "catalog:dependencies",
         "clsx": "catalog:dependencies",
-        "qrcode.react": "catalog:dependencies",
         "components": "link:../../components",
         "i18next": "catalog:dependencies",
         "i18next-browser-languagedetector": "catalog:dependencies",
@@ -28,6 +29,7 @@
         "mdast-util-from-markdown": "catalog:dependencies",
         "mdast-util-to-string": "catalog:dependencies",
         "motion": "catalog:dependencies",
+        "qrcode.react": "catalog:dependencies",
         "react": "catalog:dependencies",
         "react-dom": "catalog:dependencies",
         "react-i18next": "catalog:dependencies",

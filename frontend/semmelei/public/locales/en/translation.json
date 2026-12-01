@@ -1,4 +1,9 @@
 {
+    "accessibility": {
+        "close-navigation": "Close navigation",
+        "open-navigation": "Open navigation",
+        "reorder": "Move"
+    },
     "button": {
         "save": "Save",
         "cancel": "Cancel",

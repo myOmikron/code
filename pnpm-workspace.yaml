@@ -1,7 +1,6 @@
 packages:
   - frontend/*
   - components
-  - components-atlantis
 
 allowBuilds:
   '@nestjs/core': false

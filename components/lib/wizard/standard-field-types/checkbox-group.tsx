@@ -1,5 +1,5 @@
-import { Checkbox, CheckboxField, CheckboxGroup } from "../../components/base/checkbox";
-import { Label } from "../../components/base/fieldset";
+import { Checkbox, CheckboxField, CheckboxGroup } from "../../components/themed/checkbox.tsx";
+import { Label } from "../../components/themed/fieldset.tsx";
 import { type WizardFieldComponentProps, type WizardFieldType, useWizardAccent } from "../field-types";
 import { type OptionsFieldConfig, nonEmptyOptions, optionLabel } from "./options";
 

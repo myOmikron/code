@@ -11,8 +11,12 @@ export type RadioTileGroupProps<T> = {
     value: T | null;
     /** Called with the newly selected value */
     onChange: (value: T) => void;
+    /** Name of the hidden input for native form submission */
+    name?: string;
     /** The tiles can't be selected right now */
     disabled?: boolean;
+    /** Label for assistive technology when no `Label` names the group */
+    "aria-label"?: string;
     /** Additional CSS classes */
     className?: string;
     /** The {@link RadioTile}s */
@@ -36,7 +40,9 @@ export function RadioTileGroup<T>(props: RadioTileGroupProps<T>) {
             data-slot="control"
             value={props.value as T}
             onChange={props.onChange}
+            name={props.name}
             disabled={props.disabled}
+            aria-label={props["aria-label"]}
             className={clsx(props.className, tileGroupClassName)}
         >
             {props.children}
@@ -50,6 +56,8 @@ export function RadioTileGroup<T>(props: RadioTileGroupProps<T>) {
 export type RadioTileProps<T> = TileContentProps & {
     /** The value selecting this tile yields */
     value: T;
+    /** This tile can't be selected right now */
+    disabled?: boolean;
 };
 
 /**
@@ -57,7 +65,7 @@ export type RadioTileProps<T> = TileContentProps & {
  */
 export function RadioTile<T>(props: RadioTileProps<T>) {
     return (
-        <Headless.Field>
+        <Headless.Field disabled={props.disabled}>
             <Headless.Radio value={props.value} className={tileClassName}>
                 <TileContent icon={props.icon} label={props.label} />
             </Headless.Radio>

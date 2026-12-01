@@ -12,6 +12,7 @@ const tileClassName = clsx(
     "data-checked:border-(--color-brand-500) data-checked:bg-(--color-brand-50) data-checked:data-hover:bg-(--color-brand-100)",
     "dark:data-checked:border-(--color-brand-400)/40 dark:data-checked:bg-(--color-brand-900)/40 dark:data-checked:data-hover:bg-(--color-brand-900)/60",
     "focus:not-data-focus:outline-hidden data-focus:outline-2 data-focus:outline-offset-2 data-focus:outline-blue-500",
+    "data-disabled:cursor-default data-disabled:opacity-50",
 );
 
 /**
@@ -19,30 +20,34 @@ const tileClassName = clsx(
  */
 type FilterTileContentProps = {
     /** Leading icon, sized to 20px inside a 36px square */
-    icon: React.ReactNode;
+    icon?: React.ReactNode;
     /** Short label describing the filter */
-    label: string;
+    label: React.ReactNode;
     /** Number of items matching the filter */
-    count: number;
+    count: React.ReactNode;
+    /** Set the count in red, for a filter of what is due or broken */
+    alert?: boolean;
 };
 
 /**
  * The inside of a filter tile: icon square, small label and large tabular count
  */
 function FilterTileContent(props: FilterTileContentProps) {
-    const { icon, label, count } = props;
+    const { icon, label, count, alert } = props;
     return (
         <>
-            <div
-                aria-hidden={"true"}
-                className={clsx(
-                    "inline-flex size-9 shrink-0 items-center justify-center rounded-(--radius-control) *:size-5",
-                    "bg-(--color-brand-50) text-(--color-brand-600) dark:bg-(--color-brand-900)/40 dark:text-(--color-brand-300)",
-                    "group-data-checked:bg-(--color-brand-600) group-data-checked:text-white dark:group-data-checked:bg-(--color-brand-600) dark:group-data-checked:text-white",
-                )}
-            >
-                {icon}
-            </div>
+            {icon && (
+                <div
+                    aria-hidden={"true"}
+                    className={clsx(
+                        "inline-flex size-9 shrink-0 items-center justify-center rounded-(--radius-control) *:size-5",
+                        "bg-(--color-brand-50) text-(--color-brand-600) dark:bg-(--color-brand-900)/40 dark:text-(--color-brand-300)",
+                        "group-data-checked:bg-(--color-brand-600) group-data-checked:text-white dark:group-data-checked:bg-(--color-brand-600) dark:group-data-checked:text-white",
+                    )}
+                >
+                    {icon}
+                </div>
+            )}
             <div className={"min-w-0 flex-1"}>
                 <div
                     className={clsx(
@@ -52,7 +57,14 @@ function FilterTileContent(props: FilterTileContentProps) {
                 >
                     {label}
                 </div>
-                <div className={"text-lg font-semibold text-zinc-950 tabular-nums dark:text-white"}>{count}</div>
+                <div
+                    className={clsx(
+                        "text-lg font-semibold tabular-nums",
+                        alert ? "text-red-600 dark:text-red-500" : "text-zinc-950 dark:text-white",
+                    )}
+                >
+                    {count}
+                </div>
             </div>
         </>
     );
@@ -66,6 +78,8 @@ export type FilterTileGroupProps<T> = {
     value: T;
     /** Called with the newly selected value */
     onChange: (value: T) => void;
+    /** The tiles can't be selected right now */
+    disabled?: boolean;
     /** Layout classes for the group, e.g. a grid */
     className?: string;
     /** The {@link FilterTile}s of this group */
@@ -106,13 +120,9 @@ export function FilterTileGroup<T>(props: FilterTileGroupProps<T>) {
 export type FilterTileProps<T> = {
     /** The filter value this tile selects */
     value: T;
-    /** Leading icon (a heroicon or any svg), sized to 20px inside a 36px square */
-    icon: React.ReactNode;
-    /** Short label describing the filter value */
-    label: string;
-    /** Number of items matching this filter value */
-    count: number;
-};
+    /** This tile can't be selected right now */
+    disabled?: boolean;
+} & FilterTileContentProps;
 
 /**
  * A filter option drawn like a {@link StatTile} (icon square, small label, large tabular count), so it can sit in a
@@ -123,10 +133,10 @@ export type FilterTileProps<T> = {
  * denser control use a `FilterChip` or a dropdown inside a `FilterBar`.
  */
 export function FilterTile<T>(props: FilterTileProps<T>) {
-    const { value, icon, label, count } = props;
+    const { value, disabled, ...content } = props;
     return (
-        <Headless.Radio value={value} className={tileClassName}>
-            <FilterTileContent icon={icon} label={label} count={count} />
+        <Headless.Radio value={value} disabled={disabled} className={tileClassName}>
+            <FilterTileContent {...content} />
         </Headless.Radio>
     );
 }
@@ -139,13 +149,9 @@ export type CheckboxFilterTileProps = {
     checked: boolean;
     /** Called with the new checked state when the tile is toggled */
     onChange: (checked: boolean) => void;
-    /** Leading icon (a heroicon or any svg), sized to 20px inside a 36px square */
-    icon: React.ReactNode;
-    /** Short label describing the filter */
-    label: string;
-    /** Number of items matching this filter */
-    count: number;
-};
+    /** The tile can't be toggled right now */
+    disabled?: boolean;
+} & FilterTileContentProps;
 
 /**
  * A {@link FilterTile}-styled toggle with checkbox semantics: several tiles can be enabled independently. Built on
@@ -165,10 +171,10 @@ export type CheckboxFilterTileProps = {
  * ```
  */
 export function CheckboxFilterTile(props: CheckboxFilterTileProps) {
-    const { checked, onChange, icon, label, count } = props;
+    const { checked, onChange, disabled, ...content } = props;
     return (
-        <Headless.Checkbox checked={checked} onChange={onChange} className={tileClassName}>
-            <FilterTileContent icon={icon} label={label} count={count} />
+        <Headless.Checkbox checked={checked} onChange={onChange} disabled={disabled} className={tileClassName}>
+            <FilterTileContent {...content} />
         </Headless.Checkbox>
     );
 }

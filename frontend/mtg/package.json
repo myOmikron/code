@@ -45,6 +45,8 @@
         "scan:assets": "node scripts/setup-scanner-assets.mjs"
     },
     "dependencies": {
+        "@fontsource/michroma": "catalog:dependencies",
+        "@fontsource/share-tech-mono": "catalog:dependencies",
         "@headlessui/react": "catalog:dependencies",
         "@heroicons/react": "catalog:dependencies",
         "@simplewebauthn/browser": "catalog:dependencies",

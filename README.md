@@ -43,8 +43,7 @@ their `GLOSSARY.md`; `GLOSSARY-MAP.md` links them all.
 | `libs/mailcow`                 | Client for the Mailcow API                                                   |
 | `libs/sqlx-sqlite`             | Empty stub that works around a dependency resolver issue, see its README     |
 | `proto/`                       | Protobuf messages and gRPC services, by domain (`proto/<domain>/v1/`)        |
-| `components/`                  | Shared React component library used by the frontends, except home-automation |
-| `components-atlantis/`         | Ancient console look (Stargate Atlantis) used by home-automation             |
+| `components/`                  | Shared React component library of all frontends, Catalyst or Atlantis theme  |
 
 ### Frontends (`frontend/`)
 

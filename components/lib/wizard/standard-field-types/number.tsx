@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Input } from "../../components/base/input";
+import { Input } from "../../components/themed/input.tsx";
 import type { WizardInvalidInput } from "../definition";
 import type { WizardFieldComponentProps, WizardFieldType } from "../field-types";
 

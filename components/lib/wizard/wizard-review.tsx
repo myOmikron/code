@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Button } from "../components/base/button";
+import { Button } from "../components/themed/button.tsx";
 import { DescriptionDetails, DescriptionList, DescriptionTerm } from "../components/base/description-list";
 import { Subheading } from "../components/base/heading";
 import type React from "react";

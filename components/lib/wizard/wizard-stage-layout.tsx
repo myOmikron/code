@@ -2,7 +2,7 @@ import { ArrowRightIcon, CheckIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { motion, useReducedMotion } from "motion/react";
 import BrandSurface from "../components/base/brand-surface";
-import { Button } from "../components/base/button";
+import { Button } from "../components/themed/button.tsx";
 import StepBar from "../components/base/step-bar";
 import type { WizardLayoutParts, WizardScreen } from "./wizard";
 

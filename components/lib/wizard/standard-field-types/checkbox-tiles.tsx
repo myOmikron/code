@@ -1,4 +1,4 @@
-import { CheckboxTile, CheckboxTileGroup } from "../../components/base/checkbox-tile";
+import { CheckboxTile, CheckboxTileGroup } from "../../components/themed/checkbox-tile.tsx";
 import type { WizardFieldComponentProps, WizardFieldType } from "../field-types";
 import { checkboxGroupFieldType } from "./checkbox-group";
 import { type OptionsFieldConfig, nonEmptyOptions } from "./options";

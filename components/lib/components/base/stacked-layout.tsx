@@ -38,9 +38,9 @@ function CloseMenuIcon() {
 export type NavCollapseBreakpoint = "sm" | "md" | "lg";
 
 /**
- * Static class per breakpoint — tailwind cannot see interpolated class names.
+ * Static class per breakpoint, tailwind cannot see interpolated class names.
  */
-const HIDE_FROM: Record<NavCollapseBreakpoint, string> = {
+export const HIDE_FROM: Record<NavCollapseBreakpoint, string> = {
     sm: "sm:hidden",
     md: "md:hidden",
     lg: "lg:hidden",
@@ -97,9 +97,9 @@ function MobileSidebar(props: MobileSidebarProps) {
 export type ContentWidth = "default" | "wide" | "full";
 
 /**
- * Static class per width — tailwind cannot see interpolated class names.
+ * Static class per width, tailwind cannot see interpolated class names.
  */
-const CONTENT_WIDTH: Record<ContentWidth, string> = {
+export const CONTENT_WIDTH: Record<ContentWidth, string> = {
     default: "max-w-6xl",
     wide: "max-w-[110rem]",
     full: "max-w-none",
@@ -127,7 +127,7 @@ export type StackedLayoutProps = React.PropsWithChildren<{
      * rather than to any one page: the build it is running, a legal line.
      *
      * It rides in the same column as the navbar and the content, so it costs a
-     * short page nothing — the content simply grows into less of the window and
+     * short page nothing: the content simply grows into less of the window and
      * the window still ends where it did. Keep it to a line: it is subtracted
      * from every page that sizes itself against the viewport.
      */
@@ -169,12 +169,10 @@ export function StackedLayout(props: StackedLayoutProps) {
 
     return (
         <div className="relative isolate flex min-h-svh w-full flex-col bg-white lg:bg-zinc-100 dark:bg-zinc-900 dark:lg:bg-zinc-950">
-            {/* Sidebar on mobile */}
             <MobileSidebar open={showSidebar} close={() => setShowSidebar(false)} hideFrom={hideFrom}>
                 {sidebar}
             </MobileSidebar>
 
-            {/* Navbar */}
             {!bare && (
                 <header className="flex items-center px-4">
                     <div className={clsx("py-2.5", hideFrom)}>
@@ -186,7 +184,6 @@ export function StackedLayout(props: StackedLayoutProps) {
                 </header>
             )}
 
-            {/* Content */}
             <main className={clsx("flex flex-1 flex-col", !bare && "pb-2 lg:px-2")}>
                 <div
                     className={clsx(
@@ -207,7 +204,6 @@ export function StackedLayout(props: StackedLayoutProps) {
                 </div>
             </main>
 
-            {/* Footer */}
             {!bare && footer !== undefined && <footer className="shrink-0">{footer}</footer>}
         </div>
     );

@@ -1,6 +1,7 @@
 "use client";
 
 import * as Headless from "@headlessui/react";
+import clsx from "clsx";
 import React, { useState } from "react";
 import { NavbarItem } from "./navbar";
 
@@ -72,16 +73,30 @@ function MobileSidebar(props: MobileSidebarProps) {
  * The properties for {@link SidebarLayout}
  */
 export type SidebarLayoutProps = React.PropsWithChildren<{
-    /** The navbar content shown on mobile */
+    /** The top bar's content below `lg`, usually the app's name */
     navbar: React.ReactNode;
-    /** The sidebar content */
+    /** The {@link Sidebar}: a fixed column from `lg` on, below it the slide-out behind the hamburger unless there is a `tabBar` */
     sidebar: React.ReactNode;
-    /** Optional content below the main page */
+    /** Content below the page; the Atlantis look writes it into the console frame's footer line */
     footer?: React.ReactNode;
+    /**
+     * The `TabBar`, the navigation below `lg` in place of the hamburger and its slide-out: three
+     * to five destinations at the bottom edge, the rest behind a `TabBarButton` and a `Sheet`
+     */
+    tabBar?: React.ReactNode;
+    /** The code line in the middle of the console frame's header, only the Atlantis look draws it */
+    title?: React.ReactNode;
+    /** The label on the left of the console frame's header, only the Atlantis look draws it */
+    left?: React.ReactNode;
+    /** The label on the right of the console frame's header, only the Atlantis look draws it */
+    right?: React.ReactNode;
+    /** Fixed behind everything, e.g. an animated scene; the look's `Backdrop` by default */
+    backdrop?: React.ReactNode;
 }>;
 
 /**
- * A layout with a fixed sidebar on desktop and slide-out on mobile.
+ * A layout with a fixed sidebar on desktop; below `lg` a top bar with the navbar and either the
+ * hamburger with the slide-out sidebar or, with a `tabBar`, the tab bar at the bottom edge
  *
  * @example
  * ```tsx
@@ -93,31 +108,44 @@ export type SidebarLayoutProps = React.PropsWithChildren<{
  * @see https://catalyst.tailwindui.com/docs/sidebar-layout
  */
 export function SidebarLayout(props: SidebarLayoutProps) {
-    const { navbar, sidebar, children, footer } = props;
+    const { navbar, sidebar, children, footer, tabBar, backdrop } = props;
     const [showSidebar, setShowSidebar] = useState(false);
 
     return (
         <div className="relative isolate flex min-h-svh w-full bg-white max-lg:flex-col lg:bg-zinc-100 dark:bg-zinc-900 dark:lg:bg-zinc-950">
-            {/* Sidebar on desktop */}
+            {backdrop}
+
             <div className="fixed inset-y-0 left-0 w-64 max-lg:hidden">{sidebar}</div>
 
-            {/* Sidebar on mobile */}
-            <MobileSidebar open={showSidebar} close={() => setShowSidebar(false)}>
-                {sidebar}
-            </MobileSidebar>
+            {tabBar === undefined && (
+                <MobileSidebar open={showSidebar} close={() => setShowSidebar(false)}>
+                    {sidebar}
+                </MobileSidebar>
+            )}
 
-            {/* Navbar on mobile */}
-            <header className="flex items-center px-4 lg:hidden">
-                <div className="py-2.5">
-                    <NavbarItem onClick={() => setShowSidebar(true)} aria-label="Open navigation">
-                        <OpenMenuIcon />
-                    </NavbarItem>
-                </div>
+            <header
+                className={clsx(
+                    "flex items-center px-4 lg:hidden",
+                    tabBar !== undefined &&
+                        "sticky top-0 z-20 min-h-14 border-b border-zinc-950/5 bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl dark:border-white/5 dark:bg-zinc-900/90",
+                )}
+            >
+                {tabBar === undefined && (
+                    <div className="py-2.5">
+                        <NavbarItem onClick={() => setShowSidebar(true)} aria-label="Open navigation">
+                            <OpenMenuIcon />
+                        </NavbarItem>
+                    </div>
+                )}
                 <div className="min-w-0 flex-1">{navbar}</div>
             </header>
 
-            {/* Content */}
-            <main className="flex flex-1 flex-col pb-2 lg:min-w-0 lg:pt-2 lg:pr-2 lg:pl-64">
+            <main
+                className={clsx(
+                    "flex flex-1 flex-col pb-2 lg:min-w-0 lg:pt-2 lg:pr-2 lg:pl-64",
+                    tabBar !== undefined && "max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom))]",
+                )}
+            >
                 <div className="flex grow flex-col p-6 has-data-full-bleed:overflow-hidden has-data-full-bleed:p-0 lg:rounded-lg lg:bg-white lg:p-10 lg:shadow-xs lg:ring-1 lg:ring-zinc-950/5 lg:has-data-full-bleed:p-0 dark:lg:bg-zinc-900 dark:lg:ring-white/10">
                     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col has-data-full-bleed:max-w-none">
                         {children}
@@ -125,6 +153,8 @@ export function SidebarLayout(props: SidebarLayoutProps) {
                 </div>
                 {footer}
             </main>
+
+            {tabBar}
         </div>
     );
 }

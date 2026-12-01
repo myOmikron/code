@@ -12,6 +12,7 @@ import {
     Subheading,
     Switch,
     notify,
+    useTheme,
 } from "components";
 import type { Lang } from "components";
 import { useState, useSyncExternalStore } from "react";
@@ -22,8 +23,6 @@ import { PushSettings } from "src/components/push-settings";
 import { useAccount } from "src/context/account";
 import { foilTiltEnabled, foilTiltSupported, setFoilTilt, subscribeFoilTilt } from "src/utils/foil-tilt";
 import { proxyFadeEnabled, setProxyFade, subscribeProxyFade } from "src/utils/proxy-fade";
-import { applyTheme, currentTheme } from "src/utils/theme";
-import type { Theme } from "src/utils/theme";
 
 /** How long a toast stays up that has a browser setting to find in it */
 const HINT_SHOWN = 10_000;
@@ -36,22 +35,12 @@ function RouteComponent() {
     const [t, i18n] = useTranslation("profile");
     const [tg] = useTranslation();
     const { account } = useAccount();
-    const [theme, setTheme] = useState<Theme>(currentTheme);
+    const { theme, setTheme } = useTheme();
     const tilt = useSyncExternalStore(subscribeFoilTilt, foilTiltEnabled);
     const proxyFade = useSyncExternalStore(subscribeProxyFade, proxyFadeEnabled);
     // `resolvedLanguage` rather than `language`: a browser reporting `de-DE`
     // gets served `de`, and it is the served one the listbox has to agree with.
     const [lang, setLang] = useState<Lang>((i18n.resolvedLanguage ?? "").startsWith("de") ? "DE" : "EN");
-
-    /**
-     * Switches the theme over and remembers it
-     *
-     * @param chosen the new theme
-     */
-    function change(chosen: Theme) {
-        setTheme(chosen);
-        applyTheme(chosen);
-    }
 
     /**
      * Turns the tilting sheen on or off.
@@ -95,7 +84,7 @@ function RouteComponent() {
                 <Label>{t("label.theme")}</Label>
                 <Description>{t("description.theme")}</Description>
                 <HorizontalFieldDivider />
-                <Listbox value={theme} onChange={change}>
+                <Listbox value={theme} onChange={setTheme}>
                     <ListboxOption value={"system"}>
                         <ComputerDesktopIcon />
                         <ListboxLabel>{t("label.theme-system")}</ListboxLabel>

@@ -4,13 +4,13 @@ import clsx from "clsx";
 /**
  * The properties for {@link RadioGroup}
  */
-export type RadioGroupProps = {
+export type RadioGroupProps<T = string> = {
     /** Additional CSS classes */
     className?: string;
-} & Omit<Headless.RadioGroupProps, "as" | "className">;
+} & Omit<Headless.RadioGroupProps<"div", T>, "as" | "className">;
 
 /**
- * A group container for {@link RadioField} items.
+ * A group container for {@link RadioField} items, generic over the value
  *
  * @example
  * ```tsx
@@ -28,7 +28,7 @@ export type RadioGroupProps = {
  *
  * @see https://catalyst.tailwindui.com/docs/radio
  */
-export function RadioGroup(props: RadioGroupProps) {
+export function RadioGroup<T = string>(props: RadioGroupProps<T>) {
     const { className, ...rest } = props;
     return (
         <Headless.RadioGroup

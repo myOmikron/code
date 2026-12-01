@@ -8,7 +8,7 @@ import {
 import { Outlet, createFileRoute } from "@tanstack/react-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Switch } from "components";
+import { Link, Switch, isDarkTheme, useTheme } from "components";
 import { Api } from "src/api/api";
 import { LegalLinks } from "src/api/generated";
 import Logo from "src/assets/logo.svg?react";
@@ -30,7 +30,8 @@ const LANGUAGES: Array<{ code: string; label: string }> = [
 function ShopLayout() {
     const [t, i18n] = useTranslation("shop");
     const [tg] = useTranslation();
-    const [darkMode, setDarkMode] = React.useState(() => document.documentElement.classList.contains("dark"));
+    const { theme, setTheme } = useTheme();
+    const darkMode = isDarkTheme(theme);
     const [legal, setLegal] = React.useState<LegalLinks>();
 
     React.useEffect(() => {
@@ -38,18 +39,6 @@ function ShopLayout() {
     }, []);
 
     const activeLang = i18n.language.startsWith("en") ? "en" : "de";
-
-    /**
-     * Persist and apply the selected color scheme.
-     *
-     * @param enabled whether dark mode is enabled
-     */
-    function changeTheme(enabled: boolean) {
-        document.documentElement.classList.toggle("dark", enabled);
-        document.documentElement.style.colorScheme = enabled ? "dark" : "light";
-        localStorage.setItem("theme", enabled ? "dark" : "light");
-        setDarkMode(enabled);
-    }
 
     return (
         <CartProvider>
@@ -169,7 +158,7 @@ function ShopLayout() {
                             <Switch
                                 color={"dark/white"}
                                 checked={darkMode}
-                                onChange={changeTheme}
+                                onChange={(enabled) => setTheme(enabled ? "dark" : "light")}
                                 aria-label={t("accessibility.dark-mode")}
                             />
                         </div>
