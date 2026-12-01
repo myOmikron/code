@@ -18,6 +18,7 @@ on:
       - ".ast-grep/**"
       - "tools/ci-image/**"
       - "tools/changed-crates.py"
+      - "tools/path_categories.py"
 
 jobs:
   rust:

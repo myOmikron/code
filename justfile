@@ -77,6 +77,14 @@ make-migrations name:
 release name version:
     bash tools/release.sh {{ name }} {{ version }}
 
+# Which Release Units ship something their latest release doesn't (`git fetch --tags` first), e.g. `just release-tracker --commits`
+release-tracker *args:
+    python3 tools/release-tracker.py {{ args }}
+
+# Run the Python tests of tools/ (tools/tests; need the full git history and tags, cargo and yq)
+test-tools:
+    PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools/tests
+
 # Build Docker image for a service
 docker-build name:
     docker build -t {{ name }}:local -f services/{{ name }}/Dockerfile .

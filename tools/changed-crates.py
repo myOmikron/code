@@ -6,7 +6,8 @@ For each changed file we walk up to the nearest workspace member's Cargo.toml,
 then expand via cargo's dep graph to include every workspace crate that
 (transitively) depends on a changed one.
 
-Files outside the dep graph fall into three buckets:
+Files outside the dep graph fall into three buckets (see path_categories.py,
+shared with release-tracker):
   - global trigger  -> emit every workspace crate (full rebuild)
   - noop            -> ignored
   - unknown         -> emit every workspace crate, on the conservative side
@@ -16,45 +17,11 @@ from __future__ import annotations
 
 import argparse
 import json
-import pathlib
 import subprocess
 import sys
 from pathlib import Path
 
-GLOBAL_FILES = {
-    "Cargo.toml",
-    "Cargo.lock",
-    "deny.toml",
-    "rust-toolchain.toml",
-    ".rustfmt.toml",
-    "clippy.toml",
-}
-
-# Anything under these prefixes triggers a full rebuild — they feed into many
-# crates' build.rs (proto) or change the build environment itself (CI image).
-GLOBAL_PREFIXES = (
-    "proto/",
-    "tools/ci-image/",
-)
-
-# Pure non-Rust paths whose changes can't affect the cargo build.
-NOOP_GLOBS = (
-    ".gitea/**",
-    ".github/**",
-    ".idea/**",
-    ".ast-grep/**",
-    "sgconfig.yml",
-    ".taplo.toml",
-    ".editorconfig",
-    "services/mtg-graph/**",
-    ".dockerignore",
-    ".gitignore",
-    "charts/**",
-    "dev/**",
-    "docker/**",
-    "frontend/**",
-    "**/*.md"
-)
+from path_categories import CHANGED_CRATES, Category
 
 
 def run(cmd: list[str], cwd: Path) -> str:
@@ -133,11 +100,12 @@ def main() -> int:
     seeds: set[str] = set()
     for f in changed:
         s = str(f)
-        if s in GLOBAL_FILES or any(s.startswith(p) for p in GLOBAL_PREFIXES):
+        category = CHANGED_CRATES.classify(f)
+        if category is Category.GLOBAL:
             log(f"global  {s}")
             log("(global trigger -> emitting full workspace)")
             return emit_all()
-        if any(pathlib.PurePath(f).full_match(glob, case_sensitive=False) for glob in NOOP_GLOBS):
+        if category is Category.NOOP:
             log(f"noop    {s}")
             continue
         for ancestor in [f, *f.parents]:

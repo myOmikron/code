@@ -90,3 +90,5 @@ Tags look like `<service>/v<semver>`. `just release <service> <version>` creates
 the tag on a clean `main`; pushing it builds the images listed in
 `docker/<service>.yaml` and rolls them out to every stack in `deploy/` that
 uses them.
+`just release-tracker` lists the services whose images changed since their
+latest release, e.g. after a dependency security fix.
