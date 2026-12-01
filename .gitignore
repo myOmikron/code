@@ -49,3 +49,5 @@ __pycache__/
 
 # Claude
 implementation-plans/
+# Python bytecode of tools/
+__pycache__/

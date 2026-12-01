@@ -18,7 +18,7 @@ components-atlantis/  # Atlantis-themed component library of home-automation (pn
 dev/            # Docker compose dev stacks (dev/<service>.yml + dev/infra.yml)
 deploy/         # Production compose stacks (deploy/<service>/compose.yml + env.example)
 docker/         # Release manifests (docker/<service>.yaml, consumed by CI)
-tools/          # Developer tooling (changed-crates.py, ci-image/)
+tools/          # Developer tooling (changed-crates.py, release-tracker.py, ci-image/)
 .github/        # GitHub Actions workflows + composite actions
 ```
 
@@ -57,6 +57,8 @@ just db <name>               # psql shell in a dev stack's database
 just prod <name> <args...>   # Operate a prod stack (on the deploy host), reads deploy/<name>/.env
 just prod-db <name>          # psql shell in a prod stack's database
 just prod-db-dump <name>     # gzipped pg_dump of a prod stack's database
+just release-tracker         # which Release Units need a release (`--commits`, `--json`)
+just test-tools              # tools/tests (release-tracker; full history and tags, cargo, yq)
 ```
 
 Frontend (per app): `pnpm run dev` / `build` / `ci` / `format`.
@@ -179,6 +181,8 @@ mtg query cost). A review applies all of it; read the sections a change touches 
   triggered, since the path-filtered workflows cannot be required themselves. Renovate
   automerges through GitHub's auto-merge and so waits on it
 - Dockerfile changes are build-checked by `docker-build.yaml`
+- `release-tracker.yaml` runs `tools/tests` (pinned commits and tags of this repo's history)
+  when release-tracker or its modules change
 - `gen-api.yaml` is the drift check: it runs gen-api and fails on any diff in specs or
   clients. On PRs only for frontends whose backend crates or gen-api inputs changed
   (`tools/gen-api/changed-frontends.py`), on `main` for all
@@ -190,6 +194,15 @@ mtg query cost). A review applies all of it; read the sections a change touches 
   one and get a custom manager in `renovate.json` instead (the generator in `openapitools.json`)
 
 ## Release Workflow
+
+`just release-tracker` (`tools/release-tracker.py`, run `git fetch --tags` first) tells
+which Release Units ship something their latest stable tag doesn't, e.g. after merging a
+Renovate `[security]` PR: a Unit is affected when its inputs (`docker/<name>.yaml`, its
+Dockerfile dirs and frontends, the `cargo tree` and pnpm runtime closures, workspace-wide
+Rust inputs) differ. What counts as an input is ADR 0005
+(`docs/adr/0005-release-units-track-their-inputs.md`); a new top-level file that never
+ships goes into the noop list in `tools/path_categories.py`, or it flags every Unit.
+`--base <ref> --head <ref>` compares all Units against one base, `--json` is for scripts.
 
 1. Tag format: `<service-name>/v<semver>` (e.g., `semmelei/v1.0.0`). Cut it with
    `just release <service> <version>` on an up-to-date, clean `main`: for mtg it files the

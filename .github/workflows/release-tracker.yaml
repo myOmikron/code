@@ -1,0 +1,57 @@
+name: release-tracker
+
+# tools/tests run release-tracker against pinned commits and tags of this
+# repo's history, so only when the tools or their tests change.
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - ".github/workflows/release-tracker.yaml"
+      - "tools/path_categories.py"
+      - "tools/release-tracker.py"
+      - "tools/release_*.py"
+      - "tools/tests/**"
+  pull_request:
+    paths:
+      - ".github/workflows/release-tracker.yaml"
+      - "tools/path_categories.py"
+      - "tools/release-tracker.py"
+      - "tools/release_*.py"
+      - "tools/tests/**"
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-26.04
+    steps:
+      # Full history and tags: the tests' fixtures are pinned commits and tags.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      # `cargo tree` fetches the pinned refs' crates.
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@efa25f7f19611383d5b0ccf2d1c8914531636bf9
+        with:
+          toolchain: "1.99.1"
+
+      # PurePath.full_match needs Python >= 3.13.
+      - name: Install Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+
+      # mikefarah's Go yq reads pnpm-lock.yaml; pinned rather than taken from the runner image.
+      - name: Install yq
+        env:
+          # renovate: datasource=github-releases depName=mikefarah/yq versioning=semver
+          YQ_VERSION: "4.45.1"
+        run: |
+          sudo curl -fsSL -o /usr/local/bin/yq "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_amd64"
+          sudo chmod 755 /usr/local/bin/yq
+          yq --version
+
+      - name: Tool tests
+        run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools/tests
