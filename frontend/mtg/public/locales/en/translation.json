@@ -4,7 +4,10 @@
         "remove-bug-report-image": "Remove image",
         "country-code": "Country calling code",
         "progress": "Progress",
-        "step-error": "Needs fixing"
+        "step-error": "Needs fixing",
+        "close-navigation": "Close navigation",
+        "open-navigation": "Open navigation",
+        "reorder": "Move"
     },
     "button": {
         "add-bug-report-image": "Add image",

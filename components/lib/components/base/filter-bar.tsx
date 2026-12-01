@@ -26,7 +26,7 @@ import clsx from "clsx";
  *   </FilterBarControl>
  * </FilterBar>
  *
- * // Search only — no dropdown
+ * // Search only, no dropdown
  * <FilterBar>
  *   <FilterBarSearch>
  *     <InputGroup>
@@ -69,7 +69,7 @@ import clsx from "clsx";
  *   </FilterChipGroup>
  * </div>
  *
- * // No counts available — use FilterBarControl instead
+ * // No counts available: use FilterBarControl instead
  * <FilterBar>
  *   <FilterBarSearch>...</FilterBarSearch>
  *   <FilterBarControl>
@@ -93,7 +93,7 @@ export function FilterBarSearch(props: React.ComponentPropsWithoutRef<"div">) {
 }
 
 /**
- * A fixed-width control slot inside a {@link FilterBar} — typically a
+ * A fixed-width control slot inside a {@link FilterBar}, typically a
  * `<Listbox>` or `<Select>` dropdown. Repeat for multiple controls.
  */
 export function FilterBarControl(props: React.ComponentPropsWithoutRef<"div">) {
@@ -128,7 +128,7 @@ export function FilterBarControl(props: React.ComponentPropsWithoutRef<"div">) {
  *   </FilterChipGroup>
  * </div>
  *
- * // No counts available — use FilterBarControl instead
+ * // No counts available: use FilterBarControl instead
  * <FilterBar>
  *   <FilterBarSearch>...</FilterBarSearch>
  *   <FilterBarControl>
@@ -153,7 +153,7 @@ export type FilterChipProps = {
     /** The filter label. */
     label: string;
     /**
-     * Item count shown as a badge inside the chip. Required — only use
+     * Item count shown as a badge inside the chip. Required: only use
      * {@link FilterChip} when you have a count per option. If you don't have
      * counts, use {@link FilterBarControl} with a dropdown instead.
      */

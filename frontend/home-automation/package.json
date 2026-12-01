@@ -22,7 +22,7 @@
         "@tanstack/react-form": "catalog:dependencies",
         "@tanstack/react-router": "catalog:dependencies",
         "clsx": "catalog:dependencies",
-        "components-atlantis": "link:../../components-atlantis",
+        "components": "link:../../components",
         "i18next": "catalog:dependencies",
         "i18next-browser-languagedetector": "catalog:dependencies",
         "i18next-http-backend": "catalog:dependencies",

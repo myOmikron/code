@@ -30,6 +30,7 @@
     "noUncheckedSideEffectImports": true
   },
   "include": [
-    "lib"
+    "lib",
+    "test"
   ]
 }

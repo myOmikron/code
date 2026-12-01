@@ -1,7 +1,7 @@
 import { createRootRoute, ErrorComponentProps } from "@tanstack/react-router";
 import React from "react";
 import { ErrorContext } from "src/context/error-context";
-import { Button, Heading, Outlet, Panel, Text } from "components-atlantis";
+import { Button, Heading, Outlet, Panel, PrimaryButton, Text } from "components";
 
 /**
  * The root error component
@@ -13,11 +13,11 @@ function ErrorComponent(props: ErrorComponentProps) {
                 <Heading>{String(props.error)}</Heading>
                 <Text className={"whitespace-pre-wrap"}>{props.info?.componentStack}</Text>
 
-                <Button variant={"primary"} className={"w-full"} onClick={() => props.reset()}>
+                <PrimaryButton className={"w-full"} onClick={() => props.reset()}>
                     Try again
-                </Button>
+                </PrimaryButton>
 
-                <Button className={"w-full"} onClick={() => history.back()}>
+                <Button outline={true} className={"w-full"} onClick={() => history.back()}>
                     Back
                 </Button>
             </Panel>

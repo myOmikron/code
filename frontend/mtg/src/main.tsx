@@ -1,10 +1,9 @@
 import ReactDOM from "react-dom/client";
 import "./index.css";
 import { StrictMode } from "react";
-import { ToastContainer } from "react-toastify";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
-import { Skeleton, WizardFieldTypesProvider } from "components";
+import { Skeleton, ThemeProvider, ToastContainer, WizardFieldTypesProvider } from "components";
 import "react-toastify/dist/ReactToastify.css";
 import { registerSW } from "virtual:pwa-register";
 import { wizardFieldTypes, wizardIcons } from "src/wizards/field-types";
@@ -46,13 +45,7 @@ import { installDiagnostics } from "src/utils/diagnostics";
 
 installDiagnostics();
 
-import { watchSystemTheme } from "src/utils/theme";
 import { watchFoilTilt } from "src/utils/foil-tilt";
-
-// The class itself is already on `<html>` — the inline script in index.html put
-// it there before the first paint. This only keeps it in step with the
-// operating system afterwards, for as long as the choice is "system".
-watchSystemTheme();
 
 // Lets the foil sheen follow the phone, where there is a phone to follow and
 // the setting says to. Set up here rather than in a component because it writes
@@ -137,11 +130,13 @@ const queryClient = new QueryClient({
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
     <StrictMode>
-        <ToastContainer position={"bottom-right"} toastClassName={"toast-message"} closeOnClick={true} />
-        <QueryClientProvider client={queryClient}>
-            <WizardFieldTypesProvider types={wizardFieldTypes} icons={wizardIcons} accent={"lime"}>
-                <RouterProvider router={router} />
-            </WizardFieldTypesProvider>
-        </QueryClientProvider>
+        <ThemeProvider>
+            <ToastContainer position={"bottom-right"} closeOnClick={true} />
+            <QueryClientProvider client={queryClient}>
+                <WizardFieldTypesProvider types={wizardFieldTypes} icons={wizardIcons} accent={"lime"}>
+                    <RouterProvider router={router} />
+                </WizardFieldTypesProvider>
+            </QueryClientProvider>
+        </ThemeProvider>
     </StrictMode>,
 );

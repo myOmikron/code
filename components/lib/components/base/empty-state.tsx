@@ -7,11 +7,11 @@ import clsx from "clsx";
 export type EmptyStateProps = {
     /** Optional leading icon (heroicon component or any svg). Sized 48px. */
     icon?: React.ReactNode;
-    /** Headline — usually a single short sentence. */
+    /** Headline, usually a single short sentence */
     title: string;
-    /** Description — supportive text under the title. */
+    /** Description, supportive text under the title */
     description?: string;
-    /** Optional CTA — typically a `<Button>` or `<Link>`. */
+    /** Optional call to action, typically a `<Button>` or `<Link>` */
     action?: React.ReactNode;
     /** Variant: `card` is enclosed in a surface card; `bare` is a transparent block. */
     variant?: "card" | "bare";

@@ -10,6 +10,8 @@ export type TextareaProps = {
     className?: string;
     /** Whether the textarea is vertically resizable */
     resizable?: boolean;
+    /** Grow with its content instead of scrolling, from `rows` up */
+    autoGrow?: boolean;
 } & Omit<Headless.TextareaProps, "as" | "className">;
 
 /**
@@ -32,7 +34,7 @@ export const Textarea = forwardRef(function Textarea(
     props: TextareaProps,
     ref: React.ForwardedRef<HTMLTextAreaElement>,
 ) {
-    const { className, resizable = true, ...rest } = props;
+    const { className, resizable = true, autoGrow = false, ...rest } = props;
     return (
         <span
             data-slot="control"
@@ -70,6 +72,7 @@ export const Textarea = forwardRef(function Textarea(
                     "disabled:border-zinc-950/20 dark:disabled:border-white/15 dark:disabled:bg-white/[2.5%] dark:data-hover:disabled:border-white/15",
                     // Resizable
                     resizable ? "resize-y" : "resize-none",
+                    autoGrow && "field-sizing-content",
                 ])}
             />
         </span>

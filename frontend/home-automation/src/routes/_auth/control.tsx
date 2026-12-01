@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { Button, PageLayout, Skeleton } from "components-atlantis";
+import { Button, HeadingLayout, Skeleton } from "components";
 import { Api } from "src/api/api";
 import { GetSwitchesResponse, PressResponse } from "src/api/generated";
 import { Press, RoomSwitches } from "src/components/room-switches";
@@ -63,11 +63,11 @@ function Control() {
     }
 
     return (
-        <PageLayout
+        <HeadingLayout
             heading={tg("heading.control")}
-            actions={
+            headingChildren={
                 <Button
-                    variant={"danger"}
+                    color={"red"}
                     loading={allOffPending}
                     disabled={pending !== undefined}
                     onClick={() => allOff().catch(() => {})}
@@ -94,7 +94,7 @@ function Control() {
                     ))
                 )}
             </div>
-        </PageLayout>
+        </HeadingLayout>
     );
 }
 

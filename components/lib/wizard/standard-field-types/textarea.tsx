@@ -1,4 +1,4 @@
-import { Textarea } from "../../components/base/textarea";
+import { Textarea } from "../../components/themed/textarea.tsx";
 import type { WizardFieldComponentProps, WizardFieldType } from "../field-types";
 
 /** Config of the standard `textarea` Wizard Field Type */

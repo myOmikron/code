@@ -17,6 +17,7 @@ import {
     ListboxLabel,
     ListboxOption,
     PrimaryButton,
+    useTheme,
 } from "components";
 
 /**
@@ -31,12 +32,12 @@ export default function Profile(props: ProfileProps) {
     const [t, i18n] = useTranslation("profile");
     const [tg] = useTranslation();
 
-    const theme = localStorage.getItem("theme");
+    const { theme, setTheme } = useTheme();
     const preferredLang = localStorage.getItem("preferredLang");
 
     const form = useForm({
         defaultValues: {
-            theme: theme ? theme : "system",
+            theme,
             preferredLanguage: preferredLang ? (preferredLang as Lang) : "EN",
         },
         // eslint-disable-next-line
@@ -44,22 +45,7 @@ export default function Profile(props: ProfileProps) {
             localStorage.setItem("preferredLang", value.preferredLanguage);
             await i18n.changeLanguage(value.preferredLanguage.toLowerCase());
 
-            if (value.theme === "system") {
-                localStorage.removeItem("theme");
-            } else if (value.theme === "light") {
-                localStorage.setItem("theme", "light");
-            } else {
-                localStorage.setItem("theme", "dark");
-            }
-
-            if (
-                localStorage.theme === "dark" ||
-                (!("theme" in localStorage) && window.matchMedia("(prefers-color-scheme: dark)").matches)
-            ) {
-                document.documentElement.classList.add("dark");
-            } else {
-                document.documentElement.classList.remove("dark");
-            }
+            setTheme(value.theme);
         },
     });
 

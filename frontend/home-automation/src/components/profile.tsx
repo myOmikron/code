@@ -7,13 +7,14 @@ import {
     Field,
     FieldGroup,
     Fieldset,
+    HeadingLayout,
     Label,
     Listbox,
     ListboxLabel,
     ListboxOption,
-    PageLayout,
     Panel,
-} from "components-atlantis";
+    PrimaryButton,
+} from "components";
 import { Api } from "src/api/api";
 import { LOGIN_CONTEXT } from "src/context/login";
 
@@ -55,7 +56,7 @@ export default function Profile(props: ProfileProps) {
     };
 
     return (
-        <PageLayout heading={t("heading.profile")}>
+        <HeadingLayout heading={t("heading.profile")}>
             <Panel className={"max-w-2xl"}>
                 <form
                     onSubmit={(e) => {
@@ -83,17 +84,15 @@ export default function Profile(props: ProfileProps) {
 
                             <Divider />
                             <div className={"flex justify-between gap-3"}>
-                                <Button variant={"plain"} onClick={() => void logout()}>
+                                <Button plain={true} onClick={() => void logout()}>
                                     {tg("button.logout")}
                                 </Button>
-                                <Button variant={"primary"} type={"submit"}>
-                                    {tg("button.save")}
-                                </Button>
+                                <PrimaryButton type={"submit"}>{tg("button.save")}</PrimaryButton>
                             </div>
                         </FieldGroup>
                     </Fieldset>
                 </form>
             </Panel>
-        </PageLayout>
+        </HeadingLayout>
     );
 }

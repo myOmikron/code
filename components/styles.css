@@ -1,4 +1,9 @@
+@import "@fontsource/share-tech-mono";
+@import "@fontsource/michroma";
+
 @source "./lib/**/*.{ts,tsx}";
+
+@custom-variant atlantis (&:where([data-theme="atlantis"], [data-theme="atlantis"] *));
 
 @theme {
     --animate-attachment-orbit: attachment-orbit 1.2s linear infinite;
@@ -10,5 +15,70 @@
         to {
             stroke-dashoffset: -110;
         }
+    }
+
+    --font-atl: "Share Tech Mono", ui-monospace, monospace;
+    --font-atl-display: "Michroma", "Eurostile", sans-serif;
+
+    --color-atl-void: #04070c;
+    --color-atl-panel: #0a1520;
+    --color-atl-tile: #0d1b2a;
+    --color-atl-edge: #22404d;
+    --color-atl-line: #2b5d68;
+    --color-atl-frame: #3f9ea3;
+    --color-atl-frame-deep: #1f5560;
+    --color-atl-cyan: #9ff3f0;
+    --color-atl-ink: #eaf7f7;
+    --color-atl-mute: #6c8f98;
+    --color-atl-warm: #ffc56b;
+    --color-atl-alert: #ff6b5a;
+    --color-atl-on: #02161a;
+    --color-atl-wash: color-mix(in srgb, var(--color-atl-frame) 12%, var(--color-atl-void));
+    --color-atl-wash-high: color-mix(in srgb, var(--color-atl-frame) 28%, var(--color-atl-void));
+    --color-atl-alert-wash: color-mix(in srgb, var(--color-atl-alert) 16%, var(--color-atl-void));
+
+    --animate-atl-breathe: atl-breathe 2.4s ease-in-out infinite;
+
+    @keyframes atl-breathe {
+        0%,
+        100% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0.4;
+        }
+    }
+}
+
+@layer base {
+    [data-theme="atlantis"] {
+        color-scheme: dark;
+        --scrollbar-thumb: var(--color-atl-line);
+        --scrollbar-track: var(--color-atl-void);
+        --surface-page: var(--color-atl-void);
+        --surface-card: var(--color-atl-panel);
+        --surface-popover: var(--color-atl-panel);
+        --surface-muted: var(--color-atl-tile);
+    }
+
+    [data-theme="atlantis"] *,
+    [data-theme="atlantis"] ::after,
+    [data-theme="atlantis"] ::before,
+    [data-theme="atlantis"] ::backdrop,
+    [data-theme="atlantis"] ::file-selector-button {
+        border-color: var(--color-atl-edge);
+    }
+
+    [data-theme="atlantis"] * {
+        scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+        scrollbar-width: thin;
+    }
+
+    [data-theme="atlantis"] body {
+        @apply bg-atl-void font-atl text-atl-ink antialiased [-webkit-tap-highlight-color:transparent];
+    }
+
+    [data-theme="atlantis"] :is(a, button, [role="button"]) {
+        touch-action: manipulation;
     }
 }

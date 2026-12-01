@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Input } from "../../components/base/input";
+import { Input } from "../../components/themed/input.tsx";
 import type { WizardFieldComponentProps, WizardFieldType } from "../field-types";
 
 /** Config of the standard `password` Wizard Field Type; it has none */

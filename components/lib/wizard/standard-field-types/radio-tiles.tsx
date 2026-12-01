@@ -1,4 +1,4 @@
-import { RadioTile, RadioTileGroup } from "../../components/base/radio-tile";
+import { RadioTile, RadioTileGroup } from "../../components/themed/radio-tile.tsx";
 import type { WizardFieldComponentProps, WizardFieldType } from "../field-types";
 import { type OptionsFieldConfig, nonEmptyOptions } from "./options";
 import { radioFieldType } from "./radio";

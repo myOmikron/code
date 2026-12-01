@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { PageLayout, Panel, Text } from "components-atlantis";
+import { HeadingLayout, Panel, Text } from "components";
 
 /**
  * The properties for {@link ComingSoon}
@@ -17,10 +17,10 @@ export function ComingSoon(props: ComingSoonProps) {
     const [tg] = useTranslation();
 
     return (
-        <PageLayout heading={props.heading}>
+        <HeadingLayout heading={props.heading}>
             <Panel>
                 <Text>{tg("description.coming-soon")}</Text>
             </Panel>
-        </PageLayout>
+        </HeadingLayout>
     );
 }

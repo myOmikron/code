@@ -2,7 +2,7 @@ import { Navigate, createFileRoute } from "@tanstack/react-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { GridBackdrop } from "src/components/grid-backdrop";
-import { AuthLayout, Button, Heading, InlineError, Text } from "components-atlantis";
+import { AuthLayout, Button, Heading, InlineError, Text } from "components";
 import Logo from "src/assets/logo.svg?react";
 import { Api } from "src/api/api";
 import { OidcLoginFailure } from "src/api/generated";
@@ -80,7 +80,7 @@ function Login() {
                     <Text>{t("description.login")}</Text>
                 </div>
                 <Button
-                    variant={"primary"}
+                    color={"blue"}
                     className={"w-full"}
                     loading={loading}
                     disabled={provider === undefined}

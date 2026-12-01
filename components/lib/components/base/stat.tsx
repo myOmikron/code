@@ -1,7 +1,20 @@
 import React from "react";
 import clsx from "clsx";
 
-const StatListContext = React.createContext(false);
+/** Whether a {@link Stat} sits in a {@link StatList}, which renders it without its card */
+export const StatListContext = React.createContext(false);
+
+/**
+ * Which way a {@link Stat} moved
+ */
+export type StatTrend = "up" | "down" | "flat";
+
+/** The arrow in front of a {@link StatProps.change}, by trend */
+const TREND_SHAPES: Record<StatTrend, string> = {
+    up: "M0 8L4 1L8 8Z",
+    down: "M0 0L8 0L4 7Z",
+    flat: "M0 3H8V5H0Z",
+};
 
 /**
  * The properties for {@link Stat}
@@ -11,6 +24,14 @@ export type StatProps = {
     label: string;
     /** The value to display */
     value: React.ReactNode;
+    /** The unit after the value, `°C` */
+    unit?: React.ReactNode;
+    /** The change next to the value with its sign, `+0.4 / 1 h` */
+    change?: React.ReactNode;
+    /** Which way the value moved, drawn as an arrow in front of the change */
+    trend?: StatTrend;
+    /** Set the change and the sub-text in red, for a value that is due or out of range */
+    alert?: boolean;
     /** Item to display below the value */
     sub?: React.ReactNode;
     /**
@@ -40,7 +61,7 @@ export type StatProps = {
  * ```
  */
 export function Stat(props: StatProps) {
-    const { label, value, sub, icon, card, className } = props;
+    const { label, value, unit, change, trend, alert, sub, icon, card, className } = props;
     const inList = React.useContext(StatListContext);
     const isCard = card ?? !inList;
 
@@ -52,8 +73,37 @@ export function Stat(props: StatProps) {
                 </div>
             )}
             <span className="text-sm/6 font-medium text-zinc-600 dark:text-zinc-300">{label}</span>
-            <span className="mt-1 text-2xl/8 font-semibold text-zinc-950 dark:text-white">{value}</span>
-            {sub && <span className="mt-2 text-xs/5 text-zinc-500 dark:text-zinc-400">{sub}</span>}
+            <span className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="flex items-baseline gap-1">
+                    <span className="text-2xl/8 font-semibold text-zinc-950 dark:text-white">{value}</span>
+                    {unit && <span className="text-sm text-zinc-500 dark:text-zinc-400">{unit}</span>}
+                </span>
+                {(change || trend) && (
+                    <span
+                        className={clsx(
+                            "flex items-center gap-1 text-xs font-medium tabular-nums",
+                            alert ? "text-red-600 dark:text-red-400" : "text-zinc-600 dark:text-zinc-300",
+                        )}
+                    >
+                        {trend && (
+                            <svg viewBox="0 0 8 8" aria-hidden="true" className="size-2 fill-current">
+                                <path d={TREND_SHAPES[trend]} />
+                            </svg>
+                        )}
+                        {change}
+                    </span>
+                )}
+            </span>
+            {sub && (
+                <span
+                    className={clsx(
+                        "mt-2 text-xs/5",
+                        alert ? "text-red-600 dark:text-red-400" : "text-zinc-500 dark:text-zinc-400",
+                    )}
+                >
+                    {sub}
+                </span>
+            )}
         </div>
     );
 

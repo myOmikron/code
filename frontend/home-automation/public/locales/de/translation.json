@@ -1,7 +1,10 @@
 {
     "accessibility": {
         "close-menu": "Men\u00fc schlie\u00dfen",
-        "loading": "Wird geladen"
+        "close-navigation": "Navigation schlie\u00dfen",
+        "loading": "Wird geladen",
+        "open-navigation": "Navigation \u00f6ffnen",
+        "reorder": "Verschieben"
     },
     "button": {
         "automations": "Automationen",

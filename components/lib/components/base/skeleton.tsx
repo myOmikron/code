@@ -2,7 +2,7 @@ import React from "react";
 import clsx from "clsx";
 
 /** Shape variants for the {@link Skeleton} component. */
-type SkeletonVariant = "text" | "circle" | "card" | "block";
+export type SkeletonVariant = "text" | "circle" | "card" | "block";
 
 /**
  * The properties for {@link Skeleton}
@@ -10,9 +10,9 @@ type SkeletonVariant = "text" | "circle" | "card" | "block";
 export type SkeletonProps = {
     /** Shape variant. */
     variant?: SkeletonVariant;
-    /** Width — accepts any valid CSS dimension. */
+    /** Width, any CSS dimension; a number counts pixels */
     width?: string | number;
-    /** Height — accepts any valid CSS dimension. */
+    /** Height, any CSS dimension; a number counts pixels */
     height?: string | number;
     /** Additional CSS classes */
     className?: string;
@@ -52,7 +52,7 @@ export function Skeleton(props: SkeletonProps) {
 /**
  * The properties for {@link TableRowSkeleton}
  */
-type TableRowSkeletonProps = {
+export type TableRowSkeletonProps = {
     /** Number of columns to render. */
     cols: number;
     /** Whether to use compact cell padding. */
@@ -88,7 +88,7 @@ export function TableRowSkeleton(props: TableRowSkeletonProps) {
 /**
  * The properties for {@link TableBodySkeleton}
  */
-type TableBodySkeletonProps = {
+export type TableBodySkeletonProps = {
     /** Number of rows to render. */
     rows: number;
     /** Number of columns per row. */
@@ -114,7 +114,7 @@ export function TableBodySkeleton(props: TableBodySkeletonProps) {
 /**
  * The properties for {@link CardSkeleton}
  */
-type CardSkeletonProps = {
+export type CardSkeletonProps = {
     /** Additional CSS classes */
     className?: string;
 };
@@ -136,6 +136,31 @@ export function CardSkeleton(props: CardSkeletonProps) {
                 <Skeleton variant="text" width="60%" height={28} />
                 <Skeleton variant="text" width="30%" />
             </div>
+        </div>
+    );
+}
+
+/**
+ * The properties for {@link SkeletonText}
+ */
+export type SkeletonTextProps = {
+    /** How many lines, `3` by default, the last one is shorter */
+    lines?: number;
+    /** Additional CSS classes */
+    className?: string;
+};
+
+/**
+ * A paragraph of text {@link Skeleton} lines, the last one shorter
+ */
+export function SkeletonText(props: SkeletonTextProps) {
+    const lines = props.lines ?? 3;
+
+    return (
+        <div aria-hidden="true" className={clsx(props.className, "flex flex-col gap-2")}>
+            {Array.from({ length: lines }, (_, index) => (
+                <Skeleton key={index} variant="text" width={index === lines - 1 ? "60%" : undefined} />
+            ))}
         </div>
     );
 }

@@ -12,6 +12,8 @@
         "ci": "bash scripts/run-ci.sh"
     },
     "dependencies": {
+        "@fontsource/michroma": "catalog:dependencies",
+        "@fontsource/share-tech-mono": "catalog:dependencies",
         "@headlessui/react": "catalog:dependencies",
         "@heroicons/react": "catalog:dependencies",
         "@tanstack/react-form": "catalog:dependencies",

@@ -72,6 +72,11 @@ export function Avatar(props: AvatarProps & React.ComponentPropsWithoutRef<"span
 }
 
 /**
+ * The properties for {@link AvatarButton}: an {@link Avatar}, and a link with `href` or a button without it
+ */
+export type AvatarButtonProps = AvatarProps & (Omit<LinkProps, "render"> | Headless.ButtonProps);
+
+/**
  * An {@link Avatar} that acts as a clickable button or link
  *
  * @param props - The component props
@@ -80,7 +85,7 @@ export function Avatar(props: AvatarProps & React.ComponentPropsWithoutRef<"span
  * @see https://catalyst.tailwindui.com/docs/avatar
  */
 export const AvatarButton = React.forwardRef(function AvatarButton(
-    props: AvatarProps & (Omit<LinkProps, "render"> | Headless.ButtonProps),
+    props: AvatarButtonProps,
     ref: React.ForwardedRef<HTMLElement>,
 ) {
     const { src, square = false, initials, alt, className, ...rest } = props;

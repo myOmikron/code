@@ -1,4 +1,4 @@
-import { Input } from "../../components/base/input";
+import { Input } from "../../components/themed/input.tsx";
 import type { WizardFieldComponentProps, WizardFieldType } from "../field-types";
 
 /** Config of the standard `text` Wizard Field Type */

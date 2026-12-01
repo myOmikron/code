@@ -5,7 +5,10 @@ import { useTranslation } from "react-i18next";
 /**
  * The properties for {@link Outlet}
  */
-export type OutletProps = {};
+export type OutletProps = {
+    /** Read out while the child route loads, `Loading` in the app's language by default */
+    label?: string;
+};
 
 /**
  * A drop-in replacement for TanStack Router's `Outlet` that wraps the child route in a `Suspense` boundary.
@@ -26,7 +29,7 @@ export type OutletProps = {};
  */
 export function Outlet(props: OutletProps) {
     return (
-        <Suspense fallback={<OutletSpinner />}>
+        <Suspense fallback={<OutletSpinner label={props.label} />}>
             <RouterOutlet />
         </Suspense>
     );
@@ -35,9 +38,10 @@ export function Outlet(props: OutletProps) {
 /**
  * The loading indicator of {@link Outlet}: a spinner announced as a status to assistive technology
  *
+ * @param props the label to read out
  * @returns the spinner
  */
-function OutletSpinner() {
+function OutletSpinner(props: OutletProps) {
     const [tg] = useTranslation();
     return (
         <div role={"status"} className={"flex justify-center py-12"}>
@@ -61,7 +65,7 @@ function OutletSpinner() {
                     className={"fill-accent"}
                 />
             </svg>
-            <span className={"sr-only"}>{tg("accessibility.loading", { defaultValue: "Loading" })}</span>
+            <span className={"sr-only"}>{props.label ?? tg("accessibility.loading", { defaultValue: "Loading" })}</span>
         </div>
     );
 }

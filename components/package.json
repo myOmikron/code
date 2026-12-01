@@ -17,6 +17,8 @@
     "test": "vitest run"
   },
   "peerDependencies": {
+    "@fontsource/michroma": "catalog:dependencies",
+    "@fontsource/share-tech-mono": "catalog:dependencies",
     "@headlessui/react": "catalog:dependencies",
     "@heroicons/react": "catalog:dependencies",
     "@tanstack/react-form": "catalog:dependencies",
@@ -38,6 +40,8 @@
   },
   "devDependencies": {
     "@eslint/js": "catalog:devDependencies",
+    "@fontsource/michroma": "catalog:dependencies",
+    "@fontsource/share-tech-mono": "catalog:dependencies",
     "@headlessui/react": "catalog:dependencies",
     "@heroicons/react": "catalog:dependencies",
     "@tailwindcss/vite": "catalog:devDependencies",

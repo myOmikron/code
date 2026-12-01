@@ -16,6 +16,7 @@ const config = defineConfig(
             "tailwind.config.js",
             "vitest.unit.setup.ts",
             "test",
+            "public",
         ],
     },
     {

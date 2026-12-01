@@ -8,11 +8,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
  */
 export type ScrollFadeProps = {
     /**
-     * Additional CSS classes for the outer element — the place for sizing,
+     * Additional CSS classes for the outer element, the place for sizing,
      * e.g. `min-h-0 flex-1` inside a flex-column dialog body, or
      * `max-h-[70svh]` on its own. Not `h-full`: a dialog panel's height is
      * auto under a `max-h-*` cap, which is not definite, so a percentage
-     * height collapses, the scroller grows to its content and never scrolls —
+     * height collapses, the scroller grows to its content and never scrolls,
      * and its `overscroll-contain` then swallows the wheel over the content
      * instead of passing it up. Flex sizing shrinks without needing a
      * definite height.
@@ -20,6 +20,8 @@ export type ScrollFadeProps = {
     className?: string;
     /** The scrolling content */
     children?: React.ReactNode;
+    /** The colour the fade starts from, as `from-*` classes; the surface it sits on, white and zinc-900 by default */
+    fadeClassName?: string;
 };
 
 /**
@@ -27,14 +29,14 @@ export type ScrollFadeProps = {
  *
  * The fade is the affordance a cut-off row used to be: it says "this list
  * continues" without a scrollbar having to. It appears only while there is
- * something left to scroll to — at the end of the list, and on content short
+ * something left to scroll to: at the end of the list, and on content short
  * enough not to scroll at all, the fade is gone and the last row reads whole.
  *
  * The gradient matches {@link Dialog}'s panel surface (white / zinc-900),
  * which is where scrolling bodies live.
  */
 export function ScrollFade(props: ScrollFadeProps) {
-    const { className, children } = props;
+    const { className, children, fadeClassName = "from-white dark:from-zinc-900" } = props;
     const scroller = useRef<HTMLDivElement>(null);
     const content = useRef<HTMLDivElement>(null);
     const [more, setMore] = useState(false);
@@ -48,7 +50,7 @@ export function ScrollFade(props: ScrollFadeProps) {
 
     useEffect(() => {
         update();
-        // The container resizing and the content growing both move the edge —
+        // The container resizing and the content growing both move the edge:
         // results loading into a search change scrollHeight without a scroll.
         if (typeof ResizeObserver === "undefined") return;
         const observer = new ResizeObserver(update);
@@ -67,7 +69,8 @@ export function ScrollFade(props: ScrollFadeProps) {
                 className={clsx(
                     // z-10 so content that floats its own controls (a flip
                     // button on a card) still fades out under the edge.
-                    "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-14 bg-linear-to-t from-white to-transparent transition-opacity duration-200 dark:from-zinc-900",
+                    "pointer-events-none absolute inset-x-0 bottom-0 z-10 h-14 bg-linear-to-t to-transparent transition-opacity duration-200",
+                    fadeClassName,
                     more ? "opacity-100" : "opacity-0",
                 )}
             />

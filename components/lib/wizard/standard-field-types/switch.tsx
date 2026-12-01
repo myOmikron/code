@@ -1,5 +1,5 @@
 import type React from "react";
-import { Switch } from "../../components/base/switch";
+import { Switch } from "../../components/themed/switch.tsx";
 import { useWizardAccent } from "../field-types";
 import { type BooleanFieldConfig, booleanFieldType } from "./boolean";
 

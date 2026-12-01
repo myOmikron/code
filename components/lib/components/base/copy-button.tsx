@@ -15,7 +15,7 @@ export type CopyButtonProps = {
     label?: string;
     /** Additional CSS classes */
     className?: string;
-    /** Visual size — matches the icon-only icon-button density. */
+    /** Visual size, matching the density of icon-only buttons */
     size?: "sm" | "md";
 };
 

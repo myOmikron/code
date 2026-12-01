@@ -4,7 +4,10 @@
         "remove-bug-report-image": "Bild entfernen",
         "country-code": "Ländervorwahl",
         "progress": "Fortschritt",
-        "step-error": "Muss korrigiert werden"
+        "step-error": "Muss korrigiert werden",
+        "close-navigation": "Navigation schließen",
+        "open-navigation": "Navigation öffnen",
+        "reorder": "Verschieben"
     },
     "button": {
         "add-bug-report-image": "Bild hinzufügen",

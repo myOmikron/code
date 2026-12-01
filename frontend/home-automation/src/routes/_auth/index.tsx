@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import clsx from "clsx";
-import { Link, PageLayout, Panel, Skeleton, Stat, Text } from "components-atlantis";
+import { HeadingLayout, Panel, Skeleton, Stat, Text, TextLink } from "components";
 import { Api } from "src/api/api";
 import { GetSwitchesResponse, Room } from "src/api/generated";
 import { LOGIN_CONTEXT } from "src/context/login";
@@ -35,9 +35,11 @@ function Dashboard() {
     const target = rooms.find((r) => r.room === selected);
 
     return (
-        <PageLayout
+        <HeadingLayout
             heading={t("heading.dashboard")}
-            description={me.email ? t("description.welcome", { email: me.email }) : t("description.welcome-anonymous")}
+            headingDescription={
+                me.email ? t("description.welcome", { email: me.email }) : t("description.welcome-anonymous")
+            }
         >
             <div className={"grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]"}>
                 <div
@@ -88,9 +90,10 @@ function Dashboard() {
                                 <Stat
                                     label={target.name}
                                     value={target.switches.length}
-                                    detail={t("label.switches", { count: target.switches.length })}
+                                    card={false}
+                                    sub={t("label.switches", { count: target.switches.length })}
                                 />
-                                <Link href={"/control"}>{t("button.control-room")}</Link>
+                                <TextLink href={"/control"}>{t("button.control-room")}</TextLink>
                             </>
                         ) : (
                             <Text>{t("description.select-room")}</Text>
@@ -121,7 +124,7 @@ function Dashboard() {
                     </Panel>
                 </div>
             </div>
-        </PageLayout>
+        </HeadingLayout>
     );
 }
 

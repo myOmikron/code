@@ -55,8 +55,8 @@ export type TableProps = {
      *
      * On by default, which is what lets a wide table live in a narrow column.
      * Turn it off for a table that has been made to fit: the wrapper is a
-     * scroll container on *both* axes — css forces `overflow-y` to `auto` as
-     * soon as `overflow-x` is not `visible` — so a table that keeps it ends up
+     * scroll container on *both* axes (css forces `overflow-y` to `auto` as
+     * soon as `overflow-x` is not `visible`), so a table that keeps it ends up
      * with scrollbars of its own inside the page's.
      */
     scrollable?: boolean;
@@ -252,7 +252,7 @@ export function TableHeader(props: TableHeaderProps) {
     const headerClass = clsx(
         className,
         // `relative`, as on {@link TableCell}: absolutely positioned content in
-        // a cell — a `sr-only` label, a tooltip — otherwise resolves against the
+        // a cell (a `sr-only` label, a tooltip) otherwise resolves against the
         // page rather than the cell, which means the table's scroll container
         // does not clip it and it stretches the whole document instead.
         "relative border-b border-b-zinc-950/10 px-4 py-2 font-medium first:pl-(--gutter,--spacing(2)) last:pr-(--gutter,--spacing(2)) dark:border-b-white/10",

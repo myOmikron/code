@@ -28,7 +28,7 @@ import {
     TabBarButton,
     TabBarGate,
     TabBarItem,
-} from "components-atlantis";
+} from "components";
 import Logo from "src/assets/logo.svg?react";
 import { GridBackdrop } from "src/components/grid-backdrop";
 
@@ -66,14 +66,16 @@ export function AppShell(props: AppShellProps) {
             }
             tabBar={
                 <TabBar>
-                    <TabBarItem to={"/"} exact={true} icon={<HomeIcon data-slot={"icon"} />}>
+                    <TabBarItem href={"/"} exact={true} icon={<HomeIcon data-slot={"icon"} />}>
                         {tg("button.dashboard")}
                     </TabBarItem>
-                    <TabBarItem to={"/control"} icon={<AdjustmentsHorizontalIcon data-slot={"icon"} />}>
+                    <TabBarItem href={"/control"} icon={<AdjustmentsHorizontalIcon data-slot={"icon"} />}>
                         {tg("button.control")}
                     </TabBarItem>
-                    <TabBarGate to={"/voice"}>{tg("button.voice")}</TabBarGate>
-                    <TabBarItem to={"/lists"} icon={<ListBulletIcon data-slot={"icon"} />}>
+                    <TabBarGate href={"/voice"} icon={<MicrophoneIcon data-slot={"icon"} />}>
+                        {tg("button.voice")}
+                    </TabBarGate>
+                    <TabBarItem href={"/lists"} icon={<ListBulletIcon data-slot={"icon"} />}>
                         {tg("button.lists")}
                     </TabBarItem>
                     <TabBarButton
@@ -102,34 +104,34 @@ export function AppShell(props: AppShellProps) {
                     <SidebarBody>
                         <SidebarSection>
                             <SidebarHeading>{tg("label.group-home")}</SidebarHeading>
-                            <SidebarItem to={"/"} exact={true}>
+                            <SidebarItem href={"/"} activeOptions={{ exact: true }}>
                                 <HomeIcon data-slot={"icon"} />
                                 <SidebarLabel>{tg("button.dashboard")}</SidebarLabel>
                             </SidebarItem>
-                            <SidebarItem to={"/control"}>
+                            <SidebarItem href={"/control"}>
                                 <AdjustmentsHorizontalIcon data-slot={"icon"} />
                                 <SidebarLabel>{tg("button.control")}</SidebarLabel>
                             </SidebarItem>
-                            <SidebarItem to={"/voice"}>
+                            <SidebarItem href={"/voice"}>
                                 <MicrophoneIcon data-slot={"icon"} />
                                 <SidebarLabel>{tg("button.voice")}</SidebarLabel>
                             </SidebarItem>
-                            <SidebarItem to={"/sensors"}>
+                            <SidebarItem href={"/sensors"}>
                                 <SignalIcon data-slot={"icon"} />
                                 <SidebarLabel>{tg("button.sensors")}</SidebarLabel>
                             </SidebarItem>
-                            <SidebarItem to={"/automations"}>
+                            <SidebarItem href={"/automations"}>
                                 <ClockIcon data-slot={"icon"} />
                                 <SidebarLabel>{tg("button.automations")}</SidebarLabel>
                             </SidebarItem>
                         </SidebarSection>
                         <SidebarSection>
                             <SidebarHeading>{tg("label.group-everyday")}</SidebarHeading>
-                            <SidebarItem to={"/lists"}>
+                            <SidebarItem href={"/lists"}>
                                 <ListBulletIcon data-slot={"icon"} />
                                 <SidebarLabel>{tg("button.lists")}</SidebarLabel>
                             </SidebarItem>
-                            <SidebarItem to={"/reminders"}>
+                            <SidebarItem href={"/reminders"}>
                                 <BellIcon data-slot={"icon"} />
                                 <SidebarLabel>{tg("button.reminders")}</SidebarLabel>
                             </SidebarItem>
@@ -138,11 +140,11 @@ export function AppShell(props: AppShellProps) {
                     <SidebarFooter>
                         <SidebarSection>
                             <SidebarHeading>{tg("label.group-account")}</SidebarHeading>
-                            <SidebarItem to={"/household"}>
+                            <SidebarItem href={"/household"}>
                                 <UserGroupIcon data-slot={"icon"} />
                                 <SidebarLabel>{tg("button.household")}</SidebarLabel>
                             </SidebarItem>
-                            <SidebarItem to={"/profile"}>
+                            <SidebarItem href={"/profile"}>
                                 <UserCircleIcon data-slot={"icon"} />
                                 <SidebarLabel>{tg("button.profile")}</SidebarLabel>
                             </SidebarItem>
@@ -160,23 +162,23 @@ export function AppShell(props: AppShellProps) {
                 closeLabel={tg("accessibility.close-menu")}
             >
                 <div className={"flex flex-col gap-1.5"}>
-                    <SidebarItem to={"/reminders"}>
+                    <SidebarItem href={"/reminders"}>
                         <BellIcon data-slot={"icon"} />
                         <SidebarLabel>{tg("button.reminders")}</SidebarLabel>
                     </SidebarItem>
-                    <SidebarItem to={"/sensors"}>
+                    <SidebarItem href={"/sensors"}>
                         <SignalIcon data-slot={"icon"} />
                         <SidebarLabel>{tg("button.sensors")}</SidebarLabel>
                     </SidebarItem>
-                    <SidebarItem to={"/automations"}>
+                    <SidebarItem href={"/automations"}>
                         <ClockIcon data-slot={"icon"} />
                         <SidebarLabel>{tg("button.automations")}</SidebarLabel>
                     </SidebarItem>
-                    <SidebarItem to={"/household"}>
+                    <SidebarItem href={"/household"}>
                         <UserGroupIcon data-slot={"icon"} />
                         <SidebarLabel>{tg("button.household")}</SidebarLabel>
                     </SidebarItem>
-                    <SidebarItem to={"/profile"}>
+                    <SidebarItem href={"/profile"}>
                         <UserCircleIcon data-slot={"icon"} />
                         <SidebarLabel>{tg("button.profile")}</SidebarLabel>
                     </SidebarItem>

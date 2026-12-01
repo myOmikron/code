@@ -1,4 +1,4 @@
-import { Select } from "../../components/base/select";
+import { Select } from "../../components/themed/select.tsx";
 import type { WizardFieldComponentProps, WizardFieldType } from "../field-types";
 import { type OptionsFieldConfig, nonEmptyOptions, optionLabel, validateOption } from "./options";
 

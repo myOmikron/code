@@ -1,7 +1,10 @@
 {
     "accessibility": {
         "close-menu": "Close menu",
-        "loading": "Loading"
+        "close-navigation": "Close navigation",
+        "loading": "Loading",
+        "open-navigation": "Open navigation",
+        "reorder": "Move"
     },
     "button": {
         "automations": "Automations",
