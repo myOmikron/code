@@ -2,7 +2,7 @@
 #
 # The images are built and published from myOmikron/code by pushing the tag
 # bnv-manager-v2/vX.Y.Z (see docker/bnv-manager-v2.yaml there), so nothing is
-# built here — pin the tag in .env via BNV_MANAGER_VERSION.
+# built here — pin the tag in .env via BNV_MANAGER_V2_VERSION.
 services:
   postgres:
     restart: unless-stopped
@@ -34,7 +34,7 @@ services:
       # An empty OTLP endpoint disables trace export.
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       - RUST_LOG=${RUST_LOG-info,bnv_manager_v2=debug,galvyn=debug}
-    image: ghcr.io/myomikron/bnv-manager-v2/webserver:${BNV_MANAGER_VERSION:-latest}
+    image: ghcr.io/myomikron/bnv-manager-v2/webserver:${BNV_MANAGER_V2_VERSION:-latest}
 
   nginx:
     restart: unless-stopped
@@ -47,7 +47,7 @@ services:
     # reverse proxy in front of it, so /api has to be proxied here.
     volumes:
       - ./data/conf/nginx/bnv-manager.conf:/etc/nginx/conf.d/default.conf
-    image: ghcr.io/myomikron/bnv-manager-v2/nginx:${BNV_MANAGER_VERSION:-latest}
+    image: ghcr.io/myomikron/bnv-manager-v2/nginx:${BNV_MANAGER_V2_VERSION:-latest}
 
 networks:
   net-bnv-manager:
