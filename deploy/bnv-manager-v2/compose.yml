@@ -17,7 +17,7 @@ services:
       interval: 2s
       timeout: 3s
       retries: 15
-    image: postgres:18
+    image: postgres:19
 
   webserver:
     restart: unless-stopped
