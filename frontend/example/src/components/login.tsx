@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import React from "react";
 import { Button } from "components";
 
 import LogoText from "src/assets/logo_text.svg?react";

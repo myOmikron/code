@@ -1,6 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-import React from "react";
 import {
     Navbar,
     Sidebar,
