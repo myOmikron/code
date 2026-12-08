@@ -9,11 +9,6 @@ ignore = [
     # rsa 0.9 and only verifies RS256 signatures with public keys.
     "RUSTSEC-2023-0071",
 
-    # crypto-bigint 0.5 is not constant-time; fix is in 0.7.6, which needs elliptic-curve 0.14.
-    # web-push-native 0.5 (latest) still pins p256 0.13, and its EC code does handle secrets:
-    # the VAPID key signs ES256 and every push draws a fresh ECDH key. A timing attack would have
-    # to measure the push requests mtg sends, which leave the service asynchronously.
-    "RUSTSEC-2026-0387",
     { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.x via ed25519-dalek 2 (nkeys, async-nats) has no fix; its AVX-512 backend only exists on nightly builds, ours are stable" },
 ]
 
