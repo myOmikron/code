@@ -13,6 +13,7 @@ import {
     rebookableHit,
     resizeCommanderDamage,
     saveLifeTrackerGame,
+    saveLifeTrackerArrangement,
     saveLifeTrackerSettings,
     seatingFor,
     seatsFacing,
@@ -302,6 +303,15 @@ describe("life tracker settings", () => {
         });
 
         expect(loadLifeTrackerSettings().startingLife).toBe(13);
+    });
+
+    it("keeps the stored pod and starting life when only the arrangement is saved", () => {
+        vi.stubGlobal("localStorage", storage(new Map()));
+        saveLifeTrackerSettings({ startingLife: 30, playerCount: 3, arrangement: "sides" });
+
+        saveLifeTrackerArrangement("cross");
+
+        expect(loadLifeTrackerSettings()).toEqual({ startingLife: 30, playerCount: 3, arrangement: "cross" });
     });
 
     it("replaces invalid stored fields with defaults", () => {

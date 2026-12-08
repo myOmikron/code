@@ -1,0 +1,3 @@
+kind: fixed
+de: Der Lifecounter merkt sich nach einem Turnier-Match wieder deine eigene Runde, statt Spielerzahl und Startleben des Matches zu übernehmen.
+en: After a tournament match, the life counter keeps your own table's setup instead of taking over the match's player count and starting life.

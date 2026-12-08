@@ -60,6 +60,7 @@ import {
     loadLifeTrackerSettings,
     opponentOrder,
     rebookableHit,
+    saveLifeTrackerArrangement,
     saveLifeTrackerSettings,
     seatingFor,
     seatsFacing,
@@ -264,16 +265,15 @@ export function LifeCounter({
     }
 
     /**
-     * Records a change to the setup on this device
+     * Records a change to the setup; of a Match's, this device keeps only the arrangement
      *
      * @param next the fields that changed
      */
     function change(next: Partial<LifeTrackerSettings>) {
-        setSettings((current) => {
-            const changed = { ...current, ...next };
-            saveLifeTrackerSettings(changed);
-            return changed;
-        });
+        const changed = { ...settings, ...next };
+        setSettings(changed);
+        if (isMatch) saveLifeTrackerArrangement(changed.arrangement);
+        else saveLifeTrackerSettings(changed);
     }
 
     /**

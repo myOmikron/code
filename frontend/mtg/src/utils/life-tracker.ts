@@ -532,6 +532,15 @@ export function saveLifeTrackerSettings(settings: LifeTrackerSettings): void {
     }
 }
 
+/**
+ * Writes the arrangement alone, leaving the stored pod and starting life as they are
+ *
+ * @param arrangement how the table sits around the device
+ */
+export function saveLifeTrackerArrangement(arrangement: LifeArrangement): void {
+    saveLifeTrackerSettings({ ...loadLifeTrackerSettings(), arrangement });
+}
+
 /** Everything the pod has counted, kept together so one tap settles it at once */
 export type Table = {
     /** Everyone's total, in seat order */
