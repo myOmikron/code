@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import structlog
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
 
 from .composition import (
     SPEED_BRACKET_FIVE,
@@ -314,6 +314,16 @@ PAGE_OVERLAP_MIN_DECK = 20
 # survives with the demotion on display.
 WEIGHT_TYPE_SATURATION = 1.5
 TYPE_SATURATION_RAMP = 6.0  # cards over target at which the demotion saturates
+# A land past the high edge is wrong at once, so its demotion is full from there.
+LAND_SATURATION_RAMP = 1.0
+
+# The other side: a type the deck is short on lifts the cards of that type
+# that already have a reason, by up to half their score. A multiplier, so it
+# never invents a reason for a bad instant. Relative to how short the other
+# types are, lands included: a deck short on everything gets no lift, and a
+# reanimator date swiped to 15 creatures gets nearly all of it.
+TYPE_GAP_BOOST = 0.5
+TYPE_GAP_RAMP = 6.0  # cards short at which the boost saturates
 
 # The same idea one axis over: a card that joins a bucket the deck is already
 # past the top of. Types answer "too many creatures"; buckets answer "too much
@@ -1166,6 +1176,18 @@ class Focus(BaseModel):
     label: str = ""
 
 
+@dataclass(slots=True)
+class ManaBase:
+    """What the land channels measured, for the fill to price lands with."""
+
+    # (target, count) of the Land row, when the deck is short on lands.
+    land_need: tuple[float, float] | None = None
+    # The basics' speed damping, without the per-colour rotation.
+    basic_scale: float = 1.0
+    # Fixing lands the deck is short, when the fixing channel fired.
+    fixing_room: int | None = None
+
+
 class SuggestionReport(BaseModel):
     commander: str | None
     # The resolved names of every card the deck fields as a commander, anchor
@@ -1193,6 +1215,11 @@ class SuggestionReport(BaseModel):
     # Structured so a localised UI can word them itself; each still carries
     # its English rendering for the CLI and for anything without translations.
     notes: list[Phrase] = Field(default_factory=list)
+    _mana_base: ManaBase = PrivateAttr(default_factory=ManaBase)
+
+    @property
+    def mana_base(self) -> ManaBase:
+        return self._mana_base
 
 
 @dataclass
@@ -1211,7 +1238,10 @@ class _Candidate:
         # Agreement across independent channels is the strong signal — and only
         # channels arguing *for* the card count. A theme_excluded entry is a
         # demotion; letting it earn the bonus would refund half of it.
-        distinct = len({p.channel for p in self.provenance if p.score > 0})
+        # `type_gap` scales the other reasons; it is not one of its own.
+        distinct = len(
+            {p.channel for p in self.provenance if p.score > 0 and p.channel != "type_gap"}
+        )
         return total + MULTI_CHANNEL_BONUS * max(distinct - 1, 0)
 
 
@@ -2209,6 +2239,67 @@ def _apply_bucket_saturation(
     return candidates, demoted
 
 
+def _over_type_target(row) -> bool:
+    """A type row the deck is over: Land from its high edge on, one card early."""
+    if row.type == "Land":
+        return row.count >= row.high
+    return row.status == "high"
+
+
+def _apply_type_gap(candidates: list[_Candidate], type_rows: list) -> tuple[list[_Candidate], int]:
+    """Lift candidates of a type the deck is shorter on than on its other types.
+
+    Land counts toward the comparison but is never lifted: the basics channel
+    already argues the land count.
+    """
+    from .composition import primary_type
+
+    def gap(row) -> float:
+        return min(1.0, max(0.0, row.low - row.count) / TYPE_GAP_RAMP)
+
+    rows = [row for row in type_rows if row.low > 0]
+    if not rows:
+        return candidates, 0
+    total = sum(gap(row) for row in rows)
+    others = max(len(rows) - 1, 1)
+    lifts = {
+        row.type: (row, gap(row) - (total - gap(row)) / others)
+        for row in rows
+        if row.type != "Land"
+    }
+    short = {name: pair for name, pair in lifts.items() if pair[1] > 0}
+    if not short:
+        return candidates, 0
+
+    lifted = 0
+    for candidate in candidates:
+        row, lift = short.get(primary_type(candidate.type_line), (None, 0.0))
+        base = sum(p.score for p in candidate.provenance)
+        if row is None or base <= 0:
+            continue
+        candidate.provenance.append(
+            Provenance(
+                channel="type_gap",
+                detail=(
+                    f"deck holds {row.count:.0f} {row.type.lower()} cards "
+                    f"against a target of {row.low:.0f}–{row.high:.0f}"
+                ),
+                code="type-gap",
+                params={
+                    "amount": f"{row.count:.0f}",
+                    "type": row.type,
+                    "low": f"{row.low:.0f}",
+                    "high": f"{row.high:.0f}",
+                },
+                score=base * TYPE_GAP_BOOST * lift,
+                key=row.type,
+            )
+        )
+        lifted += 1
+
+    return candidates, lifted
+
+
 def _apply_type_saturation(
     candidates: list[_Candidate], type_rows: list
 ) -> tuple[list[_Candidate], int]:
@@ -2217,16 +2308,16 @@ def _apply_type_saturation(
     `_apply_theme_exclusions`' shape: a visible negative provenance entry,
     never a ban. Penalty-only by design — under-representation is served by
     the positive channels, and a bonus for "is an instant" would recommend
-    bad instants, the original defect inverted. Land is never demoted:
-    "you have too many lands" is a cut question, not an adds question, and
-    the basics channel is the one place lands are ever added from.
+    bad instants, the original defect inverted. Land is demoted from its
+    high edge on, one card early: a land added there is already one too many,
+    and lands come from the fixing, EDHREC and theme channels too.
 
     Negative entries are excluded from the multi-channel bonus by `score()`,
     so the demotion can never refund half of itself.
     """
     from .composition import primary_type
 
-    over = {row.type: row for row in type_rows if row.status == "high" and row.type != "Land"}
+    over = {row.type: row for row in type_rows if _over_type_target(row)}
     if not over:
         return candidates, 0
 
@@ -2235,7 +2326,7 @@ def _apply_type_saturation(
         row = over.get(primary_type(candidate.type_line))
         if row is None:
             continue
-        overage = row.count - row.high
+        overage = row.count - row.high + (1 if row.type == "Land" else 0)
         candidate.provenance.append(
             Provenance(
                 channel="type_saturation",
@@ -2250,7 +2341,12 @@ def _apply_type_saturation(
                     "low": f"{row.low:.0f}",
                     "high": f"{row.high:.0f}",
                 },
-                score=-WEIGHT_TYPE_SATURATION * min(1.0, overage / TYPE_SATURATION_RAMP),
+                score=-WEIGHT_TYPE_SATURATION
+                * min(
+                    1.0,
+                    overage
+                    / (LAND_SATURATION_RAMP if row.type == "Land" else TYPE_SATURATION_RAMP),
+                ),
                 key=row.type,
             )
         )
@@ -2969,6 +3065,51 @@ def effective_commanders(primary: str | None, extras: list[str] | None) -> list[
     return out
 
 
+# Channel selection exists for the evaluation harness: measuring whether
+# the mechanical layer contributes requires being able to switch the
+# empirical one off. `None` means these.
+DEFAULT_CHANNELS = frozenset(
+    {
+        "edhrec_synergy",
+        "resource_bridge",
+        "role_gap",
+        "combo_completion",
+        "typal_bridge",
+        # Gates only the *detected*-theme pass. A focus or pin is user-driven
+        # and bypasses the set; the automatic pass must not, or eval arms
+        # with explicit channel lists would stop being isolated.
+        "theme_fit",
+        # The demotion passes, gated like channels so eval arms with explicit
+        # lists automatically run without them and stay comparable to their
+        # recorded history.
+        "type_saturation",
+        "type_gap",
+        "bucket_saturation",
+        # The asymmetry demotion (Task C3, cEDH Pro round) — gated the same
+        # way, and only ever fires at `is_cedh(speed)` regardless of this
+        # flag, so it costs eval nothing below bracket 5.
+        "asymmetry",
+        # Deliberately absent from the eval sets too: eval decks are built
+        # from EDHREC card lists, which carry no basics, so every arm would
+        # read as land-starved and Mountains would displace real hits.
+        "basic_lands",
+        # Unlike basics, eval decks *do* hold their nonbasic lands, so this
+        # channel competes for eval hits on equal terms.
+        "fixing_lands",
+        # Mechanical, not empirical — counts a resource, not EDHREC data — so
+        # eval decks (which carry their real spells, tutors included) compete
+        # on equal terms, the same reasoning as fixing_lands above.
+        "tutor_access",
+        # Same reasoning again: eval decks carry their real fast mana and
+        # free spells, so these compete on equal terms rather than needing
+        # exclusion the way basics do.
+        "fast_mana",
+        "free_spell",
+        "proactive_protection",
+    }
+)
+
+
 @deck_span("suggest", deck="deck_oracle_ids")
 def suggest(
     deck_oracle_ids: list[str],
@@ -2992,7 +3133,7 @@ def suggest(
     excluded: list[str] | None = None,
     identity: list[str] | None = None,
     deck_size: int = 99,
-    channels: set[str] | None = None,
+    channels: Collection[str] | None = None,
     diagnostics: Diagnostics | None = None,
     known: Known | None = None,
     allow_network: bool = True,
@@ -3193,46 +3334,8 @@ def suggest(
     retrieval_deck = list(dict.fromkeys((*deck_oracle_ids, *effective)))
     pool: dict[str, _Candidate] = {}
 
-    # Channel selection exists for the evaluation harness: measuring whether
-    # the mechanical layer contributes requires being able to switch the
-    # empirical one off. `None` means all of them.
-    enabled = channels or {
-        "edhrec_synergy",
-        "resource_bridge",
-        "role_gap",
-        "combo_completion",
-        "typal_bridge",
-        # Gates only the *detected*-theme pass. A focus or pin is user-driven
-        # and bypasses the set; the automatic pass must not, or eval arms
-        # with explicit channel lists would stop being isolated.
-        "theme_fit",
-        # The demotion passes, gated like channels so eval arms with explicit
-        # lists automatically run without them and stay comparable to their
-        # recorded history.
-        "type_saturation",
-        "bucket_saturation",
-        # The asymmetry demotion (Task C3, cEDH Pro round) — gated the same
-        # way, and only ever fires at `is_cedh(speed)` regardless of this
-        # flag, so it costs eval nothing below bracket 5.
-        "asymmetry",
-        # Deliberately absent from the eval sets too: eval decks are built
-        # from EDHREC card lists, which carry no basics, so every arm would
-        # read as land-starved and Mountains would displace real hits.
-        "basic_lands",
-        # Unlike basics, eval decks *do* hold their nonbasic lands, so this
-        # channel competes for eval hits on equal terms.
-        "fixing_lands",
-        # Mechanical, not empirical — counts a resource, not EDHREC data — so
-        # eval decks (which carry their real spells, tutors included) compete
-        # on equal terms, the same reasoning as fixing_lands above.
-        "tutor_access",
-        # Same reasoning again: eval decks carry their real fast mana and
-        # free spells, so these compete on equal terms rather than needing
-        # exclusion the way basics do.
-        "fast_mana",
-        "free_spell",
-        "proactive_protection",
-    }
+    enabled = channels or DEFAULT_CHANNELS
+    mana = ManaBase()
 
     # The combo lookup needs nothing computed below — only the deck itself —
     # so it starts here and is collected at channel 5, overlapping it with
@@ -3490,8 +3593,13 @@ def suggest(
             lambda: deck_tutor_count(held),
             lambda: channel_tutors(retrieval_deck, identity, pool_filter=pool_filter),
         )
+    # From the Land row's high edge on, a mana-source gap is ramp's to close,
+    # and a better land is a swap, not an add.
+    land_row = next((r for r in report.types if r.type == "Land"), None)
+    land_full = land_row is not None and _over_type_target(land_row)
+
     fixing_read: Future | None = None
-    if "fixing_lands" in enabled and len(identity) >= 2:
+    if "fixing_lands" in enabled and len(identity) >= 2 and not land_full:
         fetch_types = _basic_names(identity)
         # Per-99 tuning like every quota, resized to the deck's target size.
         fixing_target = round(FIXING_LANDS_PER_COLOR * len(identity) * deck_size / 99)
@@ -3713,6 +3821,8 @@ def suggest(
         )
 
         rows = role_read.result()
+        if land_full:
+            rows = [row for row in rows if "Land" not in (row.get("type_line") or "")]
         # Gated to synergy_wincon — every other bucket is scored exactly as
         # before. Within it, a deck with no tribe and no qualifying theme
         # contributes nothing either, which keeps a Morophon-style pile
@@ -3772,11 +3882,10 @@ def suggest(
             lands_theme = bool(payoffs) or any(
                 t.theme == "landfall" and t.share >= LANDS_THEME_SHARE_FLOOR for t in report.themes
             )
+            mana.basic_scale = _basic_scale(speed, lands_theme=lands_theme)
+            mana.land_need = ((land_row.low + land_row.high) / 2, land_row.count)
             provenance = _basic_land_provenance(
-                land_row.count,
-                land_row.low,
-                land_row.high,
-                scale=_basic_scale(speed, lands_theme=lands_theme),
+                land_row.count, land_row.low, land_row.high, scale=mana.basic_scale
             )
             # The snow twin carries its own reason on top of the shortfall —
             # without it, Snow-Covered Swamp next to Swamp reads as a
@@ -3790,9 +3899,15 @@ def suggest(
                 if payoffs
                 else provenance
             )
+            # The colour the deck holds fewest basics of goes first; equal
+            # scores put the same Plains on top of every swipe.
+            held = {oid: counts.get(oid, 0) for oid in basic_ids.values()}
+            fewest = min(held.values(), default=0)
             for row in fetch_deck(dict.fromkeys(basic_ids.values(), 1)):
                 is_snow = row["name"].startswith("Snow-Covered ")
-                _merge(pool, row, snow_provenance if is_snow else provenance)
+                chosen = snow_provenance if is_snow else provenance
+                share = (1 + fewest) / (1 + held.get(row["oracle_id"], 0))
+                _merge(pool, row, chosen.model_copy(update={"score": chosen.score * share}))
             bucket_reasons.setdefault(
                 "bucket:mana sources",
                 f"{land_row.count:.0f} lands against {land_row.low:.0f}-{land_row.high:.0f}",
@@ -3806,6 +3921,7 @@ def suggest(
     if fixing_read is not None:
         fixing_target, fixing_count, fixing_rows = fixing_read.result()
         if fixing_rows is not None:
+            mana.fixing_room = int(fixing_target) - int(fixing_count)
             for row in fixing_rows:
                 _merge(
                     pool, row, _fixing_provenance(row, fixing_count, fixing_target, len(identity))
@@ -4111,10 +4227,13 @@ def suggest(
                     )
                 )
 
+    if "type_gap" in enabled and report.types:
+        candidates, _ = _apply_type_gap(candidates, report.types)
+
     if "type_saturation" in enabled and report.types:
         candidates, saturated = _apply_type_saturation(candidates, report.types)
         if saturated:
-            over_rows = [r for r in report.types if r.status == "high" and r.type != "Land"]
+            over_rows = [r for r in report.types if _over_type_target(r)]
             told = ", ".join(
                 f"{r.count:.0f} {r.type.lower()} cards against ~{r.high:.0f}" for r in over_rows
             )
@@ -4280,7 +4399,7 @@ def suggest(
         for c in ranked[:limit]
     ]
 
-    return SuggestionReport(
+    result = SuggestionReport(
         commander=commander["name"],
         commanders=[commander_by_id[oid]["name"] for oid in effective if oid in commander_by_id],
         commander_inferred=inferred,
@@ -4296,3 +4415,5 @@ def suggest(
         groups=_build_groups(top, bucket_reasons),
         notes=notes,
     )
+    result._mana_base = mana
+    return result

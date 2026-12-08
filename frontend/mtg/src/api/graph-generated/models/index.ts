@@ -70,6 +70,10 @@ export interface BlindCard {
      * 
      */
     name: string;
+    /**
+     * 
+     */
+    quantity?: number;
 }
 /**
  * A rolled, filled deck: what goes in now and how much is left to swipe.
@@ -574,6 +578,10 @@ export interface DatingBlindRequest {
     /**
      * 
      */
+    partner?: string | null;
+    /**
+     * 
+     */
     bracket?: number | null;
     /**
      * 
@@ -638,7 +646,24 @@ export interface DatingCommander {
      * 
      */
     your_type: boolean;
+    /**
+     * 
+     */
+    seeks?: DatingCommanderSeeksEnum | null;
 }
+
+
+/**
+ * @export
+ */
+export const DatingCommanderSeeksEnum = {
+    partner: 'partner',
+    background: 'background',
+    doctor: 'doctor',
+    companion: 'companion',
+} as const;
+export type DatingCommanderSeeksEnum = typeof DatingCommanderSeeksEnum[keyof typeof DatingCommanderSeeksEnum];
+
 /**
  * The commander a date is planned with.
  * @export
@@ -692,6 +717,86 @@ export const DatingDeckColorsEnum = {
 export type DatingDeckColorsEnum = typeof DatingDeckColorsEnum[keyof typeof DatingDeckColorsEnum];
 
 /**
+ * The next second commanders for a lead, minus the ones already swiped.
+ * @export
+ * @interface DatingPartnersRequest
+ */
+export interface DatingPartnersRequest {
+    /**
+     * 
+     */
+    profile: DatingProfile;
+    /**
+     * 
+     */
+    commander: string;
+    /**
+     * 
+     */
+    exclude?: Array<string>;
+    /**
+     * 
+     */
+    colors?: Array<DatingPartnersRequestColorsEnum> | null;
+    /**
+     * 
+     */
+    required?: Array<DatingPartnersRequestRequiredEnum>;
+    /**
+     * 
+     */
+    count?: number;
+    /**
+     * 
+     */
+    seed?: number;
+}
+
+
+/**
+ * @export
+ */
+export const DatingPartnersRequestColorsEnum = {
+    W: 'W',
+    U: 'U',
+    B: 'B',
+    R: 'R',
+    G: 'G',
+} as const;
+export type DatingPartnersRequestColorsEnum = typeof DatingPartnersRequestColorsEnum[keyof typeof DatingPartnersRequestColorsEnum];
+
+/**
+ * @export
+ */
+export const DatingPartnersRequestRequiredEnum = {
+    W: 'W',
+    U: 'U',
+    B: 'B',
+    R: 'R',
+    G: 'G',
+} as const;
+export type DatingPartnersRequestRequiredEnum = typeof DatingPartnersRequestRequiredEnum[keyof typeof DatingPartnersRequestRequiredEnum];
+
+/**
+ * A slice of a lead's partner stack, and the lead.
+ * @export
+ * @interface DatingPartnersResponse
+ */
+export interface DatingPartnersResponse {
+    /**
+     * 
+     */
+    commanders: Array<DatingCommander>;
+    /**
+     * 
+     */
+    remaining: number;
+    /**
+     * 
+     */
+    lead: DatingCommander;
+}
+/**
  * What commanders see of a player. Deck signals win over answers.
  * @export
  * @interface DatingProfile
@@ -742,6 +847,17 @@ export interface DatingProfileRequest {
     answers?: ProfileAnswers | null;
 }
 /**
+ * Commanders to ask what second commander they look for.
+ * @export
+ * @interface DatingSeeksRequest
+ */
+export interface DatingSeeksRequest {
+    /**
+     * 
+     */
+    commanders: Array<string>;
+}
+/**
  * The next commanders to swipe, minus everything already swiped.
  * @export
  * @interface DatingStackRequest
@@ -767,6 +883,10 @@ export interface DatingStackRequest {
      * 
      */
     only?: Array<string> | null;
+    /**
+     * 
+     */
+    poly?: boolean;
     /**
      * 
      */
@@ -885,6 +1005,10 @@ export interface DatingVerdictRequest {
      * 
      */
     commander: string;
+    /**
+     * 
+     */
+    partner?: string | null;
 }
 /**
  * 
@@ -1195,6 +1319,10 @@ export interface FilledCard {
      * 
      */
     price_usd?: number | null;
+    /**
+     * 
+     */
+    quantity?: number;
 }
 /**
  * What the user asked to see more of.

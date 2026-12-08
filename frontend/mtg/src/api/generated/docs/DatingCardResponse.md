@@ -17,6 +17,7 @@ Name | Type
 `oracle_text` | string
 `price_eur` | number
 `printing` | string
+`seeks` | [Seeks](Seeks.md)
 `type_line` | string
 `your_type` | boolean
 
