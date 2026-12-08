@@ -25,9 +25,9 @@ beforeEach(() => {
     vi.stubGlobal("self", { crossOriginIsolated: true });
     const session = {
         inputNames: ["input"],
-        outputNames: ["output"],
+        outputNames: ["embedding"],
         run: vi.fn(async () => ({
-            output: { dims: [1, 2, 384], getData: async () => new Float32Array(768).fill(1) },
+            embedding: { dims: [1, 256], getData: async () => new Float32Array(256).fill(1 / 16) },
         })),
         release: vi.fn(),
     };
@@ -39,7 +39,7 @@ afterEach(() => vi.unstubAllGlobals());
 it("uses the non-JSEP runtime and one thread on iPhone, even when WebGPU was requested", async () => {
     vi.stubGlobal("navigator", { userAgent: "iPhone AppleWebKit/605.1.15", hardwareConcurrency: 6 });
     const { loadEmbedder } = await import("./embedder");
-    const model = await loadEmbedder(undefined, "full", "dinov2-small");
+    const model = await loadEmbedder(undefined, "full");
     expect(model.backend).toBe("wasm");
     expect(mocks.wasm).toHaveBeenCalledWith(
         expect.any(String),
@@ -52,7 +52,7 @@ it("uses the non-JSEP runtime and one thread on iPhone, even when WebGPU was req
 it("retains the WebGPU runtime on Android", async () => {
     vi.stubGlobal("navigator", { userAgent: "Android AppleWebKit/537.36 Chrome/130", hardwareConcurrency: 8 });
     const { loadEmbedder } = await import("./embedder");
-    const model = await loadEmbedder(undefined, "full", "dinov2-small");
+    const model = await loadEmbedder(undefined, "full");
     expect(model.backend).toBe("webgpu");
     expect(mocks.gpu).toHaveBeenCalledWith(
         expect.any(String),
@@ -64,18 +64,8 @@ it("retains the WebGPU runtime on Android", async () => {
 
 it("loads dhv-embed from its own file with its own input geometry", async () => {
     vi.stubGlobal("navigator", { userAgent: "iPhone AppleWebKit/605.1.15", hardwareConcurrency: 6 });
-    const session = {
-        inputNames: ["input"],
-        outputNames: ["embedding"],
-        run: vi.fn(async () => ({
-            embedding: { dims: [1, 256], getData: async () => new Float32Array(256).fill(1 / 16) },
-        })),
-        release: vi.fn(),
-    };
-    mocks.wasm.mockResolvedValue(session);
     const { loadEmbedder } = await import("./embedder");
-    const model = await loadEmbedder(undefined, "full", "dhv-embed");
-    expect(model.model).toBe("dhv-embed");
+    await loadEmbedder(undefined, "full");
     expect(mocks.wasm).toHaveBeenCalledWith("/models/mtg_embed_fp32.onnx", expect.any(Object));
     const shapes = (mocks.TensorShapes as unknown[][]).map((call) => call[2]);
     expect(shapes).toContainEqual([1, 3, 448, 320]);

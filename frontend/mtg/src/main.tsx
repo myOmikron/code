@@ -59,6 +59,10 @@ watchSystemTheme();
 // to `<html>` and has to survive every navigation.
 watchFoilTilt();
 
+import { purgeDinov2Leftovers } from "src/scanner/dinov2-purge";
+
+void purgeDinov2Leftovers();
+
 // Import the generated route tree
 import { routeTree } from "./routeTree.gen";
 

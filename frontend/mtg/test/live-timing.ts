@@ -4,12 +4,12 @@
 //! frames the design needs before it will confirm, multiplied by what a frame costs on their
 //! device. This walks the real `previewFrame` over a photo, frame by frame, and reports both.
 //!
-//! Usage: node test/live-timing.mjs <photo> [--frames 12] [--width 1080] [--model M] [--model-file F] [--index DIR]
+//! Usage: node test/live-timing.mjs <photo> [--frames 12] [--width 1080] [--model-file F] [--index DIR]
 import { join } from "node:path";
 import sharp from "sharp";
 import { createAgreementTracker, createVariantSelector, previewFrame } from "../src/scanner/live-pipeline";
 import type { Embedder } from "../src/scanner/embedder";
-import { chosenModel, createNodeEmbedder, indexDir, loadIndex, modelFile, option } from "../scripts/node-scanner";
+import { createNodeEmbedder, indexDir, loadIndex, modelFile, option } from "../scripts/node-scanner";
 
 const photo = process.argv[2];
 if (!photo) throw new Error("Aufruf: live-timing.mjs <foto|--labels datei --images ordner>");
@@ -18,12 +18,10 @@ const imagesDir = option("--images", "");
 const frameCount = Number(option("--frames", "12"));
 const width = Number(option("--width", "1080"));
 
-const spec = chosenModel();
-const session = await createNodeEmbedder(spec, modelFile(spec), 4);
-const index = await loadIndex(indexDir(spec), session);
+const session = await createNodeEmbedder(modelFile(), 4);
+const index = await loadIndex(indexDir(), session);
 
 const embedder: Embedder = {
-    model: spec.id,
     backend: "wasm",
     runtime: "node",
     notes: [],

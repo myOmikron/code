@@ -6,7 +6,6 @@ import {
     changedSettings,
     DEFAULT_SCANNER_TUNING,
     loadScannerTuning,
-    readsTitle,
     sanitizeTuning,
     saveScannerTuning,
     TUNING_KEY,
@@ -64,7 +63,7 @@ describe("scanner tuning defaults", () => {
                 frameSpanFraction: 0.95,
                 quickPass: true,
             },
-            ocr: { mode: "auto", budgetMs: 350, scriptPatience: 6, fuzzy: true, maxEdits: 0, sightOnFuzzy: false },
+            ocr: { mode: "off", budgetMs: 350, scriptPatience: 6, fuzzy: true, maxEdits: 0, sightOnFuzzy: false },
             agreement: { window: 4, hits: 1, key: "printing" },
             verification: {
                 shortlist: 6,
@@ -192,16 +191,14 @@ describe("scanner tuning storage", () => {
 });
 
 describe("title reading", () => {
-    const ocr = DEFAULT_SCANNER_TUNING.ocr;
-
-    it("reads titles by default with DINOv2 only", () => {
-        expect(readsTitle(ocr, "dinov2-small")).toBe(true);
-        expect(readsTitle(ocr, "dhv-embed")).toBe(false);
-        expect(readsTitle(ocr, undefined)).toBe(false);
+    it("is off unless an Admin switches it on", () => {
+        expect(DEFAULT_SCANNER_TUNING.ocr.mode).toBe("off");
+        expect(sanitizeTuning({ ocr: { mode: "on" } }).ocr.mode).toBe("on");
+        expect(changedSettings(sanitizeTuning({ ocr: { mode: "on" } }))).toEqual([{ group: "ocr", key: "mode" }]);
     });
 
-    it("follows an Admin's choice whatever the model", () => {
-        expect(readsTitle({ ...ocr, mode: "on" }, "dhv-embed")).toBe(true);
-        expect(readsTitle({ ...ocr, mode: "off" }, "dinov2-small")).toBe(false);
+    it("reads a stored automatic mode as off", () => {
+        expect(sanitizeTuning({ ocr: { mode: "auto" } }).ocr.mode).toBe("off");
+        expect(changedSettings(sanitizeTuning({ ocr: { mode: "auto" } }))).toEqual([]);
     });
 });
