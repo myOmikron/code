@@ -14,8 +14,6 @@ ignore = [
     # the VAPID key signs ES256 and every push draws a fresh ECDH key. A timing attack would have
     # to measure the push requests mtg sends, which leave the service asynchronously.
     "RUSTSEC-2026-0387",
-    # Chrono is unmaintained
-    "RUSTSEC-2026-0543",
     { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.x via ed25519-dalek 2 (nkeys, async-nats) has no fix; its AVX-512 backend only exists on nightly builds, ours are stable" },
 ]
 
