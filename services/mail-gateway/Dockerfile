@@ -64,7 +64,7 @@ cargo build --target x86_64-unknown-linux-musl --locked --release --package mail
 cp -v /build/target/x86_64-unknown-linux-musl/release/mail-gateway /build
 EOF
 
-FROM dhi.io/alpine-base:3.24@sha256:ff1709cb32f8094601d524121d945119b36afbe6b2de106e507437b238123692
+FROM dhi.io/alpine-base:3.24@sha256:95a344d9d04d2654776d81c5c0f42f791df47428eb26d90d56b5249749f56478
 
 COPY --from=builder /build/mail-gateway /usr/local/bin/
 
