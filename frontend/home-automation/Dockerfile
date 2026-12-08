@@ -5,10 +5,14 @@ WORKDIR /app
 # Make pnpm non-interactive
 ENV CI=true
 
-# corepack install reads the pnpm version from the root package.json's
-# "packageManager" field.
+# Node 26 images no longer ship corepack, so pnpm is installed with npm, at the
+# version the root package.json's "packageManager" field pins.
 COPY ./package.json .
-RUN corepack enable pnpm && corepack install
+RUN <<EOF
+set -e
+PNPM_VERSION="$(node -p "require('./package.json').packageManager.replace(/^pnpm@/, '').replace(/\+.*/, '')")"
+npm install --global "pnpm@${PNPM_VERSION}"
+EOF
 
 # The packages, in a layer of their own. `pnpm fetch` reads the lockfile and
 # the workspace file and nothing else, so the layer survives every commit that
