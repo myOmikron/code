@@ -1,4 +1,3 @@
-import React from "react";
 import { useTranslation } from "react-i18next";
 import { useForm } from "@tanstack/react-form";
 import { ComputerDesktopIcon, MoonIcon, SunIcon } from "@heroicons/react/20/solid";

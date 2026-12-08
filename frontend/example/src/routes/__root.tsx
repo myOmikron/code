@@ -1,5 +1,4 @@
 import { createRootRoute, ErrorComponentProps, Outlet } from "@tanstack/react-router";
-import React from "react";
 import { ErrorContext } from "src/context/error-context";
 import { Button, Heading, PrimaryButton, Text } from "components";
 

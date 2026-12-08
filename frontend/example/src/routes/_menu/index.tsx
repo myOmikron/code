@@ -1,7 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import React from "react";
-
 /**
  * The properties for {@link Dashboard}
  */
