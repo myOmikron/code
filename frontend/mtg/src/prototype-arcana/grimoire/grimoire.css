@@ -1,0 +1,428 @@
+/* PROTOTYPE — throwaway. School B, Grimoire: vellum, iron-gall ink, one vermilion.
+   Fonts straight from Google Fonts; a real build would self-host them. */
+@import url("https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Pinyon+Script&display=swap");
+
+.gri {
+    --vellum: #efe6d2;
+    --vellum-deep: #e4d7bb;
+    --desk: #cdbd9b;
+    --ink: #1d1a16;
+    --ink-soft: #4a4136;
+    --faint: #7d6b52;
+    --rubric: #b3261e;
+    min-height: 100%;
+    color: var(--ink);
+    font-family: "IM Fell English", Georgia, serif;
+    font-size: 1.08rem;
+    line-height: 1.5;
+    font-variant-numeric: oldstyle-nums;
+    background:
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.22  0 0 0 0 0.12  0 0 0 0.16 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+        var(--desk);
+}
+.gri ::selection {
+    background: var(--rubric);
+    color: var(--vellum);
+}
+
+.gri-sc {
+    font-family: "IM Fell English SC", "IM Fell English", serif;
+    letter-spacing: 0.03em;
+}
+.gri-rubric {
+    color: var(--rubric);
+}
+.gri-soft {
+    color: var(--ink-soft);
+}
+.gri-faint {
+    color: var(--faint);
+}
+
+/* A leaf of vellum: grain, a touch of foxing at the edges */
+.gri-leaf {
+    position: relative;
+    background:
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.26  0 0 0 0 0.14  0 0 0 0.11 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+        radial-gradient(ellipse at 50% 45%, var(--vellum) 55%, var(--vellum-deep));
+}
+
+/* Two leaves bound together; the gutter shadow only where there are two */
+.gri-book {
+    position: relative;
+    box-shadow:
+        0 1px 0 #fff8 inset,
+        0 0 0 1px rgb(60 40 20 / 0.18),
+        0 34px 60px -34px rgb(45 28 10 / 0.6);
+}
+@media (min-width: 1024px) {
+    .gri-book::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: calc(50% - 36px);
+        width: 72px;
+        pointer-events: none;
+        background: linear-gradient(
+            90deg,
+            transparent,
+            rgb(70 45 20 / 0.08) 35%,
+            rgb(40 25 10 / 0.26) 50%,
+            rgb(70 45 20 / 0.08) 65%,
+            transparent
+        );
+    }
+}
+
+/* Drop cap, rubricated */
+.gri-drop::first-letter {
+    float: left;
+    font-family: "IM Fell English SC", serif;
+    font-size: 4.4em;
+    line-height: 0.82;
+    padding: 0.06em 0.1em 0 0;
+    color: var(--rubric);
+}
+
+/* name ........ number */
+.gri-leader {
+    flex: 1 1 auto;
+    min-width: 1.5rem;
+    align-self: baseline;
+    border-bottom: 1.5px dotted rgb(29 26 22 / 0.45);
+    transform: translateY(-0.3em);
+}
+
+/* The search as a line inked across the page */
+.gri-ink {
+    width: 100%;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--ink);
+    padding: 0.3rem 0.1rem;
+    font:
+        italic 1.15rem "IM Fell English",
+        serif;
+    color: var(--ink);
+    outline: none;
+}
+.gri-ink::placeholder {
+    color: var(--faint);
+}
+.gri-ink:focus {
+    border-bottom-color: var(--rubric);
+    box-shadow: 0 1px 0 var(--rubric);
+}
+
+/* Pictures as engraved plates: ink and age until looked at */
+.gri-engrave {
+    filter: grayscale(1) sepia(0.55) contrast(1.15) brightness(0.98);
+    mix-blend-mode: multiply;
+    transition: filter 0.4s ease;
+}
+.gri-plate:hover .gri-engrave,
+.gri-plate:focus-visible .gri-engrave {
+    filter: none;
+    mix-blend-mode: normal;
+}
+
+/* Tiny inked marks that are still large enough to hit */
+.gri-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    color: var(--ink-soft);
+    font-size: 1.05rem;
+    line-height: 1;
+}
+.gri-mark:hover,
+.gri-mark:focus-visible {
+    color: var(--rubric);
+    box-shadow: inset 0 0 0 1px currentColor;
+    outline: none;
+}
+
+/* Running-head links and the thumb index */
+.gri-nav a {
+    border-bottom: 1px solid transparent;
+}
+.gri-nav a:hover,
+.gri-nav a[data-on="true"] {
+    color: var(--rubric);
+    border-bottom-color: var(--rubric);
+}
+.gri-thumb {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.6rem 0.35rem 0.7rem;
+    border-radius: 6px 0 0 6px;
+    background: var(--vellum-deep);
+    box-shadow:
+        0 0 0 1px rgb(60 40 20 / 0.2),
+        -6px 6px 12px -8px rgb(45 28 10 / 0.5);
+    transform: translateX(calc(100% - 2.3rem));
+    transition: transform 0.25s ease;
+}
+.gri-thumb:hover,
+.gri-thumb:focus-visible,
+.gri-thumb[data-on="true"] {
+    transform: translateX(0);
+}
+.gri-thumb[data-on="true"] {
+    background: var(--rubric);
+    color: var(--vellum);
+}
+
+/* An entry line in the register, lit when looked at */
+.gri-entry:hover,
+.gri-entry:focus-visible {
+    background: rgb(179 38 30 / 0.05);
+    outline: none;
+}
+.gri-entry:hover .gri-entry-name,
+.gri-entry:focus-visible .gri-entry-name {
+    color: var(--rubric);
+}
+
+.gri-construction {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    color: var(--faint);
+    opacity: 0.55;
+}
+.gri-draw {
+    stroke-dasharray: 2400;
+    stroke-dashoffset: 2400;
+    animation: arc-draw 3.4s ease-out forwards;
+    animation-delay: calc(var(--i, 0) * 140ms);
+}
+@media (prefers-reduced-motion: reduce) {
+    .gri-draw {
+        animation: none;
+        stroke-dashoffset: 0;
+    }
+}
+
+/* ───────────── Round four: the Grimoire as a homepage, quill-drawn ───────────── */
+
+/* Quill drawings sit behind everything, never in the way */
+.gri-quill {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    color: var(--ink-soft);
+}
+.gri-hand {
+    font-family: "Pinyon Script", "IM Fell English", cursive;
+    font-style: normal;
+}
+
+/* Hauch: an airy sheet of vellum, nothing more */
+.gri-hauch {
+    background:
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.26  0 0 0 0 0.14  0 0 0 0.07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+        #f3ecdc;
+}
+.gri-hauch .gri-card {
+    background: rgb(255 252 244 / 0.55);
+    box-shadow: 0 0 0 1px rgb(60 40 20 / 0.12);
+    border-radius: 4px;
+}
+.gri-link {
+    border-bottom: 1px solid rgb(29 26 22 / 0.25);
+    transition:
+        color 0.2s,
+        border-color 0.2s;
+}
+.gri-link:hover,
+.gri-link:focus-visible,
+.gri-link[data-on="true"] {
+    color: var(--rubric);
+    border-bottom-color: var(--rubric);
+    outline: none;
+}
+.gri-row {
+    transition: background 0.2s;
+}
+.gri-row:hover,
+.gri-row:focus-visible {
+    background: rgb(179 38 30 / 0.05);
+    outline: none;
+}
+.gri-row:hover .gri-row-name,
+.gri-row:focus-visible .gri-row-name {
+    color: var(--rubric);
+}
+
+/* Tinte: the vellum a little warmer, ink a little heavier */
+.gri-tinte {
+    background:
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.26  0 0 0 0 0.14  0 0 0 0.12 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+        radial-gradient(ellipse at 50% 0%, #f2e9d5, #e8dcc0 80%);
+}
+.gri-tinte .gri-drop::first-letter {
+    font-size: 5.2em;
+}
+.gri-margin {
+    font-size: 0.86rem;
+    line-height: 1.35;
+    color: var(--ink-soft);
+    font-style: italic;
+}
+
+/* Bann: an old, used, stained sheet; dark at the edges */
+.gri-bann {
+    --vellum: #e8d6ae;
+    --ink: #1a120b;
+    --ink-soft: #46331f;
+    --faint: #6e5333;
+    background:
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='5' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.33  0 0 0 0 0.22  0 0 0 0 0.1  0 0 0 0.2 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+        radial-gradient(circle at 82% 14%, transparent 60px, rgb(120 75 30 / 0.16) 64px, transparent 70px),
+        radial-gradient(circle at 82% 14%, rgb(130 85 35 / 0.08), transparent 66px),
+        radial-gradient(circle at 12% 64%, transparent 90px, rgb(110 70 25 / 0.12) 95px, transparent 104px),
+        radial-gradient(ellipse at 30% 92%, rgb(110 70 25 / 0.1), transparent 30%), linear-gradient(#e9d7b0, #e3cd9f);
+}
+.gri-vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background: radial-gradient(ellipse at 50% 40%, transparent 50%, rgb(70 40 12 / 0.28) 85%, rgb(40 20 5 / 0.5));
+}
+.gri-bann .gri-card {
+    background: rgb(240 225 190 / 0.5);
+    box-shadow:
+        0 0 0 1px rgb(60 35 12 / 0.28),
+        inset 0 0 40px rgb(120 75 30 / 0.12);
+}
+.gri-runes-margin {
+    writing-mode: vertical-rl;
+    letter-spacing: 0.5em;
+    color: var(--faint);
+    opacity: 0.55;
+    font-size: 1.1rem;
+}
+.gri-seal {
+    filter: drop-shadow(0 3px 2px rgb(60 10 5 / 0.45));
+}
+
+/* ───────────── Round five: face cards, and the builders of B1 and B2 ───────────── */
+
+/* The commander's card. Card corners are about 4.5% of the width */
+.gri-face-card {
+    border-radius: 4.5% / 3.2%;
+    background: var(--vellum-deep);
+}
+/* Hauch: a clean thumbnail, barely mounted */
+.gri-face-hauch .gri-face-card {
+    box-shadow:
+        0 0 0 1px rgb(60 40 20 / 0.16),
+        0 6px 14px -8px rgb(45 28 10 / 0.45);
+}
+/* Tinte: a plate tipped into the page — a vellum mount, an inked rule, sepia until looked at */
+.gri-face-tinte {
+    padding: 4px;
+    background: var(--vellum);
+    box-shadow:
+        0 0 0 1px var(--ink),
+        0 0 0 4px var(--vellum),
+        0 0 0 4.6px rgb(29 26 22 / 0.4),
+        0 10px 18px -10px rgb(45 28 10 / 0.6);
+}
+.gri-face-tinte .gri-face-card {
+    border-radius: 2px;
+}
+.gri-face-tinte img,
+.gri-face-bann img {
+    filter: sepia(0.35) contrast(1.04) saturate(0.85);
+    transition: filter 0.4s ease;
+}
+.gri-row:hover .gri-face img,
+.gri-row:focus-visible .gri-face img,
+a:hover > .gri-face img {
+    filter: none;
+}
+/* Bann: pinned onto the parchment with a drop of red wax */
+.gri-face-bann .gri-face-card {
+    box-shadow:
+        0 0 0 1px rgb(50 25 8 / 0.5),
+        0 8px 14px -6px rgb(50 25 8 / 0.65);
+}
+.gri-face-bann::after {
+    content: "";
+    position: absolute;
+    top: -6%;
+    left: 50%;
+    width: 26%;
+    aspect-ratio: 1;
+    transform: translateX(-50%);
+    border-radius: 46% 54% 50% 50%;
+    background: radial-gradient(circle at 36% 32%, #d0463a, #9e1f17 55%, #5e0e0a);
+    box-shadow: 0 2px 2px rgb(60 10 5 / 0.45);
+}
+
+/* The builders' panels: a sheet laid on the page */
+.gri-panel {
+    background: rgb(255 252 244 / 0.5);
+    box-shadow: 0 0 0 1px rgb(60 40 20 / 0.12);
+    border-radius: 4px;
+}
+.gri-tinte .gri-panel {
+    background: rgb(250 244 230 / 0.6);
+    box-shadow:
+        0 0 0 1px rgb(29 26 22 / 0.35),
+        0 0 0 4px rgb(250 244 230 / 0.6),
+        0 0 0 5px rgb(29 26 22 / 0.15);
+    border-radius: 0;
+}
+/* A sector of the compass circle: hover and choice tint it in rubric */
+.gri-sector {
+    cursor: pointer;
+    outline: none;
+}
+.gri-sector .gri-sector-wash {
+    transition: fill-opacity 0.2s;
+}
+.gri-sector:hover .gri-sector-wash,
+.gri-sector:focus-visible .gri-sector-wash {
+    fill-opacity: 0.1;
+}
+.gri-sector[data-on="true"] .gri-sector-wash {
+    fill: var(--rubric);
+    fill-opacity: 0.14;
+}
+.gri-sector[data-on="true"] text {
+    fill: var(--rubric);
+}
+/* Search results as small plates */
+.gri-result {
+    position: relative;
+    display: block;
+    transition: transform 0.2s;
+}
+.gri-result:hover,
+.gri-result:focus-visible {
+    transform: translateY(-2px);
+    outline: none;
+}
+.gri-result:hover .gri-engrave,
+.gri-result:focus-visible .gri-engrave {
+    filter: none;
+    mix-blend-mode: normal;
+}
+
+/* Scrollbars of the builder's sticky columns: ink on vellum instead of the browser's dark bar */
+.gri-panel {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(29 26 22 / 0.28) transparent;
+}

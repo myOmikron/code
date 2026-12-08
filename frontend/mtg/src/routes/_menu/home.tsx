@@ -31,6 +31,7 @@ import { useDeckLabels } from "src/components/deck-labels";
 import i18n from "src/i18n";
 import { deckRuleZero, letters } from "src/utils/deck-rules";
 import { formatCurrency } from "src/utils/format";
+import { ArcanaHomePrototype } from "src/prototype-arcana";
 
 /** How many published decks the community strip shows */
 const FRESH_DECKS = 5;
@@ -54,6 +55,9 @@ type Personal = {
 };
 
 export const Route = createFileRoute("/_menu/home")({
+    // PROTOTYPE: which fantasy variant of the page is shown, see src/prototype-arcana
+    validateSearch: (search: Record<string, unknown>): { variant?: string } =>
+        typeof search.variant === "string" ? { variant: search.variant } : {},
     loader: async () => {
         // The deck tiles and the shelf panel are the deck list's and the
         // collection's, so they read their strings out of those namespaces
@@ -80,8 +84,20 @@ export const Route = createFileRoute("/_menu/home")({
 
         return { me, community, formats: formats?.formats ?? [], personal };
     },
-    component: RouteComponent,
+    component: PrototypeHost,
 });
+
+/**
+ * PROTOTYPE: swaps the page for a fantasy variant in the dev server only.
+ *
+ * @returns the page, or the variant the url asks for
+ */
+function PrototypeHost() {
+    const data = Route.useLoaderData();
+    const { variant } = Route.useSearch();
+    if (!import.meta.env.DEV) return <RouteComponent />;
+    return <ArcanaHomePrototype variant={variant} data={data} current={<RouteComponent />} />;
+}
 
 /**
  * Everything the dashboard counts, in one round of requests

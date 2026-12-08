@@ -58,12 +58,15 @@ import { formatCurrency } from "src/utils/format";
 import { commanderColors, letters, ruleZeroCount } from "src/utils/deck-rules";
 import { deviationCount } from "src/utils/deck-deviation";
 import { deckCardsRoute, deckRights } from "src/utils/deck-rights";
+import { OFFLINE, isOffline, offline } from "src/prototype-arcana/offline";
 
 /** How the mini buttons above the tabs are framed */
 const ACTION_RING = "ring-1 ring-zinc-950/10 dark:ring-white/15";
 
 export const Route = createFileRoute("/_menu/decks/$deckUuid/_deck")({
-    loader: async ({ params }) => {
+    loader: async ({ params, location }) => {
+        // PROTOTYPE: the arcana variants run without a backend, see src/prototype-arcana
+        if (await offline((location.search as { variant?: unknown }).variant)) return OFFLINE;
         const [deck, offered, shelves, deviation, values] = await Promise.all([
             Api.decks.get(params.deckUuid),
             Api.decks.formats(),
@@ -94,8 +97,17 @@ export const Route = createFileRoute("/_menu/decks/$deckUuid/_deck")({
             values,
         };
     },
-    component: RouteComponent,
+    component: PrototypeHost,
 });
+
+/**
+ * PROTOTYPE: without a backend the arcana variant below draws the whole page.
+ *
+ * @returns the deck chrome, or only the tab when there is no deck to frame
+ */
+function PrototypeHost() {
+    return isOffline(Route.useLoaderData()) ? <Outlet /> : <RouteComponent />;
+}
 
 /**
  * The chrome around one deck: what it is, and the tabs holding cards and numbers.
