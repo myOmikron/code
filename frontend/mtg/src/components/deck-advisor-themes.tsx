@@ -8,7 +8,7 @@ import { DeckThemeAddDialog } from "src/components/deck-theme-add-dialog";
 import { QuietButton } from "src/components/quiet-button";
 import { DeckAdvisorPanel, PANEL_GRID } from "src/components/deck-advisor-panel";
 import { RowResetLine } from "src/components/row-reset-line";
-import { THEME_LEVELS, ThemeLevel, ThemePrefs, themeTargetCards } from "src/utils/deck-theme-prefs";
+import { THEME_LEVELS, ThemeBandCards, ThemeLevel, ThemePrefs, themeBandCards } from "src/utils/deck-theme-prefs";
 import { ThemeRow, themeListing } from "src/utils/deck-theme-read";
 
 /**
@@ -36,8 +36,8 @@ export type DeckAdvisorThemesProps = {
  * What the deck reads as — and how much of each theme the reader wants.
  *
  * A row per theme: the cards the deck holds as a bar, and a four-step level.
- * Above the deck the level argues for the theme, below it trims, at zero it
- * steers away. Only themes the deck is behind get a row, plus any the reader
+ * Each level is a range: a deck below it is argued up, one above it trimmed,
+ * one inside it left alone; at zero it steers away. Only themes the deck is behind get a row, plus any the reader
  * set a level for; the faint rest go to a footnote.
  *
  * @returns the panel
@@ -55,13 +55,16 @@ export function DeckAdvisorThemes({ report, prefs, onSetLevel, labels }: DeckAdv
     );
 
     // One scale for every row, so the bars compare across themes: the
-    // largest count or target in view, or a good share of the spells so a
-    // deck with one small theme does not draw it wall to wall.
+    // largest count or band bottom in view, or a good share of the spells so
+    // a deck with one small theme does not draw it wall to wall.
     const targets = rows.map((row) => {
         const level = levels[row.id];
-        return level === undefined ? 0 : themeTargetCards(level, listing.spells);
+        return level === undefined ? 0 : themeBandCards(level, listing.bandSpells).low;
     });
-    const scale = Math.max(10, Math.ceil(Math.max(...rows.map((row) => row.cards), ...targets, listing.spells * 0.45)));
+    const scale = Math.max(
+        10,
+        Math.ceil(Math.max(...rows.map((row) => row.cards), ...targets, listing.bandSpells * 0.45)),
+    );
 
     return (
         <>
@@ -75,7 +78,7 @@ export function DeckAdvisorThemes({ report, prefs, onSetLevel, labels }: DeckAdv
                                 key={row.id}
                                 row={row}
                                 level={levels[row.id] ?? null}
-                                spells={listing.spells}
+                                spells={listing.bandSpells}
                                 scale={scale}
                                 onSetLevel={(level) => onSetLevel(row.id, level)}
                             />
@@ -147,25 +150,26 @@ type RowProps = {
  * One theme: what the deck holds, and how much the reader wants.
  *
  * The bar is the fact — grey while nothing has been said about the theme.
- * Once a level is set the bar is read against it: amber and short of a
- * target the advisor argues for, green up to a target the deck meets with
- * the surplus hatched behind it for the cut side to take, and hatched
- * entirely for a theme steered away from. The line under the control says
+ * Once a level is set its range is drawn behind the bar and the bar is read
+ * against it: amber and short of the range the advisor argues for, green
+ * inside it, and past its top the surplus hatched for the cut side to take. The line under the control says
  * the same in words, and only appears once there is something to say.
  *
  * @returns the row
  */
 function Row({ row, level, spells, scale, onSetLevel }: RowProps) {
     const [t] = useTranslation("advisor");
-    const target = level === null ? null : themeTargetCards(level, spells);
+    const band = level === null ? null : themeBandCards(level, spells);
     const percent = (value: number) => `${Math.min(100, Math.max(0, (value / scale) * 100))}%`;
     const away = level === "avoid";
+    const short = band !== null && row.cards < band.low;
+    const over = band !== null && row.cards > band.high;
 
     let verdict: string | null = null;
-    if (target !== null) {
+    if (band !== null) {
         if (away) verdict = t("description.theme-avoid");
-        else if (target > row.cards) verdict = t("description.theme-argue-more", { count: target - row.cards });
-        else if (target < row.cards) verdict = t("description.theme-trim", { count: row.cards - target });
+        else if (short) verdict = t("description.theme-argue-more", { count: band.low - row.cards });
+        else if (over) verdict = t("description.theme-trim", { count: row.cards - band.high });
         else verdict = t("description.theme-hold", { count: row.cards });
     } else if (!row.confident) {
         verdict = t("description.theme-faint-row");
@@ -186,38 +190,54 @@ function Row({ row, level, spells, scale, onSetLevel }: RowProps) {
                 >
                     {row.label}
                 </span>
-                {/* The deck's number in the page's voice, the target quietly
-                    behind it: one is a fact, the other an intention. */}
+                {/* The deck's number in the page's voice, the range quietly
+                    behind it: one is a fact, the other an intention. The
+                    arrow only while the deck is outside the range. */}
                 <span className={"flex shrink-0 items-baseline gap-1.5 text-xs/5 tabular-nums"}>
                     <span className={"text-sm/6 font-medium text-zinc-950 dark:text-white"}>{row.cards}</span>
-                    {target === null ? (
+                    {band === null ? (
                         <span className={"text-zinc-400 dark:text-zinc-500"}>
                             {t("label.theme-of-total", { spells })}
                         </span>
                     ) : (
                         <span
-                            className={"font-medium text-(--color-brand-700) dark:text-(--color-brand-300)"}
-                            aria-label={t("accessibility.theme-target", { count: target })}
+                            className={clsx(
+                                "font-medium",
+                                short || over
+                                    ? "text-(--color-brand-700) dark:text-(--color-brand-300)"
+                                    : "text-zinc-400 dark:text-zinc-500",
+                            )}
+                            aria-label={t("accessibility.theme-target", { range: bandText(band, spells) })}
                         >
-                            → {target}
+                            {short || over ? "→ " : ""}
+                            {bandText(band, spells)}
                         </span>
                     )}
                 </span>
             </div>
 
-            {/* The bar, and the three level marks along it. */}
+            {/* The bar, the chosen level's range behind it, and the three
+                level marks along it. */}
             <div className={"relative h-3"} aria-hidden={"true"}>
+                {band !== null && !away && (
+                    <div
+                        className={
+                            "absolute top-1/2 h-4 -translate-y-1/2 rounded-full bg-(--color-accent)/10 ring-1 ring-(--color-accent)/35"
+                        }
+                        style={{ left: percent(band.low), width: `calc(${percent(band.high)} - ${percent(band.low)})` }}
+                    />
+                )}
                 <div
                     className={
                         "absolute inset-x-0 top-1/2 h-2.5 -translate-y-1/2 overflow-hidden rounded-full bg-zinc-950/5 dark:bg-white/10"
                     }
                 >
-                    {target === null ? (
+                    {band === null ? (
                         <div
                             className={"absolute inset-y-0 left-0 rounded-full bg-zinc-400/70 dark:bg-zinc-500/70"}
                             style={{ width: percent(row.cards) }}
                         />
-                    ) : target > row.cards ? (
+                    ) : short ? (
                         <div
                             className={"absolute inset-y-0 left-0 rounded-full bg-(--color-warning)"}
                             style={{ width: percent(row.cards) }}
@@ -226,16 +246,16 @@ function Row({ row, level, spells, scale, onSetLevel }: RowProps) {
                         <>
                             <div
                                 className={"absolute inset-y-0 left-0 rounded-full bg-(--color-success)"}
-                                style={{ width: percent(target) }}
+                                style={{ width: percent(Math.min(row.cards, band.high)) }}
                             />
-                            {row.cards > target && (
+                            {over && (
                                 <div
                                     className={
                                         "absolute inset-y-0 bg-[repeating-linear-gradient(135deg,rgb(9_9_11/0.18)_0_2px,transparent_2px_6px)] dark:bg-[repeating-linear-gradient(135deg,rgb(255_255_255/0.22)_0_2px,transparent_2px_6px)]"
                                     }
                                     style={{
-                                        left: percent(target),
-                                        width: `calc(${percent(row.cards)} - ${percent(target)})`,
+                                        left: percent(band.high),
+                                        width: `calc(${percent(row.cards)} - ${percent(band.high)})`,
                                     }}
                                 />
                             )}
@@ -246,7 +266,7 @@ function Row({ row, level, spells, scale, onSetLevel }: RowProps) {
                     <div
                         key={step}
                         className={"absolute top-1/2 h-3.5 w-px -translate-y-1/2 bg-zinc-950/25 dark:bg-white/25"}
-                        style={{ left: percent(themeTargetCards(step, spells)) }}
+                        style={{ left: percent(themeBandCards(step, spells).low) }}
                     />
                 ))}
             </div>
@@ -267,7 +287,7 @@ function Row({ row, level, spells, scale, onSetLevel }: RowProps) {
                             aria-pressed={pressed}
                             title={t("label.theme-level-cards", {
                                 level: t(`label.theme-level-${step}`),
-                                count: themeTargetCards(step, spells),
+                                range: bandText(themeBandCards(step, spells), spells),
                             })}
                             // A second tap on the level already set clears
                             // the opinion — the only path back to neutral.
@@ -302,6 +322,21 @@ function Row({ row, level, spells, scale, onSetLevel }: RowProps) {
             )}
         </div>
     );
+}
+
+/**
+ * A level's range as the panel writes it: `15–24`, `24+` for one that runs
+ * to the whole deck, `0` for avoid
+ *
+ * @param band the range in cards
+ * @param spells the deck's non-land count
+ *
+ * @returns the text
+ */
+function bandText(band: ThemeBandCards, spells: number): string {
+    if (band.high === 0) return "0";
+    if (band.high >= spells) return `${band.low}+`;
+    return band.low === band.high ? String(band.low) : `${band.low}–${band.high}`;
 }
 
 /** The properties for {@link NoRead} */

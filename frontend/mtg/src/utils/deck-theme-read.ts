@@ -37,6 +37,8 @@ export type ThemeListing = {
     themed: number;
     /** The non-land cards those are counted out of */
     spells: number;
+    /** The non-land cards the level bands are shares of: the finished deck's */
+    bandSpells: number;
 };
 
 /**
@@ -59,6 +61,21 @@ export const THEME_LIST_MIN_SHARE = 0.1;
 
 /** Below this a theme is not even a footnote */
 const FAINT_MIN_CARDS = 2;
+
+/**
+ * The non-land cards a theme level's band is a share of
+ *
+ * The finished deck's, so a half-built deck does not shrink its bands to
+ * nothing. A report from an older service carries none and reads as the
+ * deck's own non-land count.
+ *
+ * @param report the diagnostics report
+ *
+ * @returns the count
+ */
+export function themeSpells(report: Diagnostics): number {
+    return report.theme_spells ?? Math.max(0, report.deck_size - report.lands);
+}
 
 /**
  * How many cards a theme needs to be listed in a deck of this many spells
@@ -122,5 +139,5 @@ export function themeListing(report: Diagnostics, prefs: ThemePrefs, labels?: Re
         .filter((row) => !row.confident && !(row.id in levels) && row.cards >= FAINT_MIN_CARDS)
         .sort(byCards);
 
-    return { listed, faint, themed, spells };
+    return { listed, faint, themed, spells, bandSpells: themeSpells(report) };
 }

@@ -1848,25 +1848,31 @@ def _parse_focus(focus: str | None) -> Focus | None:
     return Focus(kind=kind, value=value, label=value.replace("_", " "))
 
 
+# A theme's wanted range as shares of the non-land cards, low to high. The
+# frontend's levels are bands from one level's share to the next's
+# (`THEME_LEVEL_BAND`); `(0, 0)` steers away.
+ThemeBand = tuple[float, float]
+
+
 @dataclass(frozen=True, slots=True)
 class ThemeTargetRead:
-    """What a set of per-theme targets asks of this deck, in cards.
+    """What a set of per-theme bands asks of this deck, in cards.
 
-    A target is a *share of the non-land cards* the reader wants reading as a
-    theme — the frontend's four levels are 0 / 0.10 / 0.25 / 0.40 — and it
-    only means something against what the deck already holds. Resolved here
-    into the three things the layer can act on: themes to argue for (with
-    how many cards short they are), themes to steer away from, and themes to
-    trim (with what fraction of their cards is surplus).
+    A band is a range of the non-land cards the reader wants reading as a
+    theme, and it only means something against what the deck already holds.
+    Resolved here into the three things the layer can act on: themes to
+    argue for (with how many cards short of the band they are), themes to
+    steer away from, and themes to trim (with what fraction of their cards
+    is above the band).
     """
 
-    # Theme id -> cards the deck is short of its target. Every entry is pinned.
+    # Theme id -> cards the deck is short of its band. Every entry is pinned.
     gaps: dict[str, int]
-    # Theme id -> share of its cards that are over the target, in (0, 1].
+    # Theme id -> share of its cards that are above the band, in (0, 1].
     trims: dict[str, float]
-    # Targets of exactly zero: today's exclusion.
+    # Bands of exactly zero: today's exclusion.
     excluded: list[str]
-    # Targets the deck meets exactly: neither argued for nor against.
+    # Bands the deck sits inside: neither argued for nor against.
     held: frozenset[str] = frozenset()
 
     @property
@@ -1878,43 +1884,49 @@ class ThemeTargetRead:
         return set(self.gaps) | set(self.trims) | set(self.excluded) | self.held
 
 
+def _half_up(value: float) -> int:
+    """Rounds half up, the way the frontend's `Math.round` does — Python's own
+    `round` goes half to even and would disagree on every .5."""
+    return math.floor(value + 0.5)
+
+
 def resolve_theme_targets(
-    theme_targets: Mapping[str, float] | None,
+    theme_targets: Mapping[str, ThemeBand] | None,
     theme_shares: Iterable,
     spells: int,
 ) -> ThemeTargetRead:
-    """Turn per-theme target shares into gaps, trims and exclusions.
+    """Turn per-theme bands into gaps, trims and exclusions.
 
     `theme_shares` is the diagnostics report's theme list (`ThemeShare` rows,
     read for `.theme` and `.cards`); a theme absent from it holds zero cards.
-    `spells` is the deck's non-land count, the denominator the share is of.
+    `spells` is the denominator the shares are of, `Diagnostics.theme_spells`.
 
-    - target 0 → excluded, whatever the deck holds.
-    - target above the deck → a gap of that many cards; the theme is pinned.
-    - target below the deck → a trim: `(held - target) / held` of its cards
-      are surplus and the cut side may take them first.
-    - target met exactly → held: neither argued for nor against, but still
+    - band top 0 → excluded, whatever the deck holds or its size.
+    - deck below the band → a gap up to its bottom; the theme is pinned.
+    - deck above the band → a trim: `(held - top) / held` of its cards are
+      surplus and the cut side may take them first.
+    - deck inside the band → held: neither argued for nor against, but still
       *targeted*, which is what stops a stale pin or exclusion in the legacy
       lists from speaking for it.
 
     Unknown theme ids pass through; `_resolve_theme_prefs` notes them. Cards
-    round half up, the way the frontend's `themeTargetCards` does — Python's
-    own `round` goes half to even and would disagree on every .5.
+    round half up on both edges, like the frontend's `themeBandCards`.
     """
     gaps: dict[str, int] = {}
     trims: dict[str, float] = {}
     excluded: list[str] = []
     held: set[str] = set()
     holding = {row.theme: int(row.cards or 0) for row in theme_shares}
-    for theme_id, share in (theme_targets or {}).items():
-        target = math.floor(share * max(spells, 0) + 0.5)
+    for theme_id, (low_share, high_share) in (theme_targets or {}).items():
+        low = _half_up(low_share * max(spells, 0))
+        high = max(low, _half_up(high_share * max(spells, 0)))
         have = holding.get(theme_id, 0)
-        if target == 0:
+        if high_share <= 0:
             excluded.append(theme_id)
-        elif target > have:
-            gaps[theme_id] = target - have
-        elif have > target:
-            trims[theme_id] = (have - target) / have
+        elif have < low:
+            gaps[theme_id] = low - have
+        elif have > high:
+            trims[theme_id] = (have - high) / have
         else:
             held.add(theme_id)
     return ThemeTargetRead(gaps, trims, excluded, frozenset(held))
@@ -1939,7 +1951,7 @@ def merge_theme_targets(
 def apply_theme_targets(
     pinned: list[str] | None,
     excluded: list[str] | None,
-    theme_targets: Mapping[str, float] | None,
+    theme_targets: Mapping[str, ThemeBand] | None,
     report: Diagnostics,
 ) -> tuple[list[str], list[str], ThemeTargetRead]:
     """Resolve the targets against `report` and fold them into the lists.
@@ -1947,9 +1959,7 @@ def apply_theme_targets(
     Called once per request; `suggest_swaps` hands the read on to `suggest()`
     so the cut side and the add side act on the same answer.
     """
-    read = resolve_theme_targets(
-        theme_targets, report.themes, max(0, report.deck_size - report.lands)
-    )
+    read = resolve_theme_targets(theme_targets, report.themes, report.theme_spells)
     pins, outs = merge_theme_targets(pinned, excluded, read)
     return pins, outs, read
 
@@ -3128,7 +3138,7 @@ def suggest(
     focus: str | None = None,
     pinned_themes: list[str] | None = None,
     excluded_themes: list[str] | None = None,
-    theme_targets: Mapping[str, float] | None = None,
+    theme_targets: Mapping[str, ThemeBand] | None = None,
     theme_read: ThemeTargetRead | None = None,
     excluded: list[str] | None = None,
     identity: list[str] | None = None,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Diagnostics } from "src/api/graph-generated";
-import { Dim, deckDims, impact, needs, plateaued, primaryType, roomFor } from "src/utils/advisor-impact";
+import { Dim, deckDims, impact, moreRoom, needs, plateaued, primaryType, roomFor } from "src/utils/advisor-impact";
 import { shiftTargets } from "src/utils/advisor-directions";
 import { DEFAULT_TARGETS } from "src/utils/deck-targets";
 
@@ -90,6 +90,14 @@ describe("roomFor", () => {
 
         expect(room.map((option) => option.cut)).toEqual([cuts[1]]);
         expect(room[0].badges.every((b) => b.tone !== "warn")).toBe(true);
+    });
+
+    it("keeps the other cuts for a reader who picks one anyway", () => {
+        const room = roomFor(signet, cuts, dims);
+        const more = moreRoom(signet, cuts, dims, room);
+
+        expect(more.map((option) => option.cut)).toEqual([cuts[0], cuts[2]]);
+        expect(moreRoom(signet, cuts, dims, room, 1).map((option) => option.cut)).toEqual([cuts[0]]);
     });
 
     it("reads a deck with no such swap as done", () => {

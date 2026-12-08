@@ -176,13 +176,17 @@ def test_oversized_replace_target_is_rejected():
 
 
 def test_too_many_replace_theme_targets_is_rejected():
-    targets = {f"theme-{i}": 0.1 for i in range(65)}
+    targets = {f"theme-{i}": {"low": 0.1, "high": 0.25} for i in range(65)}
     body = {"cards": _deck(1), "target_oracle_id": "id-0", "theme_targets": targets}
     assert _post("/replace", body) == 422
 
 
 def test_a_theme_target_above_the_whole_deck_is_rejected():
-    body = {"cards": _deck(1), "target_oracle_id": "id-0", "theme_targets": {"landfall": 1.4}}
+    body = {
+        "cards": _deck(1),
+        "target_oracle_id": "id-0",
+        "theme_targets": {"landfall": {"low": 1.4, "high": 1.4}},
+    }
     assert _post("/replace", body) == 422
 
 
@@ -221,7 +225,7 @@ def test_largest_honest_payloads_validate():
     replace = ReplaceRequest(
         cards=entries[:1],
         target_oracle_id="id-0",
-        theme_targets={f"theme-{i}": 0.4 for i in range(64)},
+        theme_targets={f"theme-{i}": {"low": 0.4, "high": 1.0} for i in range(64)},
     )
     assert len(replace.theme_targets) == 64
 

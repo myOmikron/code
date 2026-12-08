@@ -2303,6 +2303,11 @@
                         "type": "array",
                         "title": "Types"
                     },
+                    "theme_spells": {
+                        "type": "integer",
+                        "title": "Theme Spells",
+                        "default": 0
+                    },
                     "type_source": {
                         "type": "string",
                         "title": "Type Source",
@@ -2592,9 +2597,7 @@
                     },
                     "theme_targets": {
                         "additionalProperties": {
-                            "type": "number",
-                            "maximum": 1.0,
-                            "minimum": 0.0
+                            "$ref": "#/components/schemas/ThemeBand"
                         },
                         "propertyNames": {
                             "maxLength": 256
@@ -3733,9 +3736,7 @@
                     },
                     "theme_targets": {
                         "additionalProperties": {
-                            "type": "number",
-                            "maximum": 1.0,
-                            "minimum": 0.0
+                            "$ref": "#/components/schemas/ThemeBand"
                         },
                         "propertyNames": {
                             "maxLength": 256
@@ -4758,9 +4759,7 @@
                     },
                     "theme_targets": {
                         "additionalProperties": {
-                            "type": "number",
-                            "maximum": 1.0,
-                            "minimum": 0.0
+                            "$ref": "#/components/schemas/ThemeBand"
                         },
                         "propertyNames": {
                             "maxLength": 256
@@ -4943,9 +4942,7 @@
                     },
                     "theme_targets": {
                         "additionalProperties": {
-                            "type": "number",
-                            "maximum": 1.0,
-                            "minimum": 0.0
+                            "$ref": "#/components/schemas/ThemeBand"
                         },
                         "propertyNames": {
                             "maxLength": 256
@@ -5068,6 +5065,29 @@
                 ],
                 "title": "SwapsResponse",
                 "description": "Adds, cuts, and the pairings between them.\n\nCuts are returned alongside the swaps rather than as the headline: the\nproduct commitment is \"to add X, cut one of these\", never a standalone\nranking of someone's cards from worst to best."
+            },
+            "ThemeBand": {
+                "properties": {
+                    "low": {
+                        "type": "number",
+                        "maximum": 1.0,
+                        "minimum": 0.0,
+                        "title": "Low"
+                    },
+                    "high": {
+                        "type": "number",
+                        "maximum": 1.0,
+                        "minimum": 0.0,
+                        "title": "High"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "low",
+                    "high"
+                ],
+                "title": "ThemeBand",
+                "description": "How much of one theme the reader wants, as a range of shares of the\nnon-land cards. `low` = `high` = 0 steers away."
             },
             "ThemeLean": {
                 "properties": {

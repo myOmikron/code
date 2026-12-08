@@ -351,6 +351,9 @@ class Diagnostics(BaseModel):
     # when the template carries no type targets (direct `build_diagnostics`
     # callers); `diagnose` always resolves at least the default tier.
     types: list[TypeReport] = Field(default_factory=list)
+    # The non-land count theme bands are shares of: the finished deck's, or
+    # what the deck holds if that is more.
+    theme_spells: int = 0
     # Where the type targets came from — "edhrec:<slug>",
     # "edhrec:<slug>/<tag> (N decks)", or "default" — so every target the
     # report shows is auditable back to its data.
@@ -605,6 +608,7 @@ def build_diagnostics(
     cedh_class: str | None = None,
     meta_grade: MetaGradeReport | None = None,
     cedh_position: AxesPosition | None = None,
+    target_size: int = 99,
 ) -> Diagnostics:
     """Assemble the report. Everything here is arithmetic over already-fetched data.
 
@@ -765,6 +769,10 @@ def build_diagnostics(
         )
         penalty += target.penalty(count)
 
+    land_target = template.types.get("Land")
+    finished_spells = target_size - (land_target.low + land_target.high) / 2 if land_target else 0
+    theme_spells = max(deck_size - lands, round(finished_spells))
+
     # What the commander supplies, by name, so the gap can count it as the
     # several cards its reliability is worth.
     commander_supplies = {r.value for r in commander_resources[0]} if commander_resources else set()
@@ -811,6 +819,7 @@ def build_diagnostics(
         balance=balance_rows,
         penalty=round(penalty, 2),
         types=types,
+        theme_spells=theme_spells,
         type_source=type_source,
         themes=_theme_shares(theme_profile or {}, theme_evidence.cards if theme_evidence else None),
         consistency=round(theme_consistency(theme_profile or {}), 3),
@@ -1228,4 +1237,5 @@ def diagnose(
             cedh_class=cedh_class,
             meta_grade=meta_grade,
             cedh_position=cedh_position,
+            target_size=deck_size,
         )

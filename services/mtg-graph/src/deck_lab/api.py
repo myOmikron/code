@@ -17,7 +17,7 @@ import structlog
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from opentelemetry import trace
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, model_validator
 
 from . import dating
 from .cache import (
@@ -84,10 +84,50 @@ OracleId = Annotated[str, Field(max_length=64)]
 # Card names reach ~141 characters in the un-sets; themes and resource names
 # are short. 256 leaves room without inviting a payload.
 Term = Annotated[str, Field(max_length=256)]
-# A target share of the non-land cards, per theme id. The share is clamped
-# to the unit interval at the boundary rather than deep in the scorer, so a
-# client asking for 140% of a theme learns so from a 422.
-ThemeTargets = dict[Term, Annotated[float, Field(ge=0.0, le=1.0)]]
+# A share of the non-land cards, clamped to the unit interval at the boundary
+# rather than deep in the scorer, so a client asking for 140% of a theme
+# learns so from a 422.
+Share = Annotated[float, Field(ge=0.0, le=1.0)]
+
+
+class ThemeBand(BaseModel, frozen=True):
+    """How much of one theme the reader wants, as a range of shares of the
+    non-land cards. `low` = `high` = 0 steers away."""
+
+    low: Share
+    high: Share
+
+    @model_validator(mode="after")
+    def _ordered(self) -> ThemeBand:
+        if self.low > self.high:
+            raise ValueError("low must not exceed high")
+        return self
+
+
+# The shares mtg v0.75 sent per level, before the bands. Open tabs still do.
+_LEGACY_LEVEL_SHARE = {0.0: "avoid", 0.1: "light", 0.25: "core", 0.4: "allin"}
+
+
+def _from_share(value: object) -> object:
+    """A bare share is the old wire format: the band of the level it stood for."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return value
+    from .dating import LEVEL_BAND
+
+    level = _LEGACY_LEVEL_SHARE.get(float(value))
+    if level == "avoid":
+        return {"low": 0.0, "high": 0.0}
+    low, high = LEVEL_BAND.get(level, (value, value)) if level else (value, value)
+    return {"low": low, "high": high}
+
+
+ThemeTargets = dict[Term, Annotated[ThemeBand, BeforeValidator(_from_share)]]
+
+
+def _bands(targets: ThemeTargets) -> dict[str, tuple[float, float]]:
+    """The request's bands in the shape the scorer reads."""
+    return {theme: (band.low, band.high) for theme, band in targets.items()}
+
 
 # Clears a Commander "pile" (every card owned for a commander, ~1200 copies
 # over ~830 oracle ids) so the advisor does not 422 the deck that most needs
@@ -264,7 +304,7 @@ def _suggestions_key(request: SuggestionsRequest) -> tuple:
         _canonical_type_overrides(request.type_overrides),
         request.focus,
         # Sorted: a mapping has no order a reader could mean anything by.
-        tuple(sorted(request.theme_targets.items())),
+        tuple(sorted(_bands(request.theme_targets).items())),
         tuple(sorted(set(request.excluded))),
         # `None` (derive from the commander) and `()` (deliberate colourless)
         # are different requests and must not share a cache entry.
@@ -812,7 +852,7 @@ def post_dating_blind(request: DatingBlindRequest) -> dating.BlindDate:
             commander_oracle_id=request.commander,
             commander_oracle_ids=[seat["oracle_id"] for seat in seats],
             speed=speed,
-            theme_targets={theme.theme: dating.LEVEL_SHARE[theme.level] for theme in themes},
+            theme_targets={theme.theme: dating.LEVEL_BAND[theme.level] for theme in themes},
             deck_size=slots,
             allow_network=lambda: False,
         )
@@ -932,8 +972,9 @@ class SuggestionsRequest(BaseModel):
     # "landfall" | "theme:landfall" | "bucket:ramp" | "resource:etb_trigger"
     focus: Term | None = None
     # Stored per-deck preferences, unlike `focus` which is a per-request ask:
-    # how much of a theme the reader wants, as a share of the non-land cards
-    # (0 = steer away; the frontend's levels are `THEME_LEVEL_SHARE`).
+    # how much of a theme the reader wants, as a band of shares of the
+    # non-land cards (0–0 = steer away; the frontend's levels are
+    # `THEME_LEVEL_BAND`).
     # Unknown ids are noted and ignored, never a 422 — themes can be renamed
     # between the release that stored a preference and the one serving it.
     # Bounded to keep a hostile payload from smuggling thousands, not to
@@ -1004,7 +1045,7 @@ def post_suggestions(request: SuggestionsRequest) -> SuggestionReport:
             curve=_as_curve(request.curve),
             type_overrides=_as_type_overrides(request.type_overrides),
             focus=request.focus,
-            theme_targets=request.theme_targets,
+            theme_targets=_bands(request.theme_targets),
             excluded=request.excluded,
             identity=request.identity,
             deck_size=request.deck_size,
@@ -1690,7 +1731,7 @@ def post_swaps(request: SwapsRequest) -> SwapsResponse:
         curve=_as_curve(request.curve),
         type_overrides=_as_type_overrides(request.type_overrides),
         focus=request.focus,
-        theme_targets=request.theme_targets,
+        theme_targets=_bands(request.theme_targets),
         excluded=request.excluded,
         identity=request.identity,
         deck_size=request.deck_size,
@@ -1770,7 +1811,7 @@ def post_replace(request: ReplaceRequest) -> ReplaceResponse:
         type_overrides=_as_type_overrides(request.type_overrides),
         limit=request.limit,
         pool_filter=pool_filter,
-        theme_targets=request.theme_targets,
+        theme_targets=_bands(request.theme_targets),
         excluded=request.excluded,
         identity=request.identity,
         deck_size=request.deck_size,
@@ -1837,7 +1878,7 @@ def post_fill(request: FillRequest) -> FillResult:
             curve=_as_curve(request.curve),
             type_overrides=_as_type_overrides(request.type_overrides),
             focus=request.focus,
-            theme_targets=request.theme_targets,
+            theme_targets=_bands(request.theme_targets),
             deck_size=request.deck_size,
             budget=request.budget,
             pool_filter=pool_filter,

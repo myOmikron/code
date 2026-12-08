@@ -30,10 +30,16 @@ def _share(theme: str, cards: int) -> ThemeShare:
 # --- resolution -------------------------------------------------------------
 
 
-def test_a_target_above_the_deck_is_a_gap_and_a_pin():
-    read = resolve_theme_targets({"landfall": 0.40}, [_share("landfall", 22)], spells=61)
+LIGHT = (0.10, 0.25)
+CORE = (0.25, 0.40)
+ALL_IN = (0.40, 1.0)
+AVOID = (0.0, 0.0)
 
-    # round(0.40 * 61) = 24 wanted, 22 held.
+
+def test_a_deck_below_its_band_is_a_gap_to_the_bottom_and_a_pin():
+    read = resolve_theme_targets({"landfall": ALL_IN}, [_share("landfall", 22)], spells=61)
+
+    # round(0.40 * 61) = 24 at least, 22 held.
     assert read.gaps == {"landfall": 2}
     assert read.pinned == ["landfall"]
     assert read.trims == {} and read.excluded == []
@@ -41,36 +47,46 @@ def test_a_target_above_the_deck_is_a_gap_and_a_pin():
 
 def test_a_half_card_rounds_up_like_the_frontend():
     # 0.25 * 58 = 14.5: Python's `round` would say 14, `Math.round` says 15.
-    read = resolve_theme_targets({"tokens": 0.25}, [_share("tokens", 14)], spells=58)
+    read = resolve_theme_targets({"tokens": CORE}, [_share("tokens", 14)], spells=58)
 
     assert read.gaps == {"tokens": 1}
 
 
-def test_a_target_below_the_deck_is_a_trim_by_the_surplus_fraction():
-    read = resolve_theme_targets({"tokens": 0.10}, [_share("tokens", 12)], spells=60)
+def test_a_deck_above_its_band_is_a_trim_by_the_fraction_over_the_top():
+    read = resolve_theme_targets({"tokens": LIGHT}, [_share("tokens", 20)], spells=60)
 
-    # 6 wanted of 12 held: half the theme's cards are surplus.
-    assert read.trims == {"tokens": 0.5}
+    # At most 15 wanted of 20 held: a quarter of the theme's cards are surplus.
+    assert read.trims == {"tokens": 0.25}
     assert read.pinned == [] and read.excluded == []
 
 
-def test_a_target_of_zero_is_an_exclusion_whatever_the_deck_holds():
-    read = resolve_theme_targets({"tokens": 0.0, "mill": 0.0}, [_share("tokens", 12)], spells=60)
+def test_a_deck_inside_its_band_is_held_but_still_spoken_for():
+    """19 group hug cards at Plenty: 15 to 24 of 60, nothing to argue."""
+    for cards in (15, 19, 24):
+        read = resolve_theme_targets({"group_hug": CORE}, [_share("group_hug", cards)], spells=60)
+
+        assert read.gaps == {} and read.trims == {} and read.excluded == []
+        # Spoken for: a legacy pin or exclusion for the theme must not survive.
+        assert "group_hug" in read.targeted
+
+
+def test_all_in_never_trims():
+    read = resolve_theme_targets({"tokens": ALL_IN}, [_share("tokens", 55)], spells=60)
+
+    assert read.trims == {} and "tokens" in read.held
+
+
+def test_a_band_of_zero_is_an_exclusion_whatever_the_deck_holds():
+    read = resolve_theme_targets(
+        {"tokens": AVOID, "mill": AVOID}, [_share("tokens", 12)], spells=60
+    )
 
     assert read.excluded == ["tokens", "mill"]
     assert read.trims == {} and read.gaps == {}
 
 
-def test_a_target_the_deck_already_meets_is_held_but_still_spoken_for():
-    read = resolve_theme_targets({"tokens": 0.25}, [_share("tokens", 15)], spells=60)
-
-    assert read.gaps == {} and read.trims == {} and read.excluded == []
-    # Spoken for: a legacy pin or exclusion for the theme must not survive.
-    assert "tokens" in read.targeted
-
-
-def test_a_theme_the_deck_does_not_hold_is_short_by_its_whole_target():
-    read = resolve_theme_targets({"tutors": 0.10}, [], spells=61)
+def test_a_theme_the_deck_does_not_hold_is_short_by_its_whole_bottom():
+    read = resolve_theme_targets({"tutors": LIGHT}, [], spells=61)
 
     assert read.gaps == {"tutors": 6}
 
@@ -86,7 +102,7 @@ def test_a_target_replaces_the_legacy_lists_for_its_theme():
     """A client that still sends pins beside targets cannot pin a theme its
     own target says to trim."""
     read = resolve_theme_targets(
-        {"tokens": 0.10, "landfall": 0.40, "mill": 0.0},
+        {"tokens": (0.10, 0.10), "landfall": ALL_IN, "mill": AVOID},
         [_share("tokens", 12), _share("landfall", 10)],
         spells=60,
     )
@@ -185,11 +201,33 @@ def test_every_cut_side_theme_is_read_in_one_query(monkeypatch):
 
 
 def test_theme_targets_are_bounded_at_the_request():
-    body = {"cards": [{"oracle_id": "a"}], "theme_targets": {"landfall": 1.4}}
+    body = {"cards": [{"oracle_id": "a"}], "theme_targets": {"landfall": {"low": 0.4, "high": 1.4}}}
     assert client.post("/suggestions", json=body).status_code == 422
 
-    body = {"cards": [{"oracle_id": "a"}], "theme_targets": {f"t{i}": 0.1 for i in range(65)}}
+    body = {
+        "cards": [{"oracle_id": "a"}],
+        "theme_targets": {"landfall": {"low": 0.4, "high": 0.25}},
+    }
+    assert client.post("/suggestions", json=body).status_code == 422
+
+    band = {"low": 0.1, "high": 0.25}
+    body = {"cards": [{"oracle_id": "a"}], "theme_targets": {f"t{i}": band for i in range(65)}}
     assert client.post("/swaps", json=body).status_code == 422
+
+
+def test_an_open_tab_sending_a_bare_share_gets_its_level_band():
+    request = SuggestionsRequest(
+        cards=[DeckEntry(oracle_id="a")],
+        theme_targets={"landfall": 0.25, "tokens": 0, "tutors": 0.3},
+    )
+
+    assert request.theme_targets["landfall"].model_dump() == {"low": 0.25, "high": 0.4}
+    assert request.theme_targets["tokens"].model_dump() == {"low": 0.0, "high": 0.0}
+    assert request.theme_targets["tutors"].model_dump() == {"low": 0.3, "high": 0.3}
+
+
+def _band(low: float, high: float) -> dict:
+    return {"low": low, "high": high}
 
 
 def test_theme_targets_are_part_of_the_cache_key():
@@ -197,11 +235,21 @@ def test_theme_targets_are_part_of_the_cache_key():
         return SuggestionsRequest(cards=[DeckEntry(oracle_id="a")], **overrides)
 
     base = _suggestions_key(request())
-    assert _suggestions_key(request(theme_targets={"landfall": 0.4})) != base
-    assert _suggestions_key(request(theme_targets={"landfall": 0.4})) != _suggestions_key(
-        request(theme_targets={"landfall": 0.25})
+    assert _suggestions_key(request(theme_targets={"landfall": _band(0.4, 1)})) != base
+    assert _suggestions_key(request(theme_targets={"landfall": _band(0.4, 1)})) != _suggestions_key(
+        request(theme_targets={"landfall": _band(0.25, 0.4)})
     )
+    assert _suggestions_key(
+        request(theme_targets={"landfall": _band(0.25, 0.4)})
+    ) != _suggestions_key(request(theme_targets={"landfall": _band(0.25, 0.5)}))
     # A mapping has no order: the same targets spelled in another order share the entry.
-    assert _suggestions_key(request(theme_targets={"a": 0.1, "b": 0.2})) == _suggestions_key(
-        request(theme_targets={"b": 0.2, "a": 0.1})
-    )
+    assert _suggestions_key(
+        request(theme_targets={"a": _band(0.1, 0.25), "b": _band(0.25, 0.4)})
+    ) == _suggestions_key(request(theme_targets={"b": _band(0.25, 0.4), "a": _band(0.1, 0.25)}))
+
+
+def test_a_chosen_theme_is_a_gap_even_for_an_empty_deck():
+    read = resolve_theme_targets({"blink": LIGHT, "big": AVOID}, [], spells=0)
+
+    assert read.excluded == ["big"]
+    assert "blink" not in read.excluded

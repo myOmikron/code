@@ -28,7 +28,7 @@ import { DeckAdvisorSwipe } from "src/components/deck-advisor-swipe";
 import { DeckFillDialog } from "src/components/deck-fill-dialog";
 import { dimLabel } from "src/components/deck-advisor-impact-badges";
 import { Direction, fixOf, shiftTargets } from "src/utils/advisor-directions";
-import { deckDims, needs, plateaued, roomFor } from "src/utils/advisor-impact";
+import { deckDims, moreRoom, needs, plateaued, roomFor } from "src/utils/advisor-impact";
 import { ADVISOR_MODES, AdvisorMode, Move, buildMoves, modeDiff, rankedAdds } from "src/utils/advisor-moves";
 import { say, sayWhy } from "src/utils/advisor-phrase";
 import { IgnoredCard, KeptCard, ThemeLevel, withThemeLevel } from "src/utils/advisor-settings";
@@ -321,6 +321,10 @@ function RouteComponent() {
     const roomOptions = useMemo(
         () => (makingRoom === null ? [] : roomFor(makingRoom, roomCuts, dims)),
         [makingRoom, roomCuts, dims],
+    );
+    const moreRoomOptions = useMemo(
+        () => (makingRoom === null ? [] : moreRoom(makingRoom, roomCuts, dims, roomOptions)),
+        [makingRoom, roomCuts, dims, roomOptions],
     );
     const done = useMemo(
         () =>
@@ -893,6 +897,7 @@ function RouteComponent() {
                 <DeckAdvisorRoomDialog
                     add={makingRoom}
                     options={roomOptions}
+                    more={moreRoomOptions}
                     facts={facts}
                     cards={suggestionCards}
                     themeLabels={themeLabels}

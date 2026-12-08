@@ -304,8 +304,8 @@ def test_suggestions_key_covers_its_own_parameters():
     assert _suggestions_key(request(pool_query="eur<5")) != _suggestions_key(
         request(pool_query="eur<10")
     )
-    assert _suggestions_key(request(theme_targets={"landfall": 0.25})) != base
-    assert _suggestions_key(request(theme_targets={"landfall": 0.0})) != base
+    assert _suggestions_key(request(theme_targets={"landfall": {"low": 0.25, "high": 0.4}})) != base
+    assert _suggestions_key(request(theme_targets={"landfall": {"low": 0.0, "high": 0.0}})) != base
 
 
 def test_card_name_order_and_duplicates_do_not_change_the_key():
@@ -320,9 +320,10 @@ def test_card_name_order_and_duplicates_do_not_change_the_key():
 def test_theme_target_order_does_not_change_the_key():
     """A mapping has no order a reader could mean anything by."""
 
-    def request(targets: dict[str, float]) -> SuggestionsRequest:
-        return SuggestionsRequest(cards=[DeckEntry(oracle_id="a")], theme_targets=targets)
+    def request(targets: dict[str, tuple[float, float]]) -> SuggestionsRequest:
+        bands = {theme: {"low": low, "high": high} for theme, (low, high) in targets.items()}
+        return SuggestionsRequest(cards=[DeckEntry(oracle_id="a")], theme_targets=bands)
 
-    assert _suggestions_key(request({"a": 0.1, "b": 0.4})) == _suggestions_key(
-        request({"b": 0.4, "a": 0.1})
+    assert _suggestions_key(request({"a": (0.1, 0.25), "b": (0.4, 1.0)})) == _suggestions_key(
+        request({"b": (0.4, 1.0), "a": (0.1, 0.25)})
     )

@@ -1,3 +1,5 @@
+import { ThemeBand } from "src/api/graph-generated";
+
 /**
  * How much of each theme the advisor should argue for — or against.
  *
@@ -11,9 +13,10 @@
  * offers.
  *
  * Steps rather than a number because a number needs a denominator the
- * reader does not have in their head. Each step is a share of the deck's
- * non-land cards, see {@link THEME_LEVEL_SHARE}; the service turns that into
- * cards against the deck it is looking at and argues for the difference.
+ * reader does not have in their head. Each step is a range of the deck's
+ * non-land cards, see {@link THEME_LEVEL_BAND}; the service turns that into
+ * cards against the deck it is looking at and argues only when the deck is
+ * outside it.
  */
 export type ThemeLevel = "avoid" | "light" | "core" | "allin";
 
@@ -21,14 +24,22 @@ export type ThemeLevel = "avoid" | "light" | "core" | "allin";
 export const THEME_LEVELS: ReadonlyArray<ThemeLevel> = ["avoid", "light", "core", "allin"];
 
 /**
- * The share of the non-land cards each level asks for.
+ * The range of the non-land cards each level asks for, as shares.
  *
- * Zero is today's exclusion. A tenth is a touch — six cards of a Commander
- * deck's sixty-odd spells. A quarter is a strand the deck is built around,
- * and forty percent is the plan: the built Elf and tokens lists the theme
- * detector was calibrated on put 47 to 51 cards behind their top theme.
+ * A level reaches from its own share up to the next one's, so every count a
+ * deck can hold sits inside some level and a deck between two steps is not
+ * trimmed down to the lower one. Zero is today's exclusion. A tenth is a
+ * touch — six cards of a Commander deck's sixty-odd spells. A quarter is a
+ * strand the deck is built around, and forty percent is the plan: the built
+ * Elf and tokens lists the theme detector was calibrated on put 47 to 51
+ * cards behind their top theme, so all-in has no top.
  */
-export const THEME_LEVEL_SHARE: Record<ThemeLevel, number> = { avoid: 0, light: 0.1, core: 0.25, allin: 0.4 };
+export const THEME_LEVEL_BAND: Record<ThemeLevel, ThemeBand> = {
+    avoid: { low: 0, high: 0 },
+    light: { low: 0.1, high: 0.25 },
+    core: { low: 0.25, high: 0.4 },
+    allin: { low: 0.4, high: 1 },
+};
 
 /** What the advisor should favour and avoid for one deck */
 export type ThemePrefs = {
@@ -122,27 +133,37 @@ export function withThemesPicked(prefs: ThemePrefs, picked: Array<string>): Them
 }
 
 /**
- * The target share of the non-land cards per theme, as the graph service
- * reads it — every theme with a level, `avoid` included at zero
+ * The wanted range per theme, as the graph service reads it — every theme
+ * with a level, `avoid` included at zero
  *
  * @param prefs the current preferences
  *
- * @returns theme id to share, 0 to 1
+ * @returns theme id to band, shares 0 to 1
  */
-export function themeTargets(prefs: ThemePrefs): Record<string, number> {
-    return Object.fromEntries(Object.entries(prefs.levels).map(([id, level]) => [id, THEME_LEVEL_SHARE[level]]));
+export function themeTargets(prefs: ThemePrefs): Record<string, ThemeBand> {
+    return Object.fromEntries(Object.entries(prefs.levels).map(([id, level]) => [id, THEME_LEVEL_BAND[level]]));
 }
 
+/** A level's range in cards, both ends included */
+export type ThemeBandCards = {
+    /** The fewest cards the level is content with */
+    low: number;
+    /** The most, or the whole deck for `allin` */
+    high: number;
+};
+
 /**
- * How many cards a level asks for in a deck of this many non-land cards
+ * The cards a level asks for in a deck of this many non-land cards
  *
  * @param level the level
  * @param spells the deck's non-land count
  *
- * @returns the cards, half rounded up — the service's `resolve_theme_targets` rounds the same way
+ * @returns the range, both ends half rounded up — the service's `resolve_theme_targets` rounds the same way
  */
-export function themeTargetCards(level: ThemeLevel, spells: number): number {
-    return Math.round(THEME_LEVEL_SHARE[level] * Math.max(0, spells));
+export function themeBandCards(level: ThemeLevel, spells: number): ThemeBandCards {
+    const band = THEME_LEVEL_BAND[level];
+    const low = Math.round(band.low * Math.max(0, spells));
+    return { low, high: Math.max(low, Math.round(band.high * Math.max(0, spells))) };
 }
 
 /**

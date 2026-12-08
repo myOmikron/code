@@ -15,7 +15,7 @@ Name | Type
 `curve` | [Array&lt;CurvePoint&gt;](CurvePoint.md)
 `type_overrides` | [Array&lt;TypeRange&gt;](TypeRange.md)
 `focus` | string
-`theme_targets` | { [key: string]: number | undefined; }
+`theme_targets` | [{ [key: string]: ThemeBand | undefined; }](ThemeBand.md)
 `limit` | number
 `per_add` | number
 `max_price` | number

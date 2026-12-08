@@ -46,7 +46,7 @@ from .composition import (
 from .interaction import discount_board_wipe, is_cedh_template
 from .poolquery import PoolFilter
 from .profiles import CardProfile
-from .suggestions import Phrase, _theme_share_spec
+from .suggestions import Phrase, ThemeBand, _theme_share_spec
 from .themes import FIT_THRESHOLD
 from .tracing import deck_span, tracer
 from .vocabulary import (
@@ -1195,7 +1195,7 @@ def suggest_swaps(
     focus: str | None = None,
     pinned_themes: list[str] | None = None,
     excluded_themes: list[str] | None = None,
-    theme_targets: Mapping[str, float] | None = None,
+    theme_targets: Mapping[str, ThemeBand] | None = None,
     excluded: list[str] | None = None,
     identity: list[str] | None = None,
     deck_size: int = 99,
@@ -1647,7 +1647,7 @@ def find_replacements(
     pool_filter: PoolFilter | None = None,
     pinned_themes: list[str] | None = None,
     excluded_themes: list[str] | None = None,
-    theme_targets: Mapping[str, float] | None = None,
+    theme_targets: Mapping[str, ThemeBand] | None = None,
     excluded: list[str] | None = None,
     identity: list[str] | None = None,
     deck_size: int = 99,

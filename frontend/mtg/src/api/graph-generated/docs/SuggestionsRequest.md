@@ -18,7 +18,7 @@ Name | Type
 `curve` | [Array&lt;CurvePoint&gt;](CurvePoint.md)
 `type_overrides` | [Array&lt;TypeRange&gt;](TypeRange.md)
 `focus` | string
-`theme_targets` | { [key: string]: number | undefined; }
+`theme_targets` | [{ [key: string]: ThemeBand | undefined; }](ThemeBand.md)
 `excluded` | Array&lt;string&gt;
 `identity` | Array&lt;string&gt;
 `deck_size` | number

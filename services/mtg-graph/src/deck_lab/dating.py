@@ -59,8 +59,8 @@ SUPPORT_SAMPLE = 200
 PROPOSALS = 3
 # A Blind Date leaves this many slots open for card swiping.
 BLIND_OPEN_SLOTS = 35
-# The frontend's `THEME_LEVEL_SHARE`, for the rolled levels.
-LEVEL_SHARE = {"light": 0.1, "core": 0.25, "allin": 0.4}
+# The frontend's `THEME_LEVEL_BAND`, for the rolled levels.
+LEVEL_BAND = {"light": (0.1, 0.25), "core": (0.25, 0.4), "allin": (0.4, 1.0)}
 # One card in this many is picked for compatibility instead of popularity.
 YOUR_TYPE_EVERY = 5
 YOUR_TYPE_SAMPLE = 40

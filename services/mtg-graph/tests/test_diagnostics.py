@@ -866,3 +866,16 @@ def test_a_stray_typal_edge_on_the_commander_does_not_flood_typal(monkeypatch):
 
     assert typal_cards(["Goblin"]) >= 6
     assert typal_cards([]) <= 1
+
+
+def test_theme_bands_are_shares_of_the_finished_deck():
+    from deck_lab.type_targets import DEFAULT_TYPE_COUNTS, conditioned_template, targets_from_counts
+
+    template = conditioned_template(0.5, None, targets_from_counts(DEFAULT_TYPE_COUNTS, speed=0.5))
+    land = template.types["Land"]
+
+    empty = _report([_card("Bear", 2)], template=template)
+    full = _report([_card(f"c{i}", 2) for i in range(90)], template=template)
+
+    assert empty.theme_spells == round(99 - (land.low + land.high) / 2)
+    assert full.theme_spells == 90

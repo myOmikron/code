@@ -5,7 +5,7 @@ import {
     normaliseThemePrefs,
     playedThemes,
     themePrefsKey,
-    themeTargetCards,
+    themeBandCards,
     themeTargets,
     withThemeLevel,
     withThemesPicked,
@@ -49,12 +49,20 @@ describe("theme preferences", () => {
     test("the targets name every levelled theme, avoid included at zero", () => {
         const prefs: ThemePrefs = { levels: { landfall: "allin", tokens: "avoid", tutors: "light" } };
 
-        expect(themeTargets(prefs)).toEqual({ landfall: 0.4, tokens: 0, tutors: 0.1 });
-        expect(themeTargetCards("core", 61)).toBe(15);
-        expect(themeTargetCards("light", 61)).toBe(6);
-        expect(themeTargetCards("avoid", 61)).toBe(0);
+        expect(themeTargets(prefs)).toEqual({
+            landfall: { low: 0.4, high: 1 },
+            tokens: { low: 0, high: 0 },
+            tutors: { low: 0.1, high: 0.25 },
+        });
+    });
+
+    test("a level is a range of cards reaching up to the next level", () => {
+        expect(themeBandCards("light", 61)).toEqual({ low: 6, high: 15 });
+        expect(themeBandCards("core", 61)).toEqual({ low: 15, high: 24 });
+        expect(themeBandCards("allin", 61)).toEqual({ low: 24, high: 61 });
+        expect(themeBandCards("avoid", 61)).toEqual({ low: 0, high: 0 });
         // A half card rounds up, the way the service's resolver does.
-        expect(themeTargetCards("core", 58)).toBe(15);
+        expect(themeBandCards("core", 58).low).toBe(15);
     });
 
     test("the request key ignores order, so reordering is not a new request", () => {

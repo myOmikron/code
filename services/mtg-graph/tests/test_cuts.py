@@ -28,6 +28,7 @@ class _DiagnoseStub:
     themes: list = []
     deck_size: int = 99
     lands: int = 36
+    theme_spells: int = 63
     balance: list = []
     types: list = []
     buckets: list = []

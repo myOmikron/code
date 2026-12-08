@@ -19,6 +19,7 @@ Name | Type
 `balance` | [Array&lt;ResourceBalance&gt;](ResourceBalance.md)
 `penalty` | number
 `types` | [Array&lt;TypeReport&gt;](TypeReport.md)
+`theme_spells` | number
 `type_source` | string
 `themes` | [Array&lt;ThemeShare&gt;](ThemeShare.md)
 `consistency` | number

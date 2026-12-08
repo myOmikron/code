@@ -40,6 +40,7 @@ from .suggestions import (
     WEIGHT_BASIC_LAND,
     WEIGHT_ROLE,
     Phrase,
+    ThemeBand,
     phrase,
 )
 from .tracing import deck_span, tracer
@@ -597,7 +598,7 @@ def fill_deck(
     focus: str | None = None,
     pinned_themes: list[str] | None = None,
     excluded_themes: list[str] | None = None,
-    theme_targets: Mapping[str, float] | None = None,
+    theme_targets: Mapping[str, ThemeBand] | None = None,
     deck_size: int = 99,
     budget: float | None = None,
     rejected: list[str] | None = None,
@@ -679,7 +680,7 @@ def _fill_deck(
     focus: str | None = None,
     pinned_themes: list[str] | None = None,
     excluded_themes: list[str] | None = None,
-    theme_targets: Mapping[str, float] | None = None,
+    theme_targets: Mapping[str, ThemeBand] | None = None,
     deck_size: int = 99,
     budget: float | None = None,
     rejected: list[str] | None = None,

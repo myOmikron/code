@@ -1,5 +1,6 @@
 import type { Diagnostics } from "src/api/graph-generated";
-import { ThemePrefs, themeTargetCards } from "src/utils/deck-theme-prefs";
+import { ThemePrefs, themeBandCards } from "src/utils/deck-theme-prefs";
+import { themeSpells } from "src/utils/deck-theme-read";
 
 /** The four axes a move is measured on, in the order badges read */
 export type DimKind = "theme" | "bucket" | "type" | "curve";
@@ -40,15 +41,6 @@ const MIN_DELTA = 0.5;
 /** How far a curve column may stray from its target before it counts as off */
 const CURVE_SLACK = 1;
 
-/**
- * How far over a theme's target the deck may run before it counts as too much
- *
- * @param target the theme's target in cards
- *
- * @returns the slack in cards
- */
-const themeSlack = (target: number) => Math.max(2, Math.round(target * 0.2));
-
 /** The types a card is counted under, in the service's precedence (`composition.primary_type`) */
 const TYPE_PRECEDENCE = ["Creature", "Planeswalker", "Instant", "Sorcery", "Artifact", "Enchantment", "Battle"];
 
@@ -80,13 +72,11 @@ export function deckDims(
     themes: ReadonlyArray<string>,
     curveTargets: ReadonlyArray<number> | null,
 ): Array<Dim> {
-    const spells = Math.max(0, report.deck_size - report.lands);
+    const spells = themeSpells(report);
     const counts = Object.fromEntries((report.themes ?? []).map((theme) => [theme.theme, theme.cards ?? 0]));
     const themeDims = [...new Set([...themes, ...Object.keys(prefs.levels)])].map((id): Dim => {
         const level = prefs.levels[id];
-        const target = level === undefined ? 0 : themeTargetCards(level, spells);
-        const [low, high] =
-            level === undefined ? [0, Infinity] : level === "avoid" ? [0, 0] : [target, target + themeSlack(target)];
+        const { low, high } = level === undefined ? { low: 0, high: Infinity } : themeBandCards(level, spells);
         return { key: `theme:${id}`, kind: "theme", id, value: counts[id] ?? 0, low, high };
     });
     return [
@@ -246,6 +236,31 @@ export function roomFor<Cut extends MovingCard>(
         )
         .slice(0, limit)
         .map(({ cut, badges }) => ({ cut, badges }));
+}
+
+/**
+ * The cuts {@link roomFor} leaves out, for a reader who picks one anyway
+ *
+ * @param add the card going in
+ * @param cuts the cut candidates, best cut first
+ * @param dims the deck's dimensions
+ * @param offered what {@link roomFor} returned
+ * @param limit how many to return
+ *
+ * @returns the best other cuts with what they cost, best cut first
+ */
+export function moreRoom<Cut extends MovingCard>(
+    add: MovingCard,
+    cuts: ReadonlyArray<Cut>,
+    dims: ReadonlyArray<Dim>,
+    offered: ReadonlyArray<Room<Cut>>,
+    limit = 10,
+): Array<Room<Cut>> {
+    const taken = new Set(offered.map((room) => room.cut));
+    return cuts
+        .filter((cut) => !taken.has(cut))
+        .slice(0, limit)
+        .map((cut) => ({ cut, badges: impact(add, cut, dims) }));
 }
 
 /**

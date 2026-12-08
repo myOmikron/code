@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { Diagnostics, ThemeShare } from "src/api/graph-generated";
 import { DEFAULT_THEME_PREFS, ThemePrefs } from "src/utils/deck-theme-prefs";
-import { themeListFloor, themeListing } from "src/utils/deck-theme-read";
+import { themeListFloor, themeListing, themeSpells } from "src/utils/deck-theme-read";
 
 /**
  * The smallest report the listing looks at
@@ -99,5 +99,12 @@ describe("themeListing", () => {
 
         expect(listing.listed).toEqual([]);
         expect(listing.faint).toEqual([]);
+    });
+});
+
+describe("themeSpells", () => {
+    test("the finished deck's spells, or the deck's own from an older service", () => {
+        expect(themeSpells({ ...report([]), deck_size: 5, lands: 0, theme_spells: 62 })).toBe(62);
+        expect(themeSpells(report([]))).toBe(61);
     });
 });

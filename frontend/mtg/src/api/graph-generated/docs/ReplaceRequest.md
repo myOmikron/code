@@ -15,7 +15,7 @@ Name | Type
 `overrides` | [Array&lt;BucketRange&gt;](BucketRange.md)
 `curve` | [Array&lt;CurvePoint&gt;](CurvePoint.md)
 `type_overrides` | [Array&lt;TypeRange&gt;](TypeRange.md)
-`theme_targets` | { [key: string]: number | undefined; }
+`theme_targets` | [{ [key: string]: ThemeBand | undefined; }](ThemeBand.md)
 `limit` | number
 `max_price` | number
 `pool_query` | string

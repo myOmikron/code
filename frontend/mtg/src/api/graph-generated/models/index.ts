@@ -1091,6 +1091,10 @@ export interface Diagnostics {
     /**
      * 
      */
+    theme_spells?: number;
+    /**
+     * 
+     */
     type_source?: string;
     /**
      * 
@@ -1229,7 +1233,7 @@ export interface FillRequest {
     /**
      * 
      */
-    theme_targets?: { [key: string]: number | undefined; };
+    theme_targets?: { [key: string]: ThemeBand | undefined; };
     /**
      * 
      */
@@ -1985,7 +1989,7 @@ export interface ReplaceRequest {
     /**
      * 
      */
-    theme_targets?: { [key: string]: number | undefined; };
+    theme_targets?: { [key: string]: ThemeBand | undefined; };
     /**
      * 
      */
@@ -2592,7 +2596,7 @@ export interface SuggestionsRequest {
     /**
      * 
      */
-    theme_targets?: { [key: string]: number | undefined; };
+    theme_targets?: { [key: string]: ThemeBand | undefined; };
     /**
      * 
      */
@@ -2686,7 +2690,7 @@ export interface SwapsRequest {
     /**
      * 
      */
-    theme_targets?: { [key: string]: number | undefined; };
+    theme_targets?: { [key: string]: ThemeBand | undefined; };
     /**
      * 
      */
@@ -2742,6 +2746,22 @@ export interface SwapsResponse {
      * 
      */
     swaps: Array<Swap>;
+}
+/**
+ * How much of one theme the reader wants, as a range of shares of the
+ * non-land cards. `low` = `high` = 0 steers away.
+ * @export
+ * @interface ThemeBand
+ */
+export interface ThemeBand {
+    /**
+     * 
+     */
+    low: number;
+    /**
+     * 
+     */
+    high: number;
 }
 /**
  * A theme the suggestions read as, that the deck itself does not play.

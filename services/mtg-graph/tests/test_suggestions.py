@@ -1823,6 +1823,7 @@ class _EmptyDiagnostics:
 
     deck_size: int = 99
     lands: int = 36
+    theme_spells: int = 63
 
     balance: list = []
     buckets: list = []
