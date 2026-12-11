@@ -23,7 +23,7 @@ RUN uv sync --locked --no-dev --extra api --extra solver --extra edhrec
 # looks elsewhere and finds nothing (ModuleNotFoundError for every import).
 # Move both FROM lines together; Renovate never automerges a minor bump of
 # this one (renovate.json).
-FROM python:3.14.8-slim-trixie@sha256:fbecd461fc72d21b2143c6eaba25143738079154a6d0ea3da3aec724f50eed4a
+FROM python:3.15.3-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 
 RUN <<EOF
 set -e
