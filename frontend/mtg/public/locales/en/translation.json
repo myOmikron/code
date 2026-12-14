@@ -172,6 +172,7 @@
         "account-locked": "Your account is locked.",
         "bracket-detected": "Bracket {{number}} claimed from the cards",
         "logged-out": "Signed out",
+        "made-commander": "{{name}} is your Commander",
         "session-expired": "Session expired, please sign in again",
         "share-link-copied": "Link copied",
         "share-link-copy-failed": "The link could not be copied.",

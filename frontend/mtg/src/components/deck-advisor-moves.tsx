@@ -27,8 +27,6 @@ export type DeckAdvisorMovesProps = {
     batch: Array<Suggestion>;
     /** The report's notes */
     notes: Array<Phrase>;
-    /** Notes said before the report's own */
-    lead: Array<string>;
     /** Resolved card data by name */
     cards: Map<string, Printing>;
     /** What the card lookup behind `cards` knows right now */
@@ -65,7 +63,6 @@ export function DeckAdvisorMoves({
     moves,
     batch,
     notes,
-    lead,
     cards,
     cardsState,
     onRetryCards,
@@ -113,9 +110,9 @@ export function DeckAdvisorMoves({
                 hovered.current = null;
             }}
         >
-            {(lead.length > 0 || headline.length > 0 || shaping.length > 0) && (
+            {(headline.length > 0 || shaping.length > 0) && (
                 <div className={"flex flex-col gap-1"}>
-                    <DeckAdvisorNotes notes={[...lead, ...headline.map((note) => say(t, "note", note))]} />
+                    <DeckAdvisorNotes notes={headline.map((note) => say(t, "note", note))} />
                     <DeckAdvisorNotesDialog notes={shaping} />
                 </div>
             )}

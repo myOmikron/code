@@ -859,7 +859,9 @@ class SuggestionsRequest(BaseModel):
     deck_size: int = Field(99, ge=1, le=250)
 
 
-def _cold_seats(oracle_id: str | None, extras: list[str] | None = None) -> tuple[str, ...]:
+def _cold_seats(
+    oracle_id: str | None, extras: list[str] | None = None, deck: list[str] | None = None
+) -> tuple[str, ...]:
     """The effective commanders without an EDHREC page, a warm scheduled for each.
 
     Shared by every handler that can hit a cold commander mid-request:
@@ -873,9 +875,16 @@ def _cold_seats(oracle_id: str | None, extras: list[str] | None = None) -> tuple
     request (a Rule 0 deck may field up to eight, and N×30s inline is exactly
     what this probe exists to prevent). The handlers pass the answer on, so
     nothing below asks the graph the same question again.
+
+    Without a commander the seat is the one the handler will infer from
+    `deck`, so a guessed commander gets its page too.
     """
-    from .graph import has_recommendations
+    from .graph import find_commander, has_recommendations
     from .suggestions import effective_commanders
+
+    if oracle_id is None and deck:
+        found = find_commander(deck)
+        oracle_id = found["oracle_id"] if found else None
 
     cold = tuple(
         commander
@@ -887,6 +896,13 @@ def _cold_seats(oracle_id: str | None, extras: list[str] | None = None) -> tuple
     return cold
 
 
+def _deck_ids(
+    request: SuggestionsRequest | SwapsRequest | ReplaceRequest | FillRequest,
+) -> list[str]:
+    """The oracle ids of a request's decklist."""
+    return [entry.oracle_id for entry in request.cards]
+
+
 @app.post("/suggestions", response_model=SuggestionReport)
 def post_suggestions(request: SuggestionsRequest) -> SuggestionReport:
     # Parsed before the cache lookup, so an invalid query is a 422 whether or
@@ -895,7 +911,9 @@ def post_suggestions(request: SuggestionsRequest) -> SuggestionReport:
     key = _suggestions_key(request)
 
     def compute() -> SuggestionReport:
-        cold = _cold_seats(request.commander_oracle_id, request.commander_oracle_ids)
+        cold = _cold_seats(
+            request.commander_oracle_id, request.commander_oracle_ids, _deck_ids(request)
+        )
         return suggest(
             [entry.oracle_id for entry in request.cards],
             request.card_names,
@@ -1583,7 +1601,9 @@ class SwapsResponse(BaseModel):
 @app.post("/swaps", response_model=SwapsResponse)
 def post_swaps(request: SwapsRequest) -> SwapsResponse:
     pool_filter = _pool(request.max_price, request.pool_query)
-    cold = _cold_seats(request.commander_oracle_id, request.commander_oracle_ids)
+    cold = _cold_seats(
+        request.commander_oracle_id, request.commander_oracle_ids, _deck_ids(request)
+    )
     result = run_swaps(
         [entry.oracle_id for entry in request.cards],
         request.card_names,
@@ -1661,7 +1681,9 @@ class ReplaceResponse(BaseModel):
 def post_replace(request: ReplaceRequest) -> ReplaceResponse:
     """Alternatives to one card the user has marked, each with its shape delta."""
     pool_filter = _pool(request.max_price, request.pool_query)
-    cold = _cold_seats(request.commander_oracle_id, request.commander_oracle_ids)
+    cold = _cold_seats(
+        request.commander_oracle_id, request.commander_oracle_ids, _deck_ids(request)
+    )
     result = run_replacements(
         [entry.oracle_id for entry in request.cards],
         request.card_names,
@@ -1751,7 +1773,7 @@ def post_fill(request: FillRequest) -> FillResult:
             # Deferred: resolved inside run_fill only once the concurrency
             # gate is held, so the 429 rejection path stays free of graph work.
             cold_seats=lambda: _cold_seats(
-                request.commander_oracle_id, request.commander_oracle_ids
+                request.commander_oracle_id, request.commander_oracle_ids, _deck_ids(request)
             ),
         )
     except SolverBusy as exc:

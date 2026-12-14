@@ -49,7 +49,7 @@ import { formatCurrency } from "src/utils/format";
 import { parseCardUrl, resolveCardUrl, resolvePrintings } from "src/utils/scryfall";
 import { provisionalPrinting } from "src/utils/provisional-printing";
 import type { Printing } from "src/utils/scryfall";
-import { canBeCommander } from "src/utils/commander";
+import { canBeCommander, canLeadAlone } from "src/utils/commander";
 import { useAccount } from "src/context/account";
 import { useDeckViewSettings } from "src/utils/deck-view-settings";
 import { DeckViewDialog } from "src/components/deck-view-dialog";
@@ -566,27 +566,32 @@ function RouteComponent() {
             notify.error(t("toast.unknown-card-link"));
             return;
         }
-        if (!(await add(printing))) return;
+        if ((await add(printing)) !== "filed") return;
         notify.success(t("toast.card-dropped", { name: printing.name }));
     }
 
     /**
      * Files one copy of a printing into the current zone
      *
-     * A new Deck entry is foil when the printing was only made foil.
+     * A new Deck entry is foil when the printing was only made foil. The first
+     * card of an empty Commander deck goes into the command zone when it can
+     * lead the deck.
      *
      * @param printing the card to file
      * @param anyPrinting whether a Deck entry of the same card in another
      *   printing takes the copy, as it does for a hit of the search
      *
-     * @returns whether the card was actually filed: `false` when the zone's
-     *   own rules rejected it, so a caller that also toasts on success knows
-     *   not to follow a rejection with one
+     * @returns `filed` when the card went where it was asked, `rejected` when
+     *   the zone's own rules refused it and `led` when it became the commander;
+     *   the last two toast themselves
      */
-    async function add(printing: Printing, anyPrinting: boolean = false): Promise<boolean> {
+    async function add(printing: Printing, anyPrinting: boolean = false): Promise<"filed" | "rejected" | "led"> {
         if (deck.format === "commander" && zone === "Commander" && !canBeCommander(printing)) {
             notify.error(t("toast.not-a-commander"));
-            return false;
+            return "rejected";
+        }
+        if (deck.format === "commander" && zone === "Main" && resolved.length === 0 && canLeadAlone(printing)) {
+            return addFirst(printing);
         }
         // A second copy raises the count of the slot that is already there
         // rather than opening another one beside it: two rows of the same card
@@ -611,7 +616,53 @@ function RouteComponent() {
             }
             await refresh();
         });
-        return true;
+        return "filed";
+    }
+
+    /**
+     * Files the first card of an empty Commander deck into the command zone
+     *
+     * Decided in the write queue against the deck as it is then, so a second
+     * add clicked before the first landed goes into the main deck.
+     *
+     * @param printing a card that can lead the deck
+     *
+     * @returns `led` when it became the commander, `filed` when the deck was no longer empty
+     */
+    async function addFirst(printing: Printing): Promise<"filed" | "led"> {
+        const filed: { led: DeckCardResponse | null } = { led: null };
+        await serial(async () => {
+            const { cards: now } = await Api.decks.cards.list(deckUuid);
+            const added = await Api.decks.cards.add(deckUuid, {
+                printing: printing.id,
+                quantity: 1,
+                zone: now.length === 0 ? "Commander" : "Main",
+                foil: defaultFoil(printing.finishes),
+            });
+            if (added.zone === "Commander") filed.led = added;
+            await refresh();
+        });
+        const slot = filed.led;
+        if (slot === null) return "filed";
+        notify.success(
+            <span className={"flex flex-wrap items-center gap-3"}>
+                {tg("toast.made-commander", { name: printing.name })}
+                <button
+                    type={"button"}
+                    className={"font-semibold underline underline-offset-2"}
+                    onClick={() => {
+                        notify.dismiss();
+                        void serial(async () => {
+                            await Api.decks.cards.update(deckUuid, slot.uuid, { zone: "Main" });
+                            await refresh();
+                        });
+                    }}
+                >
+                    {t("button.into-main-deck")}
+                </button>
+            </span>,
+        );
+        return "led";
     }
 
     /**

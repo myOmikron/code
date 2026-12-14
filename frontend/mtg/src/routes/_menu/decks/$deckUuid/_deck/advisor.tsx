@@ -8,6 +8,7 @@ import { DeckCardResponse, DeckZone } from "src/api/generated";
 import { CutCandidate, Suggestion } from "src/api/graph-generated";
 import { ChartPanel } from "src/components/charts/chart-card";
 import { DeckAdvisorCockpit, DeckAdvisorCockpitProps } from "src/components/deck-advisor-cockpit";
+import { DeckAdvisorCommanderBanner } from "src/components/deck-advisor-commander-banner";
 import { DeckAdvisorConsistency } from "src/components/deck-advisor-consistency";
 import { DeckAdvisorDebriefDialog } from "src/components/deck-advisor-debrief-dialog";
 import { DeckAdvisorGoals, GoalsTab } from "src/components/deck-advisor-goals";
@@ -25,6 +26,8 @@ import { DeckAdvisorShapeSummary } from "src/components/deck-advisor-shape-summa
 import { DeckAdvisorState } from "src/components/deck-advisor-state";
 import { DeckAdvisorUpdating } from "src/components/deck-advisor-updating";
 import { DeckAdvisorSwipe } from "src/components/deck-advisor-swipe";
+import { DeckAdvisorSwipeGate } from "src/components/deck-advisor-swipe-gate";
+import { CommanderChoice } from "src/components/deck-commander-picker";
 import { DeckFillDialog } from "src/components/deck-fill-dialog";
 import { dimLabel } from "src/components/deck-advisor-impact-badges";
 import { Direction, fixOf, shiftTargets } from "src/utils/advisor-directions";
@@ -32,7 +35,7 @@ import { deckDims, needs, plateaued, roomFor } from "src/utils/advisor-impact";
 import { Move, buildMoves, rankedAdds } from "src/utils/advisor-moves";
 import { say, sayWhy } from "src/utils/advisor-phrase";
 import { IgnoredCard, KeptCard, ThemeLevel, withThemeLevel } from "src/utils/advisor-settings";
-import { effectiveManaValue } from "src/utils/commander";
+import { commanderCandidates, effectiveManaValue } from "src/utils/commander";
 import { defaultFoil } from "src/utils/default-finish";
 import {
     ADVISOR_MAX_CARDS,
@@ -138,6 +141,7 @@ function RouteComponent() {
     const [filter, setFilter] = useState<string | null>(null);
     const [plateauOpen, setPlateauOpen] = useState(false);
     const [debriefOpen, setDebriefOpen] = useState(false);
+    const [swipeAnyway, setSwipeAnyway] = useState(false);
     const setupDecided = useRef<string | null>(null);
     const plateauDecided = useRef<string | null>(null);
     const debriefDecided = useRef<string | null>(null);
@@ -161,6 +165,10 @@ function RouteComponent() {
         [cards],
     );
     const diff = target === null ? -1 : cardCount - target;
+
+    useEffect(() => {
+        if (!swipe) setSwipeAnyway(false);
+    }, [swipe]);
 
     useEffect(() => {
         if (!ready || setupDecided.current === deckUuid) return;
@@ -231,7 +239,18 @@ function RouteComponent() {
         () => (swaps.data?.suggestions.notes ?? []).some((note) => note.code === "edhrec-pending"),
         [swaps.data],
     );
-    useEdhrecWarm(advisor.commanders, edhrecPending);
+    const noCommander = !cards.some((slot) => slot.zone === "Commander");
+    const guess = noCommander ? (swaps.data?.suggestions.commander ?? null) : null;
+    const choices = useMemo(
+        () => commanderCandidates(cards).map((slot) => ({ uuid: slot.uuid, name: slot.card?.name ?? "" })),
+        [cards],
+    );
+    const warming = useMemo(() => {
+        if (advisor.commanders.length > 0) return advisor.commanders;
+        const guessed = cards.find((slot) => slot.card?.name === guess)?.card?.oracle_id;
+        return guessed == null ? [] : [guessed];
+    }, [advisor.commanders, cards, guess]);
+    useEdhrecWarm(warming, edhrecPending);
     const art = useMemo(() => deckArt(cards), [cards]);
     const maybeOracles = useMemo(
         () =>
@@ -538,6 +557,17 @@ function RouteComponent() {
     }
 
     /**
+     * Moves a card out of the main deck into the command zone
+     *
+     * @param choice the card
+     */
+    async function makeCommander(choice: CommanderChoice) {
+        await Api.decks.cards.update(deckUuid, choice.uuid, { zone: DeckZone.Commander });
+        notify.success(tg("toast.made-commander", { name: choice.name }));
+        await router.invalidate();
+    }
+
+    /**
      * Puts a cut copy back, in the printing and finish it was
      *
      * @param slot the slot the copy came out of
@@ -778,6 +808,21 @@ function RouteComponent() {
                     onSwipe={() => navigate({ search: { swipe: true } })}
                 />
 
+                {noCommander && (
+                    <DeckAdvisorCommanderBanner
+                        guess={guess}
+                        choices={choices}
+                        onMake={makeCommander}
+                        onChoose={() =>
+                            navigate({
+                                to: "/decks/$deckUuid/cards",
+                                params: { deckUuid },
+                                search: { zone: DeckZone.Commander },
+                            })
+                        }
+                    />
+                )}
+
                 {needsSetup && cardCount >= FRESH_DECK_CARDS && (
                     <DeckAdvisorSetupBanner
                         onSetup={() => setShowingSetup(true)}
@@ -832,15 +877,6 @@ function RouteComponent() {
                             moves={moves}
                             batch={swaps.data.suggestions.suggestions}
                             notes={swaps.data.suggestions.notes ?? []}
-                            lead={
-                                swaps.data.suggestions.commander_inferred
-                                    ? [
-                                          t("description.commander-inferred", {
-                                              name: swaps.data.suggestions.commander ?? "",
-                                          }),
-                                      ]
-                                    : []
-                            }
                             cards={suggestionCards}
                             cardsState={suggestionCardsState}
                             onRetryCards={retrySuggestionCards}
@@ -961,7 +997,16 @@ function RouteComponent() {
                     detected={detectedThemes}
                 />
             </div>
-            {swipe && target !== null && (
+            {swipe && target !== null && noCommander && !swipeAnyway && (
+                <DeckAdvisorSwipeGate
+                    guess={guess}
+                    choices={choices}
+                    onMake={makeCommander}
+                    onAnyway={() => setSwipeAnyway(true)}
+                    onClose={() => navigate({ search: (prev) => ({ ...prev, swipe: undefined }) })}
+                />
+            )}
+            {swipe && target !== null && (!noCommander || swipeAnyway) && (
                 <DeckAdvisorSwipe
                     moves={swipeMoves}
                     groups={swipeGroups}

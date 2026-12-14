@@ -8,6 +8,7 @@ have. Only `test_api_lifespan.py` may use `with TestClient(...)`.
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
 from deck_lab.api import (
@@ -564,6 +565,34 @@ def test_post_suggestions_schedules_a_warm_for_every_cold_commander(monkeypatch)
     assert response.status_code == 200
     assert warmed == ["cold-cmdr-oid", "cold-extra-oid"]
     assert seen["allow_network"] is False
+
+
+def test_post_swaps_schedules_a_warm_for_an_inferred_commander(monkeypatch):
+    """A deck without a commander warms the one the graph will guess."""
+    from deck_lab import api as api_module
+    from deck_lab import graph
+
+    warmed: list[str] = []
+    monkeypatch.setattr(graph, "has_recommendations", lambda oid: False)
+    monkeypatch.setattr(
+        graph, "find_commander", lambda deck: {"oracle_id": "guess-oid", "name": "Guess"}
+    )
+    monkeypatch.setattr(api_module, "_schedule_warm", lambda oid: warmed.append(oid) or "warming")
+
+    seen: dict = {}
+
+    def fake_run_swaps(*args, **kwargs):
+        seen["cold_seats"] = kwargs.get("cold_seats")
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(api_module, "run_swaps", fake_run_swaps)
+
+    body = {"cards": [{"oracle_id": "guess-oid"}, {"oracle_id": "other-oid"}]}
+    with pytest.raises(RuntimeError):
+        client.post("/swaps", json=body)
+
+    assert warmed == ["guess-oid"]
+    assert seen["cold_seats"] == ("guess-oid",)
 
 
 # --- pool restriction -----------------------------------------------------

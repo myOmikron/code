@@ -75,3 +75,46 @@ export function canBeCommander(card: CommanderCandidate): boolean {
     const ordinary = type.includes("legendary") && (type.includes("creature") || type.includes("background"));
     return ordinary || /can be your commander/i.test(card.oracleText);
 }
+
+/**
+ * Whether a card can be a deck's only commander.
+ *
+ * A Background is allowed in the command zone only beside a commander that
+ * chooses one, so it never leads alone.
+ *
+ * @param card the card being considered
+ *
+ * @returns whether the card may lead the deck by itself
+ */
+export function canLeadAlone(card: CommanderCandidate): boolean {
+    const subtypes = card.typeLine.split("—")[1] ?? "";
+    return canBeCommander(card) && !/\bBackground\b/.test(subtypes);
+}
+
+/** The deck slot data {@link commanderCandidates} reads */
+export type CandidateSlot = {
+    /** The zone the slot sits in */
+    zone: string;
+    /** The card, when the catalog knows it */
+    card?: { name: string; type_line: string } | null;
+};
+
+/**
+ * The cards in a deck without a commander that could lead it, by name.
+ *
+ * Only legendary creatures are found: the deck's catalog data has no rules
+ * text, so a card that grants itself the command zone there is missed.
+ *
+ * @param cards the deck's slots
+ *
+ * @returns the slots, none when the deck has a commander
+ */
+export function commanderCandidates<T extends CandidateSlot>(cards: Array<T>): Array<T> {
+    if (cards.some((slot) => slot.zone === "Commander")) return [];
+    return cards
+        .filter((slot) => {
+            const type = slot.card?.type_line.toLocaleLowerCase() ?? "";
+            return slot.zone === "Main" && type.includes("legendary") && type.includes("creature");
+        })
+        .sort((a, b) => (a.card?.name ?? "").localeCompare(b.card?.name ?? ""));
+}
