@@ -76,19 +76,89 @@ export function canBeCommander(card: CommanderCandidate): boolean {
     return ordinary || /can be your commander/i.test(card.oracleText);
 }
 
+/** The card data {@link canPair} reads */
+export type PairCandidate = CommanderCandidate & {
+    /** The card's name, both faces where it has two */
+    name: string;
+};
+
+/** The abilities that let a card share the command zone */
+type Pairing = {
+    partner: boolean;
+    partnerWith: string | null;
+    group: string | null;
+    background: boolean;
+    choosesBackground: boolean;
+    doctor: boolean;
+    companion: boolean;
+};
+
 /**
- * Whether a card can be a deck's only commander.
+ * Reads a card's pairing abilities off its type line and rules text.
  *
- * A Background is allowed in the command zone only beside a commander that
- * chooses one, so it never leads alone.
+ * @param card the card
  *
- * @param card the card being considered
- *
- * @returns whether the card may lead the deck by itself
+ * @returns what it pairs with
  */
-export function canLeadAlone(card: CommanderCandidate): boolean {
-    const subtypes = card.typeLine.split("—")[1] ?? "";
-    return canBeCommander(card) && !/\bBackground\b/.test(subtypes);
+function pairing(card: CommanderCandidate): Pairing {
+    const found: Pairing = {
+        partner: false,
+        partnerWith: null,
+        group: null,
+        background: card.typeLine.includes("Background") && card.typeLine.includes("Enchantment"),
+        choosesBackground: false,
+        doctor: card.typeLine.includes("Time Lord Doctor"),
+        companion: false,
+    };
+    for (const raw of card.oracleText.replaceAll(" // ", "\n").split("\n")) {
+        const line = raw.split("(")[0].trim().replaceAll("’", "'");
+        if (line === "Partner") found.partner = true;
+        else if (line.startsWith("Partner with ")) found.partnerWith = line.slice("Partner with ".length).trim();
+        else if (line.startsWith("Partner—")) found.group = line.slice("Partner—".length).trim();
+        else if (line === "Friends forever") found.group = "Friends forever";
+        else if (line === "Choose a Background") found.choosesBackground = true;
+        else if (line === "Doctor's companion") found.companion = true;
+    }
+    return found;
+}
+
+/**
+ * The one card a "Partner with" commander names.
+ *
+ * @param card the commander
+ *
+ * @returns the partner's name, `null` when it names none
+ */
+export function partnerWith(card: CommanderCandidate): string | null {
+    return pairing(card).partnerWith;
+}
+
+/**
+ * Whether two cards may share the command zone: Partner, Partner with, the
+ * Partner groups such as Friends forever, a Background with a commander that
+ * chooses one, and a Doctor with their companion.
+ *
+ * @param lead the commander already there
+ * @param other the card that would join it
+ *
+ * @returns whether both may lead the deck together
+ */
+export function canPair(lead: PairCandidate, other: PairCandidate): boolean {
+    if (lead.name === other.name) return false;
+    const a = pairing(lead);
+    const b = pairing(other);
+    const front = (card: PairCandidate) => card.name.split(" // ")[0];
+    if (a.partnerWith !== null || b.partnerWith !== null) {
+        return a.partnerWith === front(other) || b.partnerWith === front(lead);
+    }
+    return (
+        (a.partner && b.partner) ||
+        (a.group !== null && a.group === b.group) ||
+        (a.choosesBackground && b.background) ||
+        (a.background && b.choosesBackground) ||
+        (a.companion && b.doctor) ||
+        (a.doctor && b.companion)
+    );
 }
 
 /** The deck slot data {@link commanderCandidates} reads */

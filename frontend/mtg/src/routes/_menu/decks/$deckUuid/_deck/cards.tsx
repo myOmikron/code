@@ -46,10 +46,10 @@ import { canFoil, onlyFoil } from "src/utils/deck-foil";
 import type { TagColor, TagIconName } from "src/utils/deck-tags";
 import { useShortcuts } from "src/utils/use-shortcuts";
 import { formatCurrency } from "src/utils/format";
-import { parseCardUrl, resolveCardUrl, resolvePrintings } from "src/utils/scryfall";
+import { parseCardUrl, resolveCardUrl, resolvePrintings, searchPrintings } from "src/utils/scryfall";
 import { provisionalPrinting } from "src/utils/provisional-printing";
 import type { Printing } from "src/utils/scryfall";
-import { canBeCommander, canLeadAlone } from "src/utils/commander";
+import { canBeCommander, canPair, partnerWith } from "src/utils/commander";
 import { useAccount } from "src/context/account";
 import { useDeckViewSettings } from "src/utils/deck-view-settings";
 import { DeckViewDialog } from "src/components/deck-view-dialog";
@@ -573,16 +573,17 @@ function RouteComponent() {
     /**
      * Files one copy of a printing into the current zone
      *
-     * A new Deck entry is foil when the printing was only made foil. The first
-     * card of an empty Commander deck goes into the command zone when it can
-     * lead the deck.
+     * A new Deck entry is foil when the printing was only made foil. In a
+     * Commander deck, a card goes into the command zone instead when it is the
+     * first card and can be a commander, or when it pairs with the one
+     * commander already there.
      *
      * @param printing the card to file
      * @param anyPrinting whether a Deck entry of the same card in another
      *   printing takes the copy, as it does for a hit of the search
      *
      * @returns `filed` when the card went where it was asked, `rejected` when
-     *   the zone's own rules refused it and `led` when it became the commander;
+     *   the zone's own rules refused it and `led` when it went into the command zone;
      *   the last two toast themselves
      */
     async function add(printing: Printing, anyPrinting: boolean = false): Promise<"filed" | "rejected" | "led"> {
@@ -590,8 +591,15 @@ function RouteComponent() {
             notify.error(t("toast.not-a-commander"));
             return "rejected";
         }
-        if (deck.format === "commander" && zone === "Main" && resolved.length === 0 && canLeadAlone(printing)) {
-            return addFirst(printing);
+        const commandZone = resolved.filter((slot) => slot.zone === "Commander");
+        if (
+            deck.format === "commander" &&
+            zone === "Main" &&
+            canBeCommander(printing) &&
+            (resolved.length === 0 || commandZone.length === 1) &&
+            !resolved.some((slot) => slot.card?.name === printing.name)
+        ) {
+            return addToCommandZone(printing);
         }
         // A second copy raises the count of the slot that is already there
         // rather than opening another one beside it: two rows of the same card
@@ -620,40 +628,76 @@ function RouteComponent() {
     }
 
     /**
-     * Files the first card of an empty Commander deck into the command zone
+     * Files a card into the command zone when it may lead the deck, else into the main deck
      *
-     * Decided in the write queue against the deck as it is then, so a second
-     * add clicked before the first landed goes into the main deck.
+     * It leads an empty deck, or joins the one commander there when the two
+     * pair. A "Partner with" commander brings the card it names along. Decided
+     * in the write queue against the deck as it is then, so a second add
+     * clicked before the first landed sees the first.
      *
-     * @param printing a card that can lead the deck
+     * @param printing a card that can be a commander
      *
-     * @returns `led` when it became the commander, `filed` when the deck was no longer empty
+     * @returns `led` when it went into the command zone, `filed` when it went into the main deck
      */
-    async function addFirst(printing: Printing): Promise<"filed" | "led"> {
-        const filed: { led: DeckCardResponse | null } = { led: null };
+    async function addToCommandZone(printing: Printing): Promise<"filed" | "led"> {
+        const filed: { led: Array<DeckCardResponse>; joins: string | null; partner: string | null } = {
+            led: [],
+            joins: null,
+            partner: null,
+        };
         await serial(async () => {
             const { cards: now } = await Api.decks.cards.list(deckUuid);
+            const leads = now.filter((slot) => slot.zone === "Commander");
+            let into: DeckZone = now.length === 0 ? "Commander" : "Main";
+            if (leads.length === 1 && !now.some((slot) => slot.card?.name === printing.name)) {
+                const lead = (await resolvePrintings([leads[0].printing])).get(leads[0].printing);
+                if (lead !== undefined && canPair(lead, printing)) {
+                    into = "Commander";
+                    filed.joins = lead.name;
+                }
+            }
             const added = await Api.decks.cards.add(deckUuid, {
                 printing: printing.id,
                 quantity: 1,
-                zone: now.length === 0 ? "Commander" : "Main",
+                zone: into,
                 foil: defaultFoil(printing.finishes),
             });
-            if (added.zone === "Commander") filed.led = added;
+            if (added.zone === "Commander") filed.led.push(added);
+
+            const named = into === "Commander" && filed.joins === null ? partnerWith(printing) : null;
+            const [partner] = named === null ? [] : await searchPrintings(`!"${named}"`, undefined, "cards");
+            if (partner !== undefined) {
+                const brought = await Api.decks.cards.add(deckUuid, {
+                    printing: partner.id,
+                    quantity: 1,
+                    zone: "Commander",
+                    foil: defaultFoil(partner.finishes),
+                });
+                filed.led.push(brought);
+                filed.partner = partner.name;
+            }
             await refresh();
         });
-        const slot = filed.led;
-        if (slot === null) return "filed";
+        if (filed.led.length === 0) return "filed";
+
+        const message =
+            filed.joins !== null
+                ? tg("toast.joins-commander", { name: printing.name, commander: filed.joins })
+                : filed.partner !== null
+                  ? tg("toast.made-commanders", { first: printing.name, second: filed.partner })
+                  : tg("toast.made-commander", { name: printing.name });
         notify.success(
             <span className={"flex flex-wrap items-center gap-3"}>
-                {tg("toast.made-commander", { name: printing.name })}
+                {message}
                 <button
                     type={"button"}
                     className={"font-semibold underline underline-offset-2"}
                     onClick={() => {
                         notify.dismiss();
                         void serial(async () => {
-                            await Api.decks.cards.update(deckUuid, slot.uuid, { zone: "Main" });
+                            for (const slot of filed.led) {
+                                await Api.decks.cards.update(deckUuid, slot.uuid, { zone: "Main" });
+                            }
                             await refresh();
                         });
                     }}

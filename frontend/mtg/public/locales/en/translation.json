@@ -171,8 +171,10 @@
     "toast": {
         "account-locked": "Your account is locked.",
         "bracket-detected": "Bracket {{number}} claimed from the cards",
+        "joins-commander": "{{name}} joins {{commander}} in the command zone",
         "logged-out": "Signed out",
         "made-commander": "{{name}} is your Commander",
+        "made-commanders": "{{first}} and {{second}} are your Commanders",
         "session-expired": "Session expired, please sign in again",
         "share-link-copied": "Link copied",
         "share-link-copy-failed": "The link could not be copied.",
