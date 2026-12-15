@@ -1,0 +1,164 @@
+/* PROTOTYPE — throwaway. School A · Astrolabium: night ink, aged brass, a turning rete. */
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Unicase:wght@400;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap");
+
+.astro {
+    --ink: #070b17;
+    --ink-2: #0c1326;
+    --brass: #b89b5e;
+    --brass-hi: #e6cf93;
+    --brass-lo: rgb(184 155 94 / 0.35);
+    --star: #e8e4d8;
+    --dim: #9a9686;
+    --frost: #8fc7d9;
+    min-height: 100%;
+    color: var(--star);
+    font-family: "Cormorant Garamond", serif;
+    font-size: 1.08rem;
+    background:
+        radial-gradient(1px 1px at 12% 18%, rgb(232 228 216 / 0.7), transparent 60%),
+        radial-gradient(1px 1px at 73% 9%, rgb(232 228 216 / 0.55), transparent 60%),
+        radial-gradient(1.5px 1.5px at 41% 63%, rgb(232 228 216 / 0.5), transparent 60%),
+        radial-gradient(1px 1px at 88% 71%, rgb(232 228 216 / 0.6), transparent 60%),
+        radial-gradient(1px 1px at 27% 86%, rgb(232 228 216 / 0.45), transparent 60%),
+        radial-gradient(1px 1px at 58% 31%, rgb(143 199 217 / 0.5), transparent 60%),
+        radial-gradient(ellipse 80% 60% at 50% 30%, #0f1730 0%, transparent 70%), linear-gradient(var(--ink-2), #050811);
+    background-attachment: fixed;
+}
+/* A second, sparser field that repeats, so the stars do not end at the fold */
+.astro::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(1px 1px at 20px 30px, rgb(232 228 216 / 0.35), transparent 50%),
+        radial-gradient(1px 1px at 140px 90px, rgb(232 228 216 / 0.25), transparent 50%),
+        radial-gradient(1px 1px at 230px 190px, rgb(232 228 216 / 0.3), transparent 50%),
+        radial-gradient(1px 1px at 90px 240px, rgb(232 228 216 / 0.2), transparent 50%);
+    background-size: 270px 270px;
+}
+.astro > * {
+    position: relative;
+}
+.astro-caps {
+    font-family: "Cormorant Unicase", serif;
+    letter-spacing: 0.08em;
+}
+.astro-mono {
+    font-family: "IBM Plex Mono", monospace;
+    font-variant-numeric: tabular-nums;
+}
+.astro-label {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--brass);
+}
+.astro-rule {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--brass) 15%, var(--brass) 85%, transparent);
+    opacity: 0.55;
+}
+/* A brass-framed plate: hairline, inner hairline, nothing glossy */
+.astro-plate {
+    background: rgb(8 12 25 / 0.78);
+    border: 1px solid var(--brass-lo);
+    box-shadow:
+        inset 0 0 0 3px rgb(8 12 25 / 0.9),
+        inset 0 0 0 4px rgb(184 155 94 / 0.16);
+}
+.astro-link {
+    color: var(--brass-hi);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s;
+}
+.astro-link:hover {
+    border-color: var(--brass-hi);
+}
+.astro-nav a {
+    color: var(--dim);
+    transition: color 0.2s;
+}
+.astro-nav a:hover,
+.astro-nav a[data-on="true"] {
+    color: var(--brass-hi);
+}
+.astro-nav a[data-on="true"] .astro-nav-rune {
+    background: var(--brass);
+    color: var(--ink);
+}
+.astro-nav-rune {
+    display: inline-grid;
+    place-items: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--brass-lo);
+    font-size: 0.95rem;
+    transition:
+        background 0.2s,
+        color 0.2s;
+}
+.astro-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--brass-lo);
+    padding: 0.45rem 0.2rem;
+    color: var(--star);
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.85rem;
+    outline: none;
+}
+.astro-input:focus {
+    border-color: var(--brass-hi);
+}
+.astro-input::placeholder {
+    color: #5f5d55;
+}
+.astro-btn {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    border: 1px solid var(--brass-lo);
+    color: var(--brass-hi);
+    font-family: "IBM Plex Mono", monospace;
+    transition:
+        background 0.15s,
+        color 0.15s;
+}
+.astro-btn:hover {
+    background: var(--brass);
+    color: var(--ink);
+}
+.astro-row {
+    transition: background 0.15s;
+}
+.astro-row:hover,
+.astro-row[data-on="true"] {
+    background: rgb(184 155 94 / 0.09);
+}
+/* Stars on the dials: a glint on hover */
+.astro-star {
+    cursor: pointer;
+    transition: transform 0.25s;
+    transform-box: fill-box;
+    transform-origin: center;
+}
+.astro-star:hover,
+.astro-star:focus-visible,
+.astro-star[data-on="true"] {
+    transform: scale(1.45);
+    outline: none;
+}
+.astro-art {
+    filter: saturate(0.75) contrast(1.05) sepia(0.15);
+}
+.astro-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--brass-lo) transparent;
+}

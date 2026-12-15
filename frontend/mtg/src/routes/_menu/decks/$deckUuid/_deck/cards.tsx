@@ -66,6 +66,8 @@ import { useWriteQueue } from "src/utils/use-write-queue";
 import { readShelfCollections } from "src/utils/shelf-collections";
 import { deckRights, tagWritable } from "src/utils/deck-rights";
 import { defaultFoil } from "src/utils/default-finish";
+import { ArcanaBuildPrototype } from "src/prototype-arcana";
+import { OFFLINE, isOffline, offline } from "src/prototype-arcana/offline";
 
 /**
  * The zones the search's "already in" filter looks through.
@@ -95,6 +97,8 @@ export type DeckSearch = {
     card?: string;
     /** Whether the Physical deck dialog is open */
     physical?: true;
+    /** PROTOTYPE: which arcana variant of the page is shown, see src/prototype-arcana */
+    variant?: string;
 };
 
 export const Route = createFileRoute("/_menu/decks/$deckUuid/_deck/cards")({
@@ -106,10 +110,28 @@ export const Route = createFileRoute("/_menu/decks/$deckUuid/_deck/cards")({
         zone: ZONE_ORDER.find((option) => option === search.zone),
         card: typeof search.card === "string" && search.card !== "" ? search.card : undefined,
         physical: search.physical === true || search.physical === "true" ? true : undefined,
+        variant: typeof search.variant === "string" ? search.variant : undefined,
     }),
-    loader: ({ params }) => Api.decks.cards.list(params.deckUuid),
-    component: RouteComponent,
+    loaderDeps: ({ search }) => ({ variant: search.variant }),
+    loader: async ({ params, deps }) =>
+        (await offline(deps.variant)) ? OFFLINE : Api.decks.cards.list(params.deckUuid),
+    component: PrototypeHost,
 });
+
+/**
+ * PROTOTYPE: swaps the page for an arcana variant in the dev server only.
+ *
+ * @returns the page, or the variant the url asks for
+ */
+function PrototypeHost() {
+    const list = Route.useLoaderData();
+    const frame = useLoaderData({ from: "/_menu/decks/$deckUuid/_deck" });
+    const { variant } = Route.useSearch();
+    if (!import.meta.env.DEV) return <RouteComponent />;
+    const data =
+        isOffline(list) || isOffline(frame) ? null : { deck: frame.deck, formats: frame.formats, cards: list.cards };
+    return <ArcanaBuildPrototype variant={variant} data={data} current={<RouteComponent />} />;
+}
 
 /**
  * Building a deck: the search on one side, what is in it on the other.
