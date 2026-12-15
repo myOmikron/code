@@ -1233,6 +1233,10 @@ export interface BracketFlagsEntryResponse {
      */
     extra_turns: boolean;
     /**
+     * Whether the card is a Permanent Fast Mana Game Changer
+     */
+    fast_mana: boolean;
+    /**
      * Whether Wizards lists the card as a Game Changer
      */
     game_changer: boolean;
@@ -1285,6 +1289,10 @@ export interface BracketRulesResponse {
      * Whether mass land denial is expected to stay out
      */
     mass_land_denial: boolean;
+    /**
+     * How many of those may be Permanent Fast Mana, `null` for no limit
+     */
+    max_fast_mana?: number | null;
     /**
      * How many Game Changers may be played, `null` for no limit
      */
@@ -1931,14 +1939,10 @@ export interface CollectionTotalsResponse {
 /**
  * How much combo play a bracket tolerates
  * 
- * Same three-step shape as [`ExtraTurnRule`] and for the same reason: the rule Exhibition states ("no intentional infinite combos") is stricter than the one Core states ("none of two cards"), so a deck holding a three card line sits in Core rather than in Exhibition. Upgraded's published rule is about how *early* a two card combo goes off, which nothing here can read, so it tolerates them outright — the same judgement call the table makes.
+ * Brackets 1 to 3 play no two-card combo; a longer line is the table's judgement, not the deck's. The top two ask nothing.
  * @export
  */
 export const ComboRule = {
-    /**
-    * No complete combo of any length
-    */
-    none: 'none',
     /**
     * Combos, as long as none of them is two cards
     */
@@ -2617,11 +2621,17 @@ export interface DeckCardCatalogResponse {
      */
     color_identity: string;
     /**
-     * Whether the card takes extra turns, which brackets 1 and 2 play none of
+     * Whether the card takes extra turns, which brackets 1 to 3 play only one of
      * 
      * Derived like [`Self::mass_land_denial`], with the same caveat.
      */
     extra_turns: boolean;
+    /**
+     * Whether the card is a Game Changer of the Permanent Fast Mana category
+     * 
+     * Brackets 3 and 4 cap these apart from the other Game Changers.
+     */
+    fast_mana: boolean;
     /**
      * The finishes this printing exists in, as Scryfall spells them
      */
@@ -2671,7 +2681,7 @@ export interface DeckCardCatalogResponse {
     /**
      * Whether the card denies lands en masse
      * 
-     * Derived from the rules text when the catalog is synced, not stored as the text itself. Brackets 1 to 3 play none of these, so the legality band checks a claimed bracket against it. Detection errs toward silence: a card the patterns miss raises no warning, which is the right way for a warning to fail.
+     * Derived from the rules text when the catalog is synced, not stored as the text itself. Brackets 1 to 4 play none of these, so the legality band checks a claimed bracket against it. Detection errs toward silence: a card the patterns miss raises no warning, which is the right way for a warning to fail.
      */
     mass_land_denial: boolean;
     /**
@@ -3765,14 +3775,10 @@ export type ErrorConstant = typeof ErrorConstant[keyof typeof ErrorConstant];
 /**
  * How much extra-turn play a bracket tolerates
  * 
- * Three values rather than a yes/no, because the published rule is not one: Exhibition plays no extra turns at all, Core and Upgraded ask only that they are not *chained*, and the top two ask nothing. A single Time Warp is a legal Core card, so a boolean here could only be wrong in one direction or the other.
+ * Brackets 1 to 3 ask that a deck does not intend to take more than one extra turn, which is read as "not two extra-turn cards"; the top two ask nothing. A single Time Warp is a legal Battlecruiser card, so a yes/no about the card itself would be wrong.
  * @export
  */
 export const ExtraTurnRule = {
-    /**
-    * No extra turns at all
-    */
-    none: 'none',
     /**
     * Extra turns, as long as the deck cannot take them back to back
     */

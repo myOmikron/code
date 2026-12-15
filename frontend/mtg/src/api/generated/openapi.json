@@ -18697,6 +18697,10 @@
                         "description": "Whether the card takes extra turns",
                         "type": "boolean"
                     },
+                    "fast_mana": {
+                        "description": "Whether the card is a Permanent Fast Mana Game Changer",
+                        "type": "boolean"
+                    },
                     "game_changer": {
                         "description": "Whether Wizards lists the card as a Game Changer",
                         "type": "boolean"
@@ -18713,6 +18717,7 @@
                 },
                 "required": [
                     "extra_turns",
+                    "fast_mana",
                     "game_changer",
                     "id",
                     "mass_land_denial"
@@ -18774,6 +18779,13 @@
                     "mass_land_denial": {
                         "description": "Whether mass land denial is expected to stay out",
                         "type": "boolean"
+                    },
+                    "max_fast_mana": {
+                        "nullable": true,
+                        "description": "How many of those may be Permanent Fast Mana, `null` for no limit",
+                        "type": "integer",
+                        "minimum": 0.0,
+                        "format": "uint8"
                     },
                     "max_game_changers": {
                         "nullable": true,
@@ -19721,15 +19733,8 @@
                 "format": "uuid"
             },
             "ComboRule": {
-                "description": "How much combo play a bracket tolerates\n\nSame three-step shape as [`ExtraTurnRule`] and for the same reason: the rule Exhibition states (\"no intentional infinite combos\") is stricter than the one Core states (\"none of two cards\"), so a deck holding a three card line sits in Core rather than in Exhibition. Upgraded's published rule is about how *early* a two card combo goes off, which nothing here can read, so it tolerates them outright — the same judgement call the table makes.",
+                "description": "How much combo play a bracket tolerates\n\nBrackets 1 to 3 play no two-card combo; a longer line is the table's judgement, not the deck's. The top two ask nothing.",
                 "oneOf": [
-                    {
-                        "description": "No complete combo of any length",
-                        "type": "string",
-                        "enum": [
-                            "none"
-                        ]
-                    },
                     {
                         "description": "Combos, as long as none of them is two cards",
                         "type": "string",
@@ -20714,7 +20719,11 @@
                         "type": "string"
                     },
                     "extra_turns": {
-                        "description": "Whether the card takes extra turns, which brackets 1 and 2 play none of\n\nDerived like [`Self::mass_land_denial`], with the same caveat.",
+                        "description": "Whether the card takes extra turns, which brackets 1 to 3 play only one of\n\nDerived like [`Self::mass_land_denial`], with the same caveat.",
+                        "type": "boolean"
+                    },
+                    "fast_mana": {
+                        "description": "Whether the card is a Game Changer of the Permanent Fast Mana category\n\nBrackets 3 and 4 cap these apart from the other Game Changers.",
                         "type": "boolean"
                     },
                     "finishes": {
@@ -20769,7 +20778,7 @@
                         "format": "double"
                     },
                     "mass_land_denial": {
-                        "description": "Whether the card denies lands en masse\n\nDerived from the rules text when the catalog is synced, not stored as the text itself. Brackets 1 to 3 play none of these, so the legality band checks a claimed bracket against it. Detection errs toward silence: a card the patterns miss raises no warning, which is the right way for a warning to fail.",
+                        "description": "Whether the card denies lands en masse\n\nDerived from the rules text when the catalog is synced, not stored as the text itself. Brackets 1 to 4 play none of these, so the legality band checks a claimed bracket against it. Detection errs toward silence: a card the patterns miss raises no warning, which is the right way for a warning to fail.",
                         "type": "boolean"
                     },
                     "name": {
@@ -20830,6 +20839,7 @@
                     "collector_number",
                     "color_identity",
                     "extra_turns",
+                    "fast_mana",
                     "finishes",
                     "game_changer",
                     "lang",
@@ -22349,15 +22359,8 @@
                 ]
             },
             "ExtraTurnRule": {
-                "description": "How much extra-turn play a bracket tolerates\n\nThree values rather than a yes/no, because the published rule is not one: Exhibition plays no extra turns at all, Core and Upgraded ask only that they are not *chained*, and the top two ask nothing. A single Time Warp is a legal Core card, so a boolean here could only be wrong in one direction or the other.",
+                "description": "How much extra-turn play a bracket tolerates\n\nBrackets 1 to 3 ask that a deck does not intend to take more than one extra turn, which is read as \"not two extra-turn cards\"; the top two ask nothing. A single Time Warp is a legal Battlecruiser card, so a yes/no about the card itself would be wrong.",
                 "oneOf": [
-                    {
-                        "description": "No extra turns at all",
-                        "type": "string",
-                        "enum": [
-                            "none"
-                        ]
-                    },
                     {
                         "description": "Extra turns, as long as the deck cannot take them back to back",
                         "type": "string",

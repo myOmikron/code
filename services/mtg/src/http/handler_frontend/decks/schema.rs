@@ -710,6 +710,8 @@ pub struct BracketRulesResponse {
     pub slug: String,
     /// How many Game Changers may be played, `null` for no limit
     pub max_game_changers: Option<u8>,
+    /// How many of those may be Permanent Fast Mana, `null` for no limit
+    pub max_fast_mana: Option<u8>,
     /// Whether mass land denial is expected to stay out
     pub mass_land_denial: bool,
     /// How much extra-turn play the bracket tolerates
@@ -840,15 +842,19 @@ pub struct DeckCardCatalogResponse {
     /// The curated list behind the Commander brackets, refreshed with the
     /// catalog. A deck's bracket is checked against how many of these it plays.
     pub game_changer: bool,
+    /// Whether the card is a Game Changer of the Permanent Fast Mana category
+    ///
+    /// Brackets 3 and 4 cap these apart from the other Game Changers.
+    pub fast_mana: bool,
     /// Whether the card denies lands en masse
     ///
     /// Derived from the rules text when the catalog is synced, not stored as
-    /// the text itself. Brackets 1 to 3 play none of these, so the legality
+    /// the text itself. Brackets 1 to 4 play none of these, so the legality
     /// band checks a claimed bracket against it. Detection errs toward
     /// silence: a card the patterns miss raises no warning, which is the
     /// right way for a warning to fail.
     pub mass_land_denial: bool,
-    /// Whether the card takes extra turns, which brackets 1 and 2 play none of
+    /// Whether the card takes extra turns, which brackets 1 to 3 play only one of
     ///
     /// Derived like [`Self::mass_land_denial`], with the same caveat.
     pub extra_turns: bool,
@@ -1147,6 +1153,7 @@ impl From<&'static BracketRules> for BracketRulesResponse {
             number: rules.number,
             slug: rules.slug.to_owned(),
             max_game_changers: rules.max_game_changers,
+            max_fast_mana: rules.max_fast_mana,
             mass_land_denial: rules.mass_land_denial,
             extra_turns: rules.extra_turns,
             combos: rules.combos,
@@ -1179,6 +1186,7 @@ impl From<ListedDeckCard> for DeckCardCatalogResponse {
             finishes: split_list(&card.finishes),
             produced_mana: card.produced_mana.chars().map(String::from).collect(),
             game_changer: card.game_changer,
+            fast_mana: card.fast_mana,
             mass_land_denial: card.mass_land_denial,
             extra_turns: card.extra_turns,
             reserved: card.reserved,

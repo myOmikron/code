@@ -353,22 +353,19 @@ export function DeckAdvisorGoals({
                                                 ? t("label.game-changers-any")
                                                 : t("label.game-changers-max", { count: rules.max_game_changers })}
                                         </Badge>
+                                        {rules.max_game_changers !== 0 && rules.max_fast_mana != null && (
+                                            <Badge color={"zinc"}>
+                                                {t("label.fast-mana-max", { count: rules.max_fast_mana })}
+                                            </Badge>
+                                        )}
                                         {!rules.mass_land_denial && (
                                             <Badge color={"zinc"}>{t("label.no-mass-land-denial")}</Badge>
                                         )}
                                         {rules.extra_turns !== "any" && (
-                                            <Badge color={"zinc"}>
-                                                {rules.extra_turns === "none"
-                                                    ? t("label.no-extra-turns")
-                                                    : t("label.no-extra-turn-chains")}
-                                            </Badge>
+                                            <Badge color={"zinc"}>{t("label.no-extra-turn-chains")}</Badge>
                                         )}
                                         {rules.combos !== "any" && (
-                                            <Badge color={"zinc"}>
-                                                {rules.combos === "none"
-                                                    ? t("label.no-combos")
-                                                    : t("label.no-two-card-combos")}
-                                            </Badge>
+                                            <Badge color={"zinc"}>{t("label.no-two-card-combos")}</Badge>
                                         )}
                                     </div>
                                 )}

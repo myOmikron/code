@@ -1,11 +1,11 @@
 //! Which cards keep a deck out of a lower Commander bracket.
 //!
-//! The bracket system's own rules: brackets 1 and 2 play no mass land denial
-//! and no extra-turn spells, and bracket 3 still plays no mass land denial. So
+//! The bracket system's own rules: brackets 1 to 4 play no mass land denial,
+//! and brackets 1 to 3 do not intend to take more than one extra turn. So
 //! claiming a bracket the deck does not meet is a contradiction the legality
 //! band should say out loud, the way it already does for game changers.
 //!
-//! Game changers need no detection — Scryfall publishes the official list as a
+//! Game changers need no detection: Scryfall publishes the official list as a
 //! flag. These two do, and the honest place to do it is here, once per card
 //! while the catalog is synced: the answer is a property of the oracle card and
 //! never changes between syncs, so deriving it per page view would be the same
@@ -22,7 +22,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-/// Takes an extra turn — the bracket 1–2 prohibition
+/// Takes an extra turn, which brackets 1 to 3 play only one of
 ///
 /// Written against the printed wording ("takes an extra turn after this one"),
 /// which covers Time Warp through Nexus of Fate.
@@ -34,7 +34,7 @@ static EXTRA_TURN: LazyLock<Regex> = LazyLock::new(|| {
 static EXTRA_TURN_HATE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)can't take extra turns").expect("static pattern"));
 
-/// Mass land denial — prohibited through bracket 3
+/// Mass land denial, which brackets 1 to 4 play none of
 ///
 /// Each pattern is here for named cards: Armageddon and Ruination; Decree of
 /// Annihilation; Wildfire and Tectonic Break; Winter Orb and Rising Waters;

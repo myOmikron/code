@@ -214,6 +214,8 @@ pub struct BracketFlagsEntryResponse {
     pub id: Uuid,
     /// Whether Wizards lists the card as a Game Changer
     pub game_changer: bool,
+    /// Whether the card is a Permanent Fast Mana Game Changer
+    pub fast_mana: bool,
     /// Whether the card denies lands en masse
     pub mass_land_denial: bool,
     /// Whether the card takes extra turns
@@ -232,6 +234,7 @@ impl From<BracketFlags> for BracketFlagsEntryResponse {
         Self {
             id: flags.id,
             game_changer: flags.game_changer,
+            fast_mana: flags.fast_mana,
             mass_land_denial: flags.mass_land_denial,
             extra_turns: flags.extra_turns,
         }

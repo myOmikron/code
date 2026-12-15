@@ -176,7 +176,8 @@ Project decisions, not printed on cards, so no source.
 
 These stay as they are, in German or English: Hauptdeck, Sideboard, Mulligan, Starthand, Ramp,
 Removal, Tutor (Tutoren), Wincon, Finisher, Payoff, Stax, Game Changer, Foil, Bracket and its
-names (Exhibition, Core, Upgraded, Optimized, cEDH), and the Drop sizes (2-Drop, 6+-Drops).
+names (Exhibition, Battlecruiser, Clash, High-Power, Unlimited; Wizards, Commander Brackets Beta Update of 2026-12-14),
+and the Drop sizes (2-Drop, 6+-Drops).
 
 ## No German source
 

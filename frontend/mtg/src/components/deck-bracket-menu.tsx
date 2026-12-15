@@ -1,5 +1,5 @@
 import { ArrowPathIcon, CheckCircleIcon, ChevronDownIcon, ExclamationTriangleIcon } from "@heroicons/react/20/solid";
-import { LinkIcon, MapIcon, TrophyIcon } from "@heroicons/react/20/solid";
+import { BoltIcon, LinkIcon, MapIcon, TrophyIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import {
     Dropdown,
@@ -25,6 +25,7 @@ import type { Translate } from "src/utils/translate";
 export const RULE_ICONS: Record<BracketRuleCheck["kind"], ComponentType<SVGProps<SVGSVGElement>>> = {
     // The trophy the Game Changer marker already wears everywhere else.
     "game-changers": TrophyIcon,
+    "fast-mana": BoltIcon,
     "mass-land-denial": MapIcon,
     // Turns coming round again, which is what the rule is about.
     "extra-turns": ArrowPathIcon,
@@ -40,7 +41,7 @@ export type DeckBracketMenuProps = {
     brackets: Array<BracketRulesResponse>;
     /** Which bracket the deck claims, `null` when it claims none */
     bracket: number | null;
-    /** What the deck holds for each of the bracket's four rules */
+    /** What the deck holds for each of the bracket's rules */
     counts: BracketCounts;
     /** Records a claimed bracket */
     onChange: (bracket: number | null) => void;

@@ -487,6 +487,12 @@ function deckViolationLabel(t: Translate, violation: DeckViolation): string {
             return t("label.violation-commander", { have: violation.have, min: violation.min, max: violation.max });
         case "game-changers":
             return t("label.violation-game-changers", { have: violation.have, allowed: violation.allowed });
+        case "fast-mana":
+            return t("label.violation-fast-mana", {
+                count: violation.cards.length,
+                allowed: violation.allowed,
+                cards: violation.cards.join(", "),
+            });
         // The cards are named rather than counted: which ones they are is the
         // whole of the decision the reader has to make about them.
         case "mass-land-denial":
