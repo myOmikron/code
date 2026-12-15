@@ -334,16 +334,13 @@ pub fn has_commander(slug: &str) -> bool {
 
 /// How much extra-turn play a bracket tolerates
 ///
-/// Three values rather than a yes/no, because the published rule is not one:
-/// Exhibition plays no extra turns at all, Core and Upgraded ask only that
-/// they are not *chained*, and the top two ask nothing. A single Time Warp is
-/// a legal Core card, so a boolean here could only be wrong in one direction
-/// or the other.
+/// Brackets 1 to 3 ask that a deck does not intend to take more than one
+/// extra turn, which is read as "not two extra-turn cards"; the top two ask
+/// nothing. A single Time Warp is a legal Battlecruiser card, so a yes/no
+/// about the card itself would be wrong.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum ExtraTurnRule {
-    /// No extra turns at all
-    None,
     /// Extra turns, as long as the deck cannot take them back to back
     NoChaining,
     /// No limit
@@ -352,17 +349,11 @@ pub enum ExtraTurnRule {
 
 /// How much combo play a bracket tolerates
 ///
-/// Same three-step shape as [`ExtraTurnRule`] and for the same reason: the
-/// rule Exhibition states ("no intentional infinite combos") is stricter than
-/// the one Core states ("none of two cards"), so a deck holding a three card
-/// line sits in Core rather than in Exhibition. Upgraded's published rule is
-/// about how *early* a two card combo goes off, which nothing here can read,
-/// so it tolerates them outright — the same judgement call the table makes.
+/// Brackets 1 to 3 play no two-card combo; a longer line is the table's
+/// judgement, not the deck's. The top two ask nothing.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum ComboRule {
-    /// No complete combo of any length
-    None,
     /// Combos, as long as none of them is two cards
     NoTwoCard,
     /// No limit
@@ -371,12 +362,13 @@ pub enum ComboRule {
 
 /// What a Commander bracket asks of a deck
 ///
-/// Wizards' five brackets, from a themed pile to a tournament deck. Four of
-/// their conditions are read against the deck: Game Changers from Scryfall's
-/// curated flag, mass land denial and extra turns from the catalog flags
-/// derived in [`crate::utils::bracket_flags`], and complete combos from the
-/// graph advisor. Tutor density and how early a combo goes off remain
-/// judgements about how a deck *plays*, so they stay with the builder.
+/// Wizards' five brackets as of the beta update of 2026-12-14, from a themed
+/// pile to anything goes. Five of their conditions are read against the deck:
+/// Game Changers and the fast mana among them from Scryfall's curated flags,
+/// mass land denial and extra turns from the catalog flags derived in
+/// [`crate::utils::bracket_flags`], and two-card combos from the graph
+/// advisor. How many turns a deck sets up for remains a judgement about how
+/// it *plays*, so it stays with the builder.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct BracketRules {
     /// Which bracket, one to five
@@ -385,10 +377,12 @@ pub struct BracketRules {
     pub slug: &'static str,
     /// How many Game Changers may be played, `None` for no limit
     pub max_game_changers: Option<u8>,
+    /// How many of those Game Changers may be Permanent Fast Mana, `None` for no limit
+    pub max_fast_mana: Option<u8>,
     /// Whether the bracket permits mass land denial
     ///
-    /// Read as "is it allowed", which is what the values below say: bracket 1
-    /// holds `false` because it plays none. The wording matters — the
+    /// Read as "is it allowed", which is what the values below say: brackets 1
+    /// to 4 hold `false` because they play none. The wording matters: the
     /// legality band warns on `false`, so a reader who inverted this would
     /// silently invert every warning.
     pub mass_land_denial: bool,
@@ -404,38 +398,43 @@ pub const BRACKETS: [BracketRules; 5] = [
         number: 1,
         slug: "exhibition",
         max_game_changers: Some(0),
+        max_fast_mana: Some(0),
         mass_land_denial: false,
-        extra_turns: ExtraTurnRule::None,
-        combos: ComboRule::None,
+        extra_turns: ExtraTurnRule::NoChaining,
+        combos: ComboRule::NoTwoCard,
     },
     BracketRules {
         number: 2,
-        slug: "core",
+        slug: "battlecruiser",
         max_game_changers: Some(0),
+        max_fast_mana: Some(0),
         mass_land_denial: false,
         extra_turns: ExtraTurnRule::NoChaining,
         combos: ComboRule::NoTwoCard,
     },
     BracketRules {
         number: 3,
-        slug: "upgraded",
+        slug: "clash",
         max_game_changers: Some(3),
+        max_fast_mana: Some(0),
         mass_land_denial: false,
         extra_turns: ExtraTurnRule::NoChaining,
-        combos: ComboRule::Any,
+        combos: ComboRule::NoTwoCard,
     },
     BracketRules {
         number: 4,
-        slug: "optimized",
-        max_game_changers: None,
-        mass_land_denial: true,
+        slug: "high-power",
+        max_game_changers: Some(6),
+        max_fast_mana: Some(3),
+        mass_land_denial: false,
         extra_turns: ExtraTurnRule::Any,
         combos: ComboRule::Any,
     },
     BracketRules {
         number: 5,
-        slug: "cedh",
+        slug: "unlimited",
         max_game_changers: None,
+        max_fast_mana: None,
         mass_land_denial: true,
         extra_turns: ExtraTurnRule::Any,
         combos: ComboRule::Any,
@@ -475,23 +474,33 @@ mod tests {
     fn brackets_climb_from_none_to_no_limit() {
         assert_eq!(bracket(1).expect("one").max_game_changers, Some(0));
         assert_eq!(bracket(3).expect("three").max_game_changers, Some(3));
+        assert_eq!(bracket(4).expect("four").max_game_changers, Some(6));
         assert_eq!(bracket(5).expect("five").max_game_changers, None);
         assert!(bracket(0).is_none());
         assert!(bracket(6).is_none());
     }
 
-    /// The two rules that are not yes/no, at the rungs where they differ —
-    /// a Core deck may play an extra turn and a three card combo, and that is
-    /// the whole point of spelling them out in three steps.
     #[test]
-    fn core_tolerates_what_exhibition_does_not() {
-        let exhibition = bracket(1).expect("one");
-        let core = bracket(2).expect("two");
-        assert_eq!(exhibition.extra_turns, ExtraTurnRule::None);
-        assert_eq!(exhibition.combos, ComboRule::None);
-        assert_eq!(core.extra_turns, ExtraTurnRule::NoChaining);
-        assert_eq!(core.combos, ComboRule::NoTwoCard);
-        assert_eq!(bracket(3).expect("three").combos, ComboRule::Any);
+    fn fast_mana_opens_at_high_power() {
+        assert_eq!(bracket(3).expect("three").max_fast_mana, Some(0));
+        assert_eq!(bracket(4).expect("four").max_fast_mana, Some(3));
+        assert_eq!(bracket(5).expect("five").max_fast_mana, None);
+    }
+
+    #[test]
+    fn only_unlimited_plays_mass_land_denial() {
+        assert!(!bracket(4).expect("four").mass_land_denial);
+        assert!(bracket(5).expect("five").mass_land_denial);
+    }
+
+    #[test]
+    fn clash_keeps_two_card_combos_out() {
+        assert_eq!(bracket(3).expect("three").combos, ComboRule::NoTwoCard);
+        assert_eq!(
+            bracket(3).expect("three").extra_turns,
+            ExtraTurnRule::NoChaining
+        );
+        assert_eq!(bracket(4).expect("four").combos, ComboRule::Any);
         assert_eq!(bracket(4).expect("four").extra_turns, ExtraTurnRule::Any);
     }
 

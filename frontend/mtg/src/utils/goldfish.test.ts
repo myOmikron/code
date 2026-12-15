@@ -53,6 +53,7 @@ function slot(name: string, quantity: number, zone: DeckZone = "Main", typeLine 
             extra_turns: false,
             finishes: [],
             game_changer: false,
+            fast_mana: false,
             lang: "en",
             legal_formats: [],
             mana_value: 0,
