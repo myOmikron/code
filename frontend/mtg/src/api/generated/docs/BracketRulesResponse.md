@@ -10,6 +10,7 @@ Name | Type
 `combos` | [ComboRule](ComboRule.md)
 `extra_turns` | [ExtraTurnRule](ExtraTurnRule.md)
 `mass_land_denial` | boolean
+`max_fast_mana` | number
 `max_game_changers` | number
 `number` | number
 `slug` | string

@@ -37,7 +37,7 @@ pub mod resolve;
 const UPSERT_CHUNK: usize = 1024;
 
 /// The columns the upsert writes, in the order the parameters are bound
-const COLUMNS: [&str; 34] = [
+const COLUMNS: [&str; 35] = [
     "id",
     "oracle_id",
     "name",
@@ -68,6 +68,7 @@ const COLUMNS: [&str; 34] = [
     "price_eur_foil",
     "produced_mana",
     "game_changer",
+    "fast_mana",
     "mass_land_denial",
     "extra_turns",
     "reserved",
@@ -171,6 +172,9 @@ pub struct Printing {
     /// Whether Wizards lists the card as a Game Changer
     pub game_changer: bool,
 
+    /// Whether the card is a Permanent Fast Mana Game Changer
+    pub fast_mana: bool,
+
     /// Whether the card denies lands en masse
     pub mass_land_denial: bool,
 
@@ -244,6 +248,8 @@ pub struct BracketFlags {
     pub id: Uuid,
     /// Whether Wizards lists the card as a Game Changer
     pub game_changer: bool,
+    /// Whether the card is a Permanent Fast Mana Game Changer
+    pub fast_mana: bool,
     /// Whether the card denies lands en masse
     pub mass_land_denial: bool,
     /// Whether the card takes extra turns
@@ -341,6 +347,7 @@ impl Printing {
                 values.push(optional_i64(printing.price_eur_foil));
                 values.push(Value::String(&printing.produced_mana));
                 values.push(Value::Bool(printing.game_changer));
+                values.push(Value::Bool(printing.fast_mana));
                 values.push(Value::Bool(printing.mass_land_denial));
                 values.push(Value::Bool(printing.extra_turns));
                 values.push(Value::Bool(printing.reserved));
@@ -489,6 +496,7 @@ impl Printing {
             (
                 db::PrintingModel.id,
                 db::PrintingModel.game_changer,
+                db::PrintingModel.fast_mana,
                 db::PrintingModel.mass_land_denial,
                 db::PrintingModel.extra_turns,
             ),
@@ -503,13 +511,14 @@ impl Printing {
 
         Ok(rows
             .into_iter()
-            .filter(|(_, game_changer, mass_land_denial, extra_turns)| {
+            .filter(|(_, game_changer, _, mass_land_denial, extra_turns)| {
                 *game_changer || *mass_land_denial || *extra_turns
             })
             .map(
-                |(id, game_changer, mass_land_denial, extra_turns)| BracketFlags {
+                |(id, game_changer, fast_mana, mass_land_denial, extra_turns)| BracketFlags {
                     id,
                     game_changer,
+                    fast_mana,
                     mass_land_denial,
                     extra_turns,
                 },
