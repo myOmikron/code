@@ -287,7 +287,6 @@ function Probe() {
                 moves={moves}
                 batch={suggestions}
                 notes={[]}
-                lead={[]}
                 cards={cards}
                 cardsState={"ready"}
                 onRetryCards={() => {}}

@@ -13,7 +13,9 @@ import type { DateSessionResponse, DatingCardResponse } from "src/api/generated"
 import type { Suggestion } from "src/api/graph-generated";
 import { DatingBlindView } from "src/components/dating-blind-view";
 import { DatingDateView } from "src/components/dating-date-view";
+import { DeckAdvisorCommanderBanner } from "src/components/deck-advisor-commander-banner";
 import { DeckAdvisorSwipe } from "src/components/deck-advisor-swipe";
+import { DeckAdvisorSwipeGate } from "src/components/deck-advisor-swipe-gate";
 import type { Badge } from "src/utils/advisor-impact";
 import type { Move } from "src/utils/advisor-moves";
 import type { Printing } from "src/utils/scryfall";
@@ -239,6 +241,43 @@ function Probe() {
                 surprising={false}
                 onBuild={() => {}}
             />
+        );
+    }
+
+    const TWO_CHOICES = [
+        { uuid: "toxrill", name: "Toxrill, the Corrosive" },
+        { uuid: "umbris", name: "Umbris, Fear Manifest" },
+    ];
+
+    if (state === "swipe-gate" || state === "swipe-gate-one") {
+        return (
+            <DeckAdvisorSwipeGate
+                guess={"Toxrill, the Corrosive"}
+                choices={state === "swipe-gate" ? TWO_CHOICES : TWO_CHOICES.slice(1)}
+                onMake={async () => {}}
+                onAnyway={() => {}}
+                onClose={() => {}}
+            />
+        );
+    }
+
+    if (state === "commander-banner") {
+        return (
+            <div className={"flex flex-col gap-4 p-4"}>
+                <DeckAdvisorCommanderBanner
+                    guess={"Umbris, Fear Manifest"}
+                    choices={TWO_CHOICES.slice(1)}
+                    onMake={async () => {}}
+                    onChoose={() => {}}
+                />
+                <DeckAdvisorCommanderBanner
+                    guess={"Toxrill, the Corrosive"}
+                    choices={TWO_CHOICES}
+                    onMake={async () => {}}
+                    onChoose={() => {}}
+                />
+                <DeckAdvisorCommanderBanner guess={null} choices={[]} onMake={async () => {}} onChoose={() => {}} />
+            </div>
         );
     }
 

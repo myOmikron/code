@@ -171,7 +171,10 @@
     "toast": {
         "account-locked": "Dein Konto ist gesperrt.",
         "bracket-detected": "Bracket {{number}} aus den Karten übernommen",
+        "joins-commander": "{{name}} kommt zu {{commander}} in die Kommandozone",
         "logged-out": "Abgemeldet",
+        "made-commander": "{{name}} ist dein Commander",
+        "made-commanders": "{{first}} und {{second}} sind deine Commander",
         "session-expired": "Sitzung abgelaufen, bitte erneut anmelden",
         "share-link-copied": "Link kopiert",
         "share-link-copy-failed": "Der Link konnte nicht kopiert werden.",

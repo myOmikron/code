@@ -75,3 +75,116 @@ export function canBeCommander(card: CommanderCandidate): boolean {
     const ordinary = type.includes("legendary") && (type.includes("creature") || type.includes("background"));
     return ordinary || /can be your commander/i.test(card.oracleText);
 }
+
+/** The card data {@link canPair} reads */
+export type PairCandidate = CommanderCandidate & {
+    /** The card's name, both faces where it has two */
+    name: string;
+};
+
+/** The abilities that let a card share the command zone */
+type Pairing = {
+    partner: boolean;
+    partnerWith: string | null;
+    group: string | null;
+    background: boolean;
+    choosesBackground: boolean;
+    doctor: boolean;
+    companion: boolean;
+};
+
+/**
+ * Reads a card's pairing abilities off its type line and rules text.
+ *
+ * @param card the card
+ *
+ * @returns what it pairs with
+ */
+function pairing(card: CommanderCandidate): Pairing {
+    const found: Pairing = {
+        partner: false,
+        partnerWith: null,
+        group: null,
+        background: card.typeLine.includes("Background") && card.typeLine.includes("Enchantment"),
+        choosesBackground: false,
+        doctor: card.typeLine.includes("Time Lord Doctor"),
+        companion: false,
+    };
+    for (const raw of card.oracleText.replaceAll(" // ", "\n").split("\n")) {
+        const line = raw.split("(")[0].trim().replaceAll("’", "'");
+        if (line === "Partner") found.partner = true;
+        else if (line.startsWith("Partner with ")) found.partnerWith = line.slice("Partner with ".length).trim();
+        else if (line.startsWith("Partner—")) found.group = line.slice("Partner—".length).trim();
+        else if (line === "Friends forever") found.group = "Friends forever";
+        else if (line === "Choose a Background") found.choosesBackground = true;
+        else if (line === "Doctor's companion") found.companion = true;
+    }
+    return found;
+}
+
+/**
+ * The one card a "Partner with" commander names.
+ *
+ * @param card the commander
+ *
+ * @returns the partner's name, `null` when it names none
+ */
+export function partnerWith(card: CommanderCandidate): string | null {
+    return pairing(card).partnerWith;
+}
+
+/**
+ * Whether two cards may share the command zone: Partner, Partner with, the
+ * Partner groups such as Friends forever, a Background with a commander that
+ * chooses one, and a Doctor with their companion.
+ *
+ * @param lead the commander already there
+ * @param other the card that would join it
+ *
+ * @returns whether both may lead the deck together
+ */
+export function canPair(lead: PairCandidate, other: PairCandidate): boolean {
+    if (lead.name === other.name) return false;
+    const a = pairing(lead);
+    const b = pairing(other);
+    const front = (card: PairCandidate) => card.name.split(" // ")[0];
+    if (a.partnerWith !== null || b.partnerWith !== null) {
+        return a.partnerWith === front(other) || b.partnerWith === front(lead);
+    }
+    return (
+        (a.partner && b.partner) ||
+        (a.group !== null && a.group === b.group) ||
+        (a.choosesBackground && b.background) ||
+        (a.background && b.choosesBackground) ||
+        (a.companion && b.doctor) ||
+        (a.doctor && b.companion)
+    );
+}
+
+/** The deck slot data {@link commanderCandidates} reads */
+export type CandidateSlot = {
+    /** The zone the slot sits in */
+    zone: string;
+    /** The card, when the catalog knows it */
+    card?: { name: string; type_line: string } | null;
+};
+
+/**
+ * The cards in a deck without a commander that could lead it, by name.
+ *
+ * Only legendary creatures are found: the deck's catalog data has no rules
+ * text, so a card that grants itself the command zone there is missed.
+ *
+ * @param cards the deck's slots
+ *
+ * @returns the slots, none when the deck has a commander
+ */
+export function commanderCandidates<T extends CandidateSlot>(cards: Array<T>): Array<T> {
+    if (cards.some((slot) => slot.zone === "Commander")) return [];
+    return cards
+        .filter((slot) => {
+            const type = slot.card?.type_line.toLocaleLowerCase() ?? "";
+            return slot.zone === "Main" && type.includes("legendary") && type.includes("creature");
+        })
+        .sort((a, b) => (a.card?.name ?? "").localeCompare(b.card?.name ?? ""));
+}

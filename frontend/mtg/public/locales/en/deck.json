@@ -54,6 +54,7 @@
         "import": "Import",
         "import-url": "Load link",
         "inspect-card": "Look at the card",
+        "into-main-deck": "Put it in the deck",
         "leave-deck": "Leave",
         "manage-folders": "Folders",
         "manage-tags": "Manage tags",
