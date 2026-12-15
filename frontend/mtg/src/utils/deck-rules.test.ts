@@ -19,6 +19,7 @@ import {
     ruleZeroSave,
     type BracketCandidate,
     type BracketCounts,
+    type BracketRuleCheck,
     type DeckLegality,
     type RuleZeroForm,
     type SlotViolation,
@@ -37,6 +38,7 @@ function bracket(number: number, rules: Partial<BracketRulesResponse> = {}): Bra
         number,
         slug: `b${number}`,
         max_game_changers: null,
+        max_fast_mana: null,
         mass_land_denial: true,
         extra_turns: "any",
         combos: "any",
@@ -46,20 +48,33 @@ function bracket(number: number, rules: Partial<BracketRulesResponse> = {}): Bra
 
 /** The five brackets as the webserver states them */
 const BRACKETS = [
-    bracket(1, { max_game_changers: 0, mass_land_denial: false, extra_turns: "none", combos: "none" }),
-    bracket(2, { max_game_changers: 0, mass_land_denial: false, extra_turns: "no-chaining", combos: "no-two-card" }),
-    bracket(3, { max_game_changers: 3, mass_land_denial: false, extra_turns: "no-chaining" }),
-    bracket(4),
+    bracket(1, {
+        max_game_changers: 0,
+        max_fast_mana: 0,
+        mass_land_denial: false,
+        extra_turns: "no-chaining",
+        combos: "no-two-card",
+    }),
+    bracket(2, {
+        max_game_changers: 0,
+        max_fast_mana: 0,
+        mass_land_denial: false,
+        extra_turns: "no-chaining",
+        combos: "no-two-card",
+    }),
+    bracket(3, {
+        max_game_changers: 3,
+        max_fast_mana: 0,
+        mass_land_denial: false,
+        extra_turns: "no-chaining",
+        combos: "no-two-card",
+    }),
+    bracket(4, { max_game_changers: 6, max_fast_mana: 3, mass_land_denial: false }),
     bracket(5),
 ];
 
-/**
- * The two rungs whose rules differ by more than a number, named rather than
- * indexed: every combo and extra-turn case below turns on which of them it
- * reads against, and `BRACKETS[1]` is bracket 2, which is one off from what
- * anyone writing such a test means.
- */
-const [EXHIBITION, CORE] = BRACKETS;
+/** The five rungs, named rather than indexed: `BRACKETS[1]` is bracket 2 */
+const [EXHIBITION, BATTLECRUISER, CLASH, HIGH_POWER, UNLIMITED] = BRACKETS;
 
 /**
  * A counted deck, as far as the bracket rules read it
@@ -76,6 +91,7 @@ function counted(counts: Partial<BracketCounts>): DeckLegality {
         colorsOverruled: false,
         cards: 100,
         gameChangers: [],
+        fastMana: [],
         massLandDenial: [],
         extraTurns: [],
         // Derived by `checkDeck` from the extra-turn cards, so a fixture that
@@ -472,14 +488,31 @@ describe("houseRulesSummary", () => {
     });
 });
 
+/**
+ * One rule out of a bracket's checks, found by its kind
+ *
+ * @param checks what {@link checkBracket} read
+ * @param kind the rule
+ *
+ * @returns the check, `undefined` when the bracket leaves the rule out
+ */
+function rule(checks: Array<BracketRuleCheck>, kind: BracketRuleCheck["kind"]): BracketRuleCheck | undefined {
+    return checks.find((check) => check.kind === kind);
+}
+
 describe("checkBracket", () => {
     it("leaves the combo rule out while its answer is missing", () => {
-        const checks = checkBracket(counted({}), BRACKETS[2]);
-        expect(checks.map((check) => check.kind)).toStrictEqual(["game-changers", "mass-land-denial", "extra-turns"]);
+        const checks = checkBracket(counted({}), CLASH);
+        expect(checks.map((check) => check.kind)).toStrictEqual([
+            "game-changers",
+            "fast-mana",
+            "mass-land-denial",
+            "extra-turns",
+        ]);
         expect(checks.every((check) => check.kept)).toBe(true);
     });
 
-    it("reads the combo rule once the graph has answered, an empty answer included", () => {
+    it("leaves the fast mana rule out where no Game Changer is played at all", () => {
         const checks = checkBracket(counted({ combos: [] }), EXHIBITION);
         expect(checks.map((check) => check.kind)).toStrictEqual([
             "game-changers",
@@ -487,68 +520,61 @@ describe("checkBracket", () => {
             "extra-turns",
             "combos",
         ]);
-        expect(checks[3]).toStrictEqual({
+    });
+
+    it("reads the combo rule once the graph has answered, an empty answer included", () => {
+        expect(rule(checkBracket(counted({ combos: [] }), EXHIBITION), "combos")).toStrictEqual({
             kind: "combos",
             kept: true,
             have: 0,
             allowed: 0,
             cards: [],
             names: [],
-            step: "none",
+            step: "limited",
             breaking: 0,
         });
     });
 
-    it("breaks a combo-free bracket on one complete combo, named by its pieces", () => {
+    it("breaks on a two-card combo, named by its pieces", () => {
         const combo = ["Thassa's Oracle", "Demonic Consultation"];
-        const checks = checkBracket(counted({ combos: [combo] }), EXHIBITION);
-        expect(checks[3]).toStrictEqual({
+        expect(rule(checkBracket(counted({ combos: [combo] }), CLASH), "combos")).toStrictEqual({
             kind: "combos",
             kept: false,
             have: 1,
             allowed: 0,
             cards: ["Thassa's Oracle + Demonic Consultation"],
-            // The rule counts combos; a click filters to cards, so the
-            // filterable names are the pieces themselves.
             names: ["Thassa's Oracle", "Demonic Consultation"],
-            step: "none",
+            step: "limited",
             breaking: 1,
         });
     });
 
-    it("counts only the pairs where the bracket asks for two cards", () => {
+    it("counts only the pairs in brackets 1 to 3", () => {
         const combos = [
             ["Devoted Druid", "Vizier of Remedies", "Walking Ballista"],
             ["Kinnan, Bonder Prodigy", "Basalt Monolith"],
         ];
-        // Exhibition plays no intentional infinite combo at all, so both count.
-        expect(checkBracket(counted({ combos }), EXHIBITION)[3]).toMatchObject({
-            kept: false,
-            have: 2,
-            breaking: 2,
-            step: "none",
-        });
-
-        // Core counts only the pair, and the three-card line on its own is
-        // exactly what keeps a deck off Exhibition without moving it off Core.
-        expect(checkBracket(counted({ combos }), CORE)[3]).toMatchObject({
-            kept: false,
-            have: 2,
-            breaking: 1,
-            step: "limited",
-        });
-        expect(checkBracket(counted({ combos: [combos[0]] }), EXHIBITION)[3].kept).toBe(false);
-        expect(checkBracket(counted({ combos: [combos[0]] }), CORE)[3].kept).toBe(true);
+        for (const bracket of [EXHIBITION, BATTLECRUISER, CLASH]) {
+            expect(rule(checkBracket(counted({ combos }), bracket), "combos")).toMatchObject({
+                kept: false,
+                have: 2,
+                breaking: 1,
+            });
+            expect(rule(checkBracket(counted({ combos: [combos[0]] }), bracket), "combos")?.kept).toBe(true);
+        }
     });
 
-    it("tolerates combos where the bracket does", () => {
-        const checks = checkBracket(counted({ combos: [["A", "B"]] }), BRACKETS[2]);
-        expect(checks[3]).toMatchObject({ kind: "combos", kept: true, allowed: null, step: "any" });
+    it("tolerates combos from High-Power up", () => {
+        expect(rule(checkBracket(counted({ combos: [["A", "B"]] }), HIGH_POWER), "combos")).toMatchObject({
+            kept: true,
+            allowed: null,
+            step: "any",
+        });
     });
 
     it("counts the Game Changers against the bracket's ceiling", () => {
-        const checks = checkBracket(counted({ gameChangers: ["Rhystic Study", "Cyclonic Rift"] }), BRACKETS[2]);
-        expect(checks[0]).toStrictEqual({
+        const checks = checkBracket(counted({ gameChangers: ["Rhystic Study", "Cyclonic Rift"] }), CLASH);
+        expect(rule(checks, "game-changers")).toStrictEqual({
             kind: "game-changers",
             kept: true,
             have: 2,
@@ -559,22 +585,67 @@ describe("checkBracket", () => {
             breaking: 0,
         });
         expect(
-            checkBracket(counted({ gameChangers: ["Rhystic Study", "Cyclonic Rift"] }), BRACKETS[1])[0],
+            rule(
+                checkBracket(counted({ gameChangers: ["Rhystic Study", "Cyclonic Rift"] }), BATTLECRUISER),
+                "game-changers",
+            ),
         ).toMatchObject({ kept: false, breaking: 2 });
+    });
+
+    it("seats six Game Changers at High-Power, and no seventh", () => {
+        const six = ["a", "b", "c", "d", "e", "f"];
+        expect(rule(checkBracket(counted({ gameChangers: six }), HIGH_POWER), "game-changers")?.kept).toBe(true);
+        expect(rule(checkBracket(counted({ gameChangers: [...six, "g"] }), HIGH_POWER), "game-changers")).toMatchObject(
+            { kept: false, allowed: 6, breaking: 1 },
+        );
+    });
+
+    it("plays no fast mana Game Changer at Clash, and three at High-Power", () => {
+        const fast = counted({ gameChangers: ["Mox Diamond"], fastMana: ["Mox Diamond"] });
+        expect(rule(checkBracket(fast, CLASH), "fast-mana")).toStrictEqual({
+            kind: "fast-mana",
+            kept: false,
+            have: 1,
+            allowed: 0,
+            cards: ["Mox Diamond"],
+            names: ["Mox Diamond"],
+            step: "none",
+            breaking: 1,
+        });
+        const four = ["Chrome Mox", "Mana Vault", "Mox Diamond", "Mox Opal"];
+        expect(
+            rule(checkBracket(counted({ gameChangers: four, fastMana: four.slice(0, 3) }), HIGH_POWER), "fast-mana"),
+        ).toMatchObject({
+            kept: true,
+            step: "limited",
+            allowed: 3,
+        });
+        expect(
+            rule(checkBracket(counted({ gameChangers: four, fastMana: four }), HIGH_POWER), "fast-mana"),
+        ).toMatchObject({
+            kept: false,
+            breaking: 1,
+        });
     });
 
     it("reads a tolerated rule as no limit at all", () => {
         const checks = checkBracket(
-            counted({ massLandDenial: ["Armageddon"], extraTurns: ["Time Warp", "Temporal Manipulation"] }),
-            BRACKETS[3],
+            counted({
+                gameChangers: ["Mox Diamond"],
+                fastMana: ["Mox Diamond"],
+                massLandDenial: ["Armageddon"],
+                extraTurns: ["Time Warp", "Temporal Manipulation"],
+            }),
+            UNLIMITED,
         );
-        expect(checks.map((check) => check.allowed)).toStrictEqual([null, null, null]);
+        expect(checks.map((check) => check.allowed)).toStrictEqual([null, null, null, null]);
         expect(checks.every((check) => check.kept)).toBe(true);
     });
 
-    it("breaks on a single card the bracket plays none of", () => {
-        const checks = checkBracket(counted({ massLandDenial: ["Armageddon"] }), BRACKETS[2]);
-        expect(checks[1]).toStrictEqual({
+    it("plays no mass land denial below Unlimited", () => {
+        expect(
+            rule(checkBracket(counted({ massLandDenial: ["Armageddon"] }), HIGH_POWER), "mass-land-denial"),
+        ).toStrictEqual({
             kind: "mass-land-denial",
             kept: false,
             have: 1,
@@ -586,23 +657,21 @@ describe("checkBracket", () => {
         });
     });
 
-    it("seats an extra turn that cannot be chained, and faults the chain", () => {
-        // Exhibition plays none at all, so one is already too many there.
-        expect(checkBracket(counted({ extraTurns: ["Time Warp"] }), BRACKETS[0])[2]).toMatchObject({
-            kept: false,
-            step: "none",
-            breaking: 1,
-        });
-        // Core asks only that they cannot follow one another.
-        expect(checkBracket(counted({ extraTurns: ["Time Warp"] }), BRACKETS[1])[2]).toMatchObject({
-            kept: true,
-            have: 1,
-            step: "limited",
-            breaking: 0,
-        });
-        expect(
-            checkBracket(counted({ extraTurns: ["Time Warp", "Temporal Manipulation"] }), BRACKETS[1])[2],
-        ).toMatchObject({ kept: false, have: 2, step: "limited", breaking: 2 });
+    it("seats one extra turn in brackets 1 to 3, and faults the chain", () => {
+        for (const bracket of [EXHIBITION, BATTLECRUISER, CLASH]) {
+            expect(rule(checkBracket(counted({ extraTurns: ["Time Warp"] }), bracket), "extra-turns")).toMatchObject({
+                kept: true,
+                have: 1,
+                step: "limited",
+                breaking: 0,
+            });
+            expect(
+                rule(
+                    checkBracket(counted({ extraTurns: ["Time Warp", "Temporal Manipulation"] }), bracket),
+                    "extra-turns",
+                ),
+            ).toMatchObject({ kept: false, have: 2, step: "limited", breaking: 2 });
+        }
     });
 });
 
@@ -614,19 +683,23 @@ describe("playedBracket", () => {
     it("climbs to the first bracket that tolerates what the deck plays", () => {
         expect(playedBracket(counted({ gameChangers: ["Rhystic Study"] }), BRACKETS)).toBe(3);
         expect(playedBracket(counted({ gameChangers: ["a", "b", "c", "d"] }), BRACKETS)).toBe(4);
-        // One extra turn is a Core card; two are a chain, which only bracket 4
-        // seats.
-        expect(playedBracket(counted({ extraTurns: ["Time Warp"] }), BRACKETS)).toBe(2);
+        expect(playedBracket(counted({ gameChangers: ["a", "b", "c", "d", "e", "f", "g"] }), BRACKETS)).toBe(5);
+        expect(playedBracket(counted({ extraTurns: ["Time Warp"] }), BRACKETS)).toBe(1);
         expect(playedBracket(counted({ extraTurns: ["Time Warp", "Capture of Jingzhou"] }), BRACKETS)).toBe(4);
+        expect(playedBracket(counted({ massLandDenial: ["Armageddon"] }), BRACKETS)).toBe(5);
+    });
+
+    it("climbs to High-Power on a single fast mana Game Changer", () => {
+        expect(playedBracket(counted({ gameChangers: ["Mox Diamond"], fastMana: ["Mox Diamond"] }), BRACKETS)).toBe(4);
     });
 
     it("climbs on a complete two-card combo, and only on an answered one", () => {
-        expect(playedBracket(counted({ combos: [["A", "B"]] }), BRACKETS)).toBe(3);
+        expect(playedBracket(counted({ combos: [["A", "B"]] }), BRACKETS)).toBe(4);
         expect(playedBracket(counted({ combos: null }), BRACKETS)).toBe(1);
     });
 
-    it("moves a three-card combo off Exhibition but no further", () => {
-        expect(playedBracket(counted({ combos: [["A", "B", "C"]] }), BRACKETS)).toBe(2);
+    it("keeps a three-card combo on Exhibition", () => {
+        expect(playedBracket(counted({ combos: [["A", "B", "C"]] }), BRACKETS)).toBe(1);
     });
 
     it("says nothing for a format without brackets", () => {
@@ -635,15 +708,12 @@ describe("playedBracket", () => {
 });
 
 describe("the ladder a bracket falls back to", () => {
-    it("reads the served rule when it is one of the three steps", () => {
-        expect(checkBracket(counted({ extraTurns: ["a", "b"] }), CORE)[2].kept).toBe(false);
-        expect(checkBracket(counted({ extraTurns: ["a", "b"] }), BRACKETS[3])[2].kept).toBe(true);
+    it("reads the served rule when it is one it knows", () => {
+        expect(rule(checkBracket(counted({ extraTurns: ["a", "b"] }), CLASH), "extra-turns")?.kept).toBe(false);
+        expect(rule(checkBracket(counted({ extraTurns: ["a", "b"] }), HIGH_POWER), "extra-turns")?.kept).toBe(true);
     });
 
     it("falls back to what that rung is known to ask when the rule is not", () => {
-        // What a service one release behind sends: the two three-step rules as
-        // the yes/no they used to be, and no combo rule at all. The ladder is
-        // published, so the answer is the same as above rather than a shrug.
         const stale = (number: number) =>
             ({
                 number,
@@ -653,15 +723,21 @@ describe("the ladder a bracket falls back to", () => {
                 extra_turns: number >= 4,
             }) as unknown as BracketRulesResponse;
 
-        const core = checkBracket(counted({ extraTurns: ["a", "b"], combos: [["A", "B"]] }), stale(2));
-        expect(core[2]).toMatchObject({ kind: "extra-turns", kept: false, step: "limited" });
-        expect(core[3]).toMatchObject({ kind: "combos", kept: false, step: "limited" });
+        const counts = counted({
+            gameChangers: ["Mox Diamond"],
+            fastMana: ["Mox Diamond"],
+            extraTurns: ["a", "b"],
+            combos: [["A", "B"]],
+        });
+        const clash = checkBracket(counts, stale(3));
+        expect(rule(clash, "fast-mana")).toMatchObject({ kept: false, step: "none" });
+        expect(rule(clash, "extra-turns")).toMatchObject({ kept: false, step: "limited" });
+        expect(rule(clash, "combos")).toMatchObject({ kept: false, step: "limited" });
 
-        // cEDH seats both, which is the case that read as a fault before the
-        // ladder was known: nothing on the rung is a restriction.
-        const cedh = checkBracket(counted({ extraTurns: ["a", "b"], combos: [["A", "B"]] }), stale(5));
-        expect(cedh[2]).toMatchObject({ kind: "extra-turns", kept: true, step: "any" });
-        expect(cedh[3]).toMatchObject({ kind: "combos", kept: true, step: "any" });
+        const unlimited = checkBracket(counts, stale(5));
+        expect(rule(unlimited, "fast-mana")).toMatchObject({ kept: true, step: "any" });
+        expect(rule(unlimited, "extra-turns")).toMatchObject({ kept: true, step: "any" });
+        expect(rule(unlimited, "combos")).toMatchObject({ kept: true, step: "any" });
     });
 
     it("never invents a restriction for a rung it does not know", () => {
@@ -672,7 +748,9 @@ describe("the ladder a bracket falls back to", () => {
             mass_land_denial: true,
         } as unknown as BracketRulesResponse;
         expect(
-            checkBracket(counted({ extraTurns: ["a", "b"], combos: [["A", "B"]] }), seven).every((c) => c.kept),
+            checkBracket(counted({ fastMana: ["a"], extraTurns: ["a", "b"], combos: [["A", "B"]] }), seven).every(
+                (c) => c.kept,
+            ),
         ).toBe(true);
     });
 
@@ -692,11 +770,12 @@ describe("the ladder a bracket falls back to", () => {
 });
 
 describe("detectedBracket", () => {
-    it("never claims the bracket that is a statement of intent", () => {
-        // Exhibition is a themed pile and cEDH is a tournament deck; no list
-        // of cards proves either, so detection stays between them.
+    it("never claims Exhibition, which is a statement of intent", () => {
         expect(detectedBracket(counted({}), BRACKETS)).toBe(2);
-        expect(detectedBracket(counted({ massLandDenial: ["Armageddon"] }), BRACKETS)).toBe(4);
+    });
+
+    it("claims Unlimited for a deck no lower bracket seats", () => {
+        expect(detectedBracket(counted({ massLandDenial: ["Armageddon"] }), BRACKETS)).toBe(5);
     });
 
     it("claims what the deck plays as in between", () => {
@@ -711,24 +790,41 @@ describe("detectedBracket", () => {
 describe("checkDeck against a claimed bracket's combo rule", () => {
     it("faults a combo the claimed bracket plays none of", () => {
         const combos = [["Thassa's Oracle", "Demonic Consultation"]];
-        const legality = checkDeck(deckHeader(), [], formatRules(), BRACKETS[1], combos);
+        const legality = checkDeck(deckHeader(), [], formatRules(), CLASH, combos);
         expect(legality.deck).toContainEqual({ kind: "combos", combos });
         expect(legality.combos).toStrictEqual(combos);
     });
 
     it("does not fault what the claimed bracket tolerates", () => {
-        const legality = checkDeck(deckHeader(), [], formatRules(), BRACKETS[2], [["A", "B"]]);
+        const legality = checkDeck(deckHeader(), [], formatRules(), HIGH_POWER, [["A", "B"]]);
         expect(legality.deck.some((violation) => violation.kind === "combos")).toBe(false);
     });
 
     it("never faults an unanswered question", () => {
-        const legality = checkDeck(deckHeader(), [], formatRules(), BRACKETS[1]);
+        const legality = checkDeck(deckHeader(), [], formatRules(), BATTLECRUISER);
         expect(legality.deck.some((violation) => violation.kind === "combos")).toBe(false);
         expect(legality.combos).toBeNull();
     });
 
     it("carries the answer even for a format without rules", () => {
-        expect(checkDeck(deckHeader(), [], undefined, BRACKETS[1], []).combos).toStrictEqual([]);
+        expect(checkDeck(deckHeader(), [], undefined, BATTLECRUISER, []).combos).toStrictEqual([]);
+    });
+});
+
+describe("checkDeck against a claimed bracket's fast mana rule", () => {
+    it("counts a fast mana Game Changer once, whatever its printings", () => {
+        const slot = (printing: string): DeckCardResponse => ({
+            ...gameChangerSlot("oracle-mox", printing),
+            card: {
+                oracle_id: "oracle-mox",
+                name: "Mox Diamond",
+                game_changer: true,
+                fast_mana: true,
+            } as DeckCardResponse["card"],
+        });
+        const legality = checkDeck(deckHeader(), [slot("p1"), slot("p2")], undefined, CLASH);
+        expect(legality.fastMana).toStrictEqual(["Mox Diamond"]);
+        expect(legality.deck).toContainEqual({ kind: "fast-mana", cards: ["Mox Diamond"], allowed: 0 });
     });
 });
 
@@ -741,11 +837,11 @@ describe("checkDeck against a claimed bracket's combo rule", () => {
  * @returns the candidate
  */
 function candidate(name: string, flags: Partial<BracketCandidate> = {}): BracketCandidate {
-    return { name, gameChanger: false, massLandDenial: false, extraTurns: false, ...flags };
+    return { name, gameChanger: false, fastMana: false, massLandDenial: false, extraTurns: false, ...flags };
 }
 
 describe("bracketBreaks", () => {
-    const UPGRADED = BRACKETS[2];
+    const UPGRADED = CLASH;
 
     it("lets a Game Changer in while the bracket still seats it", () => {
         const deck = counted({ gameChangers: ["Cyclonic Rift", "Rhystic Study"] });
@@ -778,23 +874,33 @@ describe("bracketBreaks", () => {
 
     it("marks a card that breaks a rule the deck already breaks", () => {
         const deck = counted({ massLandDenial: ["Armageddon"] });
-        const breaks = bracketBreaks(deck, CORE, [candidate("Ravages of War", { massLandDenial: true })]);
+        const breaks = bracketBreaks(deck, BATTLECRUISER, [candidate("Ravages of War", { massLandDenial: true })]);
         expect(breaks.get("Ravages of War")).toMatchObject([{ kind: "mass-land-denial", breaking: 2 }]);
     });
 
     it("marks the second extra-turn card where turns may not be chained", () => {
-        expect(bracketBreaks(counted({}), CORE, [candidate("Time Warp", { extraTurns: true })]).size).toBe(0);
-        const breaks = bracketBreaks(counted({ extraTurns: ["Time Warp"] }), CORE, [
+        expect(bracketBreaks(counted({}), BATTLECRUISER, [candidate("Time Warp", { extraTurns: true })]).size).toBe(0);
+        const breaks = bracketBreaks(counted({ extraTurns: ["Time Warp"] }), BATTLECRUISER, [
             candidate("Temporal Manipulation", { extraTurns: true }),
         ]);
         expect(breaks.get("Temporal Manipulation")).toMatchObject([{ kind: "extra-turns" }]);
     });
 
+    it("marks the first fast mana Game Changer at Clash", () => {
+        const breaks = bracketBreaks(counted({}), CLASH, [
+            candidate("Mox Diamond", { gameChanger: true, fastMana: true }),
+            candidate("Rhystic Study", { gameChanger: true }),
+        ]);
+        expect([...breaks.keys()]).toStrictEqual(["Mox Diamond"]);
+        expect(breaks.get("Mox Diamond")).toMatchObject([{ kind: "fast-mana", breaking: 1 }]);
+    });
+
     it("marks nothing in a bracket without limits", () => {
-        const deck = counted({ gameChangers: ["a", "b", "c", "d"] });
+        const deck = counted({ gameChangers: ["a", "b", "c", "d", "e", "f", "g"] });
         expect(
-            bracketBreaks(deck, BRACKETS[3], [candidate("Armageddon", { massLandDenial: true, gameChanger: true })])
-                .size,
+            bracketBreaks(deck, UNLIMITED, [
+                candidate("Armageddon", { massLandDenial: true, gameChanger: true, fastMana: true }),
+            ]).size,
         ).toBe(0);
     });
 

@@ -51,6 +51,7 @@ function useFlagged(
                 for (const entry of answer.printings) {
                     found.set(entry.id, {
                         gameChanger: entry.game_changer,
+                        fastMana: entry.fast_mana,
                         massLandDenial: entry.mass_land_denial,
                         extraTurns: entry.extra_turns,
                     });

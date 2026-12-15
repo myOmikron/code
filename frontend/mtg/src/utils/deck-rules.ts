@@ -234,6 +234,8 @@ export type HouseRule =
 export type DeckViolation =
     /** More Game Changers than the claimed bracket allows */
     | { kind: "game-changers"; have: number; allowed: number }
+    /** More Permanent Fast Mana Game Changers than the claimed bracket allows */
+    | { kind: "fast-mana"; cards: Array<string>; allowed: number }
     /** Mass land denial in a bracket that plays none */
     | { kind: "mass-land-denial"; cards: Array<string> }
     /** Extra-turn spells the claimed bracket does not seat */
@@ -250,7 +252,7 @@ export type DeckViolation =
     | { kind: "sideboard-size"; have: number; allowed: number };
 
 /**
- * What the four bracket rules are read against.
+ * What the bracket rules are read against.
  *
  * Split out of {@link DeckLegality} because {@link checkBracket} needs nothing
  * else: a caller that has counted a deck can ask what any bracket makes of it
@@ -259,6 +261,8 @@ export type DeckViolation =
 export type BracketCounts = {
     /** The Game Changers the deck plays, by name */
     gameChangers: Array<string>;
+    /** The Game Changers of the Permanent Fast Mana category among them, by name */
+    fastMana: Array<string>;
     /** The mass land denial the deck plays, by name */
     massLandDenial: Array<string>;
     /** The extra-turn spells the deck plays, by name */
@@ -266,8 +270,9 @@ export type BracketCounts = {
     /**
      * Whether the deck can take extra turns back to back.
      *
-     * The rule brackets 2 and 3 publish is about chaining, not about the card:
-     * a lone Time Warp is a Core card. Two of them are not, because the second
+     * The rule brackets 1 to 3 publish is about intent to take more than one
+     * extra turn, not about the card: a lone Time Warp is a Battlecruiser
+     * card. Two of them are not, because the second
      * is cast on the turn the first gave you — so the read is "more than one
      * extra-turn card", which is a fact about the deck rather than about any
      * printing in it.
@@ -286,9 +291,8 @@ export type BracketCounts = {
      * question is unanswered, which is a different thing from "none found":
      * a rule read against missing data would call every deck clean.
      *
-     * Every length is here, not only the two-card ones: bracket 1 plays no
-     * intentional infinite combo at all, so a three-card line is exactly what
-     * moves a deck off it, while brackets 2 and 3 count only the pairs.
+     * Every length is here so the menu can name them, but brackets 1 to 3
+     * count only the pairs.
      */
     combos: Array<Array<string>> | null;
 };
@@ -376,6 +380,9 @@ export function countBracket(
     // printings of the same Game Changer, and the bracket counts the card
     // once, not the copies.
     const gameChangers = uniqueNames(counted.filter((card) => card.card?.game_changer === true));
+    const fastMana = uniqueNames(
+        counted.filter((card) => card.card?.game_changer === true && card.card.fast_mana === true),
+    );
     // Same counting rule as the Game Changers above, and the same source:
     // both are catalog flags, so the band never reads rules text itself.
     const named = (flag: "mass_land_denial" | "extra_turns") =>
@@ -383,6 +390,7 @@ export function countBracket(
     const extraTurns = named("extra_turns");
     return {
         gameChangers,
+        fastMana,
         massLandDenial: named("mass_land_denial"),
         extraTurns,
         // Two extra-turn cards are the whole read: the second is cast on the
@@ -632,7 +640,7 @@ export function letters(identity: string): Array<string> {
  * than the format's. A new bracket rule lands here and the type system
  * carries it to the rest.
  */
-export const BRACKET_RULE_KINDS = ["game-changers", "mass-land-denial", "extra-turns", "combos"] as const;
+export const BRACKET_RULE_KINDS = ["game-changers", "fast-mana", "mass-land-denial", "extra-turns", "combos"] as const;
 
 /** One of a bracket's rules, read against the deck */
 export type BracketRuleCheck = {
@@ -657,10 +665,7 @@ export type BracketRuleCheck = {
      * Which of the three steps the bracket set for this rule.
      *
      * `"none"` plays none of the thing at all, `"limited"` tolerates it up to
-     * a point the other fields spell out, `"any"` sets no limit. Only the step
-     * tells "one extra turn, which Core seats" apart from "no extra turns,
-     * which is why it is seated" — both are kept, and they do not read the
-     * same.
+     * a point the other fields spell out, `"any"` sets no limit.
      */
     step: "none" | "limited" | "any";
     /** How many of `have` the rule actually forbids — `0` whenever it is kept */
@@ -686,25 +691,33 @@ export function isBracketViolation(violation: DeckViolation): boolean {
  * say what a deck plays as is strictly worse than one that knows the ladder by
  * heart. The served rules still win whenever they say something this
  * understands; these are what a rule falls back to when it does not, which in
- * practice means a service one release behind the two rules that grew from a
- * yes/no into three steps.
+ * practice means a service one release behind.
  *
  * Keyed on the bracket number rather than the slug: the number is what the
  * whole ladder is ordered by, and a renamed rung is still the same rung.
  */
 const EXTRA_TURN_LADDER: Readonly<Record<number, ExtraTurnRule>> = {
-    1: "none",
+    1: "no-chaining",
     2: "no-chaining",
     3: "no-chaining",
     4: "any",
     5: "any",
 };
 
+/** How many Permanent Fast Mana Game Changers the five brackets seat, read like {@link EXTRA_TURN_LADDER} */
+const FAST_MANA_LADDER: Readonly<Record<number, number | null>> = {
+    1: 0,
+    2: 0,
+    3: 0,
+    4: 3,
+    5: null,
+};
+
 /** What the five brackets ask of combos, read like {@link EXTRA_TURN_LADDER} */
 const COMBO_LADDER: Readonly<Record<number, ComboRule>> = {
-    1: "none",
+    1: "no-two-card",
     2: "no-two-card",
-    3: "any",
+    3: "no-two-card",
     4: "any",
     5: "any",
 };
@@ -720,7 +733,7 @@ const COMBO_LADDER: Readonly<Record<number, ComboRule>> = {
  */
 function extraTurnRule(rules: BracketRulesResponse): ExtraTurnRule {
     const served: unknown = rules.extra_turns;
-    if (served === "none" || served === "no-chaining" || served === "any") return served;
+    if (served === "no-chaining" || served === "any") return served;
     return EXTRA_TURN_LADDER[rules.number] ?? "any";
 }
 
@@ -733,7 +746,7 @@ function extraTurnRule(rules: BracketRulesResponse): ExtraTurnRule {
  */
 function comboRule(rules: BracketRulesResponse): ComboRule {
     const served: unknown = rules.combos;
-    if (served === "none" || served === "no-two-card" || served === "any") return served;
+    if (served === "no-two-card" || served === "any") return served;
     return COMBO_LADDER[rules.number] ?? "any";
 }
 
@@ -746,11 +759,13 @@ function comboRule(rules: BracketRulesResponse): ComboRule {
  * is missing — an absent row says "not checked", where a kept row would say
  * "checked and clean", and only one of those is true.
  *
- * Two of the four rules climb in three steps rather than two, because the
- * published rules do: a bracket may seat extra turns that cannot be chained,
- * and combos that are not two cards. So each rule says what it forbids *and*
- * how much of what the deck holds is that thing — `have` counts the cards,
- * `breaking` counts the ones the rule is actually about.
+ * Each rule says what it forbids *and* how much of what the deck holds is
+ * that thing: `have` counts the cards, `breaking` counts the ones the rule is
+ * actually about. A bracket may seat extra turns that cannot be chained, and
+ * combos that are not two cards.
+ *
+ * The fast mana rule is left out where the bracket plays no Game Changer at
+ * all: the Game Changer rule already forbids every one of them.
  *
  * @param counts what {@link checkDeck} counted
  * @param rules what the bracket asks
@@ -789,6 +804,8 @@ export function checkBracket(counts: BracketCounts, rules: BracketRulesResponse)
     });
 
     const maxGameChangers = rules.max_game_changers ?? null;
+    const maxFastMana =
+        rules.max_fast_mana === undefined ? (FAST_MANA_LADDER[rules.number] ?? null) : rules.max_fast_mana;
     const extraTurns = extraTurnRule(rules);
     const combos = comboRule(rules);
     const twoCard = counts.combos?.filter((combo) => combo.length === 2) ?? [];
@@ -801,9 +818,17 @@ export function checkBracket(counts: BracketCounts, rules: BracketRulesResponse)
             maxGameChangers === null ? 0 : Math.max(0, counts.gameChangers.length - maxGameChangers),
             maxGameChangers,
         ),
-        // The one rule that stayed a yes or no: a bracket either plays mass
-        // land denial or it does not, so it reads as "none" or as no limit at
-        // all — never as a count.
+        ...(maxGameChangers === 0
+            ? []
+            : [
+                  read(
+                      "fast-mana",
+                      counts.fastMana,
+                      maxFastMana === null ? "any" : maxFastMana === 0 ? "none" : "limited",
+                      maxFastMana === null ? 0 : Math.max(0, counts.fastMana.length - maxFastMana),
+                      maxFastMana,
+                  ),
+              ]),
         read(
             "mass-land-denial",
             counts.massLandDenial,
@@ -811,34 +836,21 @@ export function checkBracket(counts: BracketCounts, rules: BracketRulesResponse)
             rules.mass_land_denial ? 0 : counts.massLandDenial.length,
             rules.mass_land_denial ? null : 0,
         ),
-        // A bracket that asks only that turns are not chained seats the cards
-        // themselves, so nothing breaks until the deck can take two in a row —
-        // and then every one of them is part of the chain.
         read(
             "extra-turns",
             counts.extraTurns,
-            extraTurns === "any" ? "any" : extraTurns === "none" ? "none" : "limited",
-            extraTurns === "any"
-                ? 0
-                : extraTurns === "none"
-                  ? counts.extraTurns.length
-                  : counts.chainsExtraTurns
-                    ? counts.extraTurns.length
-                    : 0,
-            extraTurns === "any" ? null : extraTurns === "none" ? 0 : null,
+            extraTurns === "any" ? "any" : "limited",
+            extraTurns === "no-chaining" && counts.chainsExtraTurns ? counts.extraTurns.length : 0,
+            null,
         ),
-        // Each combo reads as one entry, its pieces joined: the rule counts
-        // combos, not cards, and which pieces belong together is the answer.
-        // The filterable names are the pieces themselves, deduped — a card
-        // can sit in two combos and the deck view holds it once.
         ...(counts.combos === null
             ? []
             : [
                   read(
                       "combos",
                       counts.combos.map((combo) => combo.join(" + ")),
-                      combos === "any" ? "any" : combos === "none" ? "none" : "limited",
-                      combos === "any" ? 0 : combos === "none" ? counts.combos.length : twoCard.length,
+                      combos === "any" ? "any" : "limited",
+                      combos === "any" ? 0 : twoCard.length,
                       combos === "any" ? null : 0,
                       [...new Set(counts.combos.flat())],
                   ),
@@ -858,6 +870,7 @@ export function withoutCard(counts: BracketCounts, name: string): BracketCounts 
     const extraTurns = counts.extraTurns.filter((entry) => entry !== name);
     return {
         gameChangers: counts.gameChangers.filter((entry) => entry !== name),
+        fastMana: counts.fastMana.filter((entry) => entry !== name),
         massLandDenial: counts.massLandDenial.filter((entry) => entry !== name),
         extraTurns,
         chainsExtraTurns: extraTurns.length > 1,
@@ -871,6 +884,8 @@ export type BracketCandidate = {
     name: string;
     /** Whether Wizards lists the card as a Game Changer */
     gameChanger: boolean;
+    /** Whether the card is a Permanent Fast Mana Game Changer */
+    fastMana: boolean;
     /** Whether the card denies lands en masse */
     massLandDenial: boolean;
     /** Whether the card takes extra turns */
@@ -910,6 +925,10 @@ export function bracketBreaks(
             counts.gameChangers,
             candidates.filter((card) => card.gameChanger),
         ),
+        fastMana: grow(
+            counts.fastMana,
+            candidates.filter((card) => card.gameChanger && card.fastMana),
+        ),
         massLandDenial: grow(
             counts.massLandDenial,
             candidates.filter((card) => card.massLandDenial),
@@ -926,6 +945,7 @@ export function bracketBreaks(
     for (const card of candidates) {
         const falls: Record<BracketRuleCheck["kind"], boolean> = {
             "game-changers": card.gameChanger && !counts.gameChangers.includes(card.name),
+            "fast-mana": card.gameChanger && card.fastMana && !counts.fastMana.includes(card.name),
             "mass-land-denial": card.massLandDenial && !counts.massLandDenial.includes(card.name),
             "extra-turns": card.extraTurns && !counts.extraTurns.includes(card.name),
             combos: false,
@@ -956,6 +976,8 @@ function bracketViolations(counts: BracketCounts, bracket: BracketRulesResponse 
         switch (check.kind) {
             case "game-changers":
                 return [{ kind: "game-changers", have: check.have, allowed: check.allowed ?? 0 }];
+            case "fast-mana":
+                return [{ kind: "fast-mana", cards: check.cards, allowed: check.allowed ?? 0 }];
             case "mass-land-denial":
                 return [{ kind: "mass-land-denial", cards: check.cards }];
             case "extra-turns":
@@ -990,11 +1012,10 @@ export function playedBracket(counts: BracketCounts, brackets: Array<BracketRule
  *
  * {@link playedBracket} answers what the cards keep to; this answers what may
  * be written down on the deck's behalf, and the two differ at both ends of the
- * ladder. Exhibition and cEDH are statements of intent — a themed pile and a
- * tournament deck — and no list of cards proves either one, so a deck that
- * breaks nothing is claimed at Core rather than at Exhibition, and one that
- * breaks everything is claimed at Optimized rather than at cEDH. Both remain a
- * person's to claim by hand.
+ * bottom of the ladder: Exhibition is a statement of intent (a themed pile)
+ * that no list of cards proves, so a deck that breaks nothing is claimed at
+ * Battlecruiser rather than at Exhibition. Exhibition remains a person's to
+ * claim by hand.
  *
  * @param counts what {@link checkDeck} counted
  * @param brackets the brackets on offer
@@ -1005,11 +1026,7 @@ export function detectedBracket(counts: BracketCounts, brackets: Array<BracketRu
     const plays = playedBracket(counts, brackets);
     if (plays === null) return null;
 
-    // Clamped against the offered ladder rather than against 2 and 4 outright,
-    // so a format that publishes some other set of brackets is not squeezed
-    // into rungs it does not have.
     const numbers = brackets.map((rules) => rules.number).sort((left, right) => left - right);
     const floor = numbers[1] ?? numbers[0] ?? plays;
-    const ceiling = numbers[numbers.length - 2] ?? numbers[numbers.length - 1] ?? plays;
-    return Math.min(Math.max(plays, floor), ceiling);
+    return Math.max(plays, floor);
 }
