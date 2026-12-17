@@ -1,6 +1,6 @@
 # Build context is the workspace root, like the Rust services:
 #   docker build -f services/mtg-graph/Dockerfile .
-FROM ghcr.io/astral-sh/uv:0.13.10-python3.14-trixie-slim@sha256:b093dbbd7963c765325ecdf866d42915f5327e135569f9dae9c77cac63559bf2 AS build
+FROM ghcr.io/astral-sh/uv:0.14.0-python3.14-trixie-slim@sha256:e77ac878fd4efce2e1def4c187ce5c96b81ad57ef7a744adb29e668650479e02 AS build
 
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1
