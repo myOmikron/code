@@ -16,8 +16,8 @@
 //! catalogue's vectors. `--import-rows F` converts a raw row-ordered vector file of the old
 //! builder, aligned to the current catalogue, after checking a sample against fresh embeddings.
 //!
-//! Usage: node scripts/build-embedding-index.mjs [--model dinov2-small|dhv-embed] [--model-file F]
-//!            [--preprocessing P] [--store DIR] [--faces F] [--cache DIR] [--embeddings DIR]
+//! Usage: node scripts/build-embedding-index.mjs [--model-file F]
+//!            [--store DIR] [--faces F] [--cache DIR] [--embeddings DIR]
 //!            [--batch 16] [--threads 12] [--limit N] [--shard k/n | --parallel n] [--prune]
 //!            [--verify-images] [--dry-run] [--import-rows F.f32 [--check 48]]
 import { spawn } from "node:child_process";
@@ -28,11 +28,10 @@ import { createInterface } from "node:readline";
 import { basename, extname, join } from "node:path";
 import sharp from "sharp";
 import { prepareForModel } from "../src/scanner/embedding";
-import type { Preprocessing } from "../src/scanner/embedding";
+import { EMBEDDING_MODEL } from "../src/scanner/embedding-model";
 import type { RgbaImage } from "../src/scanner/card-detect";
 import {
     cacheDir as chosenCache,
-    chosenModel,
     createNodeEmbedder,
     embeddingsDir,
     facesPath,
@@ -68,9 +67,9 @@ const verifyImages = process.argv.includes("--verify-images");
 const dryRun = process.argv.includes("--dry-run");
 const importRows = option("--import-rows", "");
 
-const spec = chosenModel();
-const modelPath = modelFile(spec);
-const variant = option("--preprocessing", spec.preprocessing) as Preprocessing;
+const spec = EMBEDDING_MODEL;
+const modelPath = modelFile();
+const variant = spec.preprocessing;
 const dim = spec.dim;
 const storeDir = option(
     "--store",
@@ -130,7 +129,7 @@ async function decode(content: Buffer): Promise<Float32Array | null> {
     try {
         const { data, info } = await sharp(content).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
         const image: RgbaImage = { data: new Uint8ClampedArray(data), width: info.width, height: info.height };
-        return await prepareForModel(image, variant);
+        return prepareForModel(image);
     } catch {
         return null;
     }
@@ -298,7 +297,7 @@ async function importRawRows(store: VectorStore, faces: (FaceRef & { lang: strin
     };
 
     const rows = checkRows(faces, Number(option("--check", "48")));
-    const embedder = await createNodeEmbedder(spec, modelPath, threads, variant);
+    const embedder = await createNodeEmbedder(modelPath, threads);
     let worst = 1;
     const misfits: string[] = [];
     for (const row of rows) {
@@ -433,7 +432,7 @@ async function main(): Promise<void> {
         let failed: FaceRef[] = [];
         if (capped.length > 0) {
             process.stderr.write(`${shard ? `[${shard}] ` : ""}einzubetten: ${capped.length}\n`);
-            const embedder = await createNodeEmbedder(spec, modelPath, threads, variant, !shard);
+            const embedder = await createNodeEmbedder(modelPath, threads, !shard);
             failed = await embedAll(store, capped, embedder);
         }
         if (failed.length > 0) {

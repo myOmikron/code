@@ -9,8 +9,8 @@
 //! worth knowing when a device turns out to be slow.
 import type * as Ort from "onnxruntime-web/webgpu";
 import { conservativeScanner } from "./runtime-policy";
-import { DEFAULT_EMBEDDING_MODEL, EMBEDDING_MODELS, inputSize, poolOutput, prepareForModel } from "./embedding";
-import type { EmbeddingModel } from "./embedding";
+import { INPUT_HEIGHT, INPUT_WIDTH, poolOutput, prepareForModel } from "./embedding";
+import { EMBEDDING_MODEL } from "./embedding-model";
 import type { RgbaImage } from "./card-detect";
 import { probeWebGpu } from "./webgpu-probe";
 import type { WebgpuStrategy } from "./webgpu-strategy";
@@ -19,8 +19,6 @@ import type { WebgpuStrategy } from "./webgpu-strategy";
  * A loaded embedder plus which backend it ended up on
  */
 export type Embedder = {
-    /** Which model this is, which decides the index it can be searched against */
-    model: EmbeddingModel;
     backend: "webgpu" | "wasm";
     /** Version of the inference runtime, which is what a verdict about a backend is tied to */
     runtime: string;
@@ -35,30 +33,23 @@ export type Embedder = {
     embed(image: RgbaImage): Promise<Float32Array>;
 };
 
-const pending = new Map<EmbeddingModel, Promise<Embedder>>();
+let pending: Promise<Embedder> | null = null;
 
 /**
- * Loads a model once, preferring WebGPU.
- *
- * DINOv2's full-precision export is served despite being twice the download of its half-precision
- * one: that export fails during graph initialisation, in the browser and in Node alike, on a
- * fusion that refers to a tensor its own graph does not contain.
+ * Loads the model once, preferring WebGPU.
  *
  * @param onProgress receives a short status while loading
  * @param strategy which WebGPU arrangement to try this time, from what the last run learned
- * @param model which model to load
  * @returns the embedder
  */
 export async function loadEmbedder(
     onProgress?: (status: string) => void,
     strategy: WebgpuStrategy = "full",
-    model: EmbeddingModel = DEFAULT_EMBEDDING_MODEL,
 ): Promise<Embedder> {
-    const spec = EMBEDDING_MODELS[model];
-    const modelPath = `/models/${spec.file}`;
-    const { width, height } = inputSize(spec.preprocessing);
-    const loading = pending.get(model);
-    if (loading) return loading;
+    const modelPath = `/models/${EMBEDDING_MODEL.file}`;
+    const width = INPUT_WIDTH;
+    const height = INPUT_HEIGHT;
+    if (pending) return pending;
     const started = (async () => {
         const conservative = conservativeScanner();
         // Selecting the WASM provider from the WebGPU bundle still compiles JSEP.
@@ -103,7 +94,7 @@ export async function loadEmbedder(
                 [target.inputNames[0]]: new ort.Tensor("float32", input, [1, 3, height, width]),
             });
             const result = output[target.outputNames[0]];
-            return poolOutput(spec, await readTensor(result), result.dims)[0];
+            return poolOutput(await readTensor(result), result.dims)[0];
         };
 
         /**
@@ -113,7 +104,7 @@ export async function loadEmbedder(
          * @returns whether it is usable
          */
         const usable = (vector: Float32Array): string => {
-            if (vector.length !== spec.dim) return `${vector.length} statt ${spec.dim} Werten`;
+            if (vector.length !== EMBEDDING_MODEL.dim) return `${vector.length} statt ${EMBEDDING_MODEL.dim} Werten`;
             let norm = 0;
             for (const value of vector) norm += value * value;
             if (!Number.isFinite(norm)) return "nicht endliche Werte";
@@ -289,7 +280,6 @@ export async function loadEmbedder(
         let current = session;
 
         const embedder: Embedder = {
-            model,
             backend,
             runtime: ort.env.versions.web ?? ort.env.versions.common,
             notes: reasons,
@@ -300,7 +290,7 @@ export async function loadEmbedder(
              * @returns the pooled, unit-length vector
              */
             async embed(image: RgbaImage): Promise<Float32Array> {
-                const input = await prepareForModel(image, spec.preprocessing);
+                const input = prepareForModel(image);
                 let wrong: string;
                 try {
                     const vector = await runOnce(current, input);
@@ -337,6 +327,6 @@ export async function loadEmbedder(
         };
         return embedder;
     })();
-    pending.set(model, started);
+    pending = started;
     return started;
 }

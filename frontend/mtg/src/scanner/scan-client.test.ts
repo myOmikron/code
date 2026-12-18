@@ -121,7 +121,7 @@ describe("worker startup", () => {
     });
 });
 
-describe("embedding model choice", () => {
+describe("embedding model", () => {
     /**
      * A localStorage over a plain map
      *
@@ -139,51 +139,16 @@ describe("embedding model choice", () => {
         return values;
     }
 
-    it("scans with dhv-embed on a device that never chose, and ignores unknown values", async () => {
-        storage();
-        const { chosenEmbeddingModel } = await import("./scan-client");
-        expect(chosenEmbeddingModel()).toBe("dhv-embed");
-        storage({ "scanner.embedding-model": "something-else" });
-        expect(chosenEmbeddingModel()).toBe("dhv-embed");
-    });
-
-    it("keeps the model a device chose before dhv-embed became the default", async () => {
-        storage({ "scanner.embedding-model": "dhv-embed" });
-        const { chosenEmbeddingModel } = await import("./scan-client");
-        expect(chosenEmbeddingModel()).toBe("dhv-embed");
-        storage({ "scanner.embedding-model": "dinov2-small" });
-        expect(chosenEmbeddingModel()).toBe("dinov2-small");
-    });
-
-    it("stores a choice other than the default per device and reloads so the worker starts over", async () => {
-        const values = storage();
-        const reload = vi.fn();
-        vi.stubGlobal("window", { location: { reload } });
-        const { chooseEmbeddingModel, chosenEmbeddingModel } = await import("./scan-client");
-        chooseEmbeddingModel("dinov2-small");
-        expect(values.get("scanner.embedding-model")).toBe("dinov2-small");
-        expect(chosenEmbeddingModel()).toBe("dinov2-small");
-        expect(reload).toHaveBeenCalledOnce();
-        chooseEmbeddingModel("dhv-embed");
-        expect(values.has("scanner.embedding-model")).toBe(false);
-        expect(chosenEmbeddingModel()).toBe("dhv-embed");
-    });
-
-    it("asks the worker for the chosen model", async () => {
+    it("asks the worker to load without naming a model", async () => {
         storage({ "scanner.embedding-model": "dinov2-small" });
         const { loadScanner } = await import("./scan-client");
         void loadScanner();
-        expect(targets[0].postMessage.mock.calls[0][0]).toMatchObject({ type: "load", model: "dinov2-small" });
+        const message = targets[0].postMessage.mock.calls[0][0];
+        expect(message).toMatchObject({ type: "load", strategy: "full" });
+        expect("model" in message).toBe(false);
     });
 
-    it("asks the worker for dhv-embed on a device that never chose", async () => {
-        storage();
-        const { loadScanner } = await import("./scan-client");
-        void loadScanner();
-        expect(targets[0].postMessage.mock.calls[0][0]).toMatchObject({ type: "load", model: "dhv-embed" });
-    });
-
-    it("sizes the first download from dhv-embed's index and never asks for DINOv2's", async () => {
+    it("sizes the first download from dhv-embed's index", async () => {
         storage();
         const fetched: string[] = [];
         vi.stubGlobal(
@@ -202,24 +167,23 @@ describe("embedding model choice", () => {
         expect(fetched).toEqual(["/data/scan-index-dhv/manifest.json"]);
     });
 
-    it("keeps one WebGPU verdict per model, DINOv2 under the key it always had", async () => {
-        storage();
-        const { strategyKey } = await import("./scan-client");
-        expect(strategyKey("dinov2-small")).toBe("scanner.webgpu-strategy.v2");
-        expect(strategyKey("dhv-embed")).toBe("scanner.webgpu-strategy.v2.dhv-embed");
+    it("keeps the WebGPU verdict under the key dhv-embed had beside DINOv2", async () => {
+        const values = storage();
+        const { loadScanner, STRATEGY_KEY } = await import("./scan-client");
+        expect(STRATEGY_KEY).toBe("scanner.webgpu-strategy.v2.dhv-embed");
+        const status = loadScanner();
+        const { id } = targets[0].postMessage.mock.calls[0][0];
+        targets[0].onmessage({ data: { type: "ready", id, printings: 1, backend: "wasm", runtime: "1.0" } });
+        expect((await status).model).toBe("dhv-embed");
+        expect(values.get(STRATEGY_KEY)).toBe("1.0 no-subgroups");
     });
 
-    it("clears the chosen model's WebGPU verdict on a retry", async () => {
-        const values = storage({
-            "scanner.embedding-model": "dhv-embed",
-            "scanner.webgpu-strategy.v2": "1.0 off",
-            "scanner.webgpu-strategy.v2.dhv-embed": "1.0 off",
-        });
+    it("clears only that verdict on a retry", async () => {
+        const values = storage({ "scanner.webgpu-strategy.v2.dhv-embed": "1.0 off", "scanner.debug-tuning.v2": "{}" });
         vi.stubGlobal("window", { location: { reload: vi.fn() } });
         const { retryWebGpu } = await import("./scan-client");
         retryWebGpu();
-        expect(values.has("scanner.webgpu-strategy.v2.dhv-embed")).toBe(false);
-        expect(values.has("scanner.webgpu-strategy.v2")).toBe(true);
+        expect([...values.keys()]).toEqual(["scanner.debug-tuning.v2"]);
     });
 });
 

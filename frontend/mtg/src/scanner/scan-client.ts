@@ -14,8 +14,7 @@ import type { IndexedPrinting } from "./embedding-index";
 import type { ScanLanguageChoice } from "./ocr";
 import type { FrameDetection, FrameTimings } from "./live-pipeline";
 import type { Shortcoming } from "./frame-gate";
-import { DEFAULT_EMBEDDING_MODEL, EMBEDDING_MODELS, isEmbeddingModel } from "./embedding-models";
-import type { EmbeddingModel } from "./embedding-models";
+import { EMBEDDING_MODEL, INDEX_ROOT } from "./embedding-model";
 import type { ScannerTuning } from "./scanner-tuning";
 import type { FrameReadout } from "./scan-readout";
 
@@ -31,7 +30,7 @@ export type { ScanLoadProgress, ScanLoadStage } from "./pipeline";
 export type ScannerStatus = {
     printings: number;
     /** Which embedding model produces the shortlist */
-    model: EmbeddingModel;
+    model: string;
     /** Which execution provider the model ended up on */
     backend: "webgpu" | "wasm";
     /** Which WebGPU arrangement this load tried */
@@ -105,7 +104,7 @@ function ensureWorker(): Worker {
         else if (message.type === "ready")
             resolver.resolve({
                 printings: message.printings,
-                model: message.model ?? DEFAULT_EMBEDDING_MODEL,
+                model: message.model ?? EMBEDDING_MODEL.id,
                 backend: message.backend,
                 strategy: message.strategy ?? "full",
                 runtime: message.runtime ?? "",
@@ -175,78 +174,22 @@ function request<T>(
  * Loads index and model. Safe to call repeatedly; the worker keeps both.
  *
  * @param onProgress receives byte progress while loading
- * @param language which cards are going to be scanned, so the worker can warm the right reader
  * @returns what was loaded
  */
-export function loadScanner(
-    onProgress?: (progress: ScanLoadProgress) => void,
-    language: ScanLanguageChoice = "auto",
-): Promise<ScannerStatus> {
-    const model = chosenEmbeddingModel();
-    const strategy = plannedStrategy(model);
-    return request<ScannerStatus>((id) => ({ type: "load", id, strategy, language, model }), [], onProgress).then(
-        (status) => {
-            rememberStrategy(strategy, status);
-            return status;
-        },
-    );
-}
-
-/** Where the WebGPU verdict for this device is kept between loads. */
-const STRATEGY_KEY = "scanner.webgpu-strategy.v2";
-
-/** Where this device's choice of embedding model is kept. */
-const MODEL_KEY = "scanner.embedding-model";
-
-/**
- * Which embedding model this device scans with.
- *
- * Only a choice that differs from the default is stored, so a device that never chose follows the
- * default when it changes, as it did from DINOv2 to dhv-embed, and one that chose keeps its choice.
- *
- * @returns the stored choice, the default model when none or an unknown one is stored
- */
-export function chosenEmbeddingModel(): EmbeddingModel {
-    try {
-        const stored = localStorage.getItem(MODEL_KEY);
-        return isEmbeddingModel(stored) ? stored : DEFAULT_EMBEDDING_MODEL;
-    } catch {
-        return DEFAULT_EMBEDDING_MODEL;
-    }
+export function loadScanner(onProgress?: (progress: ScanLoadProgress) => void): Promise<ScannerStatus> {
+    const strategy = plannedStrategy();
+    return request<ScannerStatus>((id) => ({ type: "load", id, strategy }), [], onProgress).then((status) => {
+        rememberStrategy(strategy, status);
+        return status;
+    });
 }
 
 /**
- * Switches this device to another embedding model and reloads the page.
+ * Where the WebGPU verdict for this device is kept between loads.
  *
- * The worker holds one model and the index built for it, so a switch starts a fresh worker, and
- * a reload is what does that for every screen holding the old one's status.
- *
- * @param model the model to scan with from now on
+ * Named after the model: the verdict is about the inference library's kernels for its operators.
  */
-export function chooseEmbeddingModel(model: EmbeddingModel): void {
-    try {
-        if (model === DEFAULT_EMBEDDING_MODEL) localStorage.removeItem(MODEL_KEY);
-        else localStorage.setItem(MODEL_KEY, model);
-    } catch {
-        return;
-    }
-    window.location.reload();
-}
-
-/**
- * Where the WebGPU verdict for one model is kept.
- *
- * Per model, because the verdict is about the inference library's kernels for that model's
- * operators: a transformer failing on a GPU says nothing about a CNN. DINOv2 keeps the key it had
- * as the first model, whatever the default is now, so no device loses its verdict and no model
- * inherits another's.
- *
- * @param model the model the verdict is about
- * @returns the storage key
- */
-export function strategyKey(model: EmbeddingModel): string {
-    return model === "dinov2-small" ? STRATEGY_KEY : `${STRATEGY_KEY}.${model}`;
-}
+export const STRATEGY_KEY = `scanner.webgpu-strategy.v2.${EMBEDDING_MODEL.id}`;
 
 /**
  * Retry WebGPU in a fresh page, since the runtime caches its first adapter.
@@ -254,7 +197,7 @@ export function strategyKey(model: EmbeddingModel): string {
  */
 export function retryWebGpu(): void {
     try {
-        localStorage.removeItem(strategyKey(chosenEmbeddingModel()));
+        localStorage.removeItem(STRATEGY_KEY);
     } catch {
         // If storage is blocked, plannedStrategy already starts with a full attempt.
     }
@@ -266,7 +209,7 @@ export function retryWebGpu(): void {
  *
  * The library only reads `env.webgpu.adapter` before its first session, so an arrangement can
  * only be tested by deciding it up front — one per page load. Remembering the verdict is not just
- * tidiness either: finding it out costs a graph build over an 85 MB model, and on a device where
+ * tidiness either: finding it out costs a graph build over the model, and on a device where
  * WebGPU cannot work the answer has never once changed.
  *
  * The verdict is stored against the runtime version that produced it, and a different version
@@ -274,13 +217,12 @@ export function retryWebGpu(): void {
  * library, the fix will arrive as a new version of exactly that library, and a verdict that
  * outlived it would make sure the fix was never noticed.
  *
- * @param model the model about to be loaded
  * @returns the arrangement to try
  */
-function plannedStrategy(model: EmbeddingModel): WebgpuStrategy {
+function plannedStrategy(): WebgpuStrategy {
     if (conservativeScanner()) return "off";
     try {
-        const [runtime, stored] = (localStorage.getItem(strategyKey(model)) ?? "").split(" ");
+        const [runtime, stored] = (localStorage.getItem(STRATEGY_KEY) ?? "").split(" ");
         if (runtime !== __SCANNER_RUNTIME_VERSION__) return "full";
         return stored === "no-subgroups" || stored === "no-subgroups-f16" || stored === "off" ? stored : "full";
     } catch {
@@ -300,7 +242,7 @@ function plannedStrategy(model: EmbeddingModel): WebgpuStrategy {
 function rememberStrategy(tried: WebgpuStrategy, status: ScannerStatus): void {
     try {
         const reached = status.backend === "webgpu" ? tried : nextStrategy(tried);
-        localStorage.setItem(strategyKey(status.model), `${status.runtime} ${reached}`);
+        localStorage.setItem(STRATEGY_KEY, `${status.runtime} ${reached}`);
     } catch {
         // Private mode and blocked storage are fine; it just costs the attempts again.
     }
@@ -466,7 +408,7 @@ export type ScanDownload = {
  * @returns the size and whether it is already paid for
  */
 export async function inspectScanDownload(): Promise<ScanDownload> {
-    const root = `/data/${EMBEDDING_MODELS[chosenEmbeddingModel()].index}`;
+    const root = INDEX_ROOT;
     const response = await fetch(`${root}/manifest.json`);
     if (!response.ok) throw new Error(`${root}/manifest.json: HTTP ${response.status}`);
     const manifest = (await response.json()) as { version?: string; bytes?: Record<string, number> };

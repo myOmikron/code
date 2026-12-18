@@ -5,48 +5,22 @@
 //! hundreds of rows down, in which case the embedding has failed and no amount of shortlist
 //! depth will help. Only the rank tells them apart.
 //!
-//! Usage: node test/rank-of.mjs <cropImage> <set> <collectorNumber>
-import { gunzipSync } from "node:zlib";
-import { readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import ort from "onnxruntime-node";
+//! Usage: node test/rank-of.mjs <cropImage> <set> <collectorNumber> [name] [--model-file F] [--index DIR]
 import sharp from "sharp";
-import { IMAGE_SIZE, poolHidden, prepareForModel } from "../src/scanner/embedding";
-import { createEmbeddingIndex } from "../src/scanner/embedding-index";
 import type { RgbaImage } from "../src/scanner/card-detect";
-
-const here = dirname(fileURLToPath(import.meta.url));
-const indexDir = join(here, "..", "public", "data", "scan-index");
+import { createNodeEmbedder, indexDir, loadIndex, modelFile } from "../scripts/node-scanner";
 
 const [cropPath, wantedSet, wantedNumber] = process.argv.slice(2);
 if (!cropPath || !wantedSet || !wantedNumber) {
     throw new Error("Aufruf: rank-of.mjs <ausschnitt> <set> <sammlernummer>");
 }
 
-const manifest = JSON.parse(await readFile(join(indexDir, "manifest.json"), "utf8"));
-const index = createEmbeddingIndex(
-    {
-        manifest,
-        projection: (await readFile(join(indexDir, "projection.f32"))).buffer as ArrayBuffer,
-        vectors: (await readFile(join(indexDir, "vectors.i8"))).buffer as ArrayBuffer,
-        cards: JSON.parse(gunzipSync(await readFile(join(indexDir, "cards.json.gz"))).toString("utf8")),
-    },
-    { model: "dinov2-small" },
-);
-
-const session = await ort.InferenceSession.create(join(here, "..", ".cache", "models", "model.onnx"), {
-    intraOpNumThreads: 8,
-});
+const embedder = await createNodeEmbedder(modelFile(), 8);
+const index = await loadIndex(indexDir(), embedder);
 
 const { data, info } = await sharp(cropPath).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
 const image: RgbaImage = { data: new Uint8ClampedArray(data), width: info.width, height: info.height };
-
-const output = await session.run({
-    [session.inputNames[0]]: new ort.Tensor("float32", await prepareForModel(image), [1, 3, IMAGE_SIZE, IMAGE_SIZE]),
-});
-const tensor = output[session.outputNames[0]];
-const vector = poolHidden(tensor.data as Float32Array, 1, tensor.dims[1] as number)[0];
+const vector = await embedder.embed(image);
 
 const projected = index.project(vector);
 const matches = index.search(projected, 2000);

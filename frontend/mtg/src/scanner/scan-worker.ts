@@ -9,8 +9,7 @@ import { loadEmbedder } from "./embedder";
 import { conservativeScanner } from "./runtime-policy";
 import type { WebgpuStrategy } from "./webgpu-strategy";
 import type { Embedder } from "./embedder";
-import { DEFAULT_EMBEDDING_MODEL, EMBEDDING_MODELS } from "./embedding-models";
-import type { EmbeddingModel } from "./embedding-models";
+import { EMBEDDING_MODEL } from "./embedding-model";
 import {
     confirmPreview,
     createAgreementTracker,
@@ -28,7 +27,6 @@ import { loadScanIndex, scanFrame } from "./pipeline";
 import type { LoadedIndex, ScanLoadProgress, ScanReport } from "./pipeline";
 import type { IndexedPrinting } from "./embedding-index";
 import { loadOpenCv } from "./opencv";
-import { loadReader } from "./ocr";
 import type { ScanLanguageChoice } from "./ocr";
 import type { ScanOutcome } from "./scan-decision";
 import type { RgbaImage } from "./card-detect";
@@ -38,13 +36,7 @@ import type { FrameDetection, FrameTimings } from "./live-pipeline";
  * Anything the main thread may send
  */
 type IncomingMessage =
-    | {
-          type: "load";
-          id: number;
-          strategy?: WebgpuStrategy;
-          language?: ScanLanguageChoice;
-          model?: EmbeddingModel;
-      }
+    | { type: "load"; id: number; strategy?: WebgpuStrategy }
     | { type: "scan"; id: number; frame: ImageBitmap }
     | {
           type: "live";
@@ -73,7 +65,7 @@ type OutgoingMessage =
           type: "ready";
           id: number;
           printings: number;
-          model: EmbeddingModel;
+          model: string;
           backend: Embedder["backend"];
           notes: string[];
           strategy: WebgpuStrategy;
@@ -180,15 +172,12 @@ let loading: Promise<void> | null = null;
 /**
  * Downloads and prepares everything the scanner needs, once.
  *
- * The title reader is warmed only for a model that reads titles by default (its `readsTitle`).
- * With any other model its runtime and models are never fetched, unless an Admin switches reading
- * on, and then the first frame that reads loads them.
+ * The title reader is not among it: it is off unless an Admin switches reading on, and then the
+ * first frame that reads loads it.
  *
  * @param strategy which WebGPU arrangement to try, from what earlier loads found out
- * @param language which cards are going to be held up, which picks the reader warmed alongside
- * @param model which embedding model to run, which also picks its index
  */
-async function runLoad(strategy: WebgpuStrategy, language: ScanLanguageChoice, model: EmbeddingModel): Promise<void> {
+async function runLoad(strategy: WebgpuStrategy): Promise<void> {
     const post = (progress: ScanLoadProgress) => {
         for (const waiting of loaders) worker.postMessage({ type: "progress", id: waiting, progress });
     };
@@ -196,28 +185,20 @@ async function runLoad(strategy: WebgpuStrategy, language: ScanLanguageChoice, m
     if (conservativeScanner()) {
         // Avoid overlapping catalogue JSON decoding, model compilation and two more WASM
         // runtimes. Live recognition also skips OCR to avoid adding its heap on the first frame.
-        index ??= await loadScanIndex(post, model);
-        embedder ??= await loadEmbedder(
-            (detail) => post({ stage: "model", loaded: 0, total: 0, detail }),
-            "off",
-            model,
-        );
+        index ??= await loadScanIndex(post);
+        embedder ??= await loadEmbedder((detail) => post({ stage: "model", loaded: 0, total: 0, detail }), "off");
         await loadOpenCv();
         return;
     }
 
-    // Started with the download and never waited on. Neither of these is needed to answer this
-    // request, and both used to be paid for by whoever asked for the first frame: OpenCV compiles
-    // its WASM runtime, the reader downloads a model and boots a worker of its own, and until this
-    // was here all of it happened with a camera already running and the viewfinder drawing
-    // nothing. Here it overlaps the one wait that is unavoidable anyway — a hundred megabytes of
-    // catalogue and model — and is done long before the first frame arrives.
+    // Started with the download and never waited on. It is not needed to answer this request,
+    // and it used to be paid for by whoever asked for the first frame: OpenCV compiles its WASM
+    // runtime, and until this was here that happened with a camera already running and the
+    // viewfinder drawing nothing. Here it overlaps the one wait that is unavoidable anyway, a
+    // hundred megabytes of catalogue and model, and is done long before the first frame arrives.
     //
-    // Failing is not this call's business: both have callers that handle their absence, OpenCV by
-    // failing the scan with a message and the reader by identifying the card off the picture alone.
+    // Failing is not this call's business: the scan that needs OpenCV fails with a message.
     void loadOpenCv().catch(() => undefined);
-    if (EMBEDDING_MODELS[model].readsTitle)
-        void loadReader(language === "auto" ? "en" : language).catch(() => undefined);
 
     // The bar follows the catalogue, which is the half that can be counted, and the model only
     // changes the label beside it. Letting the model post a progress of its own would knock the
@@ -232,8 +213,8 @@ async function runLoad(strategy: WebgpuStrategy, language: ScanLanguageChoice, m
     // catalogue is downloaded and parsed, the model is downloaded and handed to the inference
     // runtime, and running them in sequence simply added the two waits together.
     const [loadedIndex, loadedEmbedder] = await Promise.all([
-        index ?? loadScanIndex(postIndex, model),
-        embedder ?? loadEmbedder((detail) => post({ stage: "model", ...counted, detail }), strategy, model),
+        index ?? loadScanIndex(postIndex),
+        embedder ?? loadEmbedder((detail) => post({ stage: "model", ...counted, detail }), strategy),
     ]);
     index = loadedIndex;
     embedder = loadedEmbedder;
@@ -247,28 +228,17 @@ async function runLoad(strategy: WebgpuStrategy, language: ScanLanguageChoice, m
  * overlap by design, and nothing here is shared until it has finished loading — so two loads
  * running at once would each download, parse and keep their own copy of a hundred megabytes.
  *
- * The arrangement and the language of whoever asks second are therefore ignored: the load they
- * joined has already committed to the first caller's. Both come from the same stored settings, so
- * they only differ if the choice was changed between the two requests, and the next load picks
- * that up.
- *
- * A request for a different model than the one loaded is refused rather than answered with the
- * loaded one: its caller would search one model's index with another model's queries.
+ * The arrangement of whoever asks second is therefore ignored: the load they joined has already
+ * committed to the first caller's. Both come from the same stored verdict, so they only differ if
+ * it changed between the two requests, and the next load picks that up.
  *
  * @param id the request being answered
  * @param strategy which WebGPU arrangement to try, from what earlier loads found out
- * @param language which cards are going to be held up, which picks the reader warmed alongside
- * @param model which embedding model the caller expects
  */
-async function load(
-    id: number,
-    strategy: WebgpuStrategy,
-    language: ScanLanguageChoice,
-    model: EmbeddingModel,
-): Promise<void> {
+async function load(id: number, strategy: WebgpuStrategy): Promise<void> {
     loaders.add(id);
     try {
-        loading ??= runLoad(strategy, language, model);
+        loading ??= runLoad(strategy);
         await loading;
     } catch (error) {
         // Cleared so a later attempt is a real attempt. Left set, a load that failed on a dropped
@@ -281,15 +251,12 @@ async function load(
     }
 
     if (!index || !embedder) throw new Error("Der Scanner ist noch nicht bereit.");
-    if (embedder.model !== model) {
-        throw new Error(`Der Scanner läuft schon mit "${embedder.model}", nicht mit "${model}". Seite neu laden.`);
-    }
 
     worker.postMessage({
         type: "ready",
         id,
         printings: index.manifest.count,
-        model: embedder.model,
+        model: EMBEDDING_MODEL.id,
         backend: embedder.backend,
         notes: embedder.notes,
         strategy,
@@ -356,12 +323,7 @@ worker.onmessage = async (event) => {
     const message = event.data;
     try {
         if (message.type === "load") {
-            await load(
-                message.id,
-                message.strategy ?? "full",
-                message.language ?? "auto",
-                message.model ?? DEFAULT_EMBEDDING_MODEL,
-            );
+            await load(message.id, message.strategy ?? "full");
             return;
         }
 

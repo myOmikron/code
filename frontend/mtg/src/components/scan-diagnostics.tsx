@@ -16,7 +16,6 @@ import { useTranslation } from "react-i18next";
 import type { LiveFrameResult, ScannerStatus } from "src/scanner/scan-client";
 import { retryWebGpu } from "src/scanner/scan-client";
 import { conservativeScanner } from "src/scanner/runtime-policy";
-import { ScanModelSwitch } from "src/components/scan-model-switch";
 
 /**
  * The properties for {@link ScanDiagnostics}
@@ -173,7 +172,6 @@ export function ScanDiagnostics({ open, onClose, status, frame, cropRef, onOpenD
                         </Text>
                     ))}
                 </div>
-                <ScanModelSwitch className={"mt-6"} />
             </DialogBody>
             <DialogActions>
                 {onOpenDebug ? (

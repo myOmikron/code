@@ -8,7 +8,6 @@ import { Api } from "src/api/api";
 import type { CollectionOverviewResponse, ScannerSessionResponse } from "src/api/generated";
 import { ContextMenu, useContextMenu } from "src/components/context-menu";
 import type { ContextMenuSection } from "src/components/context-menu";
-import { ScanModelSwitch } from "src/components/scan-model-switch";
 import { SessionBufferList } from "src/components/session-buffer-list";
 import { SessionDialog } from "src/components/session-dialog";
 import { SessionTile } from "src/components/session-tile";
@@ -17,7 +16,6 @@ import { defaultDraft, useScannerSessions } from "src/context/scanner-session-co
 import { useShortcutHelpOpen } from "src/context/shortcut-help-context";
 import { inspectScanDownload, loadScanner } from "src/scanner/scan-client";
 import type { ScanDownload } from "src/scanner/scan-client";
-import { loadScanLanguage } from "src/utils/scan-language";
 import { conservativeScanner } from "src/scanner/runtime-policy";
 import { useShortcuts } from "src/utils/use-shortcuts";
 
@@ -173,7 +171,7 @@ function ScanStartRoute() {
                 if (!found.cached || conservativeScanner()) return;
                 // Errors belong to the scanner's own load, which reports them where they can be
                 // read. Here there is nothing to say and nobody waiting on an answer.
-                void loadScanner(undefined, loadScanLanguage()).catch(() => undefined);
+                void loadScanner().catch(() => undefined);
             })
             .catch(() => undefined);
         return () => {
@@ -243,7 +241,6 @@ function ScanStartRoute() {
                 ))}
 
             <div className={"flex flex-col items-start gap-4"}>
-                <ScanModelSwitch className={"w-full max-w-xs"} />
                 <Button plain onClick={() => void navigate({ to: "/scan/bench" })}>
                     {t("button.new-scanner-bench")}
                 </Button>

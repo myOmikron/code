@@ -3,6 +3,7 @@ import type { EmbeddingIndex } from "./embedding-index";
 import type { Embedder } from "./embedder";
 import { previewFrame } from "./live-pipeline";
 import { loadReader } from "./ocr";
+import { sanitizeTuning } from "./scanner-tuning";
 
 const detection = vi.hoisted(() => ({
     found: true,
@@ -45,20 +46,25 @@ afterEach(() => {
 });
 
 /**
- * Runs one frame against a counting model and index.
+ * Runs one frame against a counting model and index, with title reading switched on.
  *
  * @returns
  */
 async function frame() {
     const search = vi.fn(() => []);
-    const embed = vi.fn(async () => new Float32Array(768));
+    const embed = vi.fn(async () => new Float32Array(256));
     const index = { project: (vector: Float32Array) => vector, search } as unknown as EmbeddingIndex;
-    const embedder = { embed, model: "dinov2-small" } as unknown as Embedder;
+    const embedder = { embed } as unknown as Embedder;
     const preview = await previewFrame(
         { width: 100, height: 140, data: new Uint8ClampedArray(100 * 140 * 4) },
         index,
         embedder,
         0,
+        "auto",
+        [],
+        0,
+        undefined,
+        sanitizeTuning({ ocr: { mode: "on" } }),
     );
     return { preview, embed, search };
 }

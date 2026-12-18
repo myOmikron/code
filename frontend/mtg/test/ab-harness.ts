@@ -6,11 +6,8 @@
 //! what it is good for is the difference between two variants measured on the same rows, which
 //! is what a change has to earn.
 //!
-//! Each model is measured the way this harness always measured it: DINOv2 by its CLS half only,
-//! any other model by the whole vector it returns.
-//!
 //! Usage: node test/ab-harness.mjs <photoDir> <decklist> [--variant none|balance] [--distractors 6000]
-//!            [--model dinov2-small|dhv-embed] [--model-file F] [--cache DIR]
+//!            [--model-file F] [--cache DIR]
 import { createReadStream } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import { createInterface } from "node:readline";
@@ -20,16 +17,14 @@ import { detectCardsIn, rectifyCardIn, refineToCardEdge, shrinkQuad } from "../s
 import type { RgbaImage } from "../src/scanner/card-detect";
 import { greyWorldBalance, prepareForModel } from "../src/scanner/embedding";
 import { equaliseLocalContrast } from "../src/scanner/image-quality";
-import { cacheDir as chosenCache, chosenModel, createNodeEmbedder, modelFile, option } from "../scripts/node-scanner";
+import { EMBEDDING_MODEL } from "../src/scanner/embedding-model";
+import { cacheDir as chosenCache, createNodeEmbedder, modelFile, option } from "../scripts/node-scanner";
 
 const cacheDir = chosenCache();
 
 /** Trim fractions tried per quad when the sleeve edge is not located properly. */
 const BLIND_INSETS = [0, 0.04];
-/** Only the CLS half of DINOv2's stored vector is used: the patch mean measured clearly worse. */
-const CLS_DIM = 384;
-const spec = chosenModel();
-const vectorDim = spec.id === "dinov2-small" ? CLS_DIM : spec.dim;
+const vectorDim = EMBEDDING_MODEL.dim;
 
 const [photoDir, decklistPath] = process.argv.slice(2).filter((value) => !value.startsWith("--"));
 const variant = option("--variant", "none");
@@ -52,7 +47,7 @@ type Face = { image: string; name: string; set: string; collectorNumber: string 
 async function prepare(image: RgbaImage): Promise<Float32Array> {
     let prepared = features.has("balance") ? greyWorldBalance(image) : image;
     if (features.has("clahe")) prepared = await equaliseLocalContrast(prepared);
-    return prepareForModel(prepared, spec.preprocessing);
+    return prepareForModel(prepared);
 }
 
 async function readImage(path: string, rotate = false): Promise<RgbaImage> {
@@ -90,18 +85,11 @@ async function main(): Promise<void> {
     }
     process.stdout.write(`Variante "${variant}"  Teilindex ${chosen.length} Zeilen (${wanted.size} aus dem Deck)\n`);
 
-    const embedder = await createNodeEmbedder(spec, modelFile(spec));
-    process.stdout.write(`Modell ${spec.id} (${embedder.file}), ${vectorDim} Dimensionen\n`);
+    const embedder = await createNodeEmbedder(modelFile());
+    process.stdout.write(`Modell ${EMBEDDING_MODEL.id} (${embedder.file}), ${vectorDim} Dimensionen\n`);
 
-    const embed = async (image: RgbaImage): Promise<Float32Array> => {
-        const pooled = (await embedder.embedPrepared([await prepare(image)]))[0];
-        const vector = pooled.slice(0, vectorDim);
-        let norm = 0;
-        for (let d = 0; d < vectorDim; d += 1) norm += vector[d] * vector[d];
-        norm = Math.sqrt(norm) || 1;
-        for (let d = 0; d < vectorDim; d += 1) vector[d] /= norm;
-        return vector;
-    };
+    const embed = async (image: RgbaImage): Promise<Float32Array> =>
+        (await embedder.embedPrepared([await prepare(image)]))[0];
 
     const started = Date.now();
     const matrix = new Float32Array(chosen.length * vectorDim);

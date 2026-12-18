@@ -109,8 +109,8 @@ describe("vector store", () => {
         for (const other of [
             { modelSha256: "b".repeat(64) },
             { modelFile: "mtg_embed_int8.onnx" },
-            { preprocessing: "area224" },
-            { model: "dinov2-small" },
+            { preprocessing: "bilinear224" },
+            { model: "other-model" },
         ]) {
             await expect(openStore(join(dir, "store"), { ...IDENTITY, ...other })).rejects.toThrow(IdentityMismatch);
         }

@@ -9,7 +9,7 @@
 //! because the index is a far better judge of what is a card than the geometry is.
 //!
 //! Usage: node test/match-harness.mjs [--quads 2] [--limit 5] [--labels FILE] [--images DIR]
-//!            [--preprocessing clahe4+area224] [--index DIR]
+//!            [--model-file F] [--index DIR]
 import { gunzipSync } from "node:zlib";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -17,15 +17,8 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { detectCardsIn, rectifyCardIn, shrinkQuad } from "../src/scanner/card-detect";
 import type { RgbaImage } from "../src/scanner/card-detect";
-import type { Preprocessing } from "../src/scanner/embedding";
 import type { IndexMatch } from "../src/scanner/embedding-index";
-import {
-    chosenModel,
-    createNodeEmbedder,
-    indexDir as servedIndex,
-    loadIndex,
-    modelFile,
-} from "../scripts/node-scanner";
+import { createNodeEmbedder, indexDir as servedIndex, loadIndex, modelFile } from "../scripts/node-scanner";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -42,16 +35,7 @@ function option(flag: string, fallback: string): string {
 const quadCount = Number(option("--quads", "2"));
 const resultLimit = Number(option("--limit", "5"));
 
-/**
- * Which index to search and which preprocessing to send queries through.
- *
- * The two belong together: an index built one way and a query prepared the other way land in
- * different spaces, so a mismatch measures nothing. `createEmbeddingIndex` is told what this run
- * applies and refuses the pairing if the manifest disagrees.
- */
-const spec = chosenModel();
-const variant = option("--preprocessing", spec.preprocessing) as Preprocessing;
-const indexDir = servedIndex(spec);
+const indexDir = servedIndex();
 const labelFile = option("--labels", join(here, "dataset", "labels.json"));
 const imagesDir = option("--images", join(here, "dataset", "images"));
 
@@ -83,7 +67,7 @@ async function readImage(path: string): Promise<RgbaImage> {
 }
 
 async function main(): Promise<void> {
-    const embedder = await createNodeEmbedder(spec, modelFile(spec), 12, variant);
+    const embedder = await createNodeEmbedder(modelFile());
     const index = await loadIndex(indexDir, embedder);
     const manifest = index.manifest;
     process.stdout.write(`Index: ${manifest.count} Printings, ${manifest.dim} Dimensionen\n\n`);

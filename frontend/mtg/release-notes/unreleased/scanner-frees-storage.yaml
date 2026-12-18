@@ -1,0 +1,3 @@
+kind: improved
+de: Der Scanner löscht seine alten Kartendaten, die er seit dem Wechsel auf die neuen nicht mehr braucht. Auf Geräten, die schon vorher gescannt haben, gibt das etwa 170 MB Speicher frei.
+en: The scanner deletes its old card data, which it no longer needs since switching to the new data. On devices that scanned before, this frees about 170 MB of storage.

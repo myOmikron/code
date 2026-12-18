@@ -37,6 +37,8 @@ jobs:
         run: |
           CHANGED=$(git diff --name-only --diff-filter=AMR "origin/${GITHUB_BASE_REF}...HEAD")
           MATCHED=$(echo "$CHANGED" | grep -E '^((frontend|services)/[^/]+/(Dockerfile|[^/]+\.Dockerfile)|dev/common/[^/]+\.Dockerfile)$' || true)
+          # The mtg asset image is built by hand from files that are not in git (`just mtg-assets`)
+          MATCHED=$(echo "$MATCHED" | grep -vxF 'frontend/mtg/assets.Dockerfile' || true)
           if [ -z "$MATCHED" ]; then
             echo "No matching Dockerfiles changed."
           else
