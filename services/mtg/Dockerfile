@@ -64,7 +64,7 @@ cargo build --target x86_64-unknown-linux-musl --locked --release --package mtg
 cp -v /build/target/x86_64-unknown-linux-musl/release/mtg /build
 EOF
 
-FROM dhi.io/alpine-base:3.24@sha256:ff1709cb32f8094601d524121d945119b36afbe6b2de106e507437b238123692
+FROM dhi.io/alpine-base:3.24@sha256:d52e3f5c2588747569a9bc35eb90db50d06c72277f424a904ed7445e4ecacb7b
 
 COPY --from=builder /build/mtg /usr/local/bin/
 
