@@ -1,4 +1,3 @@
-import React from "react";
 import { useTranslation } from "react-i18next";
 import { Brush, XAxis } from "recharts";
 import { Button, Listbox, ListboxLabel, ListboxOption } from "components";

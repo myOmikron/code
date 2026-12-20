@@ -1,6 +1,5 @@
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
 import { ChevronDownIcon } from "@heroicons/react/16/solid";
-import React from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Checkbox, CheckboxField, Label, Text } from "components";
 import { MAX_SERIES } from "src/components/statistics/series";

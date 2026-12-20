@@ -1,7 +1,5 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 
-import React from "react";
-
 /**
  * The properties for {@link ClubAdminIndex}
  */

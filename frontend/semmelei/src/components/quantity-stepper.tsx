@@ -1,5 +1,4 @@
 import { MinusIcon, PlusIcon } from "@heroicons/react/16/solid";
-import React from "react";
 import { Button } from "components";
 
 /**

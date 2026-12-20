@@ -1,4 +1,3 @@
-import React from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Dialog, DialogActions, DialogBody, DialogTitle } from "components";
 import { PublicItem } from "src/api/generated";
