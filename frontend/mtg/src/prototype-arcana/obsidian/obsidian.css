@@ -1,0 +1,420 @@
+/* PROTOTYPE — throwaway. School C · Obsidian: black volcanic glass, bone-white
+   carving, one cold verdigris glow for whatever is alive. */
+@import url("https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=Spectral:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap");
+
+.obs {
+    --obs-glass: #07080a;
+    --obs-stone: #101215;
+    --obs-stone-hi: #181b1f;
+    --obs-bone: #e9e4da;
+    --obs-dim: #8d897f;
+    --obs-faint: #4a4943;
+    --obs-life: #5fe0c0;
+    --obs-life-dim: rgb(95 224 192 / 0.35);
+    min-height: 100%;
+    color: var(--obs-bone);
+    font-family: "Spectral", serif;
+    font-weight: 300;
+    background:
+        radial-gradient(ellipse 70% 50% at 20% -10%, rgb(160 190 200 / 0.07), transparent 70%),
+        radial-gradient(ellipse 50% 40% at 100% 30%, rgb(120 140 150 / 0.05), transparent 70%),
+        conic-gradient(from 210deg at 70% 120%, transparent, rgb(255 255 255 / 0.025) 8%, transparent 16%),
+        var(--obs-glass);
+    position: relative;
+}
+/* Grain of the glass */
+.obs::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.09;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    z-index: 0;
+}
+.obs > *:not(.obs-rail) {
+    position: relative;
+    z-index: 1;
+}
+
+.obs-caps {
+    font-family: "Syncopate", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+}
+/* Carved: a dark cut above, a lit lip below */
+.obs-carved {
+    color: #d9d3c6;
+    text-shadow:
+        0 -1px 0 rgb(0 0 0 / 0.9),
+        0 1px 0 rgb(255 255 255 / 0.12);
+}
+.obs-life {
+    color: var(--obs-life);
+    text-shadow: 0 0 12px rgb(95 224 192 / 0.45);
+}
+.obs-rune {
+    font-family: "Noto Sans Runic", "Segoe UI Historic", serif;
+}
+
+/* A slab of stone: chiselled bevel, inset line */
+.obs-slab {
+    background: linear-gradient(170deg, var(--obs-stone-hi), var(--obs-stone) 40%, #0b0c0e);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.06),
+        inset 0 -1px 0 rgb(0 0 0 / 0.8),
+        inset 0 0 0 1px rgb(255 255 255 / 0.03),
+        0 20px 40px -20px #000;
+}
+.obs-groove {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.9) 15%, rgb(0 0 0 / 0.9) 85%, transparent);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.07);
+}
+
+/* ───────── navigation rail ───────── */
+.obs-rail a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    font-size: 1.25rem;
+    color: var(--obs-dim);
+    transition:
+        color 0.2s,
+        text-shadow 0.2s;
+    position: relative;
+}
+.obs-rail a:hover,
+.obs-rail a[data-on="true"] {
+    color: var(--obs-life);
+    text-shadow: 0 0 10px rgb(95 224 192 / 0.6);
+}
+.obs-rail a[data-on="true"]::after {
+    content: "";
+    position: absolute;
+    inset: 0.35rem;
+    border: 1px solid var(--obs-life-dim);
+    transform: rotate(45deg);
+}
+.obs-rail a .obs-tip {
+    position: absolute;
+    left: 3.2rem;
+    white-space: nowrap;
+    font-size: 0.55rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+}
+.obs-rail a:hover .obs-tip {
+    opacity: 1;
+}
+
+/* ───────── home: gate ───────── */
+.obs-gate-sigil {
+    color: rgb(233 228 218 / 0.18);
+}
+.obs-gate-sigil.obs-alive {
+    color: var(--obs-life);
+    filter: drop-shadow(0 0 6px rgb(95 224 192 / 0.4));
+    opacity: 0.55;
+}
+
+/* ───────── home: monoliths ───────── */
+.obs-monoliths {
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: #2a2c2e transparent;
+}
+.obs-monolith {
+    scroll-snap-align: start;
+    clip-path: polygon(14% 0, 86% 0, 100% 6%, 100% 100%, 0 100%, 0 6%);
+    transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.obs-monolith:hover {
+    transform: translateY(-8px);
+}
+.obs-slit {
+    clip-path: polygon(50% 0, 100% 6%, 100% 94%, 50% 100%, 0 94%, 0 6%);
+    filter: grayscale(0.85) brightness(0.55) contrast(1.15);
+    transition: filter 0.5s;
+}
+.obs-monolith:hover .obs-slit {
+    filter: grayscale(0.1) brightness(0.9) contrast(1.05);
+}
+.obs-monolith:hover .obs-mono-rune {
+    color: var(--obs-life);
+    text-shadow: 0 0 10px rgb(95 224 192 / 0.6);
+}
+.obs-vertical {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+}
+
+/* ───────── decks: tablets ───────── */
+.obs-tablet {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+.obs-tablet-art {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-size: cover;
+    background-position: center 30%;
+    filter: blur(18px) saturate(0.6) brightness(0.35);
+    opacity: 0;
+    transform: scale(1.2);
+    transition: opacity 0.5s;
+}
+.obs-tablet:hover .obs-tablet-art,
+.obs-tablet:focus-visible .obs-tablet-art {
+    opacity: 1;
+}
+.obs-tablet .obs-tablet-sigil {
+    color: var(--obs-dim);
+    transition:
+        color 0.3s,
+        filter 0.3s;
+}
+.obs-tablet:hover .obs-tablet-sigil {
+    color: var(--obs-life);
+    filter: drop-shadow(0 0 5px rgb(95 224 192 / 0.5));
+}
+.obs-tablet:hover .obs-tablet-name {
+    color: #fff;
+}
+.obs-tablet-runes {
+    opacity: 0;
+    transform: translateY(4px);
+    transition:
+        opacity 0.4s,
+        transform 0.4s;
+}
+.obs-tablet:hover .obs-tablet-runes {
+    opacity: 1;
+    transform: none;
+}
+
+/* Carved input slot */
+.obs-slot {
+    background: #050607;
+    border: none;
+    box-shadow:
+        inset 0 2px 6px rgb(0 0 0 / 0.95),
+        inset 0 0 0 1px rgb(0 0 0 / 0.8),
+        0 1px 0 rgb(255 255 255 / 0.07);
+    color: var(--obs-bone);
+    outline: none;
+}
+.obs-slot::placeholder {
+    color: var(--obs-faint);
+    font-style: italic;
+}
+.obs-slot:focus {
+    box-shadow:
+        inset 0 2px 6px rgb(0 0 0 / 0.95),
+        inset 0 0 0 1px var(--obs-life-dim),
+        0 0 16px -4px rgb(95 224 192 / 0.4);
+}
+
+.obs-chip {
+    border: 1px solid #26282b;
+    color: var(--obs-dim);
+    transition: all 0.2s;
+}
+.obs-chip:hover {
+    color: var(--obs-bone);
+}
+.obs-chip[data-on="true"] {
+    border-color: var(--obs-life-dim);
+    color: var(--obs-life);
+    box-shadow: 0 0 12px -4px rgb(95 224 192 / 0.6);
+}
+
+.obs-mana-dot {
+    border-radius: 9999px;
+    box-shadow:
+        inset 0 -3px 6px rgb(0 0 0 / 0.55),
+        inset 0 2px 2px rgb(255 255 255 / 0.25);
+    transition:
+        transform 0.2s,
+        opacity 0.2s,
+        box-shadow 0.2s;
+}
+.obs-mana-dot[data-on="false"] {
+    opacity: 0.25;
+    filter: grayscale(0.7);
+}
+.obs-mana-dot[data-on="true"] {
+    box-shadow:
+        inset 0 -3px 6px rgb(0 0 0 / 0.55),
+        inset 0 2px 2px rgb(255 255 255 / 0.25),
+        0 0 0 2px var(--obs-glass),
+        0 0 0 3px var(--obs-life);
+}
+
+/* ───────── builder: ritual circle ───────── */
+.obs-sector {
+    cursor: pointer;
+}
+.obs-sector .obs-sector-fill {
+    transition:
+        fill-opacity 0.3s,
+        stroke 0.3s;
+}
+.obs-sector:hover .obs-sector-fill {
+    fill-opacity: 0.22;
+}
+.obs-sector[data-on="true"] .obs-sector-fill {
+    stroke: var(--obs-life);
+    fill-opacity: 0.28;
+}
+.obs-sector[data-on="true"] text {
+    fill: var(--obs-life);
+}
+.obs-row {
+    transition: background 0.2s;
+}
+.obs-row:hover {
+    background: linear-gradient(90deg, rgb(95 224 192 / 0.07), transparent 70%);
+}
+.obs-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    height: 2rem;
+    color: var(--obs-dim);
+    border: 1px solid #25272a;
+    transition: all 0.2s;
+}
+.obs-btn:hover {
+    color: var(--obs-life);
+    border-color: var(--obs-life-dim);
+}
+.obs-preview {
+    pointer-events: none;
+    filter: drop-shadow(0 0 24px rgb(95 224 192 / 0.25)) drop-shadow(0 20px 30px #000);
+    animation: arc-rise 0.25s ease-out both;
+}
+.obs-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #2a2c2e transparent;
+}
+
+/* ───────────────── C2 · the cards themselves, set into the stone ───────────────── */
+/* A niche cut into the glass; the card sits in it like a relic */
+.obs-niche {
+    position: relative;
+    padding: 5px;
+    background: #040506;
+    border-radius: 7% / 5%;
+    box-shadow:
+        inset 0 3px 10px rgb(0 0 0 / 0.95),
+        inset 0 0 0 1px rgb(0 0 0 / 0.9),
+        0 1px 0 rgb(255 255 255 / 0.08);
+}
+.obs-card {
+    display: block;
+    width: 100%;
+    aspect-ratio: 63 / 88;
+    object-fit: cover;
+    border-radius: 4.5% / 3.2%;
+    background: #0d0f11;
+    filter: saturate(0.7) brightness(0.78) contrast(1.05);
+    transition:
+        filter 0.45s,
+        box-shadow 0.45s,
+        transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.obs-relic:hover .obs-card,
+.obs-relic:focus-visible .obs-card,
+.obs-relic[data-on="true"] .obs-card {
+    filter: none;
+    box-shadow:
+        0 0 0 1px var(--obs-life-dim),
+        0 0 26px -6px rgb(95 224 192 / 0.75);
+}
+.obs-relic {
+    outline: none;
+}
+/* The big relic at the gate: lit from the start, breathing */
+@keyframes obs-breathe {
+    50% {
+        box-shadow:
+            0 0 0 1px var(--obs-life-dim),
+            0 0 48px -6px rgb(95 224 192 / 0.55);
+    }
+}
+.obs-card.obs-card-lit {
+    filter: saturate(0.9) brightness(0.95);
+    box-shadow:
+        0 0 0 1px var(--obs-life-dim),
+        0 0 30px -8px rgb(95 224 192 / 0.4);
+    animation: obs-breathe 6s ease-in-out infinite;
+}
+/* Stone chip with the copies, and the −/+ that only show where a pointer rests */
+.obs-qty {
+    position: absolute;
+    left: 50%;
+    bottom: -0.65rem;
+    transform: translateX(-50%);
+    min-width: 2rem;
+    padding: 0.1rem 0.5rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(170deg, var(--obs-stone-hi), #0b0c0e);
+    box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.08),
+        0 4px 10px #000;
+    z-index: 2;
+}
+.obs-qty[data-on="true"] {
+    color: var(--obs-life);
+}
+.obs-hands {
+    position: absolute;
+    inset: auto 0.5rem 1.1rem;
+    display: flex;
+    justify-content: space-between;
+    opacity: 0;
+    transition: opacity 0.25s;
+    z-index: 2;
+}
+.obs-relic:hover .obs-hands,
+.obs-relic:focus-within .obs-hands {
+    opacity: 1;
+}
+@media (hover: none) {
+    .obs-hands {
+        opacity: 1;
+    }
+}
+.obs-hands .obs-btn {
+    background: rgb(5 6 7 / 0.88);
+    backdrop-filter: none;
+}
+/* The monolith of C2: wider, a niche at its head */
+.obs-reliquary {
+    scroll-snap-align: start;
+    clip-path: polygon(50% 0, 100% 9%, 100% 100%, 0 100%, 0 9%);
+    transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.obs-reliquary:hover,
+.obs-reliquary:focus-visible {
+    transform: translateY(-8px);
+}
+.obs-reliquary:hover .obs-mono-rune {
+    color: var(--obs-life);
+    text-shadow: 0 0 10px rgb(95 224 192 / 0.6);
+}
+/* A small fan of cards, the omens */
+.obs-fan > * {
+    transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.obs-fan:hover > * {
+    transform: rotate(0deg) translateY(-6px) !important;
+}

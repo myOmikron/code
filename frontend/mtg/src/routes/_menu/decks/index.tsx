@@ -44,9 +44,16 @@ import { deckCardsRoute } from "src/utils/deck-rights";
 import { formatCurrency } from "src/utils/format";
 import { useShortcuts } from "src/utils/use-shortcuts";
 import { useShortcutHelpOpen } from "src/context/shortcut-help-context";
+import { ArcanaDecksPrototype } from "src/prototype-arcana";
+import { OFFLINE, isOffline, offline } from "src/prototype-arcana/offline";
 
 export const Route = createFileRoute("/_menu/decks/")({
-    loader: async () => {
+    // PROTOTYPE: which arcana variant of the page is shown, see src/prototype-arcana
+    validateSearch: (search: Record<string, unknown>): { variant?: string } =>
+        typeof search.variant === "string" ? { variant: search.variant } : {},
+    loaderDeps: ({ search }) => ({ variant: search.variant }),
+    loader: async ({ deps }) => {
+        if (await offline(deps.variant)) return OFFLINE;
         const [decks, offered, shelves, shared] = await Promise.all([
             Api.decks.list(),
             Api.decks.formats(),
@@ -55,8 +62,26 @@ export const Route = createFileRoute("/_menu/decks/")({
         ]);
         return { decks, formats: offered.formats, folders: shelves.folders, shared: shared.decks };
     },
-    component: RouteComponent,
+    component: PrototypeHost,
 });
+
+/**
+ * PROTOTYPE: swaps the page for an arcana variant in the dev server only.
+ *
+ * @returns the page, or the variant the url asks for
+ */
+function PrototypeHost() {
+    const data = Route.useLoaderData();
+    const { variant } = Route.useSearch();
+    if (!import.meta.env.DEV) return <RouteComponent />;
+    return (
+        <ArcanaDecksPrototype
+            variant={variant}
+            data={isOffline(data) ? { decks: [], formats: [], folders: [] } : data}
+            current={<RouteComponent />}
+        />
+    );
+}
 
 /**
  * The account's decks, by the face at the head of each.
