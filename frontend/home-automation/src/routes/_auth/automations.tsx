@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import React from "react";
 import { useTranslation } from "react-i18next";
 import { ComingSoon } from "src/components/coming-soon";
 

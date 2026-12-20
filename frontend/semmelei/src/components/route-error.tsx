@@ -1,5 +1,4 @@
 import { ErrorComponentProps } from "@tanstack/react-router";
-import React from "react";
 import { Button, Heading, PrimaryButton, Text } from "components";
 
 /**

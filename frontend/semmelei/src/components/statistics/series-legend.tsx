@@ -1,4 +1,3 @@
-import React from "react";
 import { Text } from "components";
 
 /** One entry of a {@link SeriesLegend} */

@@ -1,5 +1,4 @@
 import { CheckIcon } from "@heroicons/react/24/solid";
-import React from "react";
 import { FullOrderPosition } from "src/api/generated";
 import { formatPrice } from "src/utils/price";
 

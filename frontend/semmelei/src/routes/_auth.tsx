@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import React from "react";
 import { StaffLayout } from "src/components/staff-layout";
 import { LoginProvider } from "src/context/login";
 

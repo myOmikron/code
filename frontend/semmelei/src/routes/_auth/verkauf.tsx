@@ -1,5 +1,4 @@
 import { Outlet, createFileRoute } from "@tanstack/react-router";
-import React from "react";
 
 /**
  * Sales route outlet. The shared auth layout owns the single navigation shell.

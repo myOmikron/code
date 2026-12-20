@@ -1,4 +1,3 @@
-import React from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Panel, Subheading } from "components-atlantis";
 import { useRoomNames } from "src/utils/rooms";

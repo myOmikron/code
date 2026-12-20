@@ -1,5 +1,4 @@
 import { ArrowRightIcon } from "@heroicons/react/20/solid";
-import React from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "components";
 import { PublishedNewsPost } from "src/api/generated";

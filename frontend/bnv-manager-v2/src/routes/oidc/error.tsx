@@ -2,7 +2,6 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { AuthLayout } from "src/components/base/auth-layout";
 import { Heading } from "src/components/base/heading";
 import { useTranslation } from "react-i18next";
-import React from "react";
 import Logo from "src/assets/bnv.svg?react";
 import { PrimaryButton } from "src/components/base/button";
 import { Text } from "src/components/base/text";

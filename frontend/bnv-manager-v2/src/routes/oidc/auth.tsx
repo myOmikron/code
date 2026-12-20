@@ -10,7 +10,6 @@ import { Field, FieldGroup, Fieldset, Label, Legend } from "src/components/base/
 import { Text } from "src/components/base/text";
 import { Input } from "src/components/base/input";
 import { PrimaryButton } from "src/components/base/button";
-import React from "react";
 import Logo from "src/assets/bnv.svg?react";
 import { finishAuthUrl, validateOidcAuthSearch } from "src/utils/oidc";
 

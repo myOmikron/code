@@ -1,4 +1,3 @@
-import React from "react";
 import { useTranslation } from "react-i18next";
 import { XAxis } from "recharts";
 import { ChartCard } from "src/components/statistics/chart-card";

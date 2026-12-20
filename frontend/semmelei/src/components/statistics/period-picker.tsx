@@ -1,4 +1,3 @@
-import React from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Field, Input, Label } from "components";
 import { Period, quickPeriod, QuickPeriod } from "src/utils/statistics";
