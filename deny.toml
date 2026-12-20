@@ -10,6 +10,7 @@ ignore = [
     "RUSTSEC-2023-0071",
 
     { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.x via ed25519-dalek 2 (nkeys, async-nats) has no fix; its AVX-512 backend only exists on nightly builds, ours are stable" },
+    { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained, no fix exists; it only comes in through oauth2, openidconnect, rorm-sql and sqlx, none of our crates use it directly" },
 ]
 
 [bans]
