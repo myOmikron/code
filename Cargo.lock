@@ -1750,9 +1750,9 @@ dependencies = [
 
 [[package]]
 name = "galvyn"
-version = "0.7.2"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1aa478f1f861e564a174cefea41c2b02e41429424aa4c4e746182b623044b04e"
+checksum = "b967d8bbaa257d56e2eb03014dffc18ee2066248a90fc349d2bd68e70b9477c0"
 dependencies = [
  "axum",
  "futures-lite",
@@ -1768,16 +1768,16 @@ dependencies = [
  "signal-hook-tokio",
  "thiserror 2.0.21",
  "tokio",
- "tower-http 0.6.11",
+ "tower-http 0.7.1",
  "tracing",
  "tracing-subscriber",
 ]
 
 [[package]]
 name = "galvyn-contrib-settings"
-version = "0.7.0"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b214dffbd297e4d8841416de70c28f57d9d52c20477a5c899a0c15304125cb8d"
+checksum = "6e9124cf66fa42d0f4f600e16f6c36441ed2273b323ab8042c1d4225b551365a"
 dependencies = [
  "galvyn-core",
  "rorm",
@@ -1787,9 +1787,9 @@ dependencies = [
 
 [[package]]
 name = "galvyn-core"
-version = "0.7.3"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5542dedc5204521b880e3f418521ef3c99e0b60123e71a950bc38067a6010d39"
+checksum = "0c6ea978fdc97ed9a21e97f76382aceec484be5246b71ff71e17f085a041cc80"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1804,6 +1804,7 @@ dependencies = [
  "opentelemetry-otlp",
  "opentelemetry_sdk",
  "pin-project-lite",
+ "rand 0.10.5",
  "regex",
  "rorm",
  "schemars 0.8.22",
@@ -1813,7 +1814,7 @@ dependencies = [
  "time",
  "tokio",
  "tower",
- "tower-sessions",
+ "tower-cookies",
  "tracing",
  "tracing-opentelemetry",
  "uuid",
@@ -1843,14 +1844,14 @@ dependencies = [
 
 [[package]]
 name = "galvyn-macros"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8d07c0b3b509f619c7182eb3190a84fd55e6a4d05fe3d7ad6d8de2f7761fb702"
+checksum = "26a1d10dad7222904c07accc2ff340ed1da0f4d8407a7972589ef290a235543f"
 dependencies = [
  "proc-macro2",
  "quote",
  "rorm-macro-impl",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -4437,9 +4438,9 @@ dependencies = [
 
 [[package]]
 name = "rorm"
-version = "0.12.0"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b9c982d06690e6c9f364e4e80863d25f61173316380e24ed0f6bfda618691103"
+checksum = "5baedacf8789868360dc88065b5fc6516c6495a96cb93aa890038391c51d44ee"
 dependencies = [
  "bit-vec",
  "futures-core",
@@ -4463,9 +4464,9 @@ dependencies = [
 
 [[package]]
 name = "rorm-cli"
-version = "0.11.0"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f19d2054edff1a9b0f4649108d01b8fd0cf62a1411e13c079a5053779fee8770"
+checksum = "f964602b592f75cd7ddde0c168fd4146517122c4f01335e53ac9faca555bd512"
 dependencies = [
  "anyhow",
  "clap",
@@ -4484,12 +4485,11 @@ dependencies = [
 
 [[package]]
 name = "rorm-db"
-version = "0.13.1"
+version = "0.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "82e0b64f050779abaf43b64a5ca6e23f71b7a4e7a295db7856895743da7df239"
+checksum = "5f21e9adfc7c97e48a7a21090df7cf060cd934a486caa88cb521fafe1a8768e0"
 dependencies = [
  "futures-core",
- "pin-project",
  "rorm-declaration",
  "rorm-sql",
  "serde",
@@ -4499,9 +4499,9 @@ dependencies = [
 
 [[package]]
 name = "rorm-declaration"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "43bb068885471afa696247dea9239434e0c941ff99e386c875ffdddbd54ee32d"
+checksum = "9fcb92b89c5698592b8093c6add867df20a5687bea995905af797d5a415d8167"
 dependencies = [
  "ordered-float 3.9.2",
  "serde",
@@ -4509,33 +4509,30 @@ dependencies = [
 
 [[package]]
 name = "rorm-macro"
-version = "0.12.0"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d23c10b2f50705d63d46a086761398086539de02480346f64929478eeae909db"
+checksum = "32ef0254ad767f1ced29d19e8f629fa5beed64d9eb7eae307f230216331db710"
 dependencies = [
- "proc-macro2",
- "quote",
  "rorm-macro-impl",
- "syn 2.0.119",
 ]
 
 [[package]]
 name = "rorm-macro-impl"
-version = "0.12.0"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "82cdc60bc026a7fd2ce79e264b606acb023e2ce5deb7c3812a897f94c327bc7f"
+checksum = "db200cf8da8ba36cacec840fdb287d16f6885385c253b7aac810aa76b83cb0d4"
 dependencies = [
- "darling 0.20.11",
+ "darling 0.24.1",
  "proc-macro2",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
 name = "rorm-sql"
-version = "0.12.0"
+version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "66b2fab14fe8407f1551b75d9206a62b52e2b3aa934454b021e36368963006e4"
+checksum = "a88064c8480d0c1cd890e4b1110f9a5d414fe83ad1a22b1d37c612a7bf97371f"
 dependencies = [
  "bit-vec",
  "chrono",
@@ -6105,7 +6102,6 @@ dependencies = [
  "tower",
  "tower-layer",
  "tower-service",
- "tracing",
  "url",
 ]
 
