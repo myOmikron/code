@@ -142,6 +142,7 @@ function slot(name: string, zone: DeckZone, quantity = 1, foil = false): DeckCar
                       extra_turns: false,
                       finishes: ["nonfoil"],
                       game_changer: false,
+                      fast_mana: false,
                       image_back_small: null,
                       image_small: null,
                       lang: "en",

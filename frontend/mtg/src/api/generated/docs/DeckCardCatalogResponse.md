@@ -11,6 +11,7 @@ Name | Type
 `collector_number` | string
 `color_identity` | string
 `extra_turns` | boolean
+`fast_mana` | boolean
 `finishes` | Array&lt;string&gt;
 `game_changer` | boolean
 `image_back_normal` | string

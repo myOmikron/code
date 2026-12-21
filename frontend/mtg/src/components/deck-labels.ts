@@ -394,14 +394,14 @@ function bracketName(t: Translate, slug: string): string {
     switch (slug) {
         case "exhibition":
             return t("label.bracket-exhibition");
-        case "core":
-            return t("label.bracket-core");
-        case "upgraded":
-            return t("label.bracket-upgraded");
-        case "optimized":
-            return t("label.bracket-optimized");
-        case "cedh":
-            return t("label.bracket-cedh");
+        case "battlecruiser":
+            return t("label.bracket-battlecruiser");
+        case "clash":
+            return t("label.bracket-clash");
+        case "high-power":
+            return t("label.bracket-high-power");
+        case "unlimited":
+            return t("label.bracket-unlimited");
         default:
             return slug;
     }

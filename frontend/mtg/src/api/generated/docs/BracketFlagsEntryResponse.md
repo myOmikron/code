@@ -8,6 +8,7 @@ Which Commander bracket rules one printing counts towards
 Name | Type
 ------------ | -------------
 `extra_turns` | boolean
+`fast_mana` | boolean
 `game_changer` | boolean
 `id` | string
 `mass_land_denial` | boolean
