@@ -11,6 +11,7 @@ use std::time::Duration;
 use serde::Deserialize;
 use thiserror::Error;
 use tracing::instrument;
+use tracing::warn;
 use url::Url;
 
 use crate::models::deck::DeckZone;
@@ -173,31 +174,53 @@ pub async fn fetch(source: &DeckSource) -> Result<FetchedDeck, DeckSourceError> 
         .user_agent(USER_AGENT)
         .timeout(TIMEOUT)
         .build()
-        .map_err(|_| DeckSourceError::Unreachable { site })?;
+        .map_err(|error| {
+            warn!(%error, site, "The http client for the deck import could not be built");
+            DeckSourceError::Unreachable { site }
+        })?;
 
-    let response = client
-        .get(&endpoint)
-        .send()
-        .await
-        .map_err(|_| DeckSourceError::Unreachable { site })?;
+    let response = client.get(&endpoint).send().await.map_err(|error| {
+        warn!(%error, site, "The deck site could not be reached");
+        DeckSourceError::Unreachable { site }
+    })?;
 
-    if !response.status().is_success() {
+    let status = response.status();
+    if !status.is_success() {
+        let server = response
+            .headers()
+            .get(reqwest::header::SERVER)
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default()
+            .to_owned();
+        warn!(
+            site,
+            status = status.as_u16(),
+            server,
+            "The deck site refused the deck"
+        );
         return Err(DeckSourceError::Refused {
             site,
-            status: response.status().as_u16(),
+            status: status.as_u16(),
         });
     }
 
-    let body = response
-        .text()
-        .await
-        .map_err(|_| DeckSourceError::Unreachable { site })?;
+    let body = response.text().await.map_err(|error| {
+        warn!(%error, site, "The deck site's answer broke off");
+        DeckSourceError::Unreachable { site }
+    })?;
 
     let deck = match source {
         DeckSource::Moxfield(_) => read_moxfield(&body),
         DeckSource::Archidekt(_) => read_archidekt(&body),
     };
-    deck.ok_or(DeckSourceError::Unreadable { site })
+    deck.ok_or_else(|| {
+        warn!(
+            site,
+            bytes = body.len(),
+            "The deck site's answer could not be read"
+        );
+        DeckSourceError::Unreadable { site }
+    })
 }
 
 /// Moxfield's answer, read leniently
