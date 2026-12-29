@@ -1,0 +1,459 @@
+/* PROTOTYPE — throwaway. Textures and ornaments Tailwind utilities are clumsy for.
+   Fonts come straight from Google Fonts; a real build would self-host them. */
+@import url("https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=Grenze+Gotisch:wght@500;700&family=Grenze:ital,wght@0,400;0,600;1,400&family=Marcellus+SC&family=Metamorphous&display=swap");
+
+@keyframes pf-rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+@keyframes pf-flicker {
+    0%,
+    100% {
+        opacity: 0.85;
+    }
+    30% {
+        opacity: 1;
+    }
+    45% {
+        opacity: 0.75;
+    }
+    70% {
+        opacity: 0.95;
+    }
+}
+.pf-rise {
+    animation: pf-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* The tavern table all three variants sit on: dark planks under candlelight */
+.pf-table {
+    --gold: #c9a45c;
+    --gold-hi: #f0d898;
+    background:
+        repeating-linear-gradient(90deg, rgb(0 0 0 / 0.35) 0 2px, transparent 2px 168px),
+        repeating-linear-gradient(91deg, rgb(255 255 255 / 0.018) 0 3px, transparent 3px 13px),
+        linear-gradient(#3a2416, #1e120a);
+}
+.pf-candle {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 55% 45% at 18% 0%, rgb(255 176 92 / 0.28), transparent 70%),
+        radial-gradient(ellipse 45% 40% at 88% 8%, rgb(255 150 70 / 0.18), transparent 70%),
+        radial-gradient(ellipse at 50% 50%, transparent 55%, rgb(0 0 0 / 0.55));
+    animation: pf-flicker 4s ease-in-out infinite;
+}
+
+/* ───────────────────────── A · Kartentisch ───────────────────────── */
+.pfa {
+    font-family: "Crimson Pro", serif;
+    font-size: 1.05rem;
+    color: #e9dcc0;
+}
+.pfa-caps {
+    font-family: "Marcellus SC", serif;
+    letter-spacing: 0.06em;
+}
+.pfa-panel {
+    background:
+        radial-gradient(ellipse at 30% 0%, rgb(255 200 140 / 0.08), transparent 60%), linear-gradient(#35221a, #1d120c);
+    border: 1px solid #0c0704;
+    border-radius: 10px;
+    box-shadow:
+        inset 0 0 0 1px rgb(201 164 92 / 0.4),
+        inset 0 0 0 5px #24160f,
+        inset 0 0 0 6px rgb(201 164 92 / 0.18),
+        0 18px 30px -12px #000;
+}
+.pfa-lane {
+    background: linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.28));
+    border-radius: 8px;
+    box-shadow:
+        inset 0 4px 14px rgb(0 0 0 / 0.85),
+        inset 0 0 0 1px rgb(0 0 0 / 0.6),
+        0 1px 0 rgb(255 220 160 / 0.14);
+}
+.pfa-token {
+    display: grid;
+    place-items: center;
+    min-width: 3.4rem;
+    height: 3.4rem;
+    padding: 0 0.5rem;
+    border-radius: 999px;
+    font-family: "Marcellus SC", serif;
+    font-size: 1.25rem;
+    color: var(--gold-hi);
+    background: radial-gradient(circle at 35% 28%, #6a4d2a, #1b110a 75%);
+    border: 2px solid var(--gold);
+    box-shadow:
+        0 0 0 2px #140c06,
+        0 0 0 3px rgb(201 164 92 / 0.45),
+        0 6px 10px -2px #000;
+}
+.pfa-card {
+    position: relative;
+    display: block;
+    aspect-ratio: 5 / 7;
+    border-radius: 7px;
+    overflow: hidden;
+    background: #16100b;
+    box-shadow:
+        0 0 0 2px #0e0805,
+        0 0 0 3.5px var(--gold),
+        0 0 0 5px #0e0805,
+        0 12px 16px -6px #000;
+    transition:
+        transform 0.18s,
+        box-shadow 0.18s;
+}
+a.pfa-card:hover {
+    transform: translateY(-10px) scale(1.05);
+    z-index: 5;
+    box-shadow:
+        0 0 0 2px #0e0805,
+        0 0 0 3.5px var(--gold-hi),
+        0 0 0 5px #0e0805,
+        0 0 26px rgb(255 205 120 / 0.55),
+        0 22px 22px -8px #000;
+}
+.pfa-card-name {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 1.6rem 0.35rem 0.4rem;
+    text-align: center;
+    line-height: 1.1;
+    background: linear-gradient(transparent, rgb(12 7 3 / 0.94) 45%);
+}
+.pfa-badge {
+    position: absolute;
+    top: 0.3rem;
+    left: 0.3rem;
+    display: grid;
+    place-items: center;
+    min-width: 1.9rem;
+    height: 1.9rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    font-family: "Marcellus SC", serif;
+    font-size: 0.9rem;
+    color: #fff3d2;
+    background: radial-gradient(circle at 35% 28%, #3f5f86, #16243a);
+    border: 1.5px solid var(--gold-hi);
+    box-shadow: 0 2px 4px #000;
+}
+.pfa-back {
+    background:
+        radial-gradient(circle at 50% 50%, transparent 0 22%, rgb(201 164 92 / 0.5) 22% 24%, transparent 24%),
+        repeating-linear-gradient(45deg, rgb(201 164 92 / 0.22) 0 2px, transparent 2px 13px),
+        repeating-linear-gradient(-45deg, rgb(201 164 92 / 0.22) 0 2px, transparent 2px 13px),
+        radial-gradient(circle at 50% 40%, var(--back, #5a211c), color-mix(in oklab, var(--back, #5a211c) 45%, #000));
+}
+.pfa-pile {
+    box-shadow:
+        0 0 0 2px #0e0805,
+        0 0 0 3.5px var(--gold),
+        4px 4px 0 3px #1a0f08,
+        4px 4px 0 4.5px #7a6034,
+        8px 8px 0 3px #1a0f08,
+        8px 8px 0 4.5px #7a6034,
+        14px 18px 20px -4px #000;
+}
+.pfa-slot {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 5 / 7;
+    border-radius: 7px;
+    border: 2px dashed rgb(201 164 92 / 0.45);
+    color: var(--gold);
+    text-align: center;
+    transition:
+        background 0.15s,
+        color 0.15s;
+}
+.pfa-slot:hover {
+    background: rgb(201 164 92 / 0.12);
+    color: var(--gold-hi);
+}
+.pfa-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1.1rem;
+    font-family: "Marcellus SC", serif;
+    letter-spacing: 0.06em;
+    color: var(--gold-hi);
+    background: linear-gradient(#70501f, #3a260e);
+    border: 1px solid var(--gold);
+    border-radius: 4px;
+    box-shadow:
+        inset 0 1px 0 rgb(255 240 200 / 0.3),
+        0 0 0 2px #140c06,
+        0 6px 10px -4px #000;
+    transition: filter 0.15s;
+}
+.pfa-btn:hover {
+    filter: brightness(1.25);
+}
+.pfa-coin {
+    display: grid;
+    place-items: center;
+    width: 6.5rem;
+    height: 6.5rem;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 1.05;
+    color: #3a250a;
+    font-family: "Marcellus SC", serif;
+    background: radial-gradient(circle at 35% 28%, #ffe9ad, #c9973a 55%, #7d5716);
+    box-shadow:
+        inset 0 0 0 4px rgb(255 240 190 / 0.45),
+        inset 0 0 0 6px rgb(90 60 10 / 0.5),
+        0 0 0 2px #140c06,
+        0 10px 16px -4px #000;
+    transition: transform 0.2s;
+}
+.pfa-coin:hover {
+    transform: rotate(-8deg) scale(1.06);
+}
+.pfa-hand-card {
+    width: 6.4rem;
+    flex: none;
+    margin-inline: -0.35rem;
+    transform: rotate(var(--r, 0deg)) translateY(var(--y, 0px));
+    transform-origin: bottom center;
+}
+a.pfa-hand-card:hover,
+a.pfa-hand-card[data-on="true"] {
+    transform: rotate(0deg) translateY(-1.4rem) scale(1.1);
+}
+
+/* ───────────────────────── B · Heldenbogen ───────────────────────── */
+.pfb {
+    --ink: #2a1d14;
+    --red: #7a200d;
+    --rule: #c0a062;
+    font-family: "Alegreya", serif;
+    font-size: 1.05rem;
+    color: var(--ink);
+}
+.pfb-sheet {
+    background:
+        radial-gradient(circle at 8% 6%, rgb(150 100 40 / 0.22), transparent 30%),
+        radial-gradient(circle at 95% 92%, rgb(120 70 20 / 0.25), transparent 35%),
+        radial-gradient(circle at 60% 40%, rgb(255 255 255 / 0.3), transparent 60%), #eee0bf;
+    box-shadow:
+        inset 0 0 0 1px #b79a5e,
+        inset 0 0 60px rgb(120 80 30 / 0.3),
+        0 30px 60px -20px #000;
+}
+.pfb-sc {
+    font-family: "Alegreya SC", serif;
+    letter-spacing: 0.04em;
+}
+.pfb-h {
+    font-family: "Alegreya SC", serif;
+    font-weight: 700;
+    font-size: 1.25rem;
+    color: var(--red);
+    border-bottom: 2px solid var(--rule);
+    line-height: 1.2;
+}
+.pfb-num {
+    font-family: "Metamorphous", serif;
+}
+.pfb-field {
+    border-bottom: 1.5px solid var(--ink);
+    padding: 0 0.25rem;
+    min-height: 1.8rem;
+}
+.pfb-label {
+    font-family: "Alegreya SC", serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    opacity: 0.75;
+}
+.pfb-box {
+    position: relative;
+    border: 2px solid var(--ink);
+    border-radius: 6px 20px 6px 20px;
+    padding: 0.9rem 1rem 1.5rem;
+    background: rgb(255 252 240 / 0.45);
+}
+.pfb-box > .pfb-label:last-child {
+    position: absolute;
+    bottom: 0.2rem;
+    left: 0;
+    right: 0;
+    text-align: center;
+}
+.pfb-ability {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.4rem 0.3rem 0.5rem;
+    border: 2px solid var(--ink);
+    border-radius: 12px 12px 4px 4px;
+    background: rgb(255 252 240 / 0.6);
+    transition: background 0.15s;
+}
+a.pfb-ability:hover,
+a.pfb-row:hover {
+    background: rgb(122 32 13 / 0.1);
+}
+.pfb-mod {
+    margin-top: 0.15rem;
+    padding: 0 0.7rem;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: #f6ecd2;
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+.pfb-bubble {
+    width: 0.8rem;
+    height: 0.8rem;
+    flex: none;
+    border: 1.5px solid var(--ink);
+    border-radius: 50%;
+}
+a:hover > .pfb-bubble,
+[data-on="true"] > .pfb-bubble {
+    background: var(--red);
+    border-color: var(--red);
+}
+.pfb-row:nth-child(odd) {
+    background: rgb(196 180 120 / 0.3);
+}
+.pfb-stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 1.2rem;
+    font-family: "Alegreya SC", serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: #f6ecd2;
+    background: var(--red);
+    border-radius: 3px;
+    box-shadow:
+        0 0 0 2px #eee0bf,
+        0 0 0 4px var(--red);
+    transition: transform 0.12s;
+}
+.pfb-stamp:hover {
+    transform: rotate(-1.5deg) scale(1.04);
+}
+
+/* ───────────────────────── C · Spielleiterschirm ───────────────────────── */
+.pfc {
+    font-family: "Grenze", serif;
+    font-size: 1.1rem;
+    color: #eadbb8;
+}
+.pfc-display {
+    font-family: "Grenze Gotisch", serif;
+}
+.pfc-panel {
+    --fit: #c9a45c;
+    padding: 1.6rem 1.4rem;
+    border: 3px solid #120806;
+    border-radius: 6px;
+    background:
+        linear-gradient(135deg, var(--fit) 0 20px, transparent 20px) top left / 40px 40px no-repeat,
+        linear-gradient(-135deg, var(--fit) 0 20px, transparent 20px) top right / 40px 40px no-repeat,
+        linear-gradient(45deg, var(--fit) 0 20px, transparent 20px) bottom left / 40px 40px no-repeat,
+        linear-gradient(-45deg, var(--fit) 0 20px, transparent 20px) bottom right / 40px 40px no-repeat,
+        radial-gradient(ellipse at 40% 10%, rgb(255 190 130 / 0.14), transparent 60%),
+        repeating-radial-gradient(circle at 20% 30%, rgb(0 0 0 / 0.08) 0 1px, transparent 1px 5px),
+        linear-gradient(#4a201b, #2a100d);
+    box-shadow:
+        inset 0 0 0 2px rgb(201 164 92 / 0.55),
+        inset 0 0 0 9px #32130f,
+        inset 0 0 0 10px rgb(201 164 92 / 0.22),
+        0 30px 40px -18px #000;
+}
+@media (min-width: 1280px) {
+    .pfc-fold {
+        perspective: 2200px;
+    }
+    .pfc-fold > :first-child {
+        transform: rotateY(9deg);
+        transform-origin: right center;
+    }
+    .pfc-fold > :last-child {
+        transform: rotateY(-9deg);
+        transform-origin: left center;
+    }
+}
+.pfc-vellum {
+    background: radial-gradient(circle at 90% 10%, rgb(150 100 40 / 0.2), transparent 40%), #e9dcb8;
+    color: #2a1d14;
+    border-radius: 3px;
+    box-shadow:
+        inset 0 0 20px rgb(120 80 30 / 0.35),
+        0 4px 8px -2px #000;
+}
+.pfc-vellum .pfc-display {
+    color: #6d1c10;
+}
+.pfc-trow:nth-child(odd) {
+    background: rgb(120 90 40 / 0.16);
+}
+a.pfc-trow:hover {
+    background: rgb(109 28 16 / 0.16);
+}
+.pfc-tab {
+    padding: 0.3rem 0.9rem;
+    white-space: nowrap;
+    color: #eadbb8;
+    border: 1px solid rgb(201 164 92 / 0.5);
+    border-radius: 3px;
+    background: linear-gradient(#3d2a1c, #22160d);
+    box-shadow: inset 0 1px 0 rgb(255 230 180 / 0.15);
+    transition:
+        color 0.15s,
+        border-color 0.15s;
+}
+.pfc-tab:hover,
+.pfc-tab[data-on="true"] {
+    color: #fff;
+    border-color: #f0d898;
+    background: linear-gradient(#70501f, #3a260e);
+}
+.pfc-hp {
+    height: 0.55rem;
+    border: 1px solid #120806;
+    background: #1a0b09;
+    border-radius: 2px;
+    overflow: hidden;
+}
+.pfc-hp > span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(#d9523a, #8f2416);
+}
+.pfc-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 1.3rem;
+    font-family: "Grenze Gotisch", serif;
+    font-size: 1.35rem;
+    color: #2a1505;
+    background: linear-gradient(#f0d898, #c9973a);
+    border: 1px solid #fff0c4;
+    border-radius: 3px;
+    box-shadow:
+        0 0 0 2px #120806,
+        0 8px 12px -4px #000;
+    transition: filter 0.15s;
+}
+.pfc-btn:hover {
+    filter: brightness(1.12);
+}

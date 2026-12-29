@@ -1,0 +1,39 @@
+/* PROTOTYPE — throwaway. What all three schools share: the self-drawing stroke and
+   the slow turn. Everything school-specific lives in the school's own css file. */
+@keyframes arc-draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+@keyframes arc-turn {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@keyframes arc-rise {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+}
+.arc-turn {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: arc-turn var(--arc-turn, 240s) linear infinite;
+}
+.arc-turn-back {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: arc-turn var(--arc-turn, 320s) linear infinite reverse;
+}
+.arc-rise {
+    animation: arc-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+}
+@media (prefers-reduced-motion: reduce) {
+    .arc-turn,
+    .arc-turn-back,
+    .arc-rise {
+        animation: none;
+    }
+}
