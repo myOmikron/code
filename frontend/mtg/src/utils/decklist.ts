@@ -4,9 +4,10 @@
  * Everything writes the same shape and nobody agrees on the details: MTG Arena
  * writes `1 Sol Ring (LTR) 123` under a `Deck` heading, MTGO leaves the set out
  * and separates the sideboard with a blank line, Moxfield appends `*F*` for
- * foils, and Archidekt hangs its categories on the end in brackets. All of it
- * is the same three facts per line — how many, which card, which printing — so
- * the parser reads those and throws the decoration away.
+ * foils and joins the halves of a split card with a single slash, and
+ * Archidekt hangs its categories on the end in brackets. All of it is the same
+ * three facts per line — how many, which card, which printing — so the parser
+ * reads those and throws the decoration away.
  */
 
 import type { DeckZone } from "src/api/generated";
@@ -144,6 +145,9 @@ function strip(line: string): string {
 /**
  * Read one card line
  *
+ * A card with two halves (`Fire // Ice`, or `Fire/Ice` in Moxfield's plain
+ * export) is named by its front half, which the catalog finds it by.
+ *
  * @param line the stripped line
  * @param zone the zone it stands under
  * @param foil whether the line carried a foil marker
@@ -163,9 +167,7 @@ function cardOf(line: string, zone: DeckZone, foil: boolean): DecklistRow | null
 
     return {
         quantity,
-        // A double-faced card is written with both halves; the catalog knows it
-        // by the front one.
-        name: trimmed.split("//")[0]?.trim() ?? trimmed,
+        name: trimmed.split(/\/\/?/)[0]?.trim() ?? trimmed,
         ...(setCode === undefined ? {} : { setCode: setCode.toUpperCase() }),
         ...(collectorNumber === undefined ? {} : { collectorNumber }),
         ...(foil ? { foil: true } : {}),

@@ -75,6 +75,12 @@ describe("parseDecklist", () => {
         expect(rows[0]?.name).toBe("Delver of Secrets");
     });
 
+    it("takes the front half of a split card joined by a single slash", () => {
+        const { rows } = parseDecklist(["1 Response/Resurgence", "1 Fire / Ice (MH2) 290"].join("\n"));
+
+        expect(rows.map((row) => row.name)).toEqual(["Response", "Fire"]);
+    });
+
     it("reads the moxfield sideboard heading with a count", () => {
         const { rows } = parseDecklist(["1 Sol Ring", "SIDEBOARD: (2)", "2 Duress"].join("\n"));
 
