@@ -30,8 +30,9 @@ certificatesResolvers:
       # On a volume, not in the container: recreating traefik would otherwise
       # throw the certificate away and re-run the challenge every time.
       storage: /acme/acme.json
-      # step-ca issues short-lived certificates; without this traefik assumes
-      # the 90 day lifetime of a public CA and renews far too late.
-      certificatesDuration: 24
+      # The lifetime step-ca issues (30 days), in hours. traefik derives its
+      # renewal window from it: at 24 it renewed only in the last 6 hours, so a
+      # stack that was down then came back with an expired certificate.
+      certificatesDuration: 720
       httpChallenge:
         entryPoint: web
