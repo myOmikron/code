@@ -12,6 +12,7 @@ use galvyn::rorm::Database;
 use crate::http::handler_frontend::folders::schema::CreateDeckFolderRequest;
 use crate::http::handler_frontend::folders::schema::DeckFolderResponse;
 use crate::http::handler_frontend::folders::schema::ListDeckFoldersResponse;
+use crate::http::handler_frontend::folders::schema::SetDeckFolderParentRequest;
 use crate::http::handler_frontend::folders::schema::UpdateDeckFolderRequest;
 use crate::models::account::Account;
 use crate::models::deck::DeckAccess;
@@ -38,15 +39,18 @@ pub async fn get_all_deck_folders(account: Account) -> ApiResult<ApiJson<ListDec
     Ok(ApiJson(ListDeckFoldersResponse { folders }))
 }
 
-/// Make a folder
+/// Make a folder, at the top or inside another one
 #[post("/")]
 pub async fn create_deck_folder(
     account: Account,
-    ApiJson(CreateDeckFolderRequest { name }): ApiJson<CreateDeckFolderRequest>,
+    ApiJson(CreateDeckFolderRequest { name, parent }): ApiJson<CreateDeckFolderRequest>,
 ) -> ApiResult<ApiJson<DeckFolderResponse>> {
     let mut tx = Database::global().start_transaction().await?;
 
-    let folder = DeckFolder::create(&mut tx, account.uuid, name).await?;
+    let folder = match DeckFolder::create(&mut tx, account.uuid, name, parent).await? {
+        DeckAccess::Granted(folder) => folder,
+        DeckAccess::Denied => return Err(ApiError::bad_request("Request was denied")),
+    };
 
     tx.commit().await?;
 
@@ -74,9 +78,32 @@ pub async fn update_deck_folder(
     Ok(ApiJson(()))
 }
 
+/// Put a folder, with everything in it, into another one or at the top
+///
+/// Refused for the archive on either side, and for a folder that would end up
+/// inside itself.
+#[post("/{folder}/parent")]
+pub async fn set_deck_folder_parent(
+    account: Account,
+    Path(folder_uuid): Path<DeckFolderUuid>,
+    ApiJson(SetDeckFolderParentRequest { parent }): ApiJson<SetDeckFolderParentRequest>,
+) -> ApiResult<ApiJson<()>> {
+    let mut tx = Database::global().start_transaction().await?;
+
+    match DeckFolder::set_parent(&mut tx, account.uuid, folder_uuid, parent).await? {
+        DeckAccess::Granted(()) => {}
+        DeckAccess::Denied => return Err(ApiError::bad_request("Request was denied")),
+    }
+
+    tx.commit().await?;
+
+    Ok(ApiJson(()))
+}
+
 /// Throw a folder away
 ///
-/// The decks in it are not touched; they turn up among the ones on no shelf.
+/// The folders and decks in it move one level up, into the folder it lay in.
+/// From a folder at the top, the decks end up on no shelf.
 /// The archive is refused, see [`update_deck_folder`].
 #[delete("/{folder}")]
 pub async fn delete_deck_folder(

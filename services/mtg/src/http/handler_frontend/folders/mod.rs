@@ -18,6 +18,7 @@ pub fn initialize_routes() -> GalvynRouter {
             .handler(handler::get_all_deck_folders)
             .handler(handler::create_deck_folder)
             .handler(handler::update_deck_folder)
+            .handler(handler::set_deck_folder_parent)
             .handler(handler::delete_deck_folder)
             .wrap(AccountRequiredLayer),
     )

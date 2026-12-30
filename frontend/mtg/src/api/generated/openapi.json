@@ -9425,8 +9425,8 @@
                 }
             },
             "post": {
-                "summary": "Make a folder",
-                "description": "Make a folder",
+                "summary": "Make a folder, at the top or inside another one",
+                "description": "Make a folder, at the top or inside another one",
                 "operationId": "create_deck_folder",
                 "requestBody": {
                     "content": {
@@ -9555,7 +9555,7 @@
             },
             "delete": {
                 "summary": "Throw a folder away",
-                "description": "Throw a folder away\n\nThe decks in it are not touched; they turn up among the ones on no shelf.\nThe archive is refused, see [`update_deck_folder`].",
+                "description": "Throw a folder away\n\nThe folders and decks in it move one level up, into the folder it lay in.\nFrom a folder at the top, the decks end up on no shelf.\nThe archive is refused, see [`update_deck_folder`].",
                 "operationId": "delete_deck_folder",
                 "parameters": [
                     {
@@ -9570,6 +9570,78 @@
                         "style": "simple"
                     }
                 ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "nullable": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/frontend/v1/folders/{folder}/parent": {
+            "post": {
+                "summary": "Put a folder, with everything in it, into another one or at the top",
+                "description": "Put a folder, with everything in it, into another one or at the top\n\nRefused for the archive on either side, and for a folder that would end up\ninside itself.",
+                "operationId": "set_deck_folder_parent",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "folder",
+                        "required": true,
+                        "schema": {
+                            "description": "Wrapper for the primary key of the [`DeckFolder`] model. To have better distinguishable types.",
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "style": "simple"
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SetDeckFolderParentRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
                 "responses": {
                     "200": {
                         "description": "",
@@ -19868,6 +19940,15 @@
                                 "$ref": "#/components/schemas/MaxStr_64"
                             }
                         ]
+                    },
+                    "parent": {
+                        "nullable": true,
+                        "description": "The folder to make it in, `null` for the top",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeckFolderUuid"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -21281,6 +21362,15 @@
                         "allOf": [
                             {
                                 "$ref": "#/components/schemas/MaxStr_64"
+                            }
+                        ]
+                    },
+                    "parent": {
+                        "nullable": true,
+                        "description": "The folder this one lies in, `null` at the top",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeckFolderUuid"
                             }
                         ]
                     },
@@ -28946,6 +29036,21 @@
                         "allOf": [
                             {
                                 "$ref": "#/components/schemas/MaxStr_8"
+                            }
+                        ]
+                    }
+                }
+            },
+            "SetDeckFolderParentRequest": {
+                "description": "Request to put a folder into another one",
+                "type": "object",
+                "properties": {
+                    "parent": {
+                        "nullable": true,
+                        "description": "The folder to put it into, `null` for the top",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeckFolderUuid"
                             }
                         ]
                     }

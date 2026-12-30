@@ -2064,6 +2064,10 @@ export interface CreateDeckFolderRequest {
      * What it is called
      */
     name: string;
+    /**
+     * The folder to make it in, `null` for the top
+     */
+    parent?: string | null;
 }
 /**
  * Request to create a deck
@@ -3011,6 +3015,10 @@ export interface DeckFolderResponse {
      * The archive carries the name it was made under; a client shows it under its own word for the archive instead, in the language it is running in.
      */
     name: string;
+    /**
+     * The folder this one lies in, `null` at the top
+     */
+    parent?: string | null;
     /**
      * Primary key
      */
@@ -8403,6 +8411,17 @@ export interface SetDeckColorsRequest {
      * The colours as the letters `WUBRG`, or `null` to follow the commander
      */
     colors?: string | null;
+}
+/**
+ * Request to put a folder into another one
+ * @export
+ * @interface SetDeckFolderParentRequest
+ */
+export interface SetDeckFolderParentRequest {
+    /**
+     * The folder to put it into, `null` for the top
+     */
+    parent?: string | null;
 }
 /**
  * Request to file a deck into a folder, or onto no shelf at all

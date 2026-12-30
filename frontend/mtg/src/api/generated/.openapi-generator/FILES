@@ -386,6 +386,7 @@ docs/SetCollectionVisibilityRequest.md
 docs/SetDeckBracketRequest.md
 docs/SetDeckCheckpointRequest.md
 docs/SetDeckColorsRequest.md
+docs/SetDeckFolderParentRequest.md
 docs/SetDeckFolderRequest.md
 docs/SetDeckRuleZeroRequest.md
 docs/SetDeckVisibilityRequest.md

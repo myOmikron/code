@@ -35,7 +35,7 @@ import { importRows } from "src/utils/deck-import";
 import { Visibility } from "src/api/generated";
 import type { DeckFolderResponse, DeckResponse, FormatRulesResponse } from "src/api/generated";
 import { useDeckLabels } from "src/components/deck-labels";
-import { folderLabel } from "src/utils/deck-folders";
+import { folderOptions } from "src/utils/deck-folders";
 import { deckRights } from "src/utils/deck-rights";
 
 /** What the field holds while the deck is on no shelf */
@@ -53,6 +53,8 @@ export type DeckDialogProps = {
     formats: Array<FormatRulesResponse>;
     /** The shelves the deck can be filed on */
     folders: Array<DeckFolderResponse>;
+    /** The shelf a new deck starts on, `null` for none */
+    startFolder?: string | null;
     /** Called when the dialog should close without having saved anything */
     onClose: () => void;
     /**
@@ -69,7 +71,7 @@ export type DeckDialogProps = {
  *
  * @returns the dialog
  */
-export function DeckDialog({ open, deck, formats, folders, onClose, onSaved }: DeckDialogProps) {
+export function DeckDialog({ open, deck, formats, folders, startFolder = null, onClose, onSaved }: DeckDialogProps) {
     const [t] = useTranslation("deck");
     const [tg] = useTranslation();
     const labels = useDeckLabels();
@@ -81,7 +83,7 @@ export function DeckDialog({ open, deck, formats, folders, onClose, onSaved }: D
             name: deck?.name ?? "",
             description: deck?.description ?? "",
             format: deck?.format ?? fallbackFormat,
-            folder: deck?.folder ?? UNFILED,
+            folder: (deck === null ? startFolder : deck.folder) ?? UNFILED,
             visibility: deck?.visibility ?? Visibility.Public,
             url: "",
             intoCollection: false,
@@ -155,7 +157,7 @@ export function DeckDialog({ open, deck, formats, folders, onClose, onSaved }: D
             name: deck?.name ?? "",
             description: deck?.description ?? "",
             format: deck?.format ?? fallbackFormat,
-            folder: deck?.folder ?? UNFILED,
+            folder: (deck === null ? startFolder : deck.folder) ?? UNFILED,
             visibility: deck?.visibility ?? Visibility.Public,
             url: "",
             intoCollection: false,
@@ -230,14 +232,14 @@ export function DeckDialog({ open, deck, formats, folders, onClose, onSaved }: D
                                                 <FolderMinusIcon />
                                                 <ListboxLabel>{t("label.folder-none")}</ListboxLabel>
                                             </ListboxOption>
-                                            {folders.map((folder) => (
-                                                <ListboxOption key={folder.uuid} value={folder.uuid}>
-                                                    <FolderIcon />
-                                                    <ListboxLabel>
-                                                        {folderLabel(folder, t("label.folder-archive"))}
-                                                    </ListboxLabel>
-                                                </ListboxOption>
-                                            ))}
+                                            {folderOptions(folders, t("label.folder-archive")).map(
+                                                ({ folder, label }) => (
+                                                    <ListboxOption key={folder.uuid} value={folder.uuid}>
+                                                        <FolderIcon />
+                                                        <ListboxLabel>{label}</ListboxLabel>
+                                                    </ListboxOption>
+                                                ),
+                                            )}
                                         </Listbox>
                                     </Field>
                                 )}

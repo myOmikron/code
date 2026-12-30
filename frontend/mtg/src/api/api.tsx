@@ -486,10 +486,14 @@ export const Api = {
     // whether or not the account has ever put a deck away.
     folders: {
         list: async () => handleError(defaultApi.getAllDeckFolders()),
-        create: async (name: string) => handleError(defaultApi.createDeckFolder({ CreateDeckFolderRequest: { name } })),
+        create: async (name: string, parent: UUID | null) =>
+            handleError(defaultApi.createDeckFolder({ CreateDeckFolderRequest: { name, parent } })),
         rename: async (uuid: UUID, name: string) =>
             handleError(defaultApi.updateDeckFolder({ folder: uuid, UpdateDeckFolderRequest: { name } })),
-        // The decks in it are not touched; they turn up among the unfiled ones.
+        // Takes everything in the folder along; `null` puts it at the top.
+        setParent: async (uuid: UUID, parent: UUID | null) =>
+            handleError(defaultApi.setDeckFolderParent({ folder: uuid, SetDeckFolderParentRequest: { parent } })),
+        // Its folders and decks are not touched; they move one level up.
         delete: async (uuid: UUID) => handleError(defaultApi.deleteDeckFolder({ folder: uuid })),
     },
     // The scanner's staging areas, kept server-side so a box sorted on a phone

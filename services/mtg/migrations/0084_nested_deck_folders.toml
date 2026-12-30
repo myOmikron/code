@@ -1,0 +1,34 @@
+[Migration]
+Hash = "1138417346694076001"
+Initial = false
+Dependency = 83
+Replaces = []
+
+[[Migration.Operations]]
+Type = "CreateField"
+Model = "deck_folder"
+
+[Migration.Operations.Field]
+Name = "parent"
+Type = "uuid"
+
+[[Migration.Operations.Field.Annotations]]
+Type = "foreign_key"
+
+[Migration.Operations.Field.Annotations.Value]
+TableName = "deck_folder"
+ColumnName = "uuid"
+OnDelete = "SetNull"
+OnUpdate = "Cascade"
+
+[Migration.Operations.Field.SourceDefinedAt]
+File = "services/mtg/src/models/deck/db.rs"
+Line = 149
+Column = 9
+
+[[Migration.Operations]]
+Type = "CreateIndex"
+Model = "deck_folder"
+
+[Migration.Operations.Index]
+Columns = ["parent"]
