@@ -41,7 +41,7 @@ import type { Translate } from "src/utils/translate";
 
 /** How the undo and redo buttons look */
 const STEP_BUTTON =
-    "shrink-0 rounded-(--radius-control) p-1.5 text-zinc-500 transition hover:bg-lime-400/15 hover:text-lime-700 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-zinc-500 dark:text-zinc-400 dark:hover:bg-lime-400/15 dark:hover:text-lime-300 dark:disabled:hover:text-zinc-400 pointer-coarse:p-2.5";
+    "shrink-0 rounded-(--radius-control) p-1.5 text-zinc-500 transition hover:bg-lime-400/15 hover:text-lime-700 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-zinc-500 dark:text-zinc-400 dark:hover:bg-lime-400/15 dark:hover:text-lime-300 dark:disabled:hover:text-zinc-400";
 
 /**
  * The properties for {@link DeckHeaderBar}
@@ -118,8 +118,9 @@ export type DeckHeaderBarProps = {
 /**
  * Where the deck stands, and everything it takes to change that.
  *
- * Two lines that hold their shape on a phone: the stand on top, the deck's
- * identity and the controls below it. Nothing wraps into a wall, because the
+ * Two lines that hold their shape on a phone: the card count and colours
+ * stacked small, the bracket, the remarks, undo, redo, search and tags on
+ * top, and the layout with the add button below it. Nothing wraps into a wall, because the
  * things that are set rarely — colours, bracket, grouping — sit behind one tap
  * each, and the two that are used constantly, adding a card and switching the
  * layout, are always one tap away.
@@ -167,7 +168,6 @@ export function DeckHeaderBar({
 
     const remarks = legality.deck.length + (legality.slots.size > 0 ? 1 : 0);
     const clean = remarks === 0;
-    const filled = target === null ? 1 : Math.min(1, legality.cards / target);
     // The bracket's rules are read out in its own menu, kept ones included, so
     // the format section keeps only what the format itself asks.
     const formatViolations = legality.deck.filter((violation) => !isBracketViolation(violation));
@@ -179,43 +179,71 @@ export function DeckHeaderBar({
                 "sticky top-0 z-20 flex flex-col gap-2 rounded-(--radius-card) bg-zinc-200/90 px-3 py-2.5 shadow-(--shadow-card-md) ring-1 ring-zinc-950/10 backdrop-blur-xl sm:px-5 sm:py-3 dark:bg-zinc-800/90 dark:ring-white/15"
             }
         >
-            <div className={"flex items-center gap-3"}>
-                <span className={"flex shrink-0 items-baseline gap-1"}>
-                    <Strong className={"text-xl tabular-nums sm:text-2xl"}>{legality.cards}</Strong>
-                    {target !== null && <Text className={"text-xs sm:text-sm"}>{`/ ${target}`}</Text>}
+            {/* Wraps, and the add button grows into whatever is left: on a phone
+                the deck's stand and identity share a line with undo, redo,
+                search and tags, and the layout controls take the second one
+                with the add button, instead of it being pushed off the screen.
+                Its buttons keep the small padding on touch screens too, or
+                that line would not fit a 390px phone. */}
+            <div className={"flex flex-wrap items-center gap-x-1.5 gap-y-2 sm:gap-2"}>
+                {/* Count over colours, both small, so they take one line's
+                    height together. The colours are drawn for every deck,
+                    colourless ones included: this is one of the two ways into
+                    the house rules, and a deck with no commander yet is exactly
+                    the deck whose colours somebody is about to claim by hand. */}
+                <span className={"flex shrink-0 flex-col items-start"}>
+                    <span className={"flex items-baseline gap-0.5 px-0.5 leading-none"}>
+                        <Strong className={"text-sm/4 tabular-nums"}>{legality.cards}</Strong>
+                        {target !== null && <Text className={"text-xs/4!"}>{`/ ${target}`}</Text>}
+                    </span>
+                    <button
+                        type={"button"}
+                        onClick={onEditRuleZero}
+                        aria-label={t("label.colors")}
+                        title={t("label.colors")}
+                        className={
+                            "rounded-(--radius-control) px-0.5 py-0.5 hover:bg-lime-400/15 dark:hover:bg-lime-400/15"
+                        }
+                    >
+                        <ManaCost
+                            symbolClassName={"size-3.5"}
+                            value={
+                                legality.allowedColors.length === 0
+                                    ? "{C}"
+                                    : legality.allowedColors.map((color) => `{${color}}`).join("")
+                            }
+                        />
+                    </button>
                 </span>
 
-                {/* The strip is the deck stand, read without reading: full and
-                    green means the count is exactly right. */}
-                <span className={"h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-zinc-950/5 dark:bg-white/10"}>
-                    <span
-                        className={clsx(
-                            "block h-full rounded-full transition-[width]",
-                            target !== null && legality.cards === target
-                                ? "bg-(--color-success)"
-                                : target !== null && legality.cards > target
-                                  ? "bg-amber-500"
-                                  : "bg-(--color-brand-500)",
-                        )}
-                        style={{ width: `${filled * 100}%` }}
-                    />
-                </span>
+                {/* One button for the whole subject: what the deck claims,
+                    what it plays as, and every rule behind that. */}
+                <DeckBracketMenu
+                    brackets={brackets}
+                    bracket={bracket}
+                    counts={legality}
+                    onChange={onChangeBracket}
+                    onFocus={onFocus}
+                    className={
+                        "h-8 shrink-0 items-center! py-0! *:data-[slot=icon]:my-0! *:data-[slot=icon]:size-3.5! max-sm:px-1.5! max-sm:text-xs/4! sm:h-9 sm:*:data-[slot=icon]:size-4!"
+                    }
+                />
 
                 <Dropdown>
                     <DropdownButton
                         plain={true}
                         aria-label={clean ? t("label.legal") : t("label.remarks", { count: remarks })}
                         className={clsx(
-                            "shrink-0 rounded-(--radius-pill) px-2.5 py-1 text-xs font-medium ring-1",
+                            "h-8 shrink-0 items-center! rounded-(--radius-pill) px-1.5! py-0! text-xs/4! font-medium ring-1 *:data-[slot=icon]:my-0! *:data-[slot=icon]:size-3.5! sm:h-9 sm:px-3! sm:*:data-[slot=icon]:size-4!",
                             clean
                                 ? "bg-emerald-500/10 text-emerald-700 ring-emerald-600/20 dark:text-emerald-300 dark:ring-emerald-400/25"
                                 : "bg-amber-500/10 text-amber-700 ring-amber-600/20 dark:text-amber-300 dark:ring-amber-400/25",
                         )}
                     >
                         {clean ? (
-                            <CheckCircleIcon className={"size-4"} />
+                            <CheckCircleIcon className={"size-3.5"} />
                         ) : (
-                            <ExclamationTriangleIcon className={"size-4"} />
+                            <ExclamationTriangleIcon className={"size-3.5"} />
                         )}
                         <span className={"max-sm:sr-only"}>
                             {clean ? t("label.legal") : t("label.remarks", { count: remarks })}
@@ -260,9 +288,9 @@ export function DeckHeaderBar({
                         </DropdownSection>
 
                         {/* What the table agreed to, stated rather than
-                            silenced. These are not faults — the chip above
-                            counts remarks and this section is not one, which is
-                            why a fully covered deck still reads as legal. */}
+                                silenced. These are not faults — the chip above
+                                counts remarks and this section is not one, which is
+                                why a fully covered deck still reads as legal. */}
                         {legality.houseRules.length > 0 && (
                             <DropdownSection>
                                 <DropdownHeading>{t("label.house-rules")}</DropdownHeading>
@@ -292,77 +320,8 @@ export function DeckHeaderBar({
                         )}
                     </DropdownMenu>
                 </Dropdown>
-            </div>
 
-            {/* A clicked remark filters the deck down to its cards, and the
-                chip is where that state lives on screen: without it, a deck
-                showing three cards looks like a deck holding three cards. */}
-            {focus !== null && (
-                <div className={"flex items-center gap-2"}>
-                    <span
-                        className={
-                            "flex min-w-0 items-center gap-1.5 rounded-(--radius-pill) bg-(--color-brand-500)/10 px-2.5 py-1 text-xs font-medium text-(--color-brand-700) ring-1 ring-(--color-brand-600)/20 dark:text-(--color-brand-300) dark:ring-(--color-brand-400)/25"
-                        }
-                    >
-                        <FunnelIcon className={"size-4 shrink-0"} />
-                        <span className={"truncate"}>{focus.label}</span>
-                    </span>
-                    <button
-                        type={"button"}
-                        onClick={onClearFocus}
-                        aria-label={t("button.clear-card-filter")}
-                        title={t("button.clear-card-filter")}
-                        className={
-                            "shrink-0 rounded-(--radius-control) p-1 text-zinc-500 transition hover:bg-lime-400/15 hover:text-lime-700 dark:text-zinc-400 dark:hover:bg-lime-400/15 dark:hover:text-lime-300 pointer-coarse:p-3"
-                        }
-                    >
-                        <XMarkIcon className={"size-4"} />
-                    </button>
-                </div>
-            )}
-
-            {/* Wraps, and the add button grows into whatever is left: on a phone
-                the identity chips take the first line and the controls the
-                second, instead of the button being pushed off the screen. */}
-            <div className={"flex flex-wrap items-center gap-2"}>
-                {/* Drawn for every deck, colourless ones included: this is one
-                    of the two ways into the house rules, and a deck with no
-                    commander yet is exactly the deck whose colours somebody is
-                    about to claim by hand. */}
-                <button
-                    type={"button"}
-                    onClick={onEditRuleZero}
-                    aria-label={t("label.colors")}
-                    title={t("label.colors")}
-                    className={
-                        "shrink-0 rounded-(--radius-control) px-1 py-1 hover:bg-lime-400/15 dark:hover:bg-lime-400/15 pointer-coarse:px-2 pointer-coarse:py-2"
-                    }
-                >
-                    <ManaCost
-                        value={
-                            legality.allowedColors.length === 0
-                                ? "{C}"
-                                : legality.allowedColors.map((color) => `{${color}}`).join("")
-                        }
-                    />
-                </button>
-
-                {/* One button for the whole subject: what the deck claims,
-                    what it plays as, and every rule behind that. */}
-                <DeckBracketMenu
-                    brackets={brackets}
-                    bracket={bracket}
-                    counts={legality}
-                    onChange={onChangeBracket}
-                    onFocus={onFocus}
-                    className={"shrink-0"}
-                />
-
-                <span
-                    className={
-                        "ml-auto flex w-full basis-full flex-wrap items-center justify-end gap-2 sm:w-auto sm:flex-none sm:basis-auto sm:flex-nowrap"
-                    }
-                >
+                <span className={"ml-auto flex shrink-0 items-center sm:gap-2"}>
                     {onUndo !== undefined && (
                         <button
                             type={"button"}
@@ -393,7 +352,7 @@ export function DeckHeaderBar({
                         aria-label={t("label.search-cards")}
                         title={t("label.search-cards")}
                         className={clsx(
-                            "shrink-0 rounded-(--radius-control) p-1.5 transition hover:bg-lime-400/15 hover:text-lime-700 dark:hover:bg-lime-400/15 dark:hover:text-lime-300 pointer-coarse:p-2.5",
+                            "shrink-0 rounded-(--radius-control) p-1.5 transition hover:bg-lime-400/15 hover:text-lime-700 dark:hover:bg-lime-400/15 dark:hover:text-lime-300",
                             searchOpen
                                 ? "text-(--color-brand-600) dark:text-(--color-brand-300)"
                                 : "text-zinc-500 dark:text-zinc-400",
@@ -408,12 +367,15 @@ export function DeckHeaderBar({
                             aria-label={t("button.manage-tags")}
                             title={t("button.manage-tags")}
                             className={
-                                "shrink-0 rounded-(--radius-control) p-1.5 text-zinc-500 transition hover:bg-lime-400/15 hover:text-lime-700 dark:text-zinc-400 dark:hover:bg-lime-400/15 dark:hover:text-lime-300 pointer-coarse:p-2.5"
+                                "shrink-0 rounded-(--radius-control) p-1.5 text-zinc-500 transition hover:bg-lime-400/15 hover:text-lime-700 dark:text-zinc-400 dark:hover:bg-lime-400/15 dark:hover:text-lime-300"
                             }
                         >
                             <TagIcon className={"size-5"} />
                         </button>
                     )}
+                </span>
+
+                <span className={"ml-auto flex basis-full items-center justify-end gap-2 sm:basis-auto"}>
                     <DeckViewControls
                         view={view}
                         grouping={grouping}
@@ -432,6 +394,33 @@ export function DeckHeaderBar({
                     </PrimaryButton>
                 </span>
             </div>
+
+            {/* A clicked remark filters the deck down to its cards, and the
+                chip is where that state lives on screen: without it, a deck
+                showing three cards looks like a deck holding three cards. */}
+            {focus !== null && (
+                <div className={"flex items-center gap-2"}>
+                    <span
+                        className={
+                            "flex min-w-0 items-center gap-1.5 rounded-(--radius-pill) bg-(--color-brand-500)/10 px-2.5 py-1 text-xs font-medium text-(--color-brand-700) ring-1 ring-(--color-brand-600)/20 dark:text-(--color-brand-300) dark:ring-(--color-brand-400)/25"
+                        }
+                    >
+                        <FunnelIcon className={"size-4 shrink-0"} />
+                        <span className={"truncate"}>{focus.label}</span>
+                    </span>
+                    <button
+                        type={"button"}
+                        onClick={onClearFocus}
+                        aria-label={t("button.clear-card-filter")}
+                        title={t("button.clear-card-filter")}
+                        className={
+                            "shrink-0 rounded-(--radius-control) p-1 text-zinc-500 transition hover:bg-lime-400/15 hover:text-lime-700 dark:text-zinc-400 dark:hover:bg-lime-400/15 dark:hover:text-lime-300 pointer-coarse:p-3"
+                        }
+                    >
+                        <XMarkIcon className={"size-4"} />
+                    </button>
+                </div>
+            )}
 
             {searchOpen && (
                 <div className={"flex items-center gap-2"}>
