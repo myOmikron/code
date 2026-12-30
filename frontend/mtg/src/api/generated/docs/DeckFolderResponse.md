@@ -10,6 +10,7 @@ Name | Type
 `created_at` | string
 `kind` | [DeckFolderKind](DeckFolderKind.md)
 `name` | string
+`parent` | string
 `uuid` | string
 
 

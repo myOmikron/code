@@ -45,7 +45,7 @@ All URIs are relative to *http://localhost*
 | [**comeBackToDate**](DefaultApi.md#comebacktodate) | **POST** /api/frontend/v1/dating/date/{deck}/come-back | \&quot;No, come back\&quot;: the Commander returns to a date it left |
 | [**createCollection**](DefaultApi.md#createcollectionoperation) | **POST** /api/frontend/v1/collections |  |
 | [**createDeck**](DefaultApi.md#createdeckoperation) | **POST** /api/frontend/v1/decks | Create a deck |
-| [**createDeckFolder**](DefaultApi.md#createdeckfolderoperation) | **POST** /api/frontend/v1/folders | Make a folder |
+| [**createDeckFolder**](DefaultApi.md#createdeckfolderoperation) | **POST** /api/frontend/v1/folders | Make a folder, at the top or inside another one |
 | [**createDeckTag**](DefaultApi.md#createdecktagoperation) | **POST** /api/frontend/v1/decks/{deck}/tags | Create a tag on a deck |
 | [**createGlobalTag**](DefaultApi.md#createglobaltagoperation) | **POST** /api/frontend/v1/tags | Create a tag that follows a card through every deck and every collection |
 | [**createScannerSession**](DefaultApi.md#createscannersessionoperation) | **POST** /api/frontend/v1/scanner-sessions | Start a new persisted scanner session |
@@ -202,6 +202,7 @@ All URIs are relative to *http://localhost*
 | [**setDeckCheckpoint**](DefaultApi.md#setdeckcheckpointoperation) | **PUT** /api/frontend/v1/decks/{deck}/history/{change}/checkpoint | Name one of the deck\&#39;s Deck changes with a Deck checkpoint, or rename its |
 | [**setDeckColors**](DefaultApi.md#setdeckcolorsoperation) | **PUT** /api/frontend/v1/decks/{deck}/colors | Overrule which colours the deck may play |
 | [**setDeckFolder**](DefaultApi.md#setdeckfolderoperation) | **POST** /api/frontend/v1/decks/{deck}/folder | File a deck into one of the account\&#39;s folders |
+| [**setDeckFolderParent**](DefaultApi.md#setdeckfolderparentoperation) | **POST** /api/frontend/v1/folders/{folder}/parent | Put a folder, with everything in it, into another one or at the top |
 | [**setDeckRuleZero**](DefaultApi.md#setdeckrulezerooperation) | **PUT** /api/frontend/v1/decks/{deck}/rule-zero | Record the house rules the deck is played under, colours included |
 | [**setDefaultPrintingOrder**](DefaultApi.md#setdefaultprintingorderoperation) | **PUT** /api/frontend/v1/accounts/me/default-printing-order | Change the logged-in account\&#39;s Default printing order |
 | [**setMpcfillFavoriteDrives**](DefaultApi.md#setmpcfillfavoritedrives) | **PUT** /api/frontend/v1/mpcfill/favorites/drives | Set the starred drives, first one first |
@@ -3220,9 +3221,9 @@ No authorization required
 
 > DeckFolderResponse createDeckFolder(CreateDeckFolderRequest)
 
-Make a folder
+Make a folder, at the top or inside another one
 
-Make a folder
+Make a folder, at the top or inside another one
 
 ### Example
 
@@ -4139,7 +4140,7 @@ No authorization required
 
 Throw a folder away
 
-Throw a folder away  The decks in it are not touched; they turn up among the ones on no shelf. The archive is refused, see [&#x60;update_deck_folder&#x60;].
+Throw a folder away  The folders and decks in it move one level up, into the folder it lay in. From a folder at the top, the decks end up on no shelf. The archive is refused, see [&#x60;update_deck_folder&#x60;].
 
 ### Example
 
@@ -14254,6 +14255,79 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **deck** | `string` |  | [Defaults to `undefined`] |
 | **SetDeckFolderRequest** | [SetDeckFolderRequest](SetDeckFolderRequest.md) |  | |
+
+### Return type
+
+**any**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: `application/json`
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** |  |  -  |
+| **400** |  |  -  |
+| **500** |  |  -  |
+| **401** |  |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## setDeckFolderParent
+
+> any setDeckFolderParent(folder, SetDeckFolderParentRequest)
+
+Put a folder, with everything in it, into another one or at the top
+
+Put a folder, with everything in it, into another one or at the top  Refused for the archive on either side, and for a folder that would end up inside itself.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  DefaultApi,
+} from '';
+import type { SetDeckFolderParentOperationRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const api = new DefaultApi();
+
+  const body = {
+    // string
+    folder: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+    // SetDeckFolderParentRequest
+    SetDeckFolderParentRequest: ...,
+  } satisfies SetDeckFolderParentOperationRequest;
+
+  try {
+    const data = await api.setDeckFolderParent(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **folder** | `string` |  | [Defaults to `undefined`] |
+| **SetDeckFolderParentRequest** | [SetDeckFolderParentRequest](SetDeckFolderParentRequest.md) |  | |
 
 ### Return type
 

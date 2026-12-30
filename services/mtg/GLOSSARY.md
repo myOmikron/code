@@ -112,6 +112,14 @@ _Avoid_: preferred printing, standard print
 An Account's choice of which printing is its Default printing: **Cheapest first** (the cheapest, printings with a price before those without, of equally cheap ones the newest) or **Newest first** (the newest, of equally new ones the cheapest). Cheapest first unless the Account chose otherwise. It applies to whatever that Account adds, also to decks it edits as an Editor, and to the Commander printings it is shown when dating. Deck entries already there keep their printing when it changes.
 _Avoid_: printing preference, preferred printing
 
+**Deck folder**:
+A shelf an Account files its own decks on, named by the Account. A deck lies in at most one, and a Deck folder in at most one other, never in itself. Deleting one moves the folders and decks in it one level up.
+_Avoid_: directory, category
+
+**Archive**:
+The one Deck folder every Account has without making it, for decks that were put away. Cannot be renamed, moved or deleted, and holds decks but no Deck folders.
+_Avoid_: trash, archived decks
+
 **Deck change**:
 One step in a deck's Deck history: what the owner or an Editor did to its Deck entries or to its name, description, format, colors, bracket, rule-zero exceptions or size. Tags, folder, visibility, sharing and the Physical deck are not part of it. An import, a fill, a swap or a move between zones is one Deck change. Changes to the same Deck entry, or to the same field, made in quick succession become one Deck change, unless a Deck checkpoint names it. Creating the deck is its first Deck change; a deck that existed before Deck histories begins with its state at that time. Undo, redo and resetting to an earlier point are Deck changes of their own, so the Deck history only ever grows.
 _Avoid_: revision, edit, version

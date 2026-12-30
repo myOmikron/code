@@ -53,7 +53,7 @@ import { useDeckLabels } from "src/components/deck-labels";
 import { RequireAccount } from "src/components/require-account";
 import { useChromeBare } from "src/context/chrome-context";
 import { ShareDialog } from "src/components/share-dialog";
-import { folderLabel } from "src/utils/deck-folders";
+import { folderOptions } from "src/utils/deck-folders";
 import { formatCurrency } from "src/utils/format";
 import { commanderColors, letters, ruleZeroCount } from "src/utils/deck-rules";
 import { deviationCount } from "src/utils/deck-deviation";
@@ -210,6 +210,7 @@ function RouteComponent() {
             <div className={"-mx-4 flex flex-col gap-2 sm:-mx-5 lg:-mx-6"}>
                 <Link
                     to={"/decks"}
+                    search={{ folder: deck.folder ?? undefined }}
                     className={
                         "flex items-center gap-1 text-sm text-zinc-500 hover:text-(--color-accent) hover:underline dark:text-zinc-400"
                     }
@@ -389,14 +390,12 @@ function RouteComponent() {
                                 {rights.owner && (
                                     <DropdownSection>
                                         <DropdownHeading>{t("label.move-to-folder")}</DropdownHeading>
-                                        {folders
-                                            .filter((folder) => folder.uuid !== deck.folder)
-                                            .map((folder) => (
+                                        {folderOptions(folders, t("label.folder-archive"))
+                                            .filter(({ folder }) => folder.uuid !== deck.folder)
+                                            .map(({ folder, label }) => (
                                                 <DropdownItem key={folder.uuid} onClick={() => void move(folder.uuid)}>
                                                     {folder.kind === "Archive" ? <ArchiveBoxIcon /> : <FolderIcon />}
-                                                    <DropdownLabel>
-                                                        {folderLabel(folder, t("label.folder-archive"))}
-                                                    </DropdownLabel>
+                                                    <DropdownLabel>{label}</DropdownLabel>
                                                 </DropdownItem>
                                             ))}
                                         {deck.folder != null && (

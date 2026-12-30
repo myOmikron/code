@@ -2,11 +2,11 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import {
     ArrowRightStartOnRectangleIcon,
     ArrowTopRightOnSquareIcon,
-    ChevronRightIcon,
     CubeIcon,
     FireIcon,
     FolderIcon,
     FolderMinusIcon,
+    FolderPlusIcon,
     MagnifyingGlassIcon,
     PencilSquareIcon,
     PrinterIcon,
@@ -14,36 +14,43 @@ import {
     ShareIcon,
     TrashIcon,
 } from "@heroicons/react/20/solid";
-import clsx from "clsx";
 import { Button, EmptyState, Heading, Input, InputGroup, Text, notify } from "components";
 import { PrimaryButton } from "src/components/primary-button";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Api } from "src/api/api";
-import type {
-    DeckFolderResponse,
-    DeckOverviewResponse,
-    FormatRulesResponse,
-    SharedWithMeDeckResponse,
-} from "src/api/generated";
+import type { DeckFolderResponse, DeckOverviewResponse, SharedWithMeDeckResponse } from "src/api/generated";
 import { DeckDeleteDialog } from "src/components/deck-delete-dialog";
-import { DeckFolderDialog } from "src/components/deck-folder-dialog";
+import { DeckFolderDeleteDialog } from "src/components/deck-folder-delete-dialog";
+import { DeckFolderFormDialog } from "src/components/deck-folder-form-dialog";
+import type { DeckFolderFormTarget } from "src/components/deck-folder-form-dialog";
+import { DeckFolderPath } from "src/components/deck-folder-path";
+import { DeckFolderTile } from "src/components/deck-folder-tile";
+import { DeckFolderTree } from "src/components/deck-folder-tree";
+import { DeckFormatGroups } from "src/components/deck-format-groups";
 import { DeckDialog } from "src/components/deck-dialog";
 import { DeckDissolveDialog } from "src/components/deck-dissolve-dialog";
 import { DeckLeaveDialog } from "src/components/deck-leave-dialog";
-import { useDeckLabels } from "src/components/deck-labels";
 import { ContextMenu, useContextMenu } from "src/components/context-menu";
 import type { ContextMenuSection } from "src/components/context-menu";
+import { DeckSectionHeading } from "src/components/deck-section-heading";
 import { DeckTile } from "src/components/deck-tile";
 import { RequireAccount } from "src/components/require-account";
 import { useAccount } from "src/context/account";
 import { ShareDialog } from "src/components/share-dialog";
-import { useFolderCollapse } from "src/utils/deck-folder-collapse";
-import { byFolder, folderLabel } from "src/utils/deck-folders";
+import { useFolderDrag } from "src/utils/deck-folder-drag";
+import { UNFILED, byFolder, flattenTree, folderOptions, folderTree, pathLabel } from "src/utils/deck-folders";
+import type { Dragged, FolderNode } from "src/utils/deck-folders";
 import { deckCardsRoute } from "src/utils/deck-rights";
 import { formatCurrency } from "src/utils/format";
 import { useShortcuts } from "src/utils/use-shortcuts";
 import { useShortcutHelpOpen } from "src/context/shortcut-help-context";
+
+/** Which part of the decks the page shows */
+export type DecksSearch = {
+    /** The open folder's id, `unfiled` for the decks on no shelf, missing for all decks */
+    folder?: string | undefined;
+};
 
 export const Route = createFileRoute("/_menu/decks/")({
     loader: async () => {
@@ -55,18 +62,21 @@ export const Route = createFileRoute("/_menu/decks/")({
         ]);
         return { decks, formats: offered.formats, folders: shelves.folders, shared: shared.decks };
     },
+    validateSearch: (search: Record<string, unknown>): DecksSearch => ({
+        folder: typeof search.folder === "string" && search.folder !== "" ? search.folder : undefined,
+    }),
     component: RouteComponent,
 });
 
 /**
  * The account's decks, by the face at the head of each.
  *
- * Filed onto the shelves the account arranged, and sorted into formats inside
- * each: which pile a deck belongs to is a decision somebody made, and the
- * format answers "which of these can I bring tonight" once that pile is open.
- * Decks on no shelf close the list, so every deck is somewhere. The decks
- * other accounts shared with this one follow under "Shared with me", on no
- * shelf of this account's.
+ * The folders form a tree beside the decks, and the page shows one place in it
+ * at a time: the folders lying there, then its decks sorted by format. At the
+ * top those are the decks on no shelf. On a narrow screen the tree gives way to
+ * the folder tiles and the path. A search looks through every folder at once.
+ * The decks other accounts shared with this one follow under "Shared with me",
+ * on no shelf of this account's.
  *
  * @returns the page
  */
@@ -76,7 +86,7 @@ function RouteComponent() {
     const { decks, formats, folders, shared } = Route.useLoaderData();
     const router = useRouter();
     const navigate = useNavigate();
-    const labels = useDeckLabels();
+    const { folder: wantedFolder } = Route.useSearch();
     const shortcutHelpOpen = useShortcutHelpOpen();
 
     const [dialog, setDialog] = useState<{ deck: DeckOverviewResponse | null } | null>(null);
@@ -84,25 +94,30 @@ function RouteComponent() {
     const [confirming, setConfirming] = useState<DeckOverviewResponse | null>(null);
     const [dissolving, setDissolving] = useState<DeckOverviewResponse | null>(null);
     const [leaving, setLeaving] = useState<DeckOverviewResponse | null>(null);
-    const [managingFolders, setManagingFolders] = useState(false);
+    const [folderForm, setFolderForm] = useState<DeckFolderFormTarget | null>(null);
+    const [deletingFolder, setDeletingFolder] = useState<DeckFolderResponse | null>(null);
     const { account } = useAccount();
-    const folds = useFolderCollapse(account?.uuid ?? null);
     const [selected, setSelected] = useState<string | null>(null);
     const menu = useContextMenu<DeckOverviewResponse>();
+    const folderMenu = useContextMenu<FolderNode>();
     const [query, setQuery] = useState("");
     const field = useRef<HTMLInputElement>(null);
 
     const matching = filtered(decks, query);
     const sharedMatching = shared.filter((entry) => filtered([entry.overview], query).length > 0);
-    // A shelf holding nothing is worth showing while the whole list is on
-    // screen — it is where the next deck goes — and only noise while a search
-    // is narrowing things down.
     const searching = query.trim() !== "";
-    const sections = byFolder(matching, folders, !searching);
-    const counts = Object.fromEntries(
-        folders.map((folder) => [folder.uuid, decks.filter((overview) => overview.deck.folder === folder.uuid).length]),
-    );
-    const selectedDeck = matching.find((overview) => overview.deck.uuid === selected) ?? null;
+    const tree = folderTree(folders, decks);
+    const unfiled = decks.filter((overview) => overview.deck.folder == null);
+    const node = flattenTree(tree).find((entry) => entry.folder.uuid === wantedFolder) ?? null;
+    const current = node?.folder.uuid ?? (wantedFolder === UNFILED ? UNFILED : null);
+    const atTop = current === null;
+    const arranged = folders.some((folder) => folder.kind !== "Archive");
+    const inside = atTop
+        ? tree.filter((entry) => entry.folder.kind !== "Archive" || entry.decks.length > 0)
+        : (node?.children ?? []);
+    const here = node === null ? unfiled : node.decks;
+    const customFolder = node !== null && node.folder.kind !== "Archive" ? node.folder.uuid : null;
+    const selectedDeck = (searching ? matching : here).find((overview) => overview.deck.uuid === selected) ?? null;
     const cards = decks.reduce((sum, overview) => sum + overview.cards, 0);
     const value = decks.reduce((sum, overview) => sum + overview.price_eur_cents, 0);
 
@@ -123,7 +138,13 @@ function RouteComponent() {
                 if (selectedDeck !== null) setConfirming(selectedDeck);
             },
         },
-        dialog === null && sharing === null && confirming === null && leaving === null && !shortcutHelpOpen,
+        dialog === null &&
+            sharing === null &&
+            confirming === null &&
+            leaving === null &&
+            folderForm === null &&
+            deletingFolder === null &&
+            !shortcutHelpOpen,
     );
 
     /**
@@ -147,37 +168,76 @@ function RouteComponent() {
     }
 
     /**
-     * Makes a folder
+     * Moves what was dropped on a folder into it
      *
-     * @param name what it is called
+     * @param item the deck or folder that was dragged
+     * @param into the folder it was dropped on, `null` for none
      */
-    async function createFolder(name: string) {
-        await Api.folders.create(name);
-        notify.success(t("toast.folder-created"));
+    async function drop(item: Dragged, into: string | null) {
+        if (item.kind === "folder") {
+            await Api.folders.setParent(item.uuid, into);
+            notify.success(t("toast.folder-moved"));
+        } else {
+            await Api.decks.setFolder(item.uuid, into);
+            notify.success(t("toast.deck-moved"));
+        }
+        await refresh();
+    }
+
+    const drag = useFolderDrag(folders, (item, into) => void drop(item, into));
+
+    /**
+     * Steps out of a folder that was just deleted and re-reads the list
+     *
+     * @param folder the folder that is gone
+     */
+    async function leaveDeleted(folder: DeckFolderResponse) {
+        if (current === folder.uuid) {
+            await navigate({ to: "/decks", search: { folder: folder.parent ?? undefined }, replace: true });
+        }
         await refresh();
     }
 
     /**
-     * Renames a folder
+     * What one folder can be told from its menu
      *
-     * @param folder the folder being renamed
-     * @param name what it is called now
-     */
-    async function renameFolder(folder: DeckFolderResponse, name: string) {
-        await Api.folders.rename(folder.uuid, name);
-        notify.success(t("toast.folder-renamed"));
-        await refresh();
-    }
-
-    /**
-     * Throws a folder away, leaving the decks in it unfiled
+     * @param opened the folder the menu was opened on
      *
-     * @param folder the folder to remove
+     * @returns the lines
      */
-    async function deleteFolder(folder: DeckFolderResponse) {
-        await Api.folders.delete(folder.uuid);
-        notify.success(t("toast.folder-deleted"));
-        await refresh();
+    function folderSections(opened: FolderNode): Array<ContextMenuSection> {
+        const folder = opened.folder;
+        return [
+            {
+                key: "folder",
+                items: [
+                    {
+                        key: "create",
+                        label: t("button.create-subfolder"),
+                        icon: <FolderPlusIcon />,
+                        onSelect: () => setFolderForm({ folder: null, parent: folder.uuid }),
+                    },
+                    {
+                        key: "edit",
+                        label: t("button.edit-folder"),
+                        icon: <PencilSquareIcon />,
+                        onSelect: () => setFolderForm({ folder, parent: folder.parent ?? null }),
+                    },
+                ],
+            },
+            {
+                key: "delete",
+                items: [
+                    {
+                        key: "delete",
+                        label: t("button.delete-folder"),
+                        icon: <TrashIcon />,
+                        tone: "danger",
+                        onSelect: () => setDeletingFolder(folder),
+                    },
+                ],
+            },
+        ];
     }
 
     /**
@@ -285,11 +345,11 @@ function RouteComponent() {
                 key: "folder",
                 heading: t("label.move-to-folder"),
                 items: [
-                    ...folders
-                        .filter((folder) => folder.uuid !== overview.deck.folder)
-                        .map((folder) => ({
+                    ...folderOptions(folders, t("label.folder-archive"))
+                        .filter(({ folder }) => folder.uuid !== overview.deck.folder)
+                        .map(({ folder, label }) => ({
                             key: folder.uuid,
-                            label: folderLabel(folder, t("label.folder-archive")),
+                            label,
                             icon: <FolderIcon />,
                             onSelect: () => void move(overview, folder.uuid),
                         })),
@@ -320,6 +380,26 @@ function RouteComponent() {
         ];
     }
 
+    /**
+     * Draws decks lying in one place
+     *
+     * @param shown the decks
+     * @param faded whether they were put away
+     *
+     * @returns the decks by format
+     */
+    const groups = (shown: Array<DeckOverviewResponse>, faded: boolean) => (
+        <DeckFormatGroups
+            decks={shown}
+            formats={formats}
+            faded={faded}
+            selected={selected}
+            onSelect={setSelected}
+            onMenu={menu.openAt}
+            drag={drag}
+        />
+    );
+
     return (
         <RequireAccount>
             <div className={"flex flex-col gap-6"}>
@@ -343,9 +423,9 @@ function RouteComponent() {
                         )}
                     </div>
                     <div className={"flex flex-wrap items-center gap-2"}>
-                        <Button outline={true} onClick={() => setManagingFolders(true)}>
-                            <FolderIcon />
-                            {t("button.manage-folders")}
+                        <Button outline={true} onClick={() => setFolderForm({ folder: null, parent: customFolder })}>
+                            <FolderPlusIcon />
+                            {t("button.create-folder")}
                         </Button>
                         <Button outline={true} href={"/dating"}>
                             <FireIcon />
@@ -375,140 +455,113 @@ function RouteComponent() {
                     </div>
                 )}
 
-                {decks.length === 0 ? (
-                    <EmptyState
-                        icon={<RectangleStackIcon />}
-                        title={t("heading.no-decks")}
-                        description={t("description.no-decks")}
-                    />
-                ) : matching.length === 0 && sharedMatching.length === 0 ? (
-                    <EmptyState
-                        icon={<MagnifyingGlassIcon />}
-                        title={t("heading.no-decks-found")}
-                        description={t("description.no-decks-found")}
-                    />
-                ) : (
-                    sections.map((section) => {
-                        const archive = section.folder?.kind === "Archive";
-                        // A search shows what it found: a shelf folded shut
-                        // would hide a hit and read as "nothing there".
-                        const open = searching || !folds.collapsed(section.key);
-                        return (
-                            <section key={section.key} className={"flex flex-col gap-4"}>
-                                <div className={"flex items-center gap-3"}>
-                                    <button
-                                        type={"button"}
-                                        aria-expanded={open}
-                                        onClick={() => folds.toggle(section.key)}
-                                        className={
-                                            "-mx-1 flex min-w-0 items-center gap-2 rounded px-1 py-0.5 hover:bg-lime-400/15 dark:hover:bg-lime-400/15"
-                                        }
-                                    >
-                                        <ChevronRightIcon
-                                            aria-hidden={true}
-                                            className={clsx(
-                                                "size-4 shrink-0 text-zinc-500 transition-transform dark:text-zinc-400",
-                                                open && "rotate-90",
-                                            )}
-                                        />
-                                        <h2
-                                            className={clsx(
-                                                "truncate text-base/7 font-semibold",
-                                                archive || section.folder === null
-                                                    ? "text-zinc-500 dark:text-zinc-400"
-                                                    : "text-zinc-950 dark:text-white",
-                                            )}
-                                        >
-                                            {section.folder === null
-                                                ? t("heading.unfiled-decks")
-                                                : folderLabel(section.folder, t("label.folder-archive"))}
-                                        </h2>
-                                    </button>
-                                    <span
-                                        className={
-                                            "rounded-(--radius-pill) bg-zinc-950/5 px-2 py-0.5 text-xs font-medium text-zinc-600 tabular-nums dark:bg-white/10 dark:text-zinc-300"
-                                        }
-                                    >
-                                        {section.decks.length}
-                                    </span>
-                                    <span className={"h-px flex-1 bg-zinc-950/5 dark:bg-white/10"} />
-                                </div>
+                <div className={"flex items-start gap-8"}>
+                    {arranged && (
+                        <aside
+                            className={
+                                "sticky top-4 hidden max-h-[calc(100dvh-2rem)] w-64 shrink-0 overflow-y-auto lg:block"
+                            }
+                        >
+                            <DeckFolderTree
+                                accountUuid={account?.uuid ?? null}
+                                tree={tree}
+                                total={decks.length}
+                                unfiled={unfiled.length}
+                                current={searching ? null : current}
+                                currentPath={node?.path.map((folder) => folder.uuid) ?? []}
+                                onPick={() => setQuery("")}
+                                onMenu={folderMenu.openAt}
+                                drag={drag}
+                            />
+                        </aside>
+                    )}
 
-                                {!open ? null : section.decks.length === 0 ? (
-                                    <Text className={"text-xs"}>{t("description.folder-empty")}</Text>
-                                ) : (
-                                    byFormat(section.decks, formats).map((group) => (
-                                        <div key={group.format} className={"flex flex-col gap-3"}>
-                                            <div className={"flex items-center gap-2 pl-1"}>
-                                                <h3
-                                                    className={
-                                                        "text-xs font-semibold tracking-wide text-zinc-500 uppercase dark:text-zinc-400"
-                                                    }
-                                                >
-                                                    {labels.format(group.format)}
-                                                </h3>
-                                                <span
-                                                    className={"text-xs text-zinc-500 tabular-nums dark:text-zinc-400"}
-                                                >
-                                                    {group.decks.length}
-                                                </span>
-                                            </div>
-
-                                            <ul
-                                                className={clsx(
-                                                    "grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4",
-                                                    archive && "opacity-75",
-                                                )}
-                                            >
-                                                {group.decks.map((overview) => (
-                                                    <DeckTile
-                                                        key={overview.deck.uuid}
-                                                        overview={overview}
-                                                        rules={formats.find(
-                                                            (rules) => rules.slug === overview.deck.format,
-                                                        )}
-                                                        onMenu={menu.openAt}
-                                                        selected={selected === overview.deck.uuid}
-                                                        onActivate={() => setSelected(overview.deck.uuid)}
-                                                    />
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    ))
-                                )}
-                            </section>
-                        );
-                    })
-                )}
-
-                {sharedMatching.length > 0 && (
-                    <section className={"flex flex-col gap-4"}>
-                        <div className={"flex items-center gap-3"}>
-                            <h2 className={"truncate text-base/7 font-semibold text-zinc-950 dark:text-white"}>
-                                {t("heading.shared-with-me")}
-                            </h2>
-                            <span
-                                className={
-                                    "rounded-(--radius-pill) bg-zinc-950/5 px-2 py-0.5 text-xs font-medium text-zinc-600 tabular-nums dark:bg-white/10 dark:text-zinc-300"
-                                }
-                            >
-                                {sharedMatching.length}
-                            </span>
-                            <span className={"h-px flex-1 bg-zinc-950/5 dark:bg-white/10"} />
-                        </div>
-                        <ul className={"grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"}>
-                            {sharedMatching.map((entry) => (
-                                <DeckTile
-                                    key={entry.overview.deck.uuid}
-                                    overview={entry.overview}
-                                    rules={formats.find((rules) => rules.slug === entry.overview.deck.format)}
-                                    onMenu={menu.openAt}
-                                    byline={byline(entry)}
+                    <div className={"flex min-w-0 flex-1 flex-col gap-6"}>
+                        {searching ? (
+                            matching.length === 0 && sharedMatching.length === 0 ? (
+                                <EmptyState
+                                    icon={<MagnifyingGlassIcon />}
+                                    title={t("heading.no-decks-found")}
+                                    description={t("description.no-decks-found")}
                                 />
-                            ))}
-                        </ul>
-                    </section>
-                )}
+                            ) : (
+                                byFolder(matching, folders).map((section) => (
+                                    <section
+                                        key={section.node?.folder.uuid ?? UNFILED}
+                                        className={"flex flex-col gap-4"}
+                                    >
+                                        <DeckSectionHeading
+                                            title={
+                                                section.node === null
+                                                    ? t("heading.unfiled-decks")
+                                                    : pathLabel(section.node, t("label.folder-archive"))
+                                            }
+                                            count={section.decks.length}
+                                        />
+                                        {groups(section.decks, section.node?.folder.kind === "Archive")}
+                                    </section>
+                                ))
+                            )
+                        ) : (
+                            <>
+                                {!atTop && <DeckFolderPath node={node} onMenu={folderMenu.openAt} drag={drag} />}
+                                {inside.length > 0 && (
+                                    <ul className={"grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3"}>
+                                        {inside.map((entry) => (
+                                            <DeckFolderTile
+                                                key={entry.folder.uuid}
+                                                node={entry}
+                                                onMenu={folderMenu.openAt}
+                                                drag={drag}
+                                            />
+                                        ))}
+                                    </ul>
+                                )}
+                                {atTop && decks.length === 0 ? (
+                                    <EmptyState
+                                        icon={<RectangleStackIcon />}
+                                        title={t("heading.no-decks")}
+                                        description={t("description.no-decks")}
+                                    />
+                                ) : (
+                                    atTop &&
+                                    inside.length > 0 &&
+                                    here.length > 0 && (
+                                        <DeckSectionHeading title={t("heading.unfiled-decks")} count={here.length} />
+                                    )
+                                )}
+                                {!atTop && inside.length === 0 && here.length === 0 && (
+                                    <Text>{t("description.folder-empty")}</Text>
+                                )}
+                                {groups(here, node?.folder.kind === "Archive")}
+                            </>
+                        )}
+
+                        {sharedMatching.length > 0 && (atTop || searching) && (
+                            <section className={"flex flex-col gap-4"}>
+                                <DeckSectionHeading title={t("heading.shared-with-me")} count={sharedMatching.length} />
+                                <ul className={"grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"}>
+                                    {sharedMatching.map((entry) => (
+                                        <DeckTile
+                                            key={entry.overview.deck.uuid}
+                                            overview={entry.overview}
+                                            rules={formats.find((rules) => rules.slug === entry.overview.deck.format)}
+                                            onMenu={menu.openAt}
+                                            byline={byline(entry)}
+                                        />
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
+                    </div>
+                </div>
+
+                <ContextMenu
+                    title={folderMenu.open?.item.folder.name}
+                    at={folderMenu.open?.at ?? null}
+                    sections={folderMenu.open === null ? [] : folderSections(folderMenu.open.item)}
+                    onClose={folderMenu.close}
+                />
 
                 <ContextMenu
                     title={menu.open?.item.deck.name}
@@ -522,6 +575,7 @@ function RouteComponent() {
                     deck={dialog?.deck?.deck ?? null}
                     formats={formats}
                     folders={folders}
+                    startFolder={customFolder}
                     onClose={() => setDialog(null)}
                     onSaved={(created) => {
                         setDialog(null);
@@ -557,14 +611,17 @@ function RouteComponent() {
                     onDeleted={refresh}
                 />
 
-                <DeckFolderDialog
-                    open={managingFolders}
+                <DeckFolderFormDialog
+                    target={folderForm}
                     folders={folders}
-                    counts={counts}
-                    onCreate={(name) => void createFolder(name)}
-                    onRename={renameFolder}
-                    onDelete={(folder) => void deleteFolder(folder)}
-                    onClose={() => setManagingFolders(false)}
+                    onClose={() => setFolderForm(null)}
+                    onSaved={refresh}
+                />
+
+                <DeckFolderDeleteDialog
+                    folder={deletingFolder}
+                    onClose={() => setDeletingFolder(null)}
+                    onDeleted={leaveDeleted}
                 />
 
                 <DeckLeaveDialog
@@ -600,47 +657,4 @@ function filtered(decks: Array<DeckOverviewResponse>, query: string): Array<Deck
             overview.deck.name.toLowerCase().includes(wanted) ||
             overview.commanders.some((commander) => commander.name.toLowerCase().includes(wanted)),
     );
-}
-
-/**
- * The decks sorted into the formats they are built for
- *
- * The formats keep the order the service offers them in, which puts Commander
- * first; a deck built for a format the service no longer knows lands at the end
- * under its own slug rather than disappearing.
- *
- * @param decks the decks to sort
- * @param formats the formats the service offers
- *
- * @returns one group per format that holds decks
- */
-function byFormat(
-    decks: Array<DeckOverviewResponse>,
-    formats: Array<FormatRulesResponse>,
-): Array<{ format: string; decks: Array<DeckOverviewResponse> }> {
-    const groups = new Map<string, Array<DeckOverviewResponse>>();
-    for (const overview of decks) {
-        const group = groups.get(overview.deck.format);
-        if (group === undefined) groups.set(overview.deck.format, [overview]);
-        else group.push(overview);
-    }
-
-    const order = formats.map((rules) => rules.slug);
-    return Array.from(groups, ([format, inGroup]) => ({ format, decks: inGroup })).sort((left, right) => {
-        const ranked = rank(order, left.format) - rank(order, right.format);
-        return ranked === 0 ? left.format.localeCompare(right.format) : ranked;
-    });
-}
-
-/**
- * Where a format sits in the offered order
- *
- * @param order the offered formats
- * @param format the format
- *
- * @returns its position, anything unknown at the end
- */
-function rank(order: Array<string>, format: string): number {
-    const index = order.indexOf(format);
-    return index === -1 ? order.length : index;
 }

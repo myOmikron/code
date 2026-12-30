@@ -211,6 +211,7 @@ import type {
     SetDeckBracketRequest,
     SetDeckCheckpointRequest,
     SetDeckColorsRequest,
+    SetDeckFolderParentRequest,
     SetDeckFolderRequest,
     SetDeckRuleZeroRequest,
     SetDeckVisibilityRequest,
@@ -1987,6 +1988,17 @@ export interface SetDeckFolderOperationRequest {
      * 
      */
     SetDeckFolderRequest: SetDeckFolderRequest;
+}
+
+export interface SetDeckFolderParentOperationRequest {
+    /**
+     * 
+     */
+    folder: string;
+    /**
+     * 
+     */
+    SetDeckFolderParentRequest: SetDeckFolderParentRequest;
 }
 
 export interface SetDeckRuleZeroOperationRequest {
@@ -4786,8 +4798,8 @@ export class DefaultApi extends runtime.BaseAPI {
     }
 
     /**
-     * Make a folder
-     * Make a folder
+     * Make a folder, at the top or inside another one
+     * Make a folder, at the top or inside another one
      */
     async createDeckFolderRaw(requestParameters: CreateDeckFolderOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DeckFolderResponse>> {
         const requestOptions = await this.createDeckFolderRequestOpts(requestParameters);
@@ -4797,8 +4809,8 @@ export class DefaultApi extends runtime.BaseAPI {
     }
 
     /**
-     * Make a folder
-     * Make a folder
+     * Make a folder, at the top or inside another one
+     * Make a folder, at the top or inside another one
      */
     async createDeckFolder(requestParameters: CreateDeckFolderOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DeckFolderResponse> {
         const response = await this.createDeckFolderRaw(requestParameters, initOverrides);
@@ -5449,7 +5461,7 @@ export class DefaultApi extends runtime.BaseAPI {
     }
 
     /**
-     * Throw a folder away  The decks in it are not touched; they turn up among the ones on no shelf. The archive is refused, see [`update_deck_folder`].
+     * Throw a folder away  The folders and decks in it move one level up, into the folder it lay in. From a folder at the top, the decks end up on no shelf. The archive is refused, see [`update_deck_folder`].
      * Throw a folder away
      */
     async deleteDeckFolderRaw(requestParameters: DeleteDeckFolderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<any>> {
@@ -5464,7 +5476,7 @@ export class DefaultApi extends runtime.BaseAPI {
     }
 
     /**
-     * Throw a folder away  The decks in it are not touched; they turn up among the ones on no shelf. The archive is refused, see [`update_deck_folder`].
+     * Throw a folder away  The folders and decks in it move one level up, into the folder it lay in. From a folder at the top, the decks end up on no shelf. The archive is refused, see [`update_deck_folder`].
      * Throw a folder away
      */
     async deleteDeckFolder(requestParameters: DeleteDeckFolderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
@@ -12711,6 +12723,67 @@ export class DefaultApi extends runtime.BaseAPI {
      */
     async setDeckFolder(requestParameters: SetDeckFolderOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
         const response = await this.setDeckFolderRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for setDeckFolderParent without sending the request
+     */
+    async setDeckFolderParentRequestOpts(requestParameters: SetDeckFolderParentOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['folder'] == null) {
+            throw new runtime.RequiredError(
+                'folder',
+                'Required parameter "folder" was null or undefined when calling setDeckFolderParent().'
+            );
+        }
+
+        if (requestParameters['SetDeckFolderParentRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetDeckFolderParentRequest',
+                'Required parameter "SetDeckFolderParentRequest" was null or undefined when calling setDeckFolderParent().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/api/frontend/v1/folders/{folder}/parent`;
+        urlPath = urlPath.replace('{folder}', encodeURIComponent(String(requestParameters['folder'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: requestParameters['SetDeckFolderParentRequest'],
+        };
+    }
+
+    /**
+     * Put a folder, with everything in it, into another one or at the top  Refused for the archive on either side, and for a folder that would end up inside itself.
+     * Put a folder, with everything in it, into another one or at the top
+     */
+    async setDeckFolderParentRaw(requestParameters: SetDeckFolderParentOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<any>> {
+        const requestOptions = await this.setDeckFolderParentRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        if (this.isJsonMime(response.headers.get('content-type'))) {
+            return new runtime.JSONApiResponse<any>(response);
+        } else {
+            return new runtime.TextApiResponse(response) as any;
+        }
+    }
+
+    /**
+     * Put a folder, with everything in it, into another one or at the top  Refused for the archive on either side, and for a folder that would end up inside itself.
+     * Put a folder, with everything in it, into another one or at the top
+     */
+    async setDeckFolderParent(requestParameters: SetDeckFolderParentOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
+        const response = await this.setDeckFolderParentRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

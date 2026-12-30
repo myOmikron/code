@@ -10,6 +10,7 @@ import type { DeckOverviewResponse, FormatRulesResponse } from "src/api/generate
 import { useDeckLabels } from "src/components/deck-labels";
 import { DeckProxyMarker } from "src/components/deck-proxy-marker";
 import { ManaCost } from "src/components/mana-cost";
+import type { DragSource } from "src/utils/deck-folder-drag";
 import { deckCardsRoute } from "src/utils/deck-rights";
 import { deckRuleZero, letters } from "src/utils/deck-rules";
 import { formatCurrency } from "src/utils/format";
@@ -46,6 +47,10 @@ export type DeckTileProps = {
     onActivate?: () => void;
     /** A line under the numbers, e.g. who shared the deck */
     byline?: string;
+    /** Makes the tile draggable into a folder */
+    drag?: DragSource;
+    /** Whether it is being dragged right now */
+    dragged?: boolean;
 };
 
 /**
@@ -58,7 +63,16 @@ export type DeckTileProps = {
  *
  * @returns the tile
  */
-export function DeckTile({ overview, rules, onMenu, selected = false, onActivate, byline }: DeckTileProps) {
+export function DeckTile({
+    overview,
+    rules,
+    onMenu,
+    selected = false,
+    onActivate,
+    byline,
+    drag,
+    dragged = false,
+}: DeckTileProps) {
     const [t] = useTranslation("deck");
     const labels = useDeckLabels();
 
@@ -89,7 +103,9 @@ export function DeckTile({ overview, rules, onMenu, selected = false, onActivate
         <li
             onMouseEnter={onActivate}
             {...trigger}
+            {...drag}
             className={clsx(
+                dragged && "opacity-50",
                 selected
                     ? "group/deck relative flex flex-col overflow-hidden rounded-(--radius-card) bg-(--surface-card) shadow-(--shadow-card-md) ring-2 ring-(--color-brand-500) transition"
                     : "group/deck relative flex flex-col overflow-hidden rounded-(--radius-card) bg-(--surface-card) shadow-(--shadow-card-sm) ring-1 ring-zinc-950/5 transition hover:shadow-(--shadow-card-md) hover:ring-lime-500/60 dark:ring-white/10 dark:hover:ring-lime-500/60",

@@ -141,6 +141,13 @@ pub struct DeckFolderModel {
     /// translate, and neither may decide whether a folder can be deleted.
     pub kind: DeckFolderKind,
 
+    /// The folder this one lies in, `None` at the top
+    ///
+    /// Always a [`DeckFolderKind::Custom`] folder of the same account. The
+    /// archive neither lies in a folder nor holds any.
+    #[rorm(index, on_update = "Cascade", on_delete = "SetNull")]
+    pub parent: Option<ForeignModel<DeckFolderModel>>,
+
     /// The point in time the folder was made
     #[rorm(auto_create_time)]
     pub created_at: OffsetDateTime,
@@ -158,6 +165,8 @@ pub struct DeckFolderInsertPatch {
     pub name: MaxStr<64>,
     /// Which of the folders this is
     pub kind: DeckFolderKind,
+    /// The folder this one lies in
+    pub parent: Option<ForeignModel<DeckFolderModel>>,
 }
 
 /// Insert patch for [`DeckModel`]

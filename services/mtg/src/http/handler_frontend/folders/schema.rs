@@ -21,6 +21,8 @@ pub struct DeckFolderResponse {
     pub name: MaxStr<64>,
     /// Which of the folders this is
     pub kind: DeckFolderKind,
+    /// The folder this one lies in, `null` at the top
+    pub parent: Option<DeckFolderUuid>,
     /// When the folder was made
     pub created_at: SchemaDateTime,
 }
@@ -37,6 +39,8 @@ pub struct ListDeckFoldersResponse {
 pub struct CreateDeckFolderRequest {
     /// What it is called
     pub name: MaxStr<64>,
+    /// The folder to make it in, `null` for the top
+    pub parent: Option<DeckFolderUuid>,
 }
 
 /// Request to rename a folder
@@ -46,12 +50,20 @@ pub struct UpdateDeckFolderRequest {
     pub name: MaxStr<64>,
 }
 
+/// Request to put a folder into another one
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SetDeckFolderParentRequest {
+    /// The folder to put it into, `null` for the top
+    pub parent: Option<DeckFolderUuid>,
+}
+
 impl From<DeckFolder> for DeckFolderResponse {
     fn from(folder: DeckFolder) -> Self {
         Self {
             uuid: folder.uuid,
             name: folder.name,
             kind: folder.kind,
+            parent: folder.parent,
             created_at: SchemaDateTime(folder.created_at),
         }
     }
