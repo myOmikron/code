@@ -16,8 +16,9 @@ use time::OffsetDateTime;
 use time::PrimitiveDateTime;
 use time::Time;
 use time::Weekday;
-use time_tz::OffsetDateTimeExt;
+use time_tz::OffsetError;
 use time_tz::PrimitiveDateTimeExt;
+use time_tz::ToTimezone;
 use time_tz::Tz;
 use time_tz::timezones;
 use tracing::instrument;
@@ -113,10 +114,8 @@ pub fn rule_dates(settings: &ShopSettings, from: Date, count: usize) -> Vec<Date
 /// impossible deadline must not take the shop offline.
 pub fn deadline_from_rule(settings: &ShopSettings, pickup_date: Date) -> OffsetDateTime {
     let date = pickup_date - Duration::days(i64::from(settings.deadline_offset_days));
-    PrimitiveDateTime::new(date, settings.deadline_time)
-        .assume_timezone(timezone())
-        .take_first()
-        .unwrap_or_else(|| PrimitiveDateTime::new(date, settings.deadline_time).assume_utc())
+    let naive = PrimitiveDateTime::new(date, settings.deadline_time);
+    resolve_local(naive).unwrap_or_else(|| naive.assume_utc())
 }
 
 /// The point in time a pickup day with this Deadline is Dispatched
@@ -129,10 +128,18 @@ pub fn dispatch_due(settings: &ShopSettings, deadline: OffsetDateTime) -> Offset
 
 /// The point in time `date` begins in the shop's timezone
 pub fn start_of_day(date: Date) -> OffsetDateTime {
-    PrimitiveDateTime::new(date, Time::MIDNIGHT)
+    let naive = PrimitiveDateTime::new(date, Time::MIDNIGHT);
+    resolve_local(naive).unwrap_or_else(|| naive.assume_utc())
+}
+
+/// The point in time a wall clock time in the shop's timezone names
+///
+/// The hour repeated by the autumn DST switch resolves to its first pass, the
+/// hour skipped in spring to `None`.
+fn resolve_local(naive: PrimitiveDateTime) -> Option<OffsetDateTime> {
+    naive
         .assume_timezone(timezone())
-        .take_first()
-        .unwrap_or_else(|| PrimitiveDateTime::new(date, Time::MIDNIGHT).assume_utc())
+        .map_or_else(OffsetError::take_first, Some)
 }
 
 /// Resolve the upcoming pickup days: rule dates with their overrides applied
@@ -235,15 +242,31 @@ mod test {
             date(year, month, day),
             Time::from_hms(hour, minute, 0).expect("test time is valid"),
         );
-        naive
-            .assume_timezone(timezone())
-            .take_first()
-            .expect("test time exists in Europe/Berlin")
+        resolve_local(naive).expect("test time exists in Europe/Berlin")
     }
 
     /// The default rule: pickup Saturday, orders close Friday 16:00
     fn settings() -> ShopSettings {
         ShopSettings::default()
+    }
+
+    #[test]
+    fn the_hour_repeated_in_autumn_resolves_to_its_first_pass() {
+        let naive = PrimitiveDateTime::new(
+            date(2026, Month::October, 25),
+            Time::from_hms(2, 30, 0).expect("test time is valid"),
+        );
+        let resolved = resolve_local(naive).expect("the hour exists twice");
+        assert_eq!(resolved.offset().whole_hours(), 2);
+    }
+
+    #[test]
+    fn the_hour_skipped_in_spring_does_not_resolve() {
+        let naive = PrimitiveDateTime::new(
+            date(2026, Month::March, 29),
+            Time::from_hms(2, 30, 0).expect("test time is valid"),
+        );
+        assert_eq!(resolve_local(naive), None);
     }
 
     #[test]
