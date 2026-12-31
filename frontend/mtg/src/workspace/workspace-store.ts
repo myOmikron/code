@@ -16,6 +16,7 @@ import {
     keepTab,
     moveTab,
     restoreInto,
+    sameContainer,
     settleFocus,
     shiftTab,
     toggleEdge,
@@ -123,7 +124,7 @@ export type WorkspaceStoreOptions = {
 export type OpenOptions = {
     /** Opens a preview Tab, which the next preview replaces */
     preview?: boolean;
-    /** The edge or group for a new Tab, where the block belongs by default */
+    /** The edge or group the Tab is wanted in, also one that is open already; a new one else opens where the block belongs */
     at?: Container;
     /** Shows a Tab of the middle by itself, folding the sheet of a phone away */
     alone?: boolean;
@@ -458,16 +459,18 @@ export class WorkspaceStore {
     }
 
     /**
-     * Finds the Tab that shows a place, the active or a visible one first. For a building block
+     * Finds the Tab that shows a place, one that lies where it is asked for, the active or a visible
+     * one first. For a building block
      * without a deck or collection of its own that is one that follows, else one that is bound to
      * what is active.
      *
      * @param place the place
      * @param idle whether to pass over Tabs with something running in them
+     * @param at the edge or group the Tab is asked for, if any
      *
      * @returns the Tab, `undefined` where none does
      */
-    private find(place: Place, idle: boolean): Tab | undefined {
+    private find(place: Place, idle: boolean, at?: Container): Tab | undefined {
         const { arrangement } = this.state;
         const same = Object.values(arrangement.tabs).filter(
             (tab) =>
@@ -486,6 +489,7 @@ export class WorkspaceStore {
         const boundToActive = same.filter((tab) => active !== null && sameThing(tab.subject, active));
         const candidates = [showing, following, boundToActive].find((tabs) => tabs.length > 0) ?? [];
         return (
+            candidates.find((tab) => at !== undefined && sameContainer(containerOf(arrangement, tab.id), at)) ??
             candidates.find((tab) => tab.id === arrangement.focused) ??
             candidates.find((tab) => isShown(arrangement, tab.id)) ??
             candidates[0]
@@ -493,7 +497,8 @@ export class WorkspaceStore {
     }
 
     /**
-     * Opens a place, or focuses the Tab that already shows it
+     * Opens a place, or focuses the Tab that already shows it, which moves to the edge or group
+     * that was asked for
      *
      * @param place the building block and what it is about
      * @param options whether as a preview, and where
@@ -505,12 +510,17 @@ export class WorkspaceStore {
         const block = this.blocks.get(place.block);
         if (block === undefined) throw new Error(`there is no building block "${place.block}"`);
         const actives = place.subject === null ? this.state.actives : this.activated(this.state.actives, place.subject);
-        const found = this.find(place, idle);
+        const found = this.find(place, idle, at);
         if (found !== undefined) {
             let { arrangement } = this.state;
             if (!preview) arrangement = keepTab(arrangement, found.id);
             if (place.tail !== "" && place.tail !== found.tail) {
                 arrangement = changeTab(arrangement, found.id, { tail: place.tail });
+            }
+            if (at !== undefined) {
+                const moved = moveTab(arrangement, found.id, at, this.newId());
+                if (!sameContainer(containerOf(moved, found.id), containerOf(arrangement, found.id))) this.remember([]);
+                arrangement = moved;
             }
             this.commit({ arrangement: this.shown(focusTab(arrangement, found.id), alone), actives });
             return found.id;
@@ -529,8 +539,8 @@ export class WorkspaceStore {
     }
 
     /**
-     * Opens a building block for whatever is active, or focuses its Tab. Where each Tab runs something
-     * of its own, one that is running is left alone.
+     * Opens a building block for whatever is active, or focuses its Tab, moving it where a place is
+     * asked for. Where each Tab runs something of its own, one that is running is left alone.
      *
      * @param blockId the building block
      * @param options whether as a preview, and where

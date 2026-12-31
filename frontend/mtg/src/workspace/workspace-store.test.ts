@@ -259,6 +259,70 @@ describe("a following Tab with something running in it", () => {
     });
 });
 
+describe("opening a block at a place", () => {
+    const sides = (store: WorkspaceStore) => store.getState().arrangement.edges;
+
+    it("moves the Tab that is already open there and shows it", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const id = store.openBlock("statistics");
+        store.collapse("bottom");
+        expect(store.openBlock("statistics", { at: { side: "right" } })).toBe(id);
+        expect(sides(store).right.selected).toBe(id);
+        expect(sides(store).bottom.tabs).not.toContain(id);
+        expect(focused(store)).toBe(id);
+    });
+
+    it("focuses the Tab where it is without a place", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const id = store.openBlock("statistics", { at: { side: "right" } });
+        expect(store.openBlock("statistics")).toBe(id);
+        expect(sides(store).right.selected).toBe(id);
+    });
+
+    it("can be undone, which puts the Tab back", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const id = store.openBlock("statistics");
+        store.openBlock("statistics", { at: { side: "right" } });
+        store.undo();
+        expect(sides(store).bottom.selected).toBe(id);
+        expect(sides(store).right.tabs).not.toContain(id);
+    });
+
+    it("leaves nothing to undo where the Tab lies there already", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        store.openBlock("statistics");
+        store.openBlock("statistics", { at: { side: "bottom" } });
+        expect(store.getState().canUndo).toBe(false);
+    });
+
+    it("shows the Tab that lies there already rather than fetching another one", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const first = store.openBlock("statistics");
+        const second = store.duplicate(first)!;
+        store.move(second, { side: "right" });
+        store.focus(first);
+        expect(store.openBlock("statistics", { at: { side: "right" } })).toBe(second);
+        expect(sides(store).bottom.tabs).toContain(first);
+    });
+
+    it("leaves a running game where it is and opens another one there", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const running = store.openBlock("goldfish");
+        store.startRun(running);
+        const before = store.containerOf(running);
+        const other = store.openBlock("goldfish", { at: { side: "right" } });
+        expect(other).not.toBe(running);
+        expect(store.containerOf(running)).toEqual(before);
+        expect(sides(store).right.selected).toBe(other);
+    });
+});
+
 describe("a block that runs once per Tab", () => {
     const place = { block: "goldfish", subject: null, params: {}, tail: "" };
     const numbers = (store: WorkspaceStore, ids: Array<string>) =>
