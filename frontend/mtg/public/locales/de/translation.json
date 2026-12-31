@@ -107,7 +107,8 @@
         "something-went-wrong": "Da ging etwas schief",
         "review": "Eingaben überprüfen",
         "wizard-invalid": "Fehlerhafter Assistent",
-        "page-not-found": "Diese Seite gibt es nicht"
+        "page-not-found": "Diese Seite gibt es nicht",
+        "key-figures": "Kennzahlen"
     },
     "label": {
         "access-private": "Privat",

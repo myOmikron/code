@@ -1,4 +1,8 @@
+import clsx from "clsx";
 import type { ReactNode } from "react";
+import { StatList } from "src/components/workspace/statistics/stat-list";
+import { useStatPlace } from "src/components/workspace/statistics/stat-sections";
+import type { StatPlace } from "src/components/workspace/statistics/stat-sections";
 
 /** One bar */
 export type StatBar = {
@@ -25,15 +29,31 @@ export type StatBarsProps = {
 };
 
 /**
- * The share of the longest bar each one fills
+ * How long each bar is, against the longest one
  *
  * @param bars the bars
+ * @param full the length of the longest one, in CSS
  *
- * @returns gives the share of a bar in percent
+ * @returns gives the length of a bar, at least a sliver for one that holds something
  */
-function sharesOf(bars: Array<StatBar>): (bar: StatBar) => string {
+function lengthsOf(bars: Array<StatBar>, full: string): (bar: StatBar) => string {
     const longest = Math.max(...bars.map((bar) => bar.value), 0);
-    return ({ value }) => (longest === 0 || value === 0 ? "0" : `max(2px, ${(value / longest) * 100}%)`);
+    return ({ value }) => (longest === 0 || value === 0 ? "0" : `max(2px, ${full} * ${value / longest})`);
+}
+
+/**
+ * How high bars that stand up are drawn
+ *
+ * @param place where the chart lies
+ * @param place.shape the shape of the Tab
+ * @param place.size the room it takes in a large Tab
+ *
+ * @returns the classes
+ */
+function heightOf({ shape, size }: StatPlace): string {
+    if (shape === "flat") return "min-h-16 flex-1";
+    if (shape === "narrow") return "h-28";
+    return size === "big" ? "min-h-64 flex-1" : "min-h-36 flex-1";
 }
 
 /**
@@ -42,23 +62,33 @@ function sharesOf(bars: Array<StatBar>): (bar: StatBar) => string {
  * @returns the chart
  */
 export function StatColumns({ bars, label }: StatBarsProps) {
-    const share = sharesOf(bars);
+    const place = useStatPlace();
+    const big = place.shape === "large" && place.size === "big";
+    const height = lengthsOf(bars, big ? "(100% - 1.375rem)" : "(100% - 1.125rem)");
     return (
-        <ul aria-label={label} className={"flex h-28 items-stretch gap-1"}>
+        <ul aria-label={label} className={clsx("flex items-stretch gap-1", heightOf(place))}>
             {bars.map((bar) => (
                 <li
                     key={bar.key}
                     title={bar.description}
                     aria-label={bar.description}
-                    className={"flex min-w-0 flex-1 flex-col items-center gap-0.5 text-[11px]/4 tabular-nums"}
+                    className={clsx(
+                        "flex min-w-0 flex-1 flex-col items-center gap-0.5 tabular-nums",
+                        place.shape === "flat" && "min-w-9",
+                        big ? "text-sm/5" : "text-[11px]/4",
+                    )}
                 >
-                    <span aria-hidden={true} className={"flex min-h-0 w-full flex-1 flex-col items-center justify-end"}>
+                    <span
+                        aria-hidden={true}
+                        className={"flex min-h-0 w-full flex-1 flex-col items-center justify-end gap-0.5"}
+                    >
                         <span className={"shrink-0 tracking-tight whitespace-nowrap text-zinc-600 dark:text-zinc-300"}>
                             {bar.text ?? bar.value}
                         </span>
-                        <span className={"min-h-0 w-full max-w-10 shrink"} style={{ height: share(bar) }}>
-                            <span className={"block h-full rounded-t-sm"} style={{ backgroundColor: bar.color }} />
-                        </span>
+                        <span
+                            className={clsx("w-full shrink-0 rounded-t-sm", big ? "max-w-14" : "max-w-10")}
+                            style={{ height: height(bar), backgroundColor: bar.color }}
+                        />
                     </span>
                     <span
                         aria-hidden={true}
@@ -80,9 +110,10 @@ export function StatColumns({ bars, label }: StatBarsProps) {
  * @returns the chart
  */
 export function StatRows({ bars, label }: StatBarsProps) {
-    const share = sharesOf(bars);
+    const width = lengthsOf(bars, "100%");
+    const digits = Math.max(4, ...bars.map((bar) => String(bar.text ?? bar.value).length + 1));
     return (
-        <ul aria-label={label} className={"flex flex-col gap-1.5"}>
+        <StatList label={label} rowHeight={16} columnWidth={256} count={bars.length}>
             {bars.map((bar) => (
                 <li
                     key={bar.key}
@@ -99,17 +130,18 @@ export function StatRows({ bars, label }: StatBarsProps) {
                     >
                         <span
                             className={"block h-full rounded-r-sm"}
-                            style={{ width: share(bar), backgroundColor: bar.color }}
+                            style={{ width: width(bar), backgroundColor: bar.color }}
                         />
                     </span>
                     <span
                         aria-hidden={true}
-                        className={"w-8 shrink-0 text-right font-medium text-zinc-950 tabular-nums dark:text-white"}
+                        className={"shrink-0 text-right font-medium text-zinc-950 tabular-nums dark:text-white"}
+                        style={{ width: `${digits}ch` }}
                     >
                         {bar.text ?? bar.value}
                     </span>
                 </li>
             ))}
-        </ul>
+        </StatList>
     );
 }

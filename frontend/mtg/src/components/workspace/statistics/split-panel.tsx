@@ -8,9 +8,13 @@ import { useDeckLabels } from "src/components/deck-labels";
 import { facetOf, splitName } from "src/components/deck-split-chart";
 import { StatColumns, StatRows } from "src/components/workspace/statistics/stat-bars";
 import { StatPanel } from "src/components/workspace/statistics/stat-panel";
+import { useStatPlace } from "src/components/workspace/statistics/stat-sections";
 import { useTabView } from "src/context/workspace-context";
 import { DECK_SPLITS } from "src/utils/deck-stats";
 import type { DeckSplit, SplitChart } from "src/utils/deck-stats";
+
+/** How the small charts lie in one row */
+const FACETS_FLAT = { columns: "grid-flow-col auto-cols-[11rem]", rows: "grid-flow-col auto-cols-[15rem]" };
 
 /** The properties for {@link SplitPanel} */
 export type SplitPanelProps = {
@@ -66,6 +70,7 @@ export function SplitPanel({
     const chosen = offered.includes(split) ? split : "all";
     const mark = (key: string) => (pips ? <ColorPip bucket={key} label={labelOf(key)} /> : labelOf(key));
     const Bars = rows ? StatRows : StatColumns;
+    const { shape, size } = useStatPlace();
 
     return (
         <StatPanel
@@ -109,8 +114,17 @@ export function SplitPanel({
                     xName={nameOf}
                     xLabel={mark}
                     layout={rows ? "rows" : "columns"}
+                    fill={shape === "flat" || size === "big"}
                     barColor={rows && colorOf === undefined ? undefined : (key) => colorOf?.(key, 0)}
-                    columns={rows ? "grid-cols-1" : "grid-cols-2"}
+                    columns={
+                        shape === "flat"
+                            ? FACETS_FLAT[rows ? "rows" : "columns"]
+                            : rows
+                              ? "grid-cols-1"
+                              : shape === "large" && size === "big"
+                                ? "grid-cols-2 @4xl:grid-cols-3"
+                                : "grid-cols-2"
+                    }
                 />
             )}
         </StatPanel>

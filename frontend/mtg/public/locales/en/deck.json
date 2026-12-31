@@ -17,7 +17,6 @@
         "remove-card": "Take the card out of the deck",
         "share-deck": "Share deck {{name}}",
         "shown-zones": "Shown zones",
-        "statistics-info": "What is counted here",
         "tag-color": "Colour {{color}}",
         "tag-icon": "Icon {{icon}}",
         "toggle-folder": "Subfolders of {{name}}"

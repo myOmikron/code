@@ -4,6 +4,8 @@ import type { DeckTagResponse } from "src/api/generated";
 import { TAG_CHART_COLORS } from "src/components/charts/colors";
 import { DeckTagMarker } from "src/components/deck-tag-marker";
 import { ManaCost } from "src/components/mana-cost";
+import { StatFigures } from "src/components/workspace/statistics/stat-figures";
+import { StatList } from "src/components/workspace/statistics/stat-list";
 import { StatPanel } from "src/components/workspace/statistics/stat-panel";
 import type { DeckStats } from "src/utils/deck-stats";
 import { TAG_COLOR_FALLBACK, TAG_ICON_FALLBACK, tagColor } from "src/utils/deck-tags";
@@ -43,53 +45,53 @@ function Track({ share, color }: TrackProps) {
  */
 export function KeyFigures({ stats }: CompositionPanelProps) {
     const [t] = useTranslation("deck");
-    const figures = [
-        [t("label.total-cards"), stats.totalCards],
-        [t("label.lands"), stats.lands],
-        [t("label.average-mana-value"), stats.averageManaValue.toFixed(2)],
-        [t("label.deck-value"), formatCurrency(stats.marketValue)],
-    ];
     return (
-        <dl
-            className={
-                "grid grid-cols-2 content-start gap-3 rounded-lg p-3 ring-1 ring-zinc-950/10 dark:bg-white/3 dark:ring-white/10"
+        <StatFigures
+            figures={[
+                { label: t("label.total-cards"), value: stats.totalCards },
+                { label: t("label.lands"), value: stats.lands },
+                { label: t("label.average-mana-value"), value: stats.averageManaValue.toFixed(2) },
+                { label: t("label.deck-value"), value: formatCurrency(stats.marketValue) },
+            ]}
+            note={
+                stats.pricedCards < stats.valuedCards
+                    ? t("label.priced-cards", { amount: stats.pricedCards })
+                    : undefined
             }
-        >
-            {figures.map(([label, value]) => (
-                <div key={label} className={"min-w-0"}>
-                    <dt className={"truncate text-xs text-zinc-500 dark:text-zinc-400"}>{label}</dt>
-                    <dd className={"text-lg/7 font-semibold text-zinc-950 tabular-nums dark:text-white"}>{value}</dd>
-                </div>
-            ))}
-            {stats.pricedCards < stats.valuedCards && (
-                <p className={"col-span-2 text-xs text-zinc-500 dark:text-zinc-400"}>
-                    {t("label.priced-cards", { amount: stats.pricedCards })}
-                </p>
-            )}
-        </dl>
+        />
     );
 }
 
 /**
- * What the spells ask for, against what the deck can make, colour by colour
+ * What the spells ask for of each colour, and how many copies make it
  *
- * @returns the panel, nothing for a deck without colours
+ * @param stats everything already counted
+ *
+ * @returns the colours with either, none for a deck without colours
  */
-export function ManaSourcesPanel({ stats }: CompositionPanelProps) {
-    const [t] = useTranslation("deck");
-    const rows = stats.pips
+export function manaBalanceOf(stats: DeckStats): Array<{ key: string; pips: number; sources: number }> {
+    return stats.pips
         .map(({ key, cards }) => ({
             key,
             pips: cards,
             sources: stats.manaSources.find((source) => source.key === key)?.cards ?? 0,
         }))
         .filter((row) => row.pips > 0 || row.sources > 0);
+}
+
+/**
+ * What the spells ask for, against what the deck can make, colour by colour
+ *
+ * @returns the panel
+ */
+export function ManaSourcesPanel({ stats }: CompositionPanelProps) {
+    const [t] = useTranslation("deck");
+    const rows = manaBalanceOf(stats);
     const most = Math.max(1, ...rows.flatMap((row) => [row.pips, row.sources]));
-    if (rows.length === 0) return null;
 
     return (
         <StatPanel title={t("heading.mana-sources")} hint={t("description.mana-sources")}>
-            <ul className={"flex flex-col gap-2"}>
+            <StatList rowHeight={32} count={rows.length}>
                 {rows.map((row) => (
                     <li key={row.key} className={"flex items-center gap-2"}>
                         <ManaCost value={`{${row.key}}`} className={"shrink-0"} />
@@ -107,7 +109,7 @@ export function ManaSourcesPanel({ stats }: CompositionPanelProps) {
                         </div>
                     </li>
                 ))}
-            </ul>
+            </StatList>
         </StatPanel>
     );
 }
@@ -121,17 +123,16 @@ export type TagsPanelProps = CompositionPanelProps & {
 /**
  * What each tag holds
  *
- * @returns the panel, nothing while no card is tagged
+ * @returns the panel
  */
 export function TagsPanel({ stats, tags }: TagsPanelProps) {
     const [t] = useTranslation("deck");
     const rows = stats.tagStats.filter((row) => row.cards > 0);
     const most = Math.max(1, ...rows.map((row) => row.cards));
-    if (!rows.some((row) => tags.some((tag) => tag.uuid === row.key))) return null;
 
     return (
         <StatPanel title={t("heading.tag-statistics")} hint={t("description.tag-statistics")}>
-            <ul className={"flex flex-col gap-2.5"}>
+            <StatList rowHeight={50} columnWidth={336} count={rows.length}>
                 {rows.map((row) => {
                     const tag = tags.find((candidate) => candidate.uuid === row.key);
                     const color = tag === undefined ? TAG_COLOR_FALLBACK : tagColor(tag.color);
@@ -152,7 +153,7 @@ export function TagsPanel({ stats, tags }: TagsPanelProps) {
                             <Track share={row.cards / most} color={TAG_CHART_COLORS[color]} />
                             <div
                                 className={
-                                    "flex flex-wrap gap-x-2.5 text-[11px]/4 text-zinc-500 tabular-nums dark:text-zinc-400"
+                                    "flex flex-wrap gap-x-2.5 text-[11px]/4 text-zinc-500 tabular-nums in-data-[shape=flat]:flex-nowrap in-data-[shape=flat]:whitespace-nowrap dark:text-zinc-400"
                                 }
                             >
                                 <span>{t("label.cards-count", { count: row.cards })}</span>
@@ -167,7 +168,7 @@ export function TagsPanel({ stats, tags }: TagsPanelProps) {
                         </li>
                     );
                 })}
-            </ul>
+            </StatList>
         </StatPanel>
     );
 }
@@ -175,15 +176,14 @@ export function TagsPanel({ stats, tags }: TagsPanelProps) {
 /**
  * The most expensive cards
  *
- * @returns the panel, nothing while no card has a price
+ * @returns the panel
  */
 export function ValuablePanel({ stats }: CompositionPanelProps) {
     const [t] = useTranslation("deck");
-    if (stats.topCards.length === 0) return null;
 
     return (
         <StatPanel title={t("heading.most-valuable")}>
-            <ul className={"flex flex-col gap-1.5"}>
+            <StatList rowHeight={32} columnWidth={240} count={stats.topCards.length}>
                 {stats.topCards.map((card) => (
                     <li key={card.uuid} className={"flex items-center gap-2 text-xs"}>
                         {card.imageUrl !== null && (
@@ -204,7 +204,7 @@ export function ValuablePanel({ stats }: CompositionPanelProps) {
                         <Strong className={"shrink-0 tabular-nums"}>{formatCurrency(card.value)}</Strong>
                     </li>
                 ))}
-            </ul>
+            </StatList>
         </StatPanel>
     );
 }

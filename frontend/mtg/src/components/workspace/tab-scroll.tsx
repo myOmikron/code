@@ -14,12 +14,34 @@ type Position = {
 /** What moves the content by the user's own hand */
 const TAKEN_OVER = ["wheel", "touchmove", "pointerdown", "keydown"];
 
+/** How far a wheel that counts in lines moves the content by each, in pixels */
+const WHEEL_LINE = 40;
+
+/**
+ * Whether something between the pointer and a scrolling area scrolls up and down by itself
+ *
+ * @param target what the pointer is over
+ * @param area the scrolling area
+ *
+ * @returns whether the wheel belongs to it
+ */
+function scrollsWithin(target: EventTarget | null, area: HTMLElement): boolean {
+    let element = target instanceof Element ? target : null;
+    while (element !== null && element !== area) {
+        if (element.scrollHeight > element.clientHeight && getComputedStyle(element).overflowY === "auto") return true;
+        element = element.parentElement;
+    }
+    return false;
+}
+
 /** The properties for {@link TabScroll} */
 export type TabScrollProps = {
     /** Tells the scrolling areas of one Tab apart, where it has several */
     name?: string;
     /** Additional CSS classes */
     className?: string;
+    /** Whether the content is one row that fills the height, which the mouse wheel then moves along */
+    sideways?: boolean;
     /** What scrolls */
     children: ReactNode;
 };
@@ -33,7 +55,7 @@ export type TabScrollProps = {
  *
  * @returns the area
  */
-export function TabScroll({ name = "main", className, children }: TabScrollProps) {
+export function TabScroll({ name = "main", className, sideways = false, children }: TabScrollProps) {
     const { store } = useWorkspace();
     const id = useTabId();
     const area = useRef<HTMLDivElement>(null);
@@ -52,7 +74,8 @@ export function TabScroll({ name = "main", className, children }: TabScrollProps
             }
             if (pending === undefined) return;
             element.scrollTo({ ...pending, behavior: "instant" });
-            if (Math.abs(element.scrollTop - pending.top) <= 1) pending = undefined;
+            const { top, left } = pending;
+            if (Math.abs(element.scrollTop - top) <= 1 && Math.abs(element.scrollLeft - left) <= 1) pending = undefined;
         };
         const note = () => {
             if (pending !== undefined || element.clientHeight === 0) return;
@@ -75,9 +98,24 @@ export function TabScroll({ name = "main", className, children }: TabScrollProps
         };
     }, [store, id, key]);
 
+    useEffect(() => {
+        const element = area.current;
+        if (element === null || !sideways) return;
+        const turn = (event: WheelEvent) => {
+            if (event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+            if (scrollsWithin(event.target, element)) return;
+            const step = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : WHEEL_LINE;
+            element.scrollLeft += event.deltaY * step;
+        };
+        element.addEventListener("wheel", turn, { passive: true });
+        return () => element.removeEventListener("wheel", turn);
+    }, [sideways]);
+
     return (
         <div ref={area} className={clsx("h-full min-h-0 overflow-auto overscroll-contain", className)}>
-            <div ref={content}>{children}</div>
+            <div ref={content} className={clsx(sideways && "h-full w-max min-w-full")}>
+                {children}
+            </div>
         </div>
     );
 }
