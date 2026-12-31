@@ -10,7 +10,7 @@ EOF
 RUN rustup target add x86_64-unknown-linux-musl
 
 # renovate: datasource=github-releases depName=LukeMathWalker/cargo-chef versioning=semver
-ARG CARGO_CHEF_VERSION=0.1.78
+ARG CARGO_CHEF_VERSION=0.1.79
 RUN <<EOF
 set -e
 curl -fsSL "https://github.com/LukeMathWalker/cargo-chef/releases/download/v${CARGO_CHEF_VERSION}/cargo-chef-x86_64-unknown-linux-musl.tar.xz" \
