@@ -6,11 +6,12 @@ import type { Shortcuts } from "src/utils/use-shortcuts";
 import type { Tab } from "src/workspace/arrangement";
 import { blockById } from "src/workspace/blocks";
 import type { BlockContext, BuildingBlock } from "src/workspace/building-block";
+import type { DeckStores } from "src/workspace/deck/deck-store";
 import type { Place } from "src/workspace/places";
 import type { SubjectInfo } from "src/workspace/saved-workspace";
 import { subjectKey } from "src/workspace/subjects";
 import type { SubjectRef } from "src/workspace/subjects";
-import type { OpenOptions, WorkspaceState, WorkspaceStore } from "src/workspace/workspace-store";
+import type { OpenOptions, PickedCard, WorkspaceState, WorkspaceStore } from "src/workspace/workspace-store";
 import type { UrlConnection } from "src/workspace/workspace-url";
 
 /** What the Workspace hands everything inside it */
@@ -19,6 +20,8 @@ export type Workspace = {
     store: WorkspaceStore;
     /** Its hold on the browser's history */
     url: UrlConnection;
+    /** The decks its Tabs show, each open once */
+    decks: DeckStores;
     /** The Account it belongs to */
     account: MeResponse;
     /** The shortcuts each Tab lists, by Tab */
@@ -182,6 +185,29 @@ export function useTabGone(): () => void {
         if (subject === null) store.dropTab(id);
         else store.dropSubjects([subject]);
     }, [store, id]);
+}
+
+/**
+ * Picks a card in the Tab around the component, for the Tabs that show the picked card
+ *
+ * @returns picks it, `null` for none
+ */
+export function usePickCard(): (card: PickedCard | null) => void {
+    const { store } = useWorkspace();
+    const id = useTabId();
+    return useCallback((card) => store.pick(id, card), [store, id]);
+}
+
+/**
+ * The picked card for the Tab around the component: of its deck or collection, from the Tab that
+ * was worked in last
+ *
+ * @returns the card, `null` for none
+ */
+export function usePickedCard(): PickedCard | null {
+    const { store } = useWorkspace();
+    const id = useTabId();
+    return useSyncExternalStore(store.subscribe, () => store.pickedFor(id));
 }
 
 /** @returns opens a place, or focuses the Tab that shows it */

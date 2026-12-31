@@ -43,6 +43,7 @@ export type DeckSourcing = {
  * @param physical the Physical deck as the card list holds it
  * @param owner whether the reader owns the deck, the only one who may touch its Physical deck
  * @param serial the card list's write queue
+ * @param onChanged reads the deck again after a write, by default the page's loaders
  *
  * @returns the offers and the actions, `undefined` for a reader who is not the owner
  */
@@ -51,6 +52,7 @@ export function useDeckSourcing(
     physical: DeckPhysical,
     owner: boolean,
     serial: WriteQueue,
+    onChanged?: () => Promise<void>,
 ): DeckSourcing | undefined {
     const router = useRouter();
     const [shelf, setShelf] = useState<Array<CollectionOverviewResponse> | null>(null);
@@ -74,7 +76,7 @@ export function useDeckSourcing(
     function write(work: () => Promise<unknown>) {
         serial(async () => {
             await work();
-            await router.invalidate();
+            await (onChanged === undefined ? router.invalidate() : onChanged());
         }).catch(() => undefined);
     }
 

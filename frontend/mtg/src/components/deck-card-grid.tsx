@@ -230,7 +230,7 @@ export function DeckCardGrid({
  *
  * @returns the next size up, the largest staying where it is
  */
-function bigger(size: DeckTileSize): DeckTileSize {
+export function bigger(size: DeckTileSize): DeckTileSize {
     switch (size) {
         case "3xs":
             return "xxs";

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import type { RefObject } from "react";
 
 /** The attribute a card element names itself in */
 const ATTRIBUTE = "data-pointer-card";
@@ -53,8 +54,9 @@ export function pointerCardOf(target: EventTarget | null): string | null {
  * them.
  *
  * @param onCard told which card is under the pointer, `null` when none is
+ * @param within the area whose cards count, by default the whole page
  */
-export function usePointerCard(onCard: (key: string | null) => void): void {
+export function usePointerCard(onCard: (key: string | null) => void, within?: RefObject<HTMLElement | null>): void {
     const at = useRef<{ x: number; y: number } | null>(null);
     const report = useRef(onCard);
     report.current = onCard;
@@ -115,6 +117,10 @@ export function usePointerCard(onCard: (key: string | null) => void): void {
             if (document.activeElement?.closest(`[${ATTRIBUTE}]`) != null) return;
 
             const under = document.elementFromPoint(point.x, point.y);
+            if (within?.current?.contains(under) === false) {
+                report.current(null);
+                return;
+            }
             report.current(under?.closest(`[${ATTRIBUTE}]`)?.getAttribute(ATTRIBUTE) ?? null);
         });
     });

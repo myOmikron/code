@@ -59,6 +59,8 @@ export type DeckPhysicalDialogProps = {
     wording: PhysicalDialogWording;
     /** The Physical deck as the card list knows it */
     physical: DeckPhysical;
+    /** Reads the deck again after a write, by default the page's loaders */
+    onChanged?: () => Promise<void>;
 };
 
 /** The texts {@link DeckPhysicalDialog} takes from the deck's own wording */
@@ -81,7 +83,16 @@ export type PhysicalDialogWording = {
  *
  * @returns the dialog
  */
-export function DeckPhysicalDialog({ open, onClose, deck, cards, owner, wording, physical }: DeckPhysicalDialogProps) {
+export function DeckPhysicalDialog({
+    open,
+    onClose,
+    deck,
+    cards,
+    owner,
+    wording,
+    physical,
+    onChanged,
+}: DeckPhysicalDialogProps) {
     const [t] = useTranslation("collection");
     const [tg] = useTranslation();
     const { values, deviation, sourcing, setOn, on } = physical;
@@ -104,7 +115,13 @@ export function DeckPhysicalDialog({ open, onClose, deck, cards, owner, wording,
 
                 {owner ? (
                     sourcing === null ? null : (
-                        <OwnerSourcing deck={deck} sourcing={sourcing} summary={summary} wording={wording} />
+                        <OwnerSourcing
+                            deck={deck}
+                            sourcing={sourcing}
+                            summary={summary}
+                            wording={wording}
+                            onChanged={onChanged}
+                        />
                     )
                 ) : (
                     <EditorSourcing deviation={deviation} summary={summary} />
@@ -205,6 +222,8 @@ type OwnerSourcingProps = {
     summary: ShortSummary<DeckCardResponse>;
     /** The texts from the deck's own wording */
     wording: PhysicalDialogWording;
+    /** Reads the deck again after a write, by default the page's loaders */
+    onChanged?: () => Promise<void>;
 };
 
 /**
@@ -213,9 +232,10 @@ type OwnerSourcingProps = {
  *
  * @returns the sections
  */
-function OwnerSourcing({ deck, sourcing, summary, wording }: OwnerSourcingProps) {
+function OwnerSourcing({ deck, sourcing, summary, wording, onChanged }: OwnerSourcingProps) {
     const [t] = useTranslation("collection");
     const router = useRouter();
+    const changed = onChanged ?? (() => router.invalidate());
     const [busy, setBusy] = useState(false);
     const [shopping, setShopping] = useState(false);
     const [dissolving, setDissolving] = useState(false);
@@ -254,7 +274,7 @@ function OwnerSourcing({ deck, sourcing, summary, wording }: OwnerSourcingProps)
         setBusy(true);
         try {
             await write();
-            await router.invalidate();
+            await changed();
         } finally {
             setBusy(false);
         }
@@ -366,7 +386,7 @@ function OwnerSourcing({ deck, sourcing, summary, wording }: OwnerSourcingProps)
             <DeckDissolveDialog
                 deck={dissolving ? deck : null}
                 onClose={() => setDissolving(false)}
-                onDissolved={() => router.invalidate()}
+                onDissolved={changed}
             />
         </>
     );

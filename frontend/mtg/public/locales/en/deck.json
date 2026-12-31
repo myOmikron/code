@@ -16,6 +16,7 @@
         "physical-marks": "Show or hide the Physical deck marks",
         "remove-card": "Take the card out of the deck",
         "share-deck": "Share deck {{name}}",
+        "shown-zones": "Shown zones",
         "tag-color": "Colour {{color}}",
         "tag-icon": "Icon {{icon}}",
         "toggle-folder": "Subfolders of {{name}}"
@@ -268,6 +269,7 @@
         "added-count": "{{count}} added",
         "added-just-now": "Just filed",
         "all-decks": "All decks",
+        "all-zones": "All zones",
         "arrange": "Arrange",
         "average-mana-value": "Avg mana value",
         "bracket": "Bracket",

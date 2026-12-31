@@ -1,59 +1,39 @@
-import { ArrowTopRightOnSquareIcon } from "@heroicons/react/16/solid";
-import { useQuery } from "@tanstack/react-query";
-import { Button, Heading, Skeleton, Text } from "components";
-import { useEffect } from "react";
+import { EmptyState, Button, Skeleton } from "components";
 import { useTranslation } from "react-i18next";
-import { Api } from "src/api/api";
-import { useDeckLabels } from "src/components/deck-labels";
-import { TabScroll } from "src/components/workspace/tab-scroll";
-import { useDescribeSubject, useTabGone, useTabId, useTabSubject, useWorkspace } from "src/context/workspace-context";
-import { WORKSPACE_KEY } from "src/workspace/queries";
+import { DeckCards } from "src/components/workspace/deck/deck-cards";
+import { useTabDeck } from "src/components/workspace/deck/use-open-deck";
+import { deckKey } from "src/workspace/deck/deck-key";
 
 /**
- * The cards of a deck. Until #772 it only says which deck it is and leads to the Classic page.
+ * The cards of a deck: to look at, and to build for a reader who may
  *
  * @returns the view
  */
 export function DeckCardsTab() {
     const [t] = useTranslation("workspace");
-    const { store, url } = useWorkspace();
-    const id = useTabId();
-    const subject = useTabSubject();
-    const gone = useTabGone();
-    const labels = useDeckLabels();
-    const deckUuid = subject?.id ?? "";
-    const { data: deck } = useQuery({
-        queryKey: [WORKSPACE_KEY, "deck", deckUuid],
-        queryFn: async () => Api.decks.getIfThere(deckUuid),
-        enabled: subject !== null,
-    });
+    const [tg] = useTranslation();
+    const deck = useTabDeck();
 
-    useEffect(() => {
-        if (deck === null) gone();
-    }, [deck, gone]);
-    useDescribeSubject(subject, deck?.name ?? null, deck?.role ?? undefined);
-
-    if (deck === undefined || deck === null) {
+    if (deck?.state.status === "ready") {
+        return <DeckCards key={deckKey(deck.ref)} open={{ ...deck.state, ref: deck.ref }} />;
+    }
+    if (deck?.state.status === "failed") {
         return (
-            <div className={"p-4"} aria-busy={true}>
-                <Skeleton variant={"card"} />
-            </div>
+            <EmptyState
+                title={t("heading.deck-unreadable")}
+                description={t("description.deck-unreadable")}
+                action={
+                    <Button outline={true} onClick={() => void deck.reload()}>
+                        {tg("button.try-again")}
+                    </Button>
+                }
+            />
         );
     }
     return (
-        <TabScroll>
-            <div className={"flex max-w-3xl flex-col items-start gap-4 p-4 @xl:p-8"}>
-                <div>
-                    <Heading>{deck.name}</Heading>
-                    <Text>{labels.format(deck.format)}</Text>
-                </div>
-                {deck.description != null && <Text className={"whitespace-pre-line"}>{deck.description}</Text>}
-                <Text>{t("description.deck-cards-missing")}</Text>
-                <Button outline={true} onClick={() => url.openClassic(store.hrefOf(id) ?? "/decks")}>
-                    <ArrowTopRightOnSquareIcon />
-                    {t("button.open-classic")}
-                </Button>
-            </div>
-        </TabScroll>
+        <div className={"flex flex-col gap-3 p-4"} aria-busy={true}>
+            <Skeleton variant={"text"} width={"40%"} />
+            <Skeleton variant={"card"} />
+        </div>
     );
 }

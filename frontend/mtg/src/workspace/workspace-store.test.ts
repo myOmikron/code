@@ -349,3 +349,82 @@ describe("saving", () => {
         expect(written).toHaveLength(0);
     });
 });
+
+describe("the picked card", () => {
+    const add = { block: "add", subject: null, params: {}, tail: "" };
+    const card = (name: string) => ({ printing: name, name, entry: null });
+    const picked = (store: WorkspaceStore, id: string) => store.pickedFor(id)?.name;
+
+    it("is the one of the active deck's Tab for a following Tab", () => {
+        const store = makeStore();
+        const details = store.open(add);
+        const a = store.open(cards("a"));
+        store.pick(a, card("Sol Ring"));
+        const b = store.open(cards("b"));
+        expect(picked(store, details)).toBeUndefined();
+        store.pick(b, card("Opt"));
+        expect(picked(store, details)).toBe("Opt");
+        store.focus(a);
+        expect(picked(store, details)).toBe("Sol Ring");
+    });
+
+    it("stays while the Tab that shows it is worked in", () => {
+        const store = makeStore();
+        const details = store.open(add);
+        const first = store.open(cards("a"));
+        store.pick(first, card("Sol Ring"));
+        const second = store.duplicate(first)!;
+        store.focus(second);
+        store.pick(second, card("Opt"));
+        store.focus(first);
+        store.focus(details);
+        expect(picked(store, details)).toBe("Sol Ring");
+        expect(picked(store, details)).toBe("Sol Ring");
+    });
+
+    it("is the one of its own deck for a bound Tab", () => {
+        const store = makeStore();
+        const details = store.open(add);
+        store.pick(store.open(cards("a")), card("Sol Ring"));
+        store.bind(details);
+        store.pick(store.open(cards("b")), card("Opt"));
+        expect(picked(store, details)).toBe("Sol Ring");
+    });
+
+    it("may come from a Tab without a deck", () => {
+        const store = makeStore();
+        const details = store.open(add);
+        store.pick(store.open({ block: "home", subject: null, params: {}, tail: "" }), card("Opt"));
+        expect(picked(store, details)).toBe("Opt");
+    });
+
+    it("is gone with its Tab, and survives a reload", () => {
+        const store = makeStore();
+        const details = store.open(add);
+        const a = store.open(cards("a"));
+        store.pick(a, card("Sol Ring"));
+        store.flush();
+        const again = makeStore(JSON.parse(JSON.stringify(written.at(-1))));
+        expect(picked(again, details)).toBe("Sol Ring");
+        store.close([a]);
+        expect(picked(store, details)).toBeUndefined();
+    });
+});
+
+describe("a deck that is read through another door", () => {
+    it("moves its Tabs there, with what is known about it", () => {
+        const store = makeStore();
+        const id = store.open(cards("a"));
+        const bystander = store.open(cards("b"));
+        store.focus(id);
+        store.describe(deck("a"), { name: "Atraxa", role: "Viewer" });
+        const there = { ...deck("a"), area: "collaborating" as const };
+        store.relocate(deck("a"), there);
+        const { arrangement, actives, subjects } = store.getState();
+        expect(arrangement.tabs[id].subject).toEqual(there);
+        expect(arrangement.tabs[bystander].subject).toEqual(deck("b"));
+        expect(actives.deck).toEqual(there);
+        expect(subjects["deck:collaborating:a"]).toEqual({ name: "Atraxa", role: "Viewer" });
+        expect(notices).toEqual([]);
+    });
+});

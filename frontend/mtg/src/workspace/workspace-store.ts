@@ -39,6 +39,27 @@ export type Notice = {
     names: Array<string | null>;
 };
 
+/** A card the user picked in a Tab, for the card details to show */
+export type PickedCard = {
+    /** Its printing */
+    printing: string;
+    /** Its name, `null` where the catalog does not know the printing */
+    name: string | null;
+    /** The Deck entry or collection entry it was picked in, `null` for e.g. a search hit */
+    entry: string | null;
+};
+
+/** The picked card as a Tab keeps it */
+type Pick = {
+    /** The card */
+    card: PickedCard;
+    /** Its rank: higher for the Tab that was worked in later */
+    rank: number;
+};
+
+/** Where a Tab keeps its picked card */
+const PICKED = "picked";
+
 /** What the Workspace shows */
 export type WorkspaceState = {
     /** Where the Tabs lie */
@@ -161,6 +182,8 @@ export class WorkspaceStore {
         if (id !== null && id !== this.state.arrangement.focused) {
             const { subject } = next.arrangement.tabs[id];
             if (subject !== null) next.actives = this.activated(next.actives, subject);
+            const pick = this.pickOf(id);
+            if (pick !== undefined) this.setView(id, PICKED, { ...pick, rank: this.nextRank() }, true);
         }
         next.canUndo = this.undoSteps.length > 0;
         const keys = Object.keys(next) as Array<keyof WorkspaceState>;
@@ -703,6 +726,74 @@ export class WorkspaceStore {
         this.views.set(id, { ...this.views.get(id), [key]: value });
         this.saveSoon();
         if (!quiet) this.emit();
+    }
+
+    /**
+     * What a Tab keeps about its picked card
+     *
+     * @param id the Tab
+     *
+     * @returns the card and its rank, `undefined` where none is picked
+     */
+    private pickOf(id: string): Pick | undefined {
+        return this.view(id, PICKED) as Pick | undefined;
+    }
+
+    /** @returns a rank above those of all picked cards */
+    private nextRank(): number {
+        return Math.max(0, ...[...this.views.keys()].map((id) => this.pickOf(id)?.rank ?? 0)) + 1;
+    }
+
+    /**
+     * Picks a card in a Tab, which the Tabs that show the picked card then show
+     *
+     * @param id the Tab it is picked in
+     * @param card the card, `null` for none
+     */
+    pick(id: string, card: PickedCard | null) {
+        this.setView(id, PICKED, card === null ? undefined : { card, rank: this.nextRank() });
+    }
+
+    /**
+     * The picked card a Tab shows: of its deck or collection, and of the Tab that was worked in last
+     *
+     * @param id the Tab that shows it
+     *
+     * @returns the card, the same object until another one is picked, `null` for none
+     */
+    pickedFor(id: string): PickedCard | null {
+        const own = this.subjectOf(id);
+        const following = this.follows(id);
+        let latest: Pick | undefined;
+        for (const other of Object.keys(this.state.arrangement.tabs)) {
+            const pick = this.pickOf(other);
+            if (pick === undefined || pick.rank <= (latest?.rank ?? 0)) continue;
+            const subject = this.subjectOf(other);
+            if (own === null || sameSubject(subject, own) || (following && subject === null)) latest = pick;
+        }
+        return latest?.card ?? null;
+    }
+
+    /**
+     * Moves the Tabs of a deck or collection to where the reader reads it from now on, e.g. after
+     * their role on a deck changed
+     *
+     * @param from the deck or collection as the Tabs have it
+     * @param to the same one in another area
+     */
+    relocate(from: SubjectRef, to: SubjectRef) {
+        const moved = (ref: SubjectRef | null) => (sameSubject(ref, from) ? to : ref);
+        const { actives, subjects } = this.state;
+        let { arrangement } = this.state;
+        for (const tab of Object.values(arrangement.tabs)) {
+            if (sameSubject(tab.subject, from)) arrangement = changeTab(arrangement, tab.id, { subject: to });
+        }
+        const info = subjects[subjectKey(from)];
+        this.commit({
+            arrangement,
+            actives: { ...actives, deck: moved(actives.deck), collection: moved(actives.collection) },
+            subjects: info === undefined ? subjects : { ...subjects, [subjectKey(to)]: info },
+        });
     }
 
     /**

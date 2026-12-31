@@ -37,7 +37,7 @@
     },
     "description": {
         "card-details-empty": "Pick a card in a deck or a collection. It then shows up here.",
-        "deck-cards-missing": "The card view is still to come to the Workspace. Until then, open the deck in the Classic layout.",
+        "deck-unreadable": "Try again in a moment. Your Tabs stay open.",
         "missing-area": "This area is not in the Workspace yet. In the Classic layout you find it as usual.",
         "missing-card-search": "The card search is not in the Workspace yet. Until then, search for cards inside a deck in the Classic layout.",
         "no-tabs": "Open a Tab with the plus, the navigation or the search.",
@@ -52,6 +52,7 @@
         "blocks": "Building blocks",
         "classic-pages": "In the Classic layout",
         "commands": "Search and open",
+        "deck-unreadable": "The deck cannot be loaded right now",
         "decks": "Decks",
         "no-card": "No card selected",
         "no-tabs": "No Tab is open here",
