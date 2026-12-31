@@ -7,11 +7,11 @@ import type { Tab } from "src/workspace/arrangement";
 import type { SubjectRef } from "src/workspace/subjects";
 import type { StoreBlock } from "src/workspace/workspace-store";
 
-/** What decides whether a building block is offered */
+/** What decides whether a building block is offered in one group of the menus */
 export type BlockContext = {
     /** The Account */
     account: MeResponse;
-    /** The deck or collection the block would show, `null` while none is active */
+    /** The deck or collection the group is about, `null` for the general Tabs */
     subject: SubjectRef | null;
     /** The reader's role on that deck, `null` where it is no deck or not known */
     role: DeckRole | null;
@@ -28,8 +28,11 @@ export type BuildingBlock = StoreBlock & {
     icon: ComponentType<{ className?: string }>;
     /** What it is called, from the general namespace */
     title: (tg: Translate) => string;
-    /** What the menus call it, where the title says too little without the name of a deck or collection */
-    menuTitle?: (tg: Translate) => string;
+    /**
+     * Whether the menus list it under the general Tabs although it follows a deck or collection. Any
+     * other block is listed under each kind it can show.
+     */
+    general?: boolean;
     /** What a Tab shows, best loaded with `lazy` */
     component: ComponentType;
     /**
@@ -57,21 +60,22 @@ export function defineBlock(block: BuildingBlock): BuildingBlock {
 }
 
 /**
- * Whether the "+" menu and the command palette offer a building block
+ * Whether the "+" menu and the command palette offer a building block in one of their groups
  *
  * @param block the building block
- * @param context who asks, and for which deck or collection
+ * @param context who asks, and which deck or collection the group is about
  *
- * @returns whether it can be opened
+ * @returns whether it belongs into the group and can be opened from it
  */
 export function isOffered(block: BuildingBlock, context: BlockContext): boolean {
     if (block.path?.includes("$") === true) return false;
-    if (block.subject !== undefined) {
-        const { subject } = context;
-        if (subject === null && block.subject.binding === "bound") return false;
-        if (subject !== null && !block.subject.areas.includes(subject.area)) return false;
-    }
-    return block.offered?.(context) ?? true;
+    const about = block.general === true ? undefined : block.subject;
+    const { subject } = context;
+    const belongs =
+        about === undefined || subject === null
+            ? about === undefined && subject === null
+            : about.kinds.includes(subject.kind) && about.areas.includes(subject.area);
+    return belongs && (block.offered?.(context) ?? true);
 }
 
 /**

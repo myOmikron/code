@@ -26,14 +26,21 @@ describe("the + menu", () => {
         expect(isOffered(block({ path: "/watch-lists/$id" }), nobody)).toBe(false);
     });
 
-    it("offers a bound block only while something it can show is active", () => {
+    it("offers a block only for a deck or collection it can show", () => {
         expect(isOffered(block({ subject }), nobody)).toBe(false);
         expect(isOffered(block({ subject }), { ...nobody, subject: own })).toBe(true);
         expect(isOffered(block({ subject }), { ...nobody, subject: { ...own, area: "shared" } })).toBe(false);
+        expect(isOffered(block({ subject }), { ...nobody, subject: { ...own, kind: "collection" } })).toBe(false);
     });
 
-    it("offers a following block before anything is active", () => {
-        expect(isOffered(block({ subject: { ...subject, binding: "following" } }), nobody)).toBe(true);
+    it("offers a general block once, although it follows a deck", () => {
+        const search = block({ subject: { ...subject, binding: "following" }, general: true });
+        expect(isOffered(search, nobody)).toBe(true);
+        expect(isOffered(search, { ...nobody, subject: own })).toBe(false);
+    });
+
+    it("leaves a block without a deck out of a deck's group", () => {
+        expect(isOffered(block({ path: "/home" }), { ...nobody, subject: own })).toBe(false);
     });
 
     it("leaves out a block its own permission check refuses", () => {

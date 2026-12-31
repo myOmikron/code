@@ -135,6 +135,8 @@ export type OpenOptions = {
     alone?: boolean;
     /** Passes over Tabs with something running in them */
     idle?: boolean;
+    /** The deck or collection to make the active one with it, for a place that names none itself */
+    about?: SubjectRef | null;
 };
 
 /** One step that can be undone */
@@ -493,33 +495,33 @@ export class WorkspaceStore {
 
     /**
      * Finds the Tab that shows a place, one that lies where it is asked for, the active or a visible
-     * one first. For a building block
-     * without a deck or collection of its own that is one that follows, else one that is bound to
-     * what is active.
+     * one first. For a building block without a deck or collection of its own that is one that
+     * follows, else one that is bound to what is active. A following Tab with something running in it
+     * only counts for the deck or collection it shows already, since it will not change over.
      *
      * @param place the place
+     * @param about the deck or collection that is the active one once it is open, `null` for no change
      * @param idle whether to pass over Tabs with something running in them
      * @param at the edge or group the Tab is asked for, if any
      *
      * @returns the Tab, `undefined` where none does
      */
-    private find(place: Place, idle: boolean, at?: Container): Tab | undefined {
+    private find(place: Place, about: SubjectRef | null, idle: boolean, at?: Container): Tab | undefined {
         const { arrangement } = this.state;
+        const kinds = this.blocks.get(place.block)?.subject?.kinds ?? [];
+        const wanted = about ?? this.activeOf(kinds);
+        const held = (tab: Tab) => this.follows(tab.id) && !sameThing(this.subjectOf(tab.id), wanted);
         const same = Object.values(arrangement.tabs).filter(
             (tab) =>
                 tab.block === place.block &&
-                !(idle && this.isRunning(tab.id)) &&
+                !(this.isRunning(tab.id) && (idle || held(tab))) &&
                 Object.keys({ ...tab.params, ...place.params }).every((key) => tab.params[key] === place.params[key]),
         );
         const showing = same.filter((tab) => sameSubject(tab.subject, place.subject));
-        const following = same.filter(
-            (tab) =>
-                this.follows(tab.id) &&
-                (!this.isRunning(tab.id) || place.subject === null || sameThing(this.subjectOf(tab.id), place.subject)),
+        const following = same.filter((tab) => this.follows(tab.id));
+        const boundToActive = same.filter(
+            (tab) => place.subject === null && tab.subject !== null && sameThing(tab.subject, wanted),
         );
-        const kinds = place.subject === null ? this.blocks.get(place.block)?.subject?.kinds : undefined;
-        const active = kinds === undefined ? null : this.activeOf(kinds);
-        const boundToActive = same.filter((tab) => active !== null && sameThing(tab.subject, active));
         const candidates = [showing, following, boundToActive].find((tabs) => tabs.length > 0) ?? [];
         return (
             candidates.find((tab) => at !== undefined && sameContainer(containerOf(arrangement, tab.id), at)) ??
@@ -542,7 +544,8 @@ export class WorkspaceStore {
         const { preview = false, at, alone = false, idle = false } = options;
         const block = this.blocks.get(place.block);
         if (block === undefined) throw new Error(`there is no building block "${place.block}"`);
-        const found = this.find(place, idle, at);
+        const about = options.about ?? place.subject;
+        const found = this.find(place, about, idle, at);
         if (found !== undefined) {
             let { arrangement } = this.state;
             if (!preview) arrangement = keepTab(arrangement, found.id);
@@ -554,7 +557,7 @@ export class WorkspaceStore {
                 if (!sameContainer(containerOf(moved, found.id), containerOf(arrangement, found.id))) this.remember([]);
                 arrangement = moved;
             }
-            this.commit({ arrangement: this.shown(focusTab(arrangement, found.id), alone) }, place.subject);
+            this.commit({ arrangement: this.shown(focusTab(arrangement, found.id), alone) }, about);
             return found.id;
         }
         const id = this.newId();
@@ -565,23 +568,24 @@ export class WorkspaceStore {
             preview,
         };
         const target = at ?? (block.dock === "middle" ? "middle" : { side: block.dock });
-        this.commit({ arrangement: this.shown(addTab(this.state.arrangement, tab, target), alone) }, place.subject);
+        this.commit({ arrangement: this.shown(addTab(this.state.arrangement, tab, target), alone) }, about);
         this.pruneViews();
         return id;
     }
 
     /**
-     * Opens a building block for whatever is active, or focuses its Tab, moving it where a place is
-     * asked for. Where each Tab runs something of its own, one that is running is left alone.
+     * Opens a building block for whatever is active, or for the deck or collection it should be
+     * about, or focuses its Tab, moving it where a place is asked for. Where each Tab runs something
+     * of its own, one that is running is left alone.
      *
      * @param blockId the building block
-     * @param options whether as a preview, and where
+     * @param options whether as a preview, where, and for which deck or collection
      *
      * @returns the Tab's id
      */
     openBlock(blockId: string, options: OpenOptions = {}): string {
-        const { subject: about, parallel: idle } = this.blocks.get(blockId) ?? {};
-        const subject = about?.binding === "bound" ? this.activeOf(about.kinds) : null;
+        const { subject: shows, parallel: idle } = this.blocks.get(blockId) ?? {};
+        const subject = shows?.binding === "bound" ? (options.about ?? this.activeOf(shows.kinds)) : null;
         return this.open({ block: blockId, subject, params: {}, tail: "" }, { idle, ...options });
     }
 

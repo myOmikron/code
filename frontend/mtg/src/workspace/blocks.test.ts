@@ -85,7 +85,7 @@ describe("the building blocks", () => {
         const offered = (subject: SubjectRef | null) =>
             blocks.filter((block) => isOffered(block, { account, subject, role: null })).map((block) => block.id);
         expect(offered({ kind: "collection", area: "own", id: "c1" })).toHaveLength(3);
-        expect(offered(null)).toEqual(["statistics", "collection-on-loan"]);
+        expect(offered(null)).toEqual([]);
     });
 
     it("leave the areas that cover the Workspace to the Classic layout", () => {
@@ -130,7 +130,7 @@ describe("the building blocks", () => {
         const account = {} as MeResponse;
         const deck: SubjectRef = { kind: "deck", area: "collaborating", id: "d1" };
         const collection: SubjectRef = { kind: "collection", area: "own", id: "c1" };
-        const offers = (id: string, subject: SubjectRef | null, role: "Editor" | "Viewer" | null) =>
+        const offers = (id: string, subject: SubjectRef, role: "Editor" | "Viewer" | null) =>
             isOffered(
                 BLOCKS.find((block) => block.id === id)!,
                 { account, subject, role },
@@ -139,7 +139,6 @@ describe("the building blocks", () => {
         expect(offers("add-cards", deck, "Viewer")).toBe(false);
         expect(offers("add-cards", collection, null)).toBe(true);
         expect(offers("add-cards", { ...collection, area: "public" }, null)).toBe(false);
-        expect(offers("add-cards", null, null)).toBe(true);
         expect(offers("tags", deck, "Viewer")).toBe(true);
         expect(offers("tags", collection, null)).toBe(true);
     });

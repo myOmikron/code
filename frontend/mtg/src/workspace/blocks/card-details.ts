@@ -4,7 +4,7 @@ import { defineBlock } from "src/workspace/building-block";
 
 export default defineBlock({
     id: "card-details",
-    order: 200,
+    order: 115,
     subject: {
         kinds: ["deck", "collection"],
         areas: ["own", "collaborating", "public", "shared"],

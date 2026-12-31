@@ -371,6 +371,65 @@ describe("opening a block at a place", () => {
     });
 });
 
+describe("opening a block for a deck or collection of the menus", () => {
+    const own = { kind: "collection" as const, area: "own" as const, id: "c" };
+
+    it("makes the one that was not active last active, and the Tab follows it", () => {
+        const store = makeStore();
+        store.open(stacks("c"));
+        store.open(cards("a"));
+        const id = store.openBlock("statistics", { about: own });
+        expect(store.subjectOf(id)).toEqual(own);
+        expect(store.getState().actives).toEqual({ deck: deck("a"), collection: own, last: "collection" });
+        store.open(cards("a"));
+        expect(store.subjectOf(id)).toEqual(deck("a"));
+    });
+
+    it("switches the Tab that is open and brings it where it was asked for", () => {
+        const store = makeStore();
+        store.open(stacks("c"));
+        store.open(cards("a"));
+        const id = store.openBlock("statistics");
+        expect(store.openBlock("statistics", { about: own, at: { side: "right" } })).toBe(id);
+        expect(store.subjectOf(id)).toEqual(own);
+        expect(store.getState().arrangement.edges.right.selected).toBe(id);
+    });
+
+    it("leaves a Tab that is held by its deck alone and opens another one", () => {
+        const store = makeStore();
+        store.open(stacks("c"));
+        store.open(cards("a"));
+        const held = store.openBlock("statistics");
+        store.startRun(held);
+        expect(store.openBlock("statistics")).toBe(held);
+        const other = store.openBlock("statistics", { about: own });
+        expect(other).not.toBe(held);
+        expect([held, other].map((id) => store.subjectOf(id))).toEqual([deck("a"), own]);
+    });
+
+    it("prefers a Tab that follows to one that is bound to it", () => {
+        const store = makeStore();
+        store.open(stacks("c"));
+        const bound = store.openBlock("statistics");
+        store.bind(bound);
+        store.open(cards("a"));
+        expect(store.openBlock("statistics", { about: own })).toBe(bound);
+        store.open(cards("a"));
+        const following = store.openBlock("statistics");
+        expect(following).not.toBe(bound);
+        expect(store.openBlock("statistics", { about: own })).toBe(following);
+    });
+
+    it("opens the cards of the one it names", () => {
+        const store = makeStore();
+        store.open(stacks("c"));
+        const first = store.open(cards("a"));
+        store.focus(store.open(stacks("c")));
+        expect(store.openBlock("cards", { about: deck("a") })).toBe(first);
+        expect(store.getState().actives.last).toBe("deck");
+    });
+});
+
 describe("a block that runs once per Tab", () => {
     const place = { block: "goldfish", subject: null, params: {}, tail: "" };
     const numbers = (store: WorkspaceStore, ids: Array<string>) =>

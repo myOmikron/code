@@ -84,14 +84,18 @@
     },
     "heading": {
         "actions": "Aktionen",
+        "active-collection": "Aktive Sammlung",
+        "active-deck": "Aktives Deck",
         "areas": "Mehr",
-        "blocks": "Bausteine",
         "classic-pages": "Im klassischen Layout",
+        "collection-tabs": "Sammlung: {{name}}",
         "collections": "Sammlungen",
         "commands": "Suchen und öffnen",
         "deck-not-allowed": "Nicht für dich freigegeben: {{name}}",
+        "deck-tabs": "Deck: {{name}}",
         "deck-unreadable": "Das Deck lässt sich gerade nicht laden",
         "decks": "Decks",
+        "general-tabs": "Allgemein",
         "in-sheet": "Von unten eingeblendet",
         "more-places": "Weitere Plätze",
         "no-active-deck": "Kein aktives Deck",
@@ -104,6 +108,7 @@
         "unsaved-input": "Ungespeicherte Eingabe verwerfen?"
     },
     "label": {
+        "add-query": "Tab, Deck oder Sammlung",
         "archive": "Archiv",
         "command-query": "Decks, Bausteine und Aktionen suchen",
         "nameless": "Ein Tab",

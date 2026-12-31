@@ -1,3 +1,3 @@
 kind: improved
-de: Wählst du im Workspace über das „+“ etwas, das schon als Tab offen ist, wandert der Tab dorthin, wo du gedrückt hast. Das lässt sich rückgängig machen.
-en: In the Workspace, choosing something from the “+” that is already open as a tab now moves that tab to where you pressed. You can undo this.
+de: Das „+“ im Workspace hat jetzt eine Suche, die auch deine Decks und Sammlungen findet, und ordnet die Tabs nach Deck, Sammlung und Allgemeinem. Was schon als Tab offen ist, wandert dorthin, wo du gedrückt hast, und das lässt sich rückgängig machen.
+en: The “+” in the Workspace now has a search, which also finds your decks and collections, and sorts the tabs by deck, collection and general ones. What is already open as a tab moves to where you pressed, and you can undo that.
