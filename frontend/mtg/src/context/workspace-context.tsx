@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useSyncExternalStore } from "react";
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useEffect,
+    useId,
+    useMemo,
+    useState,
+    useSyncExternalStore,
+} from "react";
 import type { MeResponse } from "src/api/generated";
 import type { ShortcutRow } from "src/context/shortcut-help-context";
 import { useShortcuts } from "src/utils/use-shortcuts";
@@ -93,6 +102,19 @@ export function useTabBlock(): BuildingBlock | undefined {
 export function useTabActive(): boolean {
     const id = useTabId();
     return useWorkspaceState((state) => state.arrangement.focused === id && state.cover === null);
+}
+
+/**
+ * Whether a field of the Tab around the component takes the cursor when it opens. Not on a phone,
+ * where that would lay the on-screen keyboard over what the user just opened.
+ *
+ * @returns the answer of the moment it opened, which stays
+ */
+export function useTabAutoFocus(): boolean {
+    const { store } = useWorkspace();
+    const active = useTabActive();
+    const [autoFocus] = useState(active && !store.phone);
+    return autoFocus;
 }
 
 /**

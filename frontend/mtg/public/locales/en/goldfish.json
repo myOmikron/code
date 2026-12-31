@@ -30,9 +30,11 @@
         "mulligan": "Mulligan",
         "next-turn": "Next turn",
         "peek-top": "Look at the top card",
+        "play-upright": "Play upright",
         "remove-token": "Remove token",
         "restart": "Restart",
         "shortcuts": "Keyboard shortcuts",
+        "show-bars": "Show bars",
         "show-hand": "Spread the hand",
         "shuffle": "Shuffle library",
         "shuffle-into-library": "Shuffle into library",
@@ -83,7 +85,8 @@
         "start": "Play the deck against nobody: draw an opening hand, drop lands, cast spells and see how fast the deck gets going. Nothing is saved beyond this browser.",
         "tab-held": "The game is still running, so this Tab stays with {{name}}. After it, the Tab follows the active deck again.",
         "token-search": "Name or Scryfall syntax, such as “Treasure” or “t:creature pow=1”",
-        "tokens-loading": "Looking up tokens on Scryfall…"
+        "tokens-loading": "Looking up tokens on Scryfall…",
+        "touch": "Long-press a card for its menu, which also moves it to other zones."
     },
     "heading": {
         "cast": "Enters the battlefield",

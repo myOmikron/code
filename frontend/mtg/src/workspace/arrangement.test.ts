@@ -1,20 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
+    SIDES,
     addTab,
     closeTabs,
+    collapseEdge,
     containerOf,
     duplicateTab,
     emptyArrangement,
     focusTab,
     groupsOf,
     isShown,
+    keepOneSide,
     keepTab,
     moveTab,
     restoreInto,
+    shiftTab,
     toggleEdge,
     toggleMaximized,
 } from "src/workspace/arrangement";
-import type { Arrangement, Tab } from "src/workspace/arrangement";
+import type { Arrangement, Group, Split, Tab } from "src/workspace/arrangement";
 
 const tab = (id: string, extra: Partial<Tab> = {}): Tab => ({
     id,
@@ -159,6 +163,83 @@ describe("moving", () => {
     it("does not split a group off its only Tab", () => {
         const only = closeTabs(arranged(), ["a"]);
         expect(moveTab(only, "home", { group: groupsOf(only)[0].id, split: "right" }, "g2")).toBe(only);
+    });
+});
+
+describe("moving without dragging", () => {
+    const shape = (arrangement: Arrangement) => {
+        const walk = (node: Split | Group): unknown => (node.kind === "group" ? node.tabs : node.children.map(walk));
+        return walk(arrangement.middle);
+    };
+
+    it("splits to the left and above", () => {
+        const { id } = groupsOf(arranged())[0];
+        expect(shape(moveTab(arranged(), "a", { group: id, split: "left" }, "g2"))).toEqual([["a"], ["home"]]);
+        expect(shape(moveTab(arranged(), "a", { group: id, split: "top" }, "g2"))).toEqual([[["a"], ["home"]]]);
+    });
+
+    it("lays a Tab on any side of all groups", () => {
+        const start = addTab(
+            moveTab(arranged(), "a", { group: groupsOf(arranged())[0].id, split: "right" }, "g2"),
+            tab("b"),
+            "middle",
+        );
+        expect(shape(moveTab(start, "b", { outer: "left" }, "g3"))).toEqual([["b"], ["home"], ["a"]]);
+        expect(shape(moveTab(start, "b", { outer: "right" }, "g3"))).toEqual([["home"], ["a"], ["b"]]);
+        expect(shape(moveTab(start, "b", { outer: "top" }, "g3"))).toEqual([[["b"], [["home"], ["a"]]]]);
+        expect(shape(moveTab(start, "b", { outer: "bottom" }, "g3"))).toEqual([[[["home"], ["a"]], ["b"]]]);
+    });
+
+    it("has nothing to lay beside the only Tab of the middle", () => {
+        const alone = closeTabs(arranged(), ["a"]);
+        expect(moveTab(alone, "home", { outer: "top" }, "g2")).toBe(alone);
+    });
+
+    it("changes the order in a group, up to its ends", () => {
+        const start = addTab(arranged(), tab("b"), "middle");
+        expect(middle(shiftTab(start, "b", -1))).toEqual([["home", "b", "a"]]);
+        expect(middle(shiftTab(start, "home", 1))).toEqual([["a", "home", "b"]]);
+        expect(shiftTab(start, "b", 1)).toBe(start);
+        expect(groupsOf(shiftTab(start, "home", 1))[0].selected).toBe("b");
+    });
+});
+
+describe("collapsing an edge", () => {
+    it("works also while the edge fills everything, and returns to the middle", () => {
+        const result = collapseEdge(toggleMaximized(arranged(), "details"), "right");
+        expect(result.edges.right).toMatchObject({ tabs: ["details"], selected: null, recent: "details" });
+        expect(result.maximized).toBeNull();
+        expect(result.focused).toBe("a");
+    });
+
+    it("keeps the same arrangement where nothing is open", () => {
+        expect(collapseEdge(arranged(), "bottom")).toEqual(arranged());
+    });
+});
+
+describe("a window with room for one side only", () => {
+    const both = () => {
+        const left = addTab(emptyArrangement(), tab("tree"), { side: "left" });
+        return addTab(left, tab("details"), { side: "right" });
+    };
+    const open = (arrangement: Arrangement) => SIDES.filter((side) => arrangement.edges[side].selected !== null);
+
+    it("collapses the side that was open when the other one opens", () => {
+        const left = collapseEdge(both(), "right");
+        expect(open(keepOneSide(left, both()))).toEqual(["right"]);
+        const right = collapseEdge(both(), "left");
+        expect(open(keepOneSide(right, both()))).toEqual(["left"]);
+    });
+
+    it("keeps the side with the active Tab when the window shrinks, else the left one", () => {
+        expect(open(keepOneSide(both(), focusTab(both(), "details")))).toEqual(["right"]);
+        const middleActive = addTab(both(), tab("deck"), "middle");
+        expect(open(keepOneSide(middleActive, middleActive))).toEqual(["left"]);
+    });
+
+    it("leaves the bottom alone", () => {
+        const all = addTab(both(), tab("search"), { side: "bottom" });
+        expect(open(keepOneSide(all, all))).toContain("bottom");
     });
 });
 

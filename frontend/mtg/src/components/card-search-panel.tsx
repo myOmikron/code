@@ -476,6 +476,8 @@ export function CardSearchPanel({
         resultsList.current?.children[active]?.scrollIntoView({ block: "nearest" });
     }, [active]);
 
+    const row = clsx("flex flex-wrap items-center gap-2", inTab && "@max-xl:contents @max-xl:*:shrink-0");
+
     return (
         <div className={"flex flex-col gap-3"}>
             {/* Above the card tiles' own overlays — the flip button floats at
@@ -486,8 +488,8 @@ export function CardSearchPanel({
                     stickySearch && (inTab ? "bg-(--surface-card) pt-3" : "bg-white dark:bg-zinc-900"),
                 )}
             >
-                <Field>
-                    <Label>{t("label.card-search")}</Label>
+                <Field className={clsx(inTab && "@max-xl:[&>[data-slot=control]]:mt-0!")}>
+                    <Label className={clsx(inTab && "@max-xl:sr-only")}>{t("label.card-search")}</Label>
                     {!hideInfo && (
                         <Description className={clsx(hideInfoOnMobile && (inTab ? "@max-xl:hidden" : "max-sm:hidden"))}>
                             {info ?? t("description.card-search")}
@@ -507,73 +509,90 @@ export function CardSearchPanel({
 
             {toolbar}
 
-            {graph && (
-                <div className={"flex flex-wrap items-center gap-2"}>
-                    <button
-                        type={"button"}
-                        onClick={() => setFiltering(true)}
-                        className={
-                            "flex items-center gap-1 rounded-(--radius-pill) px-2.5 py-1 text-xs font-medium text-zinc-700 ring-1 ring-zinc-950/10 transition ring-inset hover:bg-lime-400/15 hover:text-lime-700 dark:text-zinc-300 dark:ring-white/15 dark:hover:bg-lime-400/15 dark:hover:text-lime-300"
-                        }
-                    >
-                        <FunnelIcon className={"size-3.5"} />
-                        {t("button.graph-filter")}
-                    </button>
-                    {(Object.entries(filters) as Array<[keyof GraphFilters, Array<string>]>).flatMap(([key, values]) =>
-                        values.map((value) => (
-                            <button
-                                key={`${key}-${value}`}
-                                type={"button"}
-                                aria-label={t("accessibility.remove-graph-filter", { name: value })}
-                                onClick={() =>
-                                    setFilters({ ...filters, [key]: filters[key].filter((held) => held !== value) })
-                                }
-                                className={
-                                    "rounded-(--radius-pill) bg-(--color-brand-600)/10 px-2.5 py-1 text-xs font-medium text-(--color-brand-700) capitalize ring-1 ring-(--color-brand-600)/20 ring-inset dark:text-(--color-brand-300) dark:ring-(--color-brand-400)/25"
-                                }
-                            >
-                                {value.replace(/_/g, " ")} ×
-                            </button>
-                        )),
-                    )}
-                    {graphActive && <Text className={"text-xs"}>{t("description.graph-mode")}</Text>}
-                </div>
-            )}
+            <div
+                className={clsx(
+                    "contents",
+                    inTab &&
+                        "@max-xl:-mx-4 @max-xl:flex @max-xl:[scrollbar-width:none] @max-xl:items-center @max-xl:gap-2 @max-xl:overflow-x-auto @max-xl:px-4 @max-xl:whitespace-nowrap @max-xl:empty:hidden",
+                )}
+            >
+                {graph && (
+                    <div className={row}>
+                        <button
+                            type={"button"}
+                            onClick={() => setFiltering(true)}
+                            className={
+                                "flex items-center gap-1 rounded-(--radius-pill) px-2.5 py-1 text-xs font-medium text-zinc-700 ring-1 ring-zinc-950/10 transition ring-inset hover:bg-lime-400/15 hover:text-lime-700 dark:text-zinc-300 dark:ring-white/15 dark:hover:bg-lime-400/15 dark:hover:text-lime-300"
+                            }
+                        >
+                            <FunnelIcon className={"size-3.5"} />
+                            {t("button.graph-filter")}
+                        </button>
+                        {(Object.entries(filters) as Array<[keyof GraphFilters, Array<string>]>).flatMap(
+                            ([key, values]) =>
+                                values.map((value) => (
+                                    <button
+                                        key={`${key}-${value}`}
+                                        type={"button"}
+                                        aria-label={t("accessibility.remove-graph-filter", { name: value })}
+                                        onClick={() =>
+                                            setFilters({
+                                                ...filters,
+                                                [key]: filters[key].filter((held) => held !== value),
+                                            })
+                                        }
+                                        className={
+                                            "rounded-(--radius-pill) bg-(--color-brand-600)/10 px-2.5 py-1 text-xs font-medium text-(--color-brand-700) capitalize ring-1 ring-(--color-brand-600)/20 ring-inset dark:text-(--color-brand-300) dark:ring-(--color-brand-400)/25"
+                                        }
+                                    >
+                                        {value.replace(/_/g, " ")} ×
+                                    </button>
+                                )),
+                        )}
+                        {graphActive && <Text className={"text-xs"}>{t("description.graph-mode")}</Text>}
+                    </div>
+                )}
 
-            {chips.length > 0 && !graphActive && (
-                <div className={"flex flex-wrap items-center gap-2"}>
-                    {chips.map((constraint) => {
-                        const on = constraint.fixed === true || !off.includes(constraint.key);
-                        return (
-                            <button
-                                key={constraint.key}
-                                type={"button"}
-                                aria-pressed={on}
-                                disabled={constraint.fixed}
-                                title={constraint.query ?? constraint.label}
-                                onClick={() => {
-                                    const next = on
-                                        ? [...off, constraint.key]
-                                        : off.filter((key) => key !== constraint.key);
-                                    setOff(next);
-                                    onChangeOff?.(next);
-                                }}
-                                className={clsx(
-                                    "rounded-(--radius-pill) px-2.5 py-1 text-xs font-medium transition",
-                                    on
-                                        ? "bg-(--color-brand-600)/10 text-(--color-brand-700) ring-1 ring-(--color-brand-600)/20 ring-inset dark:text-(--color-brand-300) dark:ring-(--color-brand-400)/25"
-                                        : "text-zinc-500 line-through ring-1 ring-zinc-950/10 ring-inset dark:text-zinc-400 dark:ring-white/15",
-                                )}
-                            >
-                                {constraint.label}
-                            </button>
-                        );
-                    })}
-                    <Text className={clsx("text-xs", hideInfoOnMobile && (inTab ? "@max-xl:hidden" : "max-sm:hidden"))}>
-                        {t("description.search-constraints")}
-                    </Text>
-                </div>
-            )}
+                {chips.length > 0 && !graphActive && (
+                    <div className={row}>
+                        {chips.map((constraint) => {
+                            const on = constraint.fixed === true || !off.includes(constraint.key);
+                            return (
+                                <button
+                                    key={constraint.key}
+                                    type={"button"}
+                                    aria-pressed={on}
+                                    disabled={constraint.fixed}
+                                    title={constraint.query ?? constraint.label}
+                                    onClick={() => {
+                                        const next = on
+                                            ? [...off, constraint.key]
+                                            : off.filter((key) => key !== constraint.key);
+                                        setOff(next);
+                                        onChangeOff?.(next);
+                                    }}
+                                    className={clsx(
+                                        "rounded-(--radius-pill) px-2.5 py-1 text-xs font-medium transition",
+                                        on
+                                            ? "bg-(--color-brand-600)/10 text-(--color-brand-700) ring-1 ring-(--color-brand-600)/20 ring-inset dark:text-(--color-brand-300) dark:ring-(--color-brand-400)/25"
+                                            : "text-zinc-500 line-through ring-1 ring-zinc-950/10 ring-inset dark:text-zinc-400 dark:ring-white/15",
+                                    )}
+                                >
+                                    {constraint.label}
+                                </button>
+                            );
+                        })}
+                        <Text
+                            className={clsx(
+                                "text-xs",
+                                hideInfoOnMobile && (inTab ? "@max-xl:hidden" : "max-sm:hidden"),
+                            )}
+                        >
+                            {t("description.search-constraints")}
+                        </Text>
+                    </div>
+                )}
+            </div>
 
             {graphFailed && <Text>{t("description.graph-filter-unavailable")}</Text>}
 

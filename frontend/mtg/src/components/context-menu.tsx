@@ -101,7 +101,9 @@ export type ContextMenuProps = {
  * library because no menu there can be opened at a pointer.
  *
  * On a narrow screen it becomes a sheet at the bottom edge, where a thumb
- * reaches, instead of a box under a finger that is covering it.
+ * reaches, instead of a box under a finger that is covering it. The sheet can
+ * slide in right under the finger that opened it, so a click only counts when
+ * its press began on the open menu.
  *
  * @returns the menu, or nothing while it is closed
  */
@@ -109,6 +111,7 @@ export function ContextMenu({ title, at, sections, onClose }: ContextMenuProps) 
     const panel = useRef<HTMLDivElement>(null);
     const [box, setBox] = useState(ESTIMATE);
     const opened = useRef(0);
+    const pressed = useRef(false);
     const filled = sections.filter((section) => section.items.length > 0);
 
     /** Closes the menu, unless it has only just opened */
@@ -129,6 +132,7 @@ export function ContextMenu({ title, at, sections, onClose }: ContextMenuProps) 
 
     useEffect(() => {
         if (at !== null) opened.current = performance.now();
+        pressed.current = false;
     }, [at]);
 
     useEffect(() => {
@@ -171,6 +175,14 @@ export function ContextMenu({ title, at, sections, onClose }: ContextMenuProps) 
     return createPortal(
         <div
             className={"fixed inset-0 z-50"}
+            onPointerDownCapture={() => {
+                pressed.current = true;
+            }}
+            onClickCapture={(event) => {
+                if (pressed.current || event.detail === 0) return;
+                event.preventDefault();
+                event.stopPropagation();
+            }}
             onClick={dismiss}
             onContextMenu={(event) => {
                 event.preventDefault();

@@ -8,11 +8,12 @@ import { isOffered } from "src/workspace/building-block";
 /**
  * What the "+" menu of a Tab group offers: the building blocks the Account may use right now
  *
- * @param at the edge or group the Tab opens in, `null` while no menu is open
+ * @param at the edge or group the Tab opens in, `default` for where the block belongs, `null` while no
+ * menu is open
  *
  * @returns the lines of the menu
  */
-export function useAddMenu(at: Container | null): Array<ContextMenuSection> {
+export function useAddMenu(at: Container | "default" | null): Array<ContextMenuSection> {
     const [tg] = useTranslation();
     const { store } = useWorkspace();
     const context = useBlockContext();
@@ -24,7 +25,7 @@ export function useAddMenu(at: Container | null): Array<ContextMenuSection> {
                 key: block.id,
                 label: (block.menuTitle ?? block.title)(tg),
                 icon: <block.icon />,
-                onSelect: () => void store.openBlock(block.id, { at }),
+                onSelect: () => void store.openBlock(block.id, at === "default" ? { alone: true } : { at }),
             })),
         },
     ];

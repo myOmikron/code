@@ -7,6 +7,8 @@ import {
     addTab,
     changeTab,
     closeTabs,
+    collapseEdge,
+    keepOneSide,
     containerOf,
     duplicateTab,
     focusTab,
@@ -15,6 +17,7 @@ import {
     moveTab,
     restoreInto,
     settleFocus,
+    shiftTab,
     toggleEdge,
     toggleMaximized,
 } from "src/workspace/arrangement";
@@ -70,6 +73,13 @@ type Hold = "running" | "bound";
 /** Where a Tab keeps its {@link Hold} */
 const HOLD = "hold";
 
+/**
+ * What lies over the Tabs of a phone until it is closed: the Tab switcher, the areas without a
+ * place in the bar, the command palette, the menu that opens another Tab, the menu of a Tab, or
+ * something a Tab lays over itself
+ */
+export type Overlay = "switcher" | "areas" | "search" | "add" | { menu: string } | { within: string };
+
 /** What the Workspace shows */
 export type WorkspaceState = {
     /** Where the Tabs lie */
@@ -84,6 +94,8 @@ export type WorkspaceState = {
     asking: Array<string> | null;
     /** The URL of the Classic page lying over the Workspace, `null` while the Workspace shows */
     cover: string | null;
+    /** What lies over the Tabs of a phone, `null` for nothing */
+    overlay: Overlay | null;
 };
 
 /** What a {@link WorkspaceStore} is made from */
@@ -98,6 +110,10 @@ export type WorkspaceStoreOptions = {
     notify: (notice: Notice) => void;
     /** Makes a new, unique id */
     newId?: () => string;
+    /** Whether a single Tab shows at a time, with a sheet from below over it */
+    phone?: boolean;
+    /** Whether the window right now only has room for one of the left and right edges beside the middle */
+    cramped?: () => boolean;
 };
 
 /** How a place is opened */
@@ -106,6 +122,8 @@ export type OpenOptions = {
     preview?: boolean;
     /** The edge or group for a new Tab, where the block belongs by default */
     at?: Container;
+    /** Shows a Tab of the middle by itself, folding the sheet of a phone away */
+    alone?: boolean;
 };
 
 /** One step that can be undone */
@@ -200,6 +218,7 @@ export class WorkspaceStore {
             canUndo: false,
             asking: null,
             cover: null,
+            overlay: null,
         };
         for (const [id, view] of Object.entries(saved?.views ?? {})) this.views.set(id, view);
     }
@@ -219,6 +238,11 @@ export class WorkspaceStore {
         return () => this.listeners.delete(listener);
     };
 
+    /** Fits the open edges into a window that changed its size */
+    fit() {
+        this.commit({});
+    }
+
     /**
      * Applies a change and tells everybody, or does nothing where nothing changed
      *
@@ -234,6 +258,7 @@ export class WorkspaceStore {
             if (pick !== undefined) this.setView(id, PICKED, { ...pick, rank: this.nextRank() }, true);
         }
         if (next.actives !== this.state.actives) next.arrangement = this.followed(next);
+        if (this.options.cramped?.() === true) next.arrangement = keepOneSide(this.state.arrangement, next.arrangement);
         next.canUndo = this.undoSteps.length > 0;
         const keys = Object.keys(next) as Array<keyof WorkspaceState>;
         if (keys.every((key) => next[key] === this.state[key])) return;
@@ -415,7 +440,7 @@ export class WorkspaceStore {
      * @returns the Tab's id
      */
     open(place: Place, options: OpenOptions = {}): string {
-        const { preview = false, at } = options;
+        const { preview = false, at, alone = false } = options;
         const block = this.blocks.get(place.block);
         if (block === undefined) throw new Error(`there is no building block "${place.block}"`);
         const actives = place.subject === null ? this.state.actives : this.activated(this.state.actives, place.subject);
@@ -426,7 +451,7 @@ export class WorkspaceStore {
             if (place.tail !== "" && place.tail !== found.tail) {
                 arrangement = changeTab(arrangement, found.id, { tail: place.tail });
             }
-            this.commit({ arrangement: focusTab(arrangement, found.id), actives });
+            this.commit({ arrangement: this.shown(focusTab(arrangement, found.id), alone), actives });
             return found.id;
         }
         const id = this.newId();
@@ -438,7 +463,7 @@ export class WorkspaceStore {
             name: null,
         };
         const target = at ?? (block.dock === "middle" ? "middle" : { side: block.dock });
-        this.commit({ arrangement: addTab(this.state.arrangement, tab, target), actives });
+        this.commit({ arrangement: this.shown(addTab(this.state.arrangement, tab, target), alone), actives });
         this.pruneViews();
         return id;
     }
@@ -461,9 +486,62 @@ export class WorkspaceStore {
      * Shows a Tab and makes it the active one
      *
      * @param id the Tab
+     * @param alone whether to fold the sheet of a phone away for a Tab of the middle
      */
-    focus(id: string) {
-        this.commit({ arrangement: focusTab(this.state.arrangement, id) });
+    focus(id: string, alone = false) {
+        this.commit({ arrangement: this.shown(focusTab(this.state.arrangement, id), alone) });
+    }
+
+    /**
+     * Folds the sheet of a phone away where the active Tab should show by itself
+     *
+     * @param arrangement the arrangement
+     * @param alone whether it should
+     *
+     * @returns the arrangement, the same one where the active Tab lies in the sheet
+     */
+    private shown(arrangement: Arrangement, alone: boolean): Arrangement {
+        const { focused, edges } = arrangement;
+        if (!alone || focused === null || edges.bottom.tabs.includes(focused)) return arrangement;
+        return collapseEdge(arrangement, "bottom");
+    }
+
+    /**
+     * Collapses an edge, or folds the sheet of a phone away
+     *
+     * @param side the edge
+     */
+    collapse(side: Side) {
+        this.commit({ arrangement: collapseEdge(this.state.arrangement, side) });
+    }
+
+    /**
+     * Lays something over the Tabs of a phone, or takes it away
+     *
+     * @param overlay what, `null` for nothing
+     */
+    setOverlay(overlay: Overlay | null) {
+        this.commit({ overlay });
+    }
+
+    /**
+     * Goes back to where a number of layers lies over the full view of a phone
+     *
+     * @param layers how many stay: with one the sheet, or the view that fills the screen, without
+     * any just the Tab
+     */
+    peel(layers: number) {
+        const { arrangement } = this.state;
+        const ended = arrangement.maximized === null ? arrangement : { ...arrangement, maximized: null };
+        this.commit({
+            overlay: null,
+            arrangement: layers > 0 ? arrangement : collapseEdge(ended, "bottom"),
+        });
+    }
+
+    /** @returns whether a single Tab shows at a time */
+    get phone(): boolean {
+        return this.options.phone === true;
     }
 
     /**
@@ -498,6 +576,19 @@ export class WorkspaceStore {
      */
     move(id: string, to: Destination) {
         const arrangement = moveTab(this.state.arrangement, id, to, this.newId());
+        if (arrangement === this.state.arrangement) return;
+        this.remember([]);
+        this.commit({ arrangement });
+    }
+
+    /**
+     * Changes the place of a Tab among those lying with it
+     *
+     * @param id the Tab
+     * @param step how many places it goes, negative towards the beginning
+     */
+    shift(id: string, step: number) {
+        const arrangement = shiftTab(this.state.arrangement, id, step);
         if (arrangement === this.state.arrangement) return;
         this.remember([]);
         this.commit({ arrangement });
@@ -693,10 +784,11 @@ export class WorkspaceStore {
      */
     setUnsaved(id: string, input: string, unsaved: boolean) {
         const inputs = this.unsaved.get(id) ?? new Set();
+        const saved = !unsaved && inputs.delete(input);
         if (unsaved) inputs.add(input);
-        else inputs.delete(input);
         this.unsaved.set(id, inputs);
         if (unsaved) this.keep(id);
+        if (saved) this.emit();
     }
 
     /** @returns whether any open Tab has unsaved input */

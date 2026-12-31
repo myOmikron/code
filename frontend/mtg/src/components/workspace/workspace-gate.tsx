@@ -1,5 +1,5 @@
 import { RouterProvider } from "@tanstack/react-router";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { MeResponse } from "src/api/generated";
 import { WorkspaceSurface } from "src/components/workspace/workspace-surface";
 import { AccountProvider, useAccount } from "src/context/account";
@@ -27,13 +27,16 @@ export function WorkspaceGate({ router }: WorkspaceGateProps) {
 
 /**
  * Keeps the Workspace of an Account whose session ran out: the login lies over it, and the same
- * Account finds it as it was
+ * Account finds it as it was. A window that becomes a phone's or stops being one changes over to that
+ * arrangement, but not while a Tab holds unsaved input.
  *
  * @returns the surface for the current session
  */
 function SessionGate({ router }: WorkspaceGateProps) {
     const { account, loading, interrupted } = useAccount();
-    const formFactor = useFormFactor();
+    const wanted = useFormFactor();
+    const [formFactor, setFormFactor] = useState(wanted);
+    const changeOver = useCallback(() => setFormFactor(wanted), [wanted]);
     const [held, setHeld] = useState<MeResponse | null>(null);
     if (account !== null && account !== held) setHeld(account);
     const present = account ?? (interrupted ? held : null);
@@ -44,6 +47,7 @@ function SessionGate({ router }: WorkspaceGateProps) {
             key={`${present.uuid}.${formFactor}`}
             account={present}
             formFactor={formFactor}
+            onReady={wanted === formFactor ? null : changeOver}
             suspended={account === null}
             router={router}
         />

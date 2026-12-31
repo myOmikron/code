@@ -1,5 +1,6 @@
 import { ArrowLeftIcon } from "@heroicons/react/20/solid";
 import { DevicePhoneMobileIcon } from "@heroicons/react/24/outline";
+import clsx from "clsx";
 import { motion } from "motion/react";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -11,6 +12,8 @@ import { useTranslation } from "react-i18next";
 export type GoldfishRotateNoticeProps = {
     /** Leaves the table, for someone who did not mean to be here */
     onBack: () => void;
+    /** Plays on without turning the phone; given, the notice lies in its Tab instead of over everything */
+    onStay?: () => void;
 };
 
 /**
@@ -21,26 +24,30 @@ export type GoldfishRotateNoticeProps = {
  *
  * @returns the notice
  */
-export function GoldfishRotateNotice({ onBack }: GoldfishRotateNoticeProps) {
+export function GoldfishRotateNotice({ onBack, onStay }: GoldfishRotateNoticeProps) {
     const [t] = useTranslation("goldfish");
 
+    const inTab = onStay !== undefined;
+
     useEffect(() => {
+        if (inTab) return;
         const root = document.documentElement;
         const previous = root.style.overflow;
         root.style.overflow = "hidden";
         return () => {
             root.style.overflow = previous;
         };
-    }, []);
+    }, [inTab]);
 
-    return createPortal(
+    const notice = (
         <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className={
-                "fixed inset-0 z-50 flex touch-none flex-col items-center justify-center gap-6 overflow-hidden overscroll-none bg-[radial-gradient(ellipse_at_50%_30%,#1b4332_0%,#0b2a1e_70%)] p-8 text-center text-white"
-            }
+            className={clsx(
+                inTab ? "h-full overflow-y-auto" : "fixed inset-0 z-50 overflow-hidden",
+                "flex touch-none flex-col items-center justify-center gap-6 overscroll-none bg-[radial-gradient(ellipse_at_50%_30%,#1b4332_0%,#0b2a1e_70%)] p-8 text-center text-white",
+            )}
         >
             <motion.div
                 animate={{ rotate: [0, 0, -90, -90, 0] }}
@@ -55,6 +62,17 @@ export function GoldfishRotateNotice({ onBack }: GoldfishRotateNoticeProps) {
                 </span>
                 <span className={"max-w-xs text-sm text-white/70"}>{t("description.rotate")}</span>
             </div>
+            {onStay !== undefined && (
+                <button
+                    type={"button"}
+                    onClick={onStay}
+                    className={
+                        "rounded-full bg-amber-200 px-4 py-2 text-sm font-medium text-emerald-950 transition hover:bg-amber-100"
+                    }
+                >
+                    {t("button.play-upright")}
+                </button>
+            )}
             <button
                 type={"button"}
                 onClick={onBack}
@@ -65,7 +83,7 @@ export function GoldfishRotateNotice({ onBack }: GoldfishRotateNoticeProps) {
                 <ArrowLeftIcon className={"size-4"} />
                 {t("button.back-to-deck")}
             </button>
-        </motion.div>,
-        document.body,
+        </motion.div>
     );
+    return inTab ? notice : createPortal(notice, document.body);
 }

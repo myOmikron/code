@@ -32,8 +32,11 @@ export type BuildingBlock = StoreBlock & {
     menuTitle?: (tg: Translate) => string;
     /** What a Tab shows, best loaded with `lazy` */
     component: ComponentType;
-    /** Its rank in the navigation bar, left out for a block without an entry; `end` puts it at the far end */
-    navigation?: { order: number; end?: boolean };
+    /**
+     * Its rank in the navigation bar, left out for a block without an entry; `end` puts it at the far
+     * end, `bar` into the bar of a phone, which has room for four
+     */
+    navigation?: { order: number; end?: boolean; bar?: boolean };
     /** Whether it is there to open other Tabs from, so that going back passes over it */
     browses?: boolean;
     /** The Classic page that stands in while the area is missing in the Workspace */

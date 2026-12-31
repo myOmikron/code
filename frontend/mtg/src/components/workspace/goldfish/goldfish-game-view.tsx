@@ -2,8 +2,11 @@ import {
     ArrowPathIcon,
     ArrowUturnLeftIcon,
     ArrowUturnUpIcon,
+    ArrowsPointingInIcon,
+    ArrowsPointingOutIcon,
     DocumentPlusIcon,
     ForwardIcon,
+    HandRaisedIcon,
     MagnifyingGlassIcon,
     SparklesIcon,
     XMarkIcon,
@@ -36,6 +39,7 @@ import { GoldfishBattlefield } from "src/components/workspace/goldfish/goldfish-
 import { GoldfishGraveyardMenu, GoldfishLibraryMenu } from "src/components/workspace/goldfish/goldfish-pile-menus";
 import { useGoldfishShortcuts } from "src/components/workspace/goldfish/use-goldfish-shortcuts";
 import { GOLDFISH_SIZES, useGoldfishSize } from "src/components/workspace/goldfish/use-goldfish-size";
+import type { GoldfishScreen } from "src/components/workspace/goldfish/use-goldfish-screen";
 import { useLittleRoom } from "src/components/workspace/goldfish/use-little-room";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { useShortcutHelpOpen } from "src/context/shortcut-help-context";
@@ -121,6 +125,8 @@ export type GoldfishGameViewProps = {
     undoable: boolean;
     /** Whether the Tab stayed with the deck because of the game */
     held: boolean;
+    /** How the table lies on the screen of a phone */
+    screen: GoldfishScreen;
     /** Deals a fresh game at a starting life */
     onRestart: (startingLife: number) => void;
 };
@@ -138,6 +144,7 @@ export function GoldfishGameView({
     looking,
     undoable,
     held,
+    screen,
     onRestart,
 }: GoldfishGameViewProps) {
     const [t] = useTranslation("goldfish");
@@ -403,6 +410,16 @@ export function GoldfishGameView({
                                     </span>
                                 )}
                                 <div className={"ml-auto flex items-center gap-2"}>
+                                    {screen.phone && (
+                                        <QuietButton onClick={screen.filling ? screen.leave : screen.fill}>
+                                            {screen.filling ? (
+                                                <ArrowsPointingInIcon className={"size-3.5"} />
+                                            ) : (
+                                                <ArrowsPointingOutIcon className={"size-3.5"} />
+                                            )}
+                                            {screen.filling ? t("button.show-bars") : t("button.fullscreen")}
+                                        </QuietButton>
+                                    )}
                                     <QuietButton onClick={() => setAsking("restart")}>
                                         <ArrowPathIcon className={"size-3.5"} />
                                         {t("button.restart")}
@@ -486,7 +503,11 @@ export function GoldfishGameView({
                                                 }
                                             />
                                             <div
-                                                className={"flex shrink-0 flex-col items-center justify-between gap-2"}
+                                                className={clsx(
+                                                    "flex shrink-0 flex-col items-center justify-between gap-2",
+                                                    screen.phone &&
+                                                        "[@container(min-width:36rem)_and_(max-height:27rem)]:grid [@container(min-width:36rem)_and_(max-height:27rem)]:grid-cols-2 [@container(min-width:36rem)_and_(max-height:27rem)]:*:last:col-start-2",
+                                                )}
                                             >
                                                 {(["exile", "graveyard"] as const).map((zone) => (
                                                     <GoldfishPile
@@ -570,12 +591,37 @@ export function GoldfishGameView({
                                         </AnimatePresence>
                                     </div>
 
-                                    <div className={clsx("flex flex-wrap items-start", compact ? "gap-1.5" : "gap-3")}>
+                                    <div
+                                        className={clsx(
+                                            "flex items-start",
+                                            compact ? "gap-1.5" : "gap-3",
+                                            screen.phone ? "flex-wrap @lg:flex-nowrap" : "flex-wrap",
+                                        )}
+                                    >
                                         <div className={"@5xl:hidden"}>{life}</div>
+                                        {screen.phone && (
+                                            <button
+                                                type={"button"}
+                                                aria-label={t("button.show-hand")}
+                                                title={t("button.show-hand")}
+                                                onClick={() => screen.showHand(true)}
+                                                className={
+                                                    "flex min-h-11 w-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-zinc-950/5 text-zinc-600 ring-1 ring-zinc-950/10 dark:bg-white/5 dark:text-zinc-300 dark:ring-white/15"
+                                                }
+                                            >
+                                                <HandRaisedIcon className={"size-5"} />
+                                                <span className={"text-[10px]/3 font-semibold tabular-nums"}>
+                                                    {hand.length}
+                                                </span>
+                                            </button>
+                                        )}
                                         <div
                                             data-drop-zone={"hand"}
                                             className={clsx(
-                                                "order-last flex min-w-0 basis-full flex-wrap items-start rounded-2xl bg-zinc-950/5 transition @3xl:order-none @3xl:flex-1 @3xl:basis-0 dark:bg-white/5",
+                                                "flex min-w-0 items-start rounded-2xl bg-zinc-950/5 transition dark:bg-white/5",
+                                                screen.phone
+                                                    ? "order-last basis-full overflow-x-auto overscroll-x-contain @lg:order-none @lg:flex-1 @lg:basis-0"
+                                                    : "order-last basis-full flex-wrap @3xl:order-none @3xl:flex-1 @3xl:basis-0",
                                                 compact ? "min-h-16 gap-1 p-1.5" : "min-h-28 gap-2 p-2 pt-3",
                                                 over === "hand" && "bg-blue-500/10 ring-2 ring-blue-400",
                                             )}
@@ -594,13 +640,13 @@ export function GoldfishGameView({
                                                     <TableCard
                                                         key={card.id}
                                                         card={card}
-                                                        className={clsx(widths.hand, "hover:z-10")}
+                                                        className={clsx(widths.hand, "shrink-0 hover:z-10")}
                                                         hint={t("button.to-battlefield")}
                                                         onClick={() => move(card, "battlefield")}
                                                         onOpenMenu={(at) => menu.openAt(card, at)}
                                                         onHover={(on) => setHovered(on ? card.id : null)}
-                                                        onDragMove={dragMove}
-                                                        onDrop={drop}
+                                                        onDragMove={screen.phone ? undefined : dragMove}
+                                                        onDrop={screen.phone ? undefined : drop}
                                                     />
                                                 ))}
                                             </AnimatePresence>
@@ -609,7 +655,10 @@ export function GoldfishGameView({
                                             className={clsx(
                                                 "ml-auto",
                                                 compact
-                                                    ? "flex flex-wrap gap-1"
+                                                    ? clsx(
+                                                          "gap-1",
+                                                          screen.phone ? "grid grid-cols-3" : "flex flex-wrap",
+                                                      )
                                                     : "grid shrink-0 grid-cols-3 gap-1.5 @3xl:grid-cols-2",
                                             )}
                                         >
@@ -645,6 +694,22 @@ export function GoldfishGameView({
                     </TabScroll>
                     <AnimatePresence>
                         {casting !== null && <GoldfishCastStage card={casting} stage={root.current} />}
+                        {screen.handOpen && (
+                            <GoldfishZoneOverlay
+                                key={"hand"}
+                                zone={"hand"}
+                                cards={hand}
+                                menued={menu.open?.item.id ?? null}
+                                hint={t("description.pick-hand")}
+                                onZoom={setZoomed}
+                                onPick={(card) => move(card, "battlefield")}
+                                onOpenMenu={menu.openAt}
+                                onHover={(card) => setHovered(card?.id ?? null)}
+                                onShuffle={shuffle}
+                                onClose={() => screen.showHand(false)}
+                                columns={ZONE_COLUMNS}
+                            />
+                        )}
                     </AnimatePresence>
                 </div>
 
@@ -697,8 +762,10 @@ export function GoldfishGameView({
                     onConfirm={() => {
                         setAsking(null);
                         setZoneOpen(null);
-                        if (asking === "end") table.reset(null);
-                        else onRestart(game.startingLife);
+                        if (asking === "end") {
+                            table.reset(null);
+                            screen.leave();
+                        } else onRestart(game.startingLife);
                     }}
                 />
                 <GoldfishCounterDialog

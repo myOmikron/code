@@ -2,9 +2,12 @@ import { EmptyState, Field, Heading, Input, Label, Text } from "components";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { GoldfishRotateNotice } from "src/components/goldfish-rotate-notice";
 import { PrimaryButton } from "src/components/primary-button";
+import { useOpenDeckBlock } from "src/components/workspace/deck/use-open-deck-block";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { GoldfishGameView } from "src/components/workspace/goldfish/goldfish-game-view";
+import { useGoldfishScreen } from "src/components/workspace/goldfish/use-goldfish-screen";
 import { useGoldfishTable } from "src/components/workspace/goldfish/use-goldfish-table";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { useHoldSubject, useKeepTab } from "src/context/workspace-context";
@@ -28,6 +31,8 @@ export function GoldfishView({ open }: GoldfishViewProps) {
     const [t] = useTranslation("goldfish");
     const [table, state] = useGoldfishTable(ref.id);
     const keep = useKeepTab();
+    const openBlock = useOpenDeckBlock(ref);
+    const screen = useGoldfishScreen();
     const held = useHoldSubject(state.game !== null);
     const [life, setLife] = useState(() => String(startingLifeFor(deck.format)));
     const [dealing, setDealing] = useState(false);
@@ -39,6 +44,7 @@ export function GoldfishView({ open }: GoldfishViewProps) {
      * @param startingLife the life the game starts at
      */
     const deal = async (startingLife: number) => {
+        screen.fill();
         keep();
         setDealing(true);
         const missing = [...new Set(cards.filter((card) => card.card == null).map((card) => card.printing))];
@@ -50,6 +56,10 @@ export function GoldfishView({ open }: GoldfishViewProps) {
         }
     };
 
+    if (state.game !== null && screen.askToTurn) {
+        const back = () => void openBlock("deck-cards");
+        return <GoldfishRotateNotice onBack={back} onStay={screen.stayUpright} />;
+    }
     if (state.game !== null) {
         return (
             <GoldfishGameView
@@ -60,6 +70,7 @@ export function GoldfishView({ open }: GoldfishViewProps) {
                 looking={state.looking}
                 undoable={state.undoable}
                 held={held}
+                screen={screen}
                 onRestart={(startingLife) => void deal(startingLife)}
             />
         );
@@ -93,7 +104,7 @@ export function GoldfishView({ open }: GoldfishViewProps) {
                         {t("button.start")}
                     </PrimaryButton>
                 </div>
-                <Text>{t("description.shortcuts")}</Text>
+                <Text>{t(screen.phone ? "description.touch" : "description.shortcuts")}</Text>
             </form>
         </TabScroll>
     );

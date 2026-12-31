@@ -11,7 +11,7 @@ import { useTabDeck } from "src/components/workspace/deck/use-open-deck";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { TabSubjectLine } from "src/components/workspace/tab-subject-line";
-import { useTabActive, useTabSubject, useTabView, useUnsavedInput } from "src/context/workspace-context";
+import { useTabAutoFocus, useTabSubject, useTabView, useUnsavedInput } from "src/context/workspace-context";
 import { deckKey } from "src/workspace/deck/deck-key";
 
 /**
@@ -61,8 +61,7 @@ function DeckTags({ open }: DeckTagsProps) {
     const actions = useDeckActions(open);
     const [draft, setDraft] = useTabView(`draft:${ref.id}`, "");
     const [editing, setEditing] = useState(false);
-    const active = useTabActive();
-    const [autoFocus] = useState(active);
+    const autoFocus = useTabAutoFocus();
     useUnsavedInput(editing || draft.trim() !== "");
     if (actions === null) return <TagList tags={tags} cards={cards} />;
     return (

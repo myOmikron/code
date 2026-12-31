@@ -23,6 +23,8 @@ import { AdvisorSession, AdvisorSessions } from "src/workspace/deck/advisor-sess
 import { deckKey } from "src/workspace/deck/deck-key";
 import { deckSource } from "src/workspace/deck/deck-source";
 import { DeckStore, DeckStores } from "src/workspace/deck/deck-store";
+import { isCramped, onCrampedChange } from "src/workspace/form-factor";
+import { phoneBlocks } from "src/workspace/phone";
 import { deckRulesQuery, refreshWorkspace } from "src/workspace/queries";
 import { loadWorkspace, saveWorkspace, storageKey } from "src/workspace/saved-workspace";
 import type { FormFactor } from "src/workspace/saved-workspace";
@@ -59,6 +61,8 @@ export type WorkspaceSurfaceProps = {
     account: MeResponse;
     /** The kind of window its arrangement is made for */
     formFactor: FormFactor;
+    /** Called once it can change over to another kind of window without losing input, `null` while it need not */
+    onReady: (() => void) | null;
     /** Whether the session ran out, so that only the login is shown */
     suspended: boolean;
     /** The router of the Classic layout, which takes over after logging out */
@@ -70,7 +74,7 @@ export type WorkspaceSurfaceProps = {
  *
  * @returns the surface
  */
-export function WorkspaceSurface({ account, formFactor, suspended, router }: WorkspaceSurfaceProps) {
+export function WorkspaceSurface({ account, formFactor, onReady, suspended, router }: WorkspaceSurfaceProps) {
     const [t] = useTranslation("workspace");
     const [tg] = useTranslation();
     const client = useQueryClient();
@@ -95,8 +99,11 @@ export function WorkspaceSurface({ account, formFactor, suspended, router }: Wor
 
     const [store] = useState(() => {
         const key = storageKey(account.uuid, formFactor);
+        const phone = formFactor === "phone";
         return new WorkspaceStore({
-            blocks: BLOCKS,
+            phone,
+            cramped: phone ? undefined : isCramped,
+            blocks: phone ? phoneBlocks(BLOCKS) : BLOCKS,
             saved: loadWorkspace(key, BLOCKS),
             save: (saved) => saveWorkspace(key, saved),
             notify: (notice) => tell.current?.(notice),
@@ -139,7 +146,7 @@ export function WorkspaceSurface({ account, formFactor, suspended, router }: Wor
     const cover = useSyncExternalStore(store.subscribe, () => store.getState().cover);
 
     useLayoutEffect(() => {
-        const url = connectUrl(store, router.history, (block) => blockById(block)?.browses ?? false);
+        const url = connectUrl(store, router.history, (block) => !store.phone && (blockById(block)?.browses ?? false));
         const frame = createFrameRouter(router.history) as unknown as AppRouter;
         setConnection({ url, frame });
         return () => {
@@ -147,6 +154,20 @@ export function WorkspaceSurface({ account, formFactor, suspended, router }: Wor
             store.flush();
         };
     }, [store, router]);
+
+    useLayoutEffect(() => {
+        store.fit();
+        return onCrampedChange(() => store.fit());
+    }, [store]);
+
+    useEffect(() => {
+        if (onReady === null) return;
+        const check = () => {
+            if (!store.hasUnsaved()) onReady();
+        };
+        check();
+        return store.subscribe(check);
+    }, [store, onReady]);
 
     useLayoutEffect(() => connection?.url.suspend(suspended), [connection, suspended]);
 
@@ -181,8 +202,10 @@ export function WorkspaceSurface({ account, formFactor, suspended, router }: Wor
         if (covered) return;
         const { style } = document.documentElement;
         style.scrollbarGutter = "auto";
+        style.overscrollBehavior = "none";
         return () => {
             style.scrollbarGutter = "";
+            style.overscrollBehavior = "";
         };
     }, [covered]);
 

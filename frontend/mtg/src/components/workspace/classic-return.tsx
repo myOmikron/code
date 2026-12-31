@@ -20,7 +20,7 @@ export function ClassicReturn() {
     return (
         <div
             className={
-                "flex items-center border-b border-zinc-950/5 bg-(--surface-muted) px-3 py-1 dark:border-white/10 print:hidden"
+                "flex items-center border-b border-zinc-950/5 bg-(--surface-muted) pt-[max(0.25rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-1 pl-[max(0.75rem,env(safe-area-inset-left))] dark:border-white/10 print:hidden"
             }
         >
             <button
