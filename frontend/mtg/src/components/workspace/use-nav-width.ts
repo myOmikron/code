@@ -9,18 +9,19 @@ import {
     settleNavWidth,
     showsLabels,
 } from "src/workspace/nav-width";
+import { isCramped } from "src/workspace/form-factor";
 
 /** How far one press of an arrow key drags, in pixels */
 const KEY_STEP = 24;
 
 /**
- * The width of the navigation bar and the handle that changes it: dragged, with the arrow keys,
- * or with a double click between the two usual widths
+ * The width of the navigation bar and what changes it: the handle, dragged or with the arrow keys,
+ * and the toggle between the two usual widths, which a double click on the handle does too
  *
- * @returns the width, whether labels fit, and what to spread onto the handle
+ * @returns the width, whether labels fit, the toggle and what to spread onto the handle
  */
 export function useNavWidth() {
-    const [width, setWidth] = useState(loadNavWidth);
+    const [width, setWidth] = useState(() => loadNavWidth(isCramped()));
     const start = useRef<{ x: number; width: number } | null>(null);
 
     /**
@@ -32,6 +33,11 @@ export function useNavWidth() {
         const next = settleNavWidth(wanted);
         setWidth(next);
         saveNavWidth(next);
+    }
+
+    /** Changes between the narrow and the labelled width */
+    function toggle() {
+        settle(showsLabels(width) ? NAV_NARROW : NAV_LABELLED);
     }
 
     const handle = {
@@ -58,11 +64,11 @@ export function useNavWidth() {
             if (start.current !== null) setWidth(start.current.width);
             start.current = null;
         },
-        onDoubleClick: () => settle(showsLabels(width) ? NAV_NARROW : NAV_LABELLED),
+        onDoubleClick: toggle,
         onKeyDown: (event: KeyboardEvent) => {
             if (event.key === "ArrowRight") settle(showsLabels(width) ? width + KEY_STEP : NAV_LABELLED);
             else if (event.key === "ArrowLeft") settle(width - KEY_STEP);
         },
     };
-    return { width, labelled: showsLabels(width), handle };
+    return { width, labelled: showsLabels(width), toggle, handle };
 }

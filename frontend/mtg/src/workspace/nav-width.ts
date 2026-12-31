@@ -38,12 +38,20 @@ export function settleNavWidth(width: number): number {
     return showsLabels(width) ? Math.min(Math.round(width), NAV_WIDEST) : NAV_NARROW;
 }
 
-/** @returns the remembered width, the narrow one at first */
-export function loadNavWidth(): number {
+/**
+ * The width the bar starts with
+ *
+ * @param cramped whether the window only has room for one of the left and right edges
+ *
+ * @returns the remembered width; without one the labelled width, or the narrow one where cramped
+ */
+export function loadNavWidth(cramped: boolean): number {
+    const first = cramped ? NAV_NARROW : NAV_LABELLED;
     try {
-        return settleNavWidth(Number(localStorage.getItem(STORAGE_KEY)));
+        const stored = Number.parseFloat(localStorage.getItem(STORAGE_KEY) ?? "");
+        return Number.isNaN(stored) ? first : settleNavWidth(stored);
     } catch {
-        return NAV_NARROW;
+        return first;
     }
 }
 
