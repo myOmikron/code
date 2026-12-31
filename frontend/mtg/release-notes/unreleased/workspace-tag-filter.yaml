@@ -1,3 +1,3 @@
 kind: new
-de: Der Tab „Tags“ zeigt im Workspace bei Decks und Sammlungen, wie viele Karten jeder Tag hat. Ein Klick auf einen oder mehrere Tags filtert die Karten danach, auch nach Karten ohne Tag.
-en: In the Workspace, the “Tags” tab of a deck or collection now shows how many cards each tag has. Click one or more tags to filter the cards by them, or to find cards without a tag.
+de: Der Tab „Tags“ zeigt im Workspace bei Decks und Sammlungen, wie viele Karten jeder Tag hat, und filtert sie mit einem Klick nach Tags oder nach Karten ohne Tag. Zieh eine Karte auf einen Tag, um ihr diesen Tag zu geben.
+en: In the Workspace, the “Tags” tab of a deck or collection now shows how many cards each tag has, and a click filters the cards by tags or for those without one. Drag a card onto a tag to give the card that tag.

@@ -151,6 +151,18 @@ describe("the right and bottom edges", () => {
     });
 });
 
+describe("a card picked beside the default arrangement", () => {
+    it("leaves the tags in front of the card details, which lie in the same edge", () => {
+        const store = makeStore();
+        const id = store.open(cards("a"));
+        const before = store.getState().arrangement;
+        store.pick(id, { printing: "opt", name: "Opt", entry: "e1" });
+        expect(shown(store).right).toBe("tags");
+        expect(store.getState().arrangement).toEqual(before);
+        expect(store.showsPick(id, "card-details")).toBe(false);
+    });
+});
+
 describe("an arrangement saved by v0.79.0", () => {
     const edge = (tabs: Array<string>, selected: string | null) => ({ tabs, selected, recent: tabs[0], size: 300 });
     const tab = (id: string, subject: unknown = null) => ({

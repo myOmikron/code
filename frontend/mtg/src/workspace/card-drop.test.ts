@@ -62,11 +62,21 @@ const collection = (id: string, physicalDeck = false): DropPlace => ({
     physicalDeck,
 });
 
+const tag = (subject: SubjectRef, uuid: string, writable = true): DropPlace => ({
+    to: "tag",
+    subject,
+    tag: uuid,
+    name: uuid,
+    writable,
+});
+const binderRef: SubjectRef = { kind: "collection", area: "own", id: "binder" };
+
 /** Decks and collections that note what they are told */
 class Shelves {
     told: Array<string> = [];
     watched = 0;
     fits = true;
+    writes = true;
     state: DeckState = { status: "ready", deck: { format: "modern" }, cards: [entry()] } as unknown as DeckState;
     private listeners = new Set<() => void>();
 
@@ -100,6 +110,10 @@ class Shelves {
                 "moved"
             ),
             fits: async () => this.fits,
+            toggleTag: async (uuid: string, one: string, on: boolean) => (
+                tell(`tag ${uuid} ${one} ${on}`),
+                this.writes
+            ),
         };
         return {
             getState: () => (this.state.status === "ready" ? { ...this.state, edit } : this.state),
@@ -121,6 +135,10 @@ class Shelves {
             ({
                 id,
                 find: () => stack({ quantity: 5 }),
+                toggleTag: async (uuid: string, one: string, on: boolean) => (
+                    this.told.push(`${id}: tag ${uuid} ${one} ${on}`),
+                    this.writes
+                ),
                 file: async (copies: { printing: string; quantity: number }) => (
                     this.told.push(`${id}: file ${copies.quantity} ${copies.printing}`),
                     true
@@ -179,6 +197,28 @@ describe("effectOf", () => {
             expect(effectOf(card, deck("elves", "Main", false))).toBeNull();
         expect(effectOf(fromDeck(), collection("binder"))).toBeNull();
     });
+
+    it("adds a tag to a card of the same deck or collection", () => {
+        expect(effectOf(fromDeck(), tag(deckRef("goblins"), "removal"))).toBe("add-tag");
+        expect(effectOf(fromDeck(), tag({ ...deckRef("goblins"), area: "collaborating" }, "removal"))).toBe("add-tag");
+        expect(effectOf(fromCollection(), tag(binderRef, "removal"))).toBe("add-tag");
+        expect(effectOf(fromCollection(true), tag(binderRef, "removal"))).toBe("add-tag");
+    });
+
+    it("keeps a tag from hits, and from cards of another deck or collection", () => {
+        for (const subject of [deckRef("goblins"), binderRef])
+            expect(effectOf(fromSearch, tag(subject, "removal"))).toBeNull();
+        expect(effectOf(fromDeck(), tag(deckRef("elves"), "removal"))).toBeNull();
+        expect(effectOf(fromDeck(), tag({ ...binderRef, id: "goblins" }, "removal"))).toBeNull();
+        expect(effectOf(fromCollection(), tag({ ...binderRef, id: "trades" }, "removal"))).toBeNull();
+        expect(effectOf(fromCollection(), tag(deckRef("binder"), "removal"))).toBeNull();
+    });
+
+    it("adds no tag the card has already, nor one the reader may not assign", () => {
+        expect(effectOf(fromDeck(), tag(deckRef("goblins"), "burn"))).toBeNull();
+        expect(effectOf(fromCollection(), tag(binderRef, "mine"))).toBeNull();
+        expect(effectOf(fromDeck(), tag(deckRef("goblins"), "removal", false))).toBeNull();
+    });
 });
 
 describe("dropCard", () => {
@@ -212,6 +252,36 @@ describe("dropCard", () => {
         await dropCard(shelves, fromDeck(), deck("goblins", "Side"), false);
         expect(await dropCard(shelves, fromDeck(), deck("goblins", "Side"), true)).toEqual({ kind: "done", copies: 4 });
         expect(shelves.told).toEqual(["goblins: move 1 e1 Side", "goblins: move all e1 Side"]);
+    });
+
+    it("puts a tag on a card of a deck, whatever its number of copies", async () => {
+        const shelves = new Shelves();
+        const removal = tag(deckRef("goblins"), "removal");
+        expect(await dropCard(shelves, fromDeck(), removal, false)).toEqual({ kind: "tagged" });
+        expect(shelves.told).toEqual(["goblins: tag e1 removal true"]);
+        expect(shelves.watched).toBe(0);
+    });
+
+    it("puts a tag on a card of a collection", async () => {
+        const shelves = new Shelves();
+        expect(await dropCard(shelves, fromCollection(), tag(binderRef, "removal"), false)).toEqual({ kind: "tagged" });
+        expect(shelves.told).toEqual(["binder: tag s1 removal true"]);
+    });
+
+    it("says so when a tag was not written, and leaves foreign cards alone", async () => {
+        const shelves = new Shelves();
+        shelves.writes = false;
+        for (const [card, subject] of [
+            [fromDeck(), deckRef("goblins")],
+            [fromCollection(), binderRef],
+        ] as const)
+            expect(await dropCard(shelves, card, tag(subject, "removal"), false)).toEqual({ kind: "failed" });
+        shelves.told = [];
+        expect(await dropCard(shelves, fromDeck(), tag(deckRef("elves"), "removal"), false)).toEqual({
+            kind: "refused",
+        });
+        expect(await dropCard(shelves, fromSearch, tag(binderRef, "removal"), false)).toEqual({ kind: "refused" });
+        expect(shelves.told).toEqual([]);
     });
 
     it("lists a real card with its printing and finish, and leaves the collection alone", async () => {

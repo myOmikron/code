@@ -670,6 +670,40 @@ describe("the ways to edit a Deck entry", () => {
     });
 });
 
+describe("tagging a card", () => {
+    const tags = [
+        { uuid: "theirs", deck: null },
+        { uuid: "local", deck: "d1" },
+    ] as unknown as Array<DeckTagResponse>;
+
+    it("adds a tag beside the card's others, for everybody at once", async () => {
+        const server = new Server("Owner", "modern");
+        server.tags = tags;
+        server.cards = [entry("Opt", { tags: ["local"] })];
+        const { store, edit, deck, saved } = await open(server);
+        const other = vi.fn();
+        store.subscribe(other);
+        void edit().toggleTag("entry-Opt", "theirs", true);
+        expect(other).toHaveBeenCalled();
+        expect(deck().cards[0]?.tags).toEqual(["local", "theirs"]);
+        await saved();
+        expect(server.cards[0]?.tags).toEqual(["local", "theirs"]);
+    });
+
+    it("lets an Editor assign Deck-only tags, never Global ones", async () => {
+        const server = new Server("Editor", "modern");
+        server.tags = tags;
+        server.cards = [entry("Opt")];
+        const { edit, deck, saved } = await open(server);
+        const refused = edit().toggleTag("entry-Opt", "theirs", true);
+        expect(deck().cards[0]?.tags).toEqual([]);
+        expect(await refused).toBe(false);
+        expect(await edit().toggleTag("entry-Opt", "local", true)).toBe(true);
+        await saved();
+        expect(server.cards[0]?.tags).toEqual(["local"]);
+    });
+});
+
 describe("the Deck history", () => {
     it("undoes a change that was not written yet when the key was pressed", async () => {
         const server = new Server("Owner", "modern");

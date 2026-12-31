@@ -85,7 +85,7 @@ export type EditActions = {
     setPrinting: (entry: string, printing: Printing) => Promise<boolean>;
     /** Swaps copies of a Deck entry for another card in the same zone */
     swap: (entry: string, coming: { printing: Printing; quantity: number; foil?: boolean }) => Promise<boolean>;
-    /** Puts a tag on a card or takes it off, see `tagWritable` for which tags */
+    /** Puts a tag on a card or takes it off; `false` as well for a tag the reader may not assign, see `tagWritable` */
     toggleTag: (entry: string, tag: string, on: boolean) => Promise<boolean>;
     /** Creates tags */
     createTags: (tags: Array<CreateDeckTagRequest>) => Promise<boolean>;
@@ -235,7 +235,8 @@ export class DeckStore {
             setPrinting: (entry, printing) =>
                 this.change(entry, { printing: printing.id, card: catalogCard(printing) }),
             swap: (entry, coming) => this.swap(entry, coming),
-            toggleTag: (entry, tag, on) =>
+            toggleTag: async (entry, tag, on) =>
+                this.mayAssign(tag) &&
                 this.enqueue(
                     (content) => assignTag(content, this.real(entry), tag, on),
                     async (writes) =>
@@ -489,6 +490,20 @@ export class DeckStore {
     private isCardWide(tag: string): boolean {
         const tags = this.state.status === "ready" ? this.state.tags : [];
         return tags.find((one) => one.uuid === tag)?.deck == null;
+    }
+
+    /**
+     * Whether the reader may put a tag on a card and take it off
+     *
+     * @param tag the tag
+     *
+     * @returns whether they may; one nobody knows here is left to the server
+     */
+    private mayAssign(tag: string): boolean {
+        if (this.state.status !== "ready") return false;
+        const { rights, tags } = this.state;
+        const known = tags.find((one) => one.uuid === tag);
+        return known === undefined || tagWritable(rights, known);
     }
 
     /**

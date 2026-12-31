@@ -21,7 +21,7 @@ export type CollectionTagsViewProps = {
 
 /**
  * The Global tags, the only ones a collection has, with their numbers of copies in it, which filter
- * its cards Tabs
+ * its cards Tabs and take its cards
  *
  * @returns the tags
  */
@@ -53,7 +53,12 @@ export function CollectionTagsView({ open }: CollectionTagsViewProps) {
     if (known.data === undefined) return <TabLoading />;
     return (
         <>
-            <TagFilterList groups={[{ tags }]} counts={counts} filtering={filtering}>
+            <TagFilterList
+                groups={[{ tags }]}
+                counts={counts}
+                filtering={filtering}
+                placeOf={(tag) => ({ to: "tag", subject: open.ref, tag: tag.uuid, name: tag.name, writable: true })}
+            >
                 <Button outline onClick={() => setManaging(true)}>
                     {t("button.manage-tags")}
                 </Button>

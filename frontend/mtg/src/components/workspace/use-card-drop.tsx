@@ -8,7 +8,7 @@ import { useLedToast } from "src/components/workspace/deck/use-led-toast";
 import { useWorkspace } from "src/context/workspace-context";
 import { parseCardUrl, resolveCardUrl } from "src/utils/scryfall";
 import { cardDrag } from "src/workspace/card-drag";
-import { dropCard, effectOf, heldName } from "src/workspace/card-drop";
+import { dropCard, effectOf, effectOfHit, heldName } from "src/workspace/card-drop";
 import type { DropEffect, DropPlace, HeldCard } from "src/workspace/card-drop";
 
 /** @returns the card being dragged, `null` while none is */
@@ -31,7 +31,7 @@ export function useSendCard(): (card: HeldCard, place: DropPlace, all: boolean) 
         async (card, place, all) => {
             const effect = effectOf(card, place);
             if (effect === null) return;
-            if (card.from !== "search" && effect === "move") store.keep(card.tab);
+            if (card.from !== "search" && (effect === "move" || effect === "add-tag")) store.keep(card.tab);
             const result = await dropCard({ decks, collections }, card, place, all);
 
             const name = heldName(card) ?? "?";
@@ -55,6 +55,8 @@ export function useSendCard(): (card: HeldCard, place: DropPlace, all: boolean) 
             switch (result.kind) {
                 case "done":
                     return done(result.copies);
+                case "tagged":
+                    return void notify.success(t("toast.tag-added", { name, tag: place.name }));
                 case "refused":
                     return void refused();
                 case "doubled":
@@ -103,13 +105,13 @@ export type CardTarget = {
  * Lets cards be dropped on an element: those of the Workspace, and links to Scryfall from outside.
  * Shift takes every copy.
  *
- * @param placeOf where a card held at this point would go
+ * @param placeOf where a card held at this point would go, `null` for nowhere
  * @param onDropped told the place once something was dropped
  *
  * @returns the target
  */
 export function useCardTarget(
-    placeOf: (event: DragEvent<HTMLElement>) => DropPlace,
+    placeOf: (event: DragEvent<HTMLElement>) => DropPlace | null,
     onDropped?: () => void,
 ): CardTarget {
     const [t] = useTranslation("workspace-drag");
@@ -119,12 +121,14 @@ export function useCardTarget(
     const read = (event: DragEvent<HTMLElement>): (HoveringCard & { card: HeldCard | null }) | null => {
         const card = cardDrag.held();
         const place = placeOf(event);
+        if (place === null) return null;
         if (card === null) {
-            const takes = event.dataTransfer.types.includes("text/uri-list") && (place.to !== "deck" || place.writable);
-            return takes ? { card, place, effect: place.to === "deck" ? "add" : "file", all: false } : null;
+            const effect = event.dataTransfer.types.includes("text/uri-list") ? effectOfHit(place) : null;
+            return effect === null ? null : { card, place, effect, all: false };
         }
         const effect = effectOf(card, place);
-        return effect === null ? null : { card, place, effect, all: event.shiftKey && card.from !== "search" };
+        const all = event.shiftKey && card.from !== "search" && place.to !== "tag";
+        return effect === null ? null : { card, place, effect, all };
     };
     const dropLink = async (link: string, place: DropPlace) => {
         const coordinate = parseCardUrl(link.split("\n")[0] ?? "");

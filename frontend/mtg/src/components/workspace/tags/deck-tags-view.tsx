@@ -7,6 +7,7 @@ import { DeckTagManager } from "src/components/workspace/tags/deck-tag-manager";
 import { TagFilterList } from "src/components/workspace/tags/tag-filter-list";
 import { useTagEditing } from "src/components/workspace/tags/use-tag-editing";
 import { useTagFilter } from "src/components/workspace/tags/use-tag-filter";
+import { tagWritable } from "src/utils/deck-rights";
 import { tagCounts } from "src/workspace/tag-filter";
 
 /** The properties for {@link DeckTagsView} */
@@ -16,13 +17,13 @@ export type DeckTagsViewProps = {
 };
 
 /**
- * The tags of a deck with their numbers of cards, which filter its cards Tabs; the way to change
- * the tags is there for whoever may
+ * The tags of a deck with their numbers of cards, which filter its cards Tabs and take its cards;
+ * the way to change the tags is there for whoever may
  *
  * @returns the tags
  */
 export function DeckTagsView({ open }: DeckTagsViewProps) {
-    const { cards, ref, tags } = open;
+    const { cards, ref, rights, tags } = open;
     const [t] = useTranslation("deck");
     const actions = useDeckActions(open);
     const filtering = useTagFilter(ref, tags);
@@ -38,6 +39,13 @@ export function DeckTagsView({ open }: DeckTagsViewProps) {
                 ]}
                 counts={counts}
                 filtering={filtering}
+                placeOf={(tag) => ({
+                    to: "tag",
+                    subject: ref,
+                    tag: tag.uuid,
+                    name: tag.name,
+                    writable: tagWritable(rights, tag),
+                })}
             >
                 {actions !== null && (
                     <Button outline onClick={() => setManaging(true)}>

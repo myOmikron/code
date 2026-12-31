@@ -51,10 +51,15 @@ export type DropPlace =
      */
     | { to: "deck"; deck: SubjectRef; name: string; zone: DeckZone; aimed: boolean; writable: boolean }
     /** A collection; `physicalDeck` where it is what lies in a Physical deck */
-    | { to: "collection"; collection: string; name: string; physicalDeck: boolean };
+    | { to: "collection"; collection: string; name: string; physicalDeck: boolean }
+    /** A tag of a deck or collection by its uuid, `writable` where the reader may assign it */
+    | { to: "tag"; subject: SubjectRef; tag: string; name: string; writable: boolean };
 
-/** What a drop does: add a hit, file it, list the card there as well, or move it there */
-export type DropEffect = "add" | "file" | "copy" | "move";
+/**
+ * What a drop does: add a hit, file it, list the card there as well, move it there, or put a tag on
+ * it beside those it has
+ */
+export type DropEffect = "add" | "file" | "copy" | "move" | "add-tag";
 
 /** What became of a drop */
 export type DropResult =
@@ -62,6 +67,8 @@ export type DropResult =
     | { kind: "added"; outcome: AddOutcome }
     /** The copies are where they belong */
     | { kind: "done"; copies: number }
+    /** The card has the tag */
+    | { kind: "tagged" }
     /** The format has no room for the card in the zone */
     | { kind: "refused" }
     /** The server refused it, which it has already said */
@@ -80,6 +87,37 @@ export type Shelves = {
 };
 
 /**
+ * What dropping a card from outside at a place would do: a hit, or a link to a card
+ *
+ * @param place the place
+ *
+ * @returns the effect, `null` where the place does not take it
+ */
+export function effectOfHit(place: DropPlace): DropEffect | null {
+    switch (place.to) {
+        case "deck":
+            return place.writable ? "add" : null;
+        case "collection":
+            return place.physicalDeck ? null : "file";
+        case "tag":
+            return null;
+    }
+}
+
+/**
+ * Whether a card is one of a deck or collection
+ *
+ * @param card the card
+ * @param subject the deck or collection
+ *
+ * @returns whether it was picked up there
+ */
+function isOf(card: Exclude<HeldCard, { from: "search" }>, subject: SubjectRef): boolean {
+    if (card.from === "deck") return subject.kind === "deck" && deckKey(card.deck) === deckKey(subject);
+    return subject.kind === "collection" && card.collection === subject.id;
+}
+
+/**
  * What dropping a card at a place would do
  *
  * @param card the card
@@ -88,15 +126,17 @@ export type Shelves = {
  * @returns the effect, `null` where the place does not take the card
  */
 export function effectOf(card: HeldCard, place: DropPlace): DropEffect | null {
+    if (card.from === "search") return effectOfHit(place);
+    if (place.to === "tag") {
+        const takes = place.writable && isOf(card, place.subject) && !card.entry.tags.includes(place.tag);
+        return takes ? "add-tag" : null;
+    }
     if (place.to === "deck") {
         if (!place.writable) return null;
-        if (card.from === "search") return "add";
         if (card.from === "collection" || deckKey(card.deck) !== deckKey(place.deck)) return "copy";
         return !place.aimed || card.entry.zone === place.zone ? null : "move";
     }
-    if (place.physicalDeck || card.from === "deck") return null;
-    if (card.from === "search") return "file";
-    if (card.physicalDeck) return null;
+    if (place.physicalDeck || card.from === "deck" || card.physicalDeck) return null;
     return card.collection === place.collection ? null : "move";
 }
 
@@ -141,6 +181,25 @@ function settled(store: DeckStore): Promise<DeckState> {
         stop = store.subscribe(look);
         look();
     });
+}
+
+/**
+ * Works with a deck that maybe no Tab shows, and lets go of it afterwards
+ *
+ * @param shelves the open decks and collections
+ * @param ref the deck
+ * @param work what to do while somebody listens to it
+ *
+ * @returns what the work answers
+ */
+async function withDeck<T>(shelves: Shelves, ref: SubjectRef, work: (store: DeckStore) => Promise<T>): Promise<T> {
+    const store = shelves.decks.of(ref);
+    const stop = store.subscribe(() => undefined);
+    try {
+        return await work(store);
+    } finally {
+        stop();
+    }
 }
 
 /**
@@ -197,6 +256,29 @@ async function moveWithin(
 }
 
 /**
+ * Puts a tag on a card, beside those it has
+ *
+ * @param shelves the open decks and collections
+ * @param card the card, one of the deck or collection the tag belongs to
+ * @param tag the tag
+ *
+ * @returns what became of it
+ */
+async function addTag(shelves: Shelves, card: HeldCard, tag: string): Promise<DropResult> {
+    if (card.from === "search") return { kind: "refused" };
+    const written = (done: boolean): DropResult => ({ kind: done ? "tagged" : "failed" });
+    if (card.from === "collection")
+        return written(await shelves.collections.of(card.collection).toggleTag(card.entry.uuid, tag, true));
+    return withDeck(shelves, card.deck, async (store) => {
+        const state = await settled(store);
+        if (state.status !== "ready") return { kind: "unreadable" };
+        return state.edit === null
+            ? { kind: "refused" }
+            : written(await state.edit.toggleTag(card.entry.uuid, tag, true));
+    });
+}
+
+/**
  * Drops a card at a place: exactly what {@link effectOf} says, nothing where that is nothing
  *
  * @param shelves the open decks and collections; a deck that no Tab shows is read first
@@ -209,19 +291,15 @@ async function moveWithin(
 export async function dropCard(shelves: Shelves, card: HeldCard, place: DropPlace, all: boolean): Promise<DropResult> {
     const effect = effectOf(card, place);
     if (effect === null) return { kind: "refused" };
+    if (place.to === "tag") return addTag(shelves, card, place.tag);
     const copies = all ? copiesNow(shelves, card) : 1;
 
-    if (place.to === "deck") {
-        const store = shelves.decks.of(place.deck);
-        const stop = store.subscribe(() => undefined);
-        try {
-            return card.from === "deck" && effect === "move"
-                ? await moveWithin(store, card.entry.uuid, place.zone, copies, all)
-                : await putInto(store, card, place.zone, copies);
-        } finally {
-            stop();
-        }
-    }
+    if (place.to === "deck")
+        return withDeck(shelves, place.deck, (store) =>
+            card.from === "deck" && effect === "move"
+                ? moveWithin(store, card.entry.uuid, place.zone, copies, all)
+                : putInto(store, card, place.zone, copies),
+        );
 
     const target = shelves.collections.of(place.collection);
     if (card.from === "search")
