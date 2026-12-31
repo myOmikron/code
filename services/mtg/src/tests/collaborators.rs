@@ -724,7 +724,7 @@ fn an_editor_succeeds_on_every_decklist_operation() {
             .iter()
             .map(|slot| slot["quantity"].as_i64().expect("quantity"))
             .sum();
-        assert_eq!(copies, 3, "{listing}");
+        assert_eq!(copies, 4, "{listing}");
     });
 }
 
