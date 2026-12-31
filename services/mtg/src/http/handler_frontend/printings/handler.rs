@@ -13,6 +13,8 @@ use uuid::Uuid;
 use crate::http::handler_frontend::printings::schema::BracketFlagsEntryResponse;
 use crate::http::handler_frontend::printings::schema::BracketFlagsRequest;
 use crate::http::handler_frontend::printings::schema::BracketFlagsResponse;
+use crate::http::handler_frontend::printings::schema::OracleTagResponse;
+use crate::http::handler_frontend::printings::schema::OracleTagsResponse;
 use crate::http::handler_frontend::printings::schema::PriceDayResponse;
 use crate::http::handler_frontend::printings::schema::PriceHistoryResponse;
 use crate::http::handler_frontend::printings::schema::PrintingLanguageResponse;
@@ -21,6 +23,7 @@ use crate::http::handler_frontend::printings::schema::ResolvePrintingsRequest;
 use crate::http::handler_frontend::printings::schema::ResolvePrintingsResponse;
 use crate::http::handler_frontend::printings::schema::ResolvedPrintingResponse;
 use crate::models::account::Account;
+use crate::models::oracle_tag::OracleTag;
 use crate::models::price::CardmarketPrice;
 use crate::models::printing::Printing;
 use crate::models::printing::resolve::PrintingLookup;
@@ -145,5 +148,21 @@ pub async fn get_printing_languages(
             .into_iter()
             .map(PrintingLanguageResponse::from)
             .collect(),
+    }))
+}
+
+/// What the card on a printing does, as the Scryfall Tagger project tags it
+///
+/// The rarest tag comes first. Open to anybody, since shared decks and
+/// collections show card details without a login. An empty list is the answer
+/// for a printing the catalog does not know and for a card without tags.
+#[get("/{printing}/oracle-tags")]
+pub async fn get_oracle_tags(Path(printing): Path<Uuid>) -> ApiResult<ApiJson<OracleTagsResponse>> {
+    let mut tx = Database::global().start_transaction().await?;
+    let tags = OracleTag::of_printing(&mut tx, printing).await?;
+    tx.commit().await?;
+
+    Ok(ApiJson(OracleTagsResponse {
+        tags: tags.into_iter().map(OracleTagResponse::from).collect(),
     }))
 }

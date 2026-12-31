@@ -6,4 +6,5 @@ pub mod catalog_sync;
 pub mod deck_source;
 pub mod json_objects;
 pub mod mail;
+pub mod oracle_tags;
 pub mod price_sync;

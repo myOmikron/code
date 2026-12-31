@@ -15,8 +15,24 @@ use crate::models::catalog::db::CatalogSyncModel;
 
 pub(in crate::models) mod db;
 
-/// The key the single row is kept under
-const CATALOG_SYNC_ID: &str = "scryfall";
+/// A bulk file the catalog takes from Scryfall
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BulkFile {
+    /// Every printing in every language
+    Printings,
+    /// The Oracle tags of the Tagger project
+    OracleTags,
+}
+
+impl BulkFile {
+    /// The key the file's row is kept under
+    fn id(self) -> &'static str {
+        match self {
+            BulkFile::Printings => "scryfall",
+            BulkFile::OracleTags => "oracle_tags",
+        }
+    }
+}
 
 /// What the catalog last took from Scryfall
 #[derive(Debug, Clone)]
@@ -28,11 +44,14 @@ pub struct CatalogSync {
 }
 
 impl CatalogSync {
-    /// What the last successful sync recorded, `None` before the first one
+    /// What the last successful sync of a file recorded, `None` before the first one
     #[instrument(name = "CatalogSync::read", skip(tx))]
-    pub async fn read(tx: &mut Transaction) -> Result<Option<CatalogSync>, rorm::Error> {
+    pub async fn read(
+        tx: &mut Transaction,
+        file: BulkFile,
+    ) -> Result<Option<CatalogSync>, rorm::Error> {
         let row = rorm::query(tx, CatalogSyncModel)
-            .condition(CatalogSyncModel.id.equals(CATALOG_SYNC_ID))
+            .condition(CatalogSyncModel.id.equals(file.id()))
             .optional()
             .await?;
         Ok(row.map(|row| CatalogSync {
@@ -46,15 +65,19 @@ impl CatalogSync {
     /// Written only once the run has finished, so an interrupted sync is
     /// retried rather than skipped.
     #[instrument(name = "CatalogSync::record", skip(tx))]
-    pub async fn record(tx: &mut Transaction, bulk_updated_at: &str) -> Result<(), rorm::Error> {
-        let id = bounded::<32>(CATALOG_SYNC_ID);
+    pub async fn record(
+        tx: &mut Transaction,
+        file: BulkFile,
+        bulk_updated_at: &str,
+    ) -> Result<(), rorm::Error> {
+        let id = bounded::<32>(file.id());
         let stamp = bounded::<64>(bulk_updated_at);
         let now = OffsetDateTime::now_utc();
 
         let updated = rorm::update(&mut *tx, CatalogSyncModel)
             .set(CatalogSyncModel.bulk_updated_at, stamp.clone())
             .set(CatalogSyncModel.synced_at, now)
-            .condition(CatalogSyncModel.id.equals(CATALOG_SYNC_ID))
+            .condition(CatalogSyncModel.id.equals(file.id()))
             .await?;
         if updated > 0 {
             return Ok(());

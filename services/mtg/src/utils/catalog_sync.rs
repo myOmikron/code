@@ -14,6 +14,7 @@ use galvyn::core::re_exports::time::Date;
 use galvyn::core::re_exports::time::Month;
 use galvyn::rorm::Database;
 use serde::Deserialize;
+use tokio::io::AsyncRead;
 use tokio::io::AsyncReadExt;
 use tokio_util::io::StreamReader;
 use tracing::info;
@@ -22,7 +23,9 @@ use tracing::warn;
 use uuid::Uuid;
 
 use crate::models::card_attributes::CardRarity;
+use crate::models::catalog::BulkFile;
 use crate::models::catalog::CatalogSync;
+use crate::models::oracle_tag::OracleTag;
 use crate::models::printing::Printing;
 use crate::models::printing::TRACKED_FORMATS;
 use crate::models::printing::collector_number_sort;
@@ -34,6 +37,7 @@ use crate::models::watch_list::alarms::AlarmSweep;
 use crate::utils::archon;
 use crate::utils::bracket_flags;
 use crate::utils::json_objects::JsonObjects;
+use crate::utils::oracle_tags;
 
 /// Where Scryfall lists its bulk files
 const BULK_INDEX: &str = "https://api.scryfall.com/bulk-data";
@@ -53,6 +57,9 @@ const BATCH: usize = 4096;
 /// part of a printing's id, so a collection holding a German card only
 /// resolves against this one.
 const BULK_TYPE: &str = "all_cards";
+
+/// The `type` Scryfall lists the Oracle tags under
+const ORACLE_TAGS_TYPE: &str = "oracle_tags";
 
 /// What asking Scryfall for the catalog came to
 #[derive(Debug)]
@@ -96,6 +103,16 @@ pub struct SyncReport {
 #[derive(Deserialize)]
 struct BulkIndex {
     data: Vec<BulkEntry>,
+}
+
+impl BulkIndex {
+    /// The file Scryfall lists under a `type`
+    fn entry(&self, kind: &str) -> anyhow::Result<&BulkEntry> {
+        self.data
+            .iter()
+            .find(|entry| entry.kind == kind)
+            .ok_or_else(|| anyhow!("Scryfall lists no {kind} file"))
+    }
 }
 
 /// One file in the bulk index
@@ -383,17 +400,12 @@ fn truncated(mut value: String, limit: usize) -> String {
     value
 }
 
-/// Applies Scryfall's bulk file to the catalog
+/// Applies Scryfall's bulk files to the catalog
+///
+/// The outcome is the printings'. The Oracle tags come after them, so that a
+/// failure there fails the run without costing the printings.
 #[instrument(name = "catalog_sync", skip(database))]
 pub async fn sync_catalog(database: &Database, force: bool) -> anyhow::Result<SyncOutcome> {
-    // Asked for before anything is written, and fatal when it cannot be
-    // answered: Archon's legality is derived from this list, so a run without
-    // it would rewrite every printing as illegal in the format rather than
-    // leave yesterday's answer standing.
-    let banlist = archon::banlist()
-        .await
-        .context("asking archon.page for its banlist")?;
-
     let client = reqwest::Client::builder()
         .user_agent(USER_AGENT)
         .build()
@@ -410,37 +422,122 @@ pub async fn sync_catalog(database: &Database, force: bool) -> anyhow::Result<Sy
         .await
         .context("reading the bulk index")?;
 
-    let entry = index
-        .data
-        .into_iter()
-        .find(|entry| entry.kind == BULK_TYPE)
-        .ok_or_else(|| anyhow!("Scryfall lists no {BULK_TYPE} file"))?;
+    let outcome = sync_printings(database, &client, index.entry(BULK_TYPE)?, force).await?;
+    sync_oracle_tags(database, &client, index.entry(ORACLE_TAGS_TYPE)?, force).await?;
+    Ok(outcome)
+}
+
+/// Replaces the Oracle tags with what Scryfall's file says, unless it is the one already read
+async fn sync_oracle_tags(
+    database: &Database,
+    client: &reqwest::Client,
+    entry: &BulkEntry,
+    force: bool,
+) -> anyhow::Result<()> {
+    if !force && already_read(database, BulkFile::OracleTags, entry).await? {
+        info!(
+            file = ORACLE_TAGS_TYPE,
+            stamp = entry.updated_at,
+            "Oracle tags already up to date"
+        );
+        return Ok(());
+    }
+
+    let mut file = Vec::new();
+    download(client, entry)
+        .await?
+        .read_to_end(&mut file)
+        .await
+        .context("unpacking the Oracle tags")?;
+    let tags = oracle_tags::parse(&file).context("reading the Oracle tags")?;
+
+    let mut tx = database
+        .start_transaction()
+        .await
+        .context("opening a transaction for the Oracle tags")?;
+    let taggings = OracleTag::replace_all(&mut tx, &tags)
+        .await
+        .context("writing the Oracle tags")?;
+    CatalogSync::record(&mut tx, BulkFile::OracleTags, &entry.updated_at)
+        .await
+        .context("recording which Oracle tags were read")?;
+    tx.commit().await.context("committing the Oracle tags")?;
+
+    info!(
+        tags = tags.len(),
+        taggings,
+        stamp = entry.updated_at,
+        "Oracle tags synced"
+    );
+    Ok(())
+}
+
+/// Whether a file on offer is the one the last sync read
+async fn already_read(
+    database: &Database,
+    file: BulkFile,
+    entry: &BulkEntry,
+) -> anyhow::Result<bool> {
+    let mut tx = database
+        .start_transaction()
+        .await
+        .context("opening a transaction for the last sync")?;
+    let last = CatalogSync::read(&mut tx, file)
+        .await
+        .context("reading what the last sync took")?;
+    tx.commit().await.context("committing")?;
+    Ok(last.is_some_and(|last| *last.bulk_updated_at == entry.updated_at))
+}
+
+/// Downloads a bulk file, unpacked as it arrives
+///
+/// The body is a gzip *file* (`Content-Type: application/gzip` with no
+/// `Content-Encoding`), so the http client hands it over still packed.
+async fn download(
+    client: &reqwest::Client,
+    entry: &BulkEntry,
+) -> anyhow::Result<impl AsyncRead + Unpin + use<>> {
+    let stream = client
+        .get(&entry.jsonl_download_uri)
+        .send()
+        .await
+        .with_context(|| format!("downloading {}", entry.kind))?
+        .error_for_status()
+        .with_context(|| format!("Scryfall refused the download of {}", entry.kind))?
+        .bytes_stream()
+        .map_err(std::io::Error::other);
+    Ok(GzipDecoder::new(StreamReader::new(Box::pin(stream))))
+}
+
+/// Applies the file of every printing to the catalog
+async fn sync_printings(
+    database: &Database,
+    client: &reqwest::Client,
+    entry: &BulkEntry,
+    force: bool,
+) -> anyhow::Result<SyncOutcome> {
+    // Asked for before anything is written, and fatal when it cannot be
+    // answered: Archon's legality is derived from this list, so a run without
+    // it would rewrite every printing as illegal in the format rather than
+    // leave yesterday's answer standing.
+    let banlist = archon::banlist()
+        .await
+        .context("asking archon.page for its banlist")?;
 
     // The whole point of the index request: Scryfall regenerates these files at
     // most twice a day, so a run that finds the same stamp has nothing to do
     // and stops before four hundred megabytes are pulled over the wire and
     // every printing row is rewritten. That is what makes running this on a
     // schedule cheap enough to run it often.
-    if !force {
-        let mut tx = database
-            .start_transaction()
-            .await
-            .context("opening a transaction for the last sync")?;
-        let last = CatalogSync::read(&mut tx)
-            .await
-            .context("reading what the last sync took")?;
-        tx.commit().await.context("committing")?;
-
-        if last.is_some_and(|last| *last.bulk_updated_at == entry.updated_at) {
-            info!(
-                file = BULK_TYPE,
-                stamp = entry.updated_at,
-                "Catalog already up to date"
-            );
-            return Ok(SyncOutcome::Unchanged {
-                stamp: entry.updated_at,
-            });
-        }
+    if !force && already_read(database, BulkFile::Printings, entry).await? {
+        info!(
+            file = BULK_TYPE,
+            stamp = entry.updated_at,
+            "Catalog already up to date"
+        );
+        return Ok(SyncOutcome::Unchanged {
+            stamp: entry.updated_at.clone(),
+        });
     }
 
     info!(
@@ -450,20 +547,7 @@ pub async fn sync_catalog(database: &Database, force: bool) -> anyhow::Result<Sy
         "Downloading the catalog"
     );
 
-    let stream = client
-        .get(&entry.jsonl_download_uri)
-        .send()
-        .await
-        .context("downloading the catalog")?
-        .error_for_status()
-        .context("Scryfall refused the download")?
-        .bytes_stream()
-        .map_err(std::io::Error::other);
-
-    // The body is a gzip *file* — `Content-Type: application/gzip` with no
-    // `Content-Encoding` — so the http client hands it over still packed and
-    // this has to unpack it as it arrives.
-    let mut decoder = GzipDecoder::new(StreamReader::new(stream));
+    let mut decoder = download(client, entry).await?;
 
     let mut objects = JsonObjects::default();
     let mut batch: Vec<Printing> = Vec::with_capacity(BATCH);
@@ -540,7 +624,7 @@ pub async fn sync_catalog(database: &Database, force: bool) -> anyhow::Result<Sy
         .start_transaction()
         .await
         .context("opening a transaction for the sync stamp")?;
-    CatalogSync::record(&mut tx, &entry.updated_at)
+    CatalogSync::record(&mut tx, BulkFile::Printings, &entry.updated_at)
         .await
         .context("recording what this sync took")?;
     tx.commit().await.context("committing the sync stamp")?;

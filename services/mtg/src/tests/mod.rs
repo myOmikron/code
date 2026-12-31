@@ -22,6 +22,7 @@ mod lock;
 mod login_method;
 mod mpcfill_favorites;
 mod oidc;
+mod oracle_tags;
 mod passkeys;
 mod physical_deck;
 mod printing_order_setting;

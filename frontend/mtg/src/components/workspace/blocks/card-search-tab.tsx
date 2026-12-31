@@ -67,6 +67,7 @@ function CardSearch(held: Pick<CardSearchPanelProps, "constraints" | "countOf">)
     const id = useTabId();
     const { order } = useDefaultPrintingOrder();
     const [query, setQuery] = useTabView("query", "");
+    const [asked] = useTabView("asked", 0);
     const [off, setOff] = useTabView<Array<string>>("off", []);
     const autoFocus = useTabAutoFocus();
 
@@ -81,6 +82,7 @@ function CardSearch(held: Pick<CardSearchPanelProps, "constraints" | "countOf">)
         <HitActions>
             {(hits) => (
                 <CardSearchPanel
+                    key={asked}
                     {...held}
                     {...hits}
                     inTab={true}

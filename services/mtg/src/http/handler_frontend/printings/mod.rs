@@ -9,7 +9,7 @@ pub mod schema;
 
 /// Initializes the catalog routes
 pub fn initialize_routes() -> GalvynRouter {
-    GalvynRouter::new().merge(
+    GalvynRouter::new().handler(handler::get_oracle_tags).merge(
         GalvynRouter::new()
             .handler(handler::resolve_printings)
             .handler(handler::get_bracket_flags)

@@ -6441,6 +6441,36 @@ export interface OnLoanResponse {
     set_name?: string | null;
 }
 /**
+ * One Oracle tag of a card
+ * @export
+ * @interface OracleTagResponse
+ */
+export interface OracleTagResponse {
+    /**
+     * What the tag means, in English, where Tagger says
+     */
+    description?: string | null;
+    /**
+     * The tag's name, in English
+     */
+    label: string;
+    /**
+     * What `otag:` in a Scryfall search takes
+     */
+    slug: string;
+}
+/**
+ * The Oracle tags of a card
+ * @export
+ * @interface OracleTagsResponse
+ */
+export interface OracleTagsResponse {
+    /**
+     * The tags, the one on the fewest cards first
+     */
+    tags: Array<OracleTagResponse>;
+}
+/**
  * One Organizer of a Tournament, or the Account it is offered to
  * @export
  * @interface OrganizerResponse

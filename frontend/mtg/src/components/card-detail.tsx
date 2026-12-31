@@ -12,6 +12,7 @@ import { FoilFrame } from "src/components/foil-frame";
 import { ManaCost } from "src/components/mana-cost";
 import { MarketPrice } from "src/components/market-price";
 import { PriceHistoryPanel } from "src/components/price-history-panel";
+import { SimilarCards } from "src/components/similar-cards";
 import type { CardmarketCard } from "src/utils/cardmarket";
 import type { Printing } from "src/utils/scryfall";
 import { usePreloadImage } from "src/utils/use-preload-image";
@@ -43,6 +44,8 @@ export type CardDetailProps = {
     prices?: boolean;
     /** Sizes itself by the Workspace Tab around it instead of the window */
     inTab?: boolean;
+    /** Runs a search for similar cards elsewhere, e.g. in a Tab; a dialog opens where it is left out */
+    onSearch?: (query: string) => void;
     /** What follows the rows, e.g. the card's tags */
     children?: ReactNode;
 };
@@ -60,6 +63,7 @@ export function CardDetail({
     details = [],
     prices = true,
     inTab = false,
+    onSearch,
     children,
 }: CardDetailProps) {
     const [t] = useTranslation("collection");
@@ -167,6 +171,13 @@ export function CardDetail({
                 )}
 
                 {children}
+
+                <SimilarCards
+                    key={printing.id}
+                    printing={printing.id}
+                    onSearch={onSearch}
+                    className={"border-t border-zinc-950/10 pt-4 dark:border-white/10"}
+                />
 
                 {prices && (
                     <PriceHistoryPanel

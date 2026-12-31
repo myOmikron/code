@@ -196,7 +196,7 @@
         "off-theme": "{{share}}% of them read as “{{theme}}”, a theme your deck doesn't play. What's popular for this commander isn't necessarily right for your build.",
         "partial-coverage": "{{amount}} cards could not be resolved and are missing from this analysis.",
         "plateau": "No change left that clearly improves the deck.",
-        "pool-query": "Only cards matching this search are suggested, for example eur<5, -t:artifact, set:one, year>=2020, r:rare, is:creature. Basic lands stay available whatever you restrict. Fields the graph does not know (for example order: or legal:) are ignored. Set and year mean the printing held for a card, not every one ever released.",
+        "pool-query": "Only cards matching this search are suggested, for example eur<5, -t:artifact, set:one, year>=2020, r:rare, is:creature, otag:ramp. Basic lands stay available whatever you restrict. Fields the graph does not know (for example order: or legal:) are ignored. Set and year mean the printing held for a card, not every one ever released.",
         "quotas": "How many cards fill each role. The target corridors are suggestions: drag them where your deck wants them.",
         "replace": "What does similar work in this slot. One click takes the card out and puts the chosen one in.",
         "replace-none": "No alternatives found.",

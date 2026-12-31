@@ -8,6 +8,7 @@ use serde::Deserialize;
 use serde::Serialize;
 use uuid::Uuid;
 
+use crate::models::oracle_tag::OracleTag;
 use crate::models::price::PriceDay;
 use crate::models::printing::BracketFlags;
 use crate::models::printing::PrintingLanguage;
@@ -237,6 +238,34 @@ impl From<BracketFlags> for BracketFlagsEntryResponse {
             fast_mana: flags.fast_mana,
             mass_land_denial: flags.mass_land_denial,
             extra_turns: flags.extra_turns,
+        }
+    }
+}
+
+/// One Oracle tag of a card
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct OracleTagResponse {
+    /// What `otag:` in a Scryfall search takes
+    pub slug: String,
+    /// The tag's name, in English
+    pub label: String,
+    /// What the tag means, in English, where Tagger says
+    pub description: Option<String>,
+}
+
+/// The Oracle tags of a card
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct OracleTagsResponse {
+    /// The tags, the one on the fewest cards first
+    pub tags: Vec<OracleTagResponse>,
+}
+
+impl From<OracleTag> for OracleTagResponse {
+    fn from(tag: OracleTag) -> Self {
+        Self {
+            slug: tag.slug,
+            label: tag.label,
+            description: tag.description,
         }
     }
 }

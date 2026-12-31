@@ -6,14 +6,14 @@ use galvyn::rorm::fields::types::MaxStr;
 
 /// What the last catalog sync took from Scryfall
 ///
-/// One row, keyed by a constant. A table rather than a file because the process
+/// One row per bulk file. A table rather than a file because the process
 /// that syncs is not the process that serves and may not outlive the run: on
 /// the deploy host it is `compose run --rm`, and later it is a pod. Neither has
 /// anywhere to keep a file, and both already have the database.
 #[derive(Model, Debug)]
 #[rorm(rename = "catalog_sync")]
 pub struct CatalogSyncModel {
-    /// Primary key, always [`super::CATALOG_SYNC_ID`]
+    /// Primary key, names the file, see [`super::BulkFile`]
     #[rorm(primary_key)]
     pub id: MaxStr<32>,
 

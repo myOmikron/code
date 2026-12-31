@@ -10,6 +10,7 @@ use crate::http::handler_frontend::admin::syncs::schema::AdminPriceGuideStamp;
 use crate::http::handler_frontend::admin::syncs::schema::AdminPriceGuideSync;
 use crate::http::handler_frontend::admin::syncs::schema::AdminSyncRuns;
 use crate::http::handler_frontend::admin::syncs::schema::AdminSyncsResponse;
+use crate::models::catalog::BulkFile;
 use crate::models::catalog::CatalogSync;
 use crate::models::price::PriceGuideSync;
 use crate::models::sync_run::SyncKind;
@@ -22,7 +23,7 @@ const RECENT_RUNS: u64 = 30;
 #[get("/")]
 pub async fn admin_get_syncs() -> ApiResult<ApiJson<AdminSyncsResponse>> {
     let mut tx = Database::global().start_transaction().await?;
-    let catalog_stamp = CatalogSync::read(&mut tx).await?;
+    let catalog_stamp = CatalogSync::read(&mut tx, BulkFile::Printings).await?;
     let catalog_runs = SyncStatus::read(&mut tx, SyncKind::Catalog, RECENT_RUNS).await?;
     let price_stamp = PriceGuideSync::read(&mut tx).await?;
     let price_runs = SyncStatus::read(&mut tx, SyncKind::PriceGuide, RECENT_RUNS).await?;
