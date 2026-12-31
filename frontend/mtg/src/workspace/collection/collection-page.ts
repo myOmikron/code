@@ -2,6 +2,8 @@
 
 import type { ListCardsResponse, ListedEntryResponse } from "src/api/generated";
 import type { EntryEdit } from "src/utils/use-entry-mutations";
+import { hasChosenTag } from "src/workspace/tag-filter";
+import type { TagFilter } from "src/workspace/tag-filter";
 
 /**
  * Changes how many copies a page counts, in all and in the group of a stack
@@ -85,21 +87,31 @@ export function keepCopies(page: ListCardsResponse, uuid: string, quantity: numb
 }
 
 /**
- * Puts a tag on every stack of a card or takes it off
+ * Puts a tag on every stack of a card or takes it off, and takes the stacks off a page that is
+ * narrowed to other tags
  *
  * @param page the page
  * @param name the card's name
  * @param tag the tag
  * @param on whether the card carries it afterwards
+ * @param filter the tags the page is narrowed to
  *
  * @returns the page
  */
-export function tagCard(page: ListCardsResponse, name: string, tag: string, on: boolean): ListCardsResponse {
+export function tagCard(
+    page: ListCardsResponse,
+    name: string,
+    tag: string,
+    on: boolean,
+    filter: TagFilter,
+): ListCardsResponse {
     const entries = page.entries.map((entry) => {
         if (entry.card?.name !== name || entry.tags.includes(tag) === on) return entry;
         return { ...entry, tags: on ? [...entry.tags, tag] : entry.tags.filter((one) => one !== tag) };
     });
-    return { ...page, entries };
+    return entries
+        .filter((entry) => entry.card?.name === name && !hasChosenTag(entry.tags, filter))
+        .reduce((rest, entry) => dropEntry(rest, entry.uuid), { ...page, entries });
 }
 
 /** The shape of a stack: copies of the same shape lie in one stack */

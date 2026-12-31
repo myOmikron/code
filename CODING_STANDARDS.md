@@ -88,7 +88,7 @@ predates a rule stays as it is until a change touches it.
   with `owner`, and match predicates are sargable alternatives (a `CASE` over a
   switch hides the index and scans). Known debt on the old pattern:
   `read_candidates` in deck sourcing, the collection summaries, the global card tag
-  match in `collection/listing.rs`.
+  match in `deck/listing.rs`, `deck_tag` without an index on `owner`.
 - **Wording**: the thing cards live in is a collection (de: Sammlung), in UI strings,
   identifiers and doc comments. The icon slug `"box"`, `ArchiveBoxIcon` and CSS/layout
   boxes keep their names.

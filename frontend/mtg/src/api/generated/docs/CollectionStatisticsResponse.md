@@ -29,6 +29,7 @@ Name | Type
 `reserved_cards` | number
 `reserved_value_cents` | number
 `sets` | [Array&lt;SetBucketResponse&gt;](SetBucketResponse.md)
+`tags` | [Array&lt;StatBucketResponse&gt;](StatBucketResponse.md)
 `timeline` | [Array&lt;TimelinePointResponse&gt;](TimelinePointResponse.md)
 `top_cards` | [Array&lt;TopCardResponse&gt;](TopCardResponse.md)
 `total_cards` | number

@@ -264,6 +264,7 @@ pub async fn list_collection_cards(
         CollectionAccess::Denied => return Err(ApiError::bad_request("Request was denied")),
     }
 
+    let tags = query.tag_filter()?;
     let limit = query.limit.clamp(1, MAX_LIMIT);
     let page = EntryPage::read(
         &mut tx,
@@ -280,6 +281,7 @@ pub async fn list_collection_cards(
             finish: query.finish,
             rarity: query.rarity,
             printing: query.printing,
+            tags,
         },
     )
     .await?;

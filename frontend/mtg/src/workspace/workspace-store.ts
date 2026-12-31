@@ -40,6 +40,8 @@ export type StoreBlock = StartingBlock & {
     dock: Side | "middle";
     /** Whether what runs in a Tab is that Tab's own, so that another one is worth opening beside it */
     parallel?: boolean;
+    /** Takes the part of the URL behind it back to the first page, for a block that pages what a tag filter narrows */
+    firstPage?: (tail: string) => string;
 };
 
 /** Something the user should be told in passing */
@@ -1023,7 +1025,7 @@ export class WorkspaceStore {
      * @param tag the tag, or `UNTAGGED` for the cards without one
      */
     toggleTagFilter(ref: SubjectRef, tag: string) {
-        this.commit({ tagFilters: withTagToggled(this.state.tagFilters, ref, tag) });
+        this.filterTags(ref, withTagToggled(this.state.tagFilters, ref, tag));
     }
 
     /**
@@ -1032,7 +1034,24 @@ export class WorkspaceStore {
      * @param ref the deck or collection
      */
     clearTagFilter(ref: SubjectRef) {
-        this.commit({ tagFilters: withoutTagFilters(this.state.tagFilters, [ref]) });
+        this.filterTags(ref, withoutTagFilters(this.state.tagFilters, [ref]));
+    }
+
+    /**
+     * Changes a tag filter, and takes the Tabs it narrows back to their first page
+     *
+     * @param ref the deck or collection
+     * @param tagFilters the filters then
+     */
+    private filterTags(ref: SubjectRef, tagFilters: TagFilters) {
+        if (tagFilters === this.state.tagFilters) return;
+        let { arrangement } = this.state;
+        for (const { id, block, tail } of Object.values(arrangement.tabs)) {
+            const first = this.blocks.get(block)?.firstPage?.(tail) ?? tail;
+            if (first === tail || !sameThing(this.subjectOf(id), ref)) continue;
+            arrangement = changeTab(arrangement, id, { tail: first });
+        }
+        this.commit({ tagFilters, arrangement });
     }
 
     /**

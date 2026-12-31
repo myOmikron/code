@@ -26,7 +26,7 @@ export function DeckTagsView({ open }: DeckTagsViewProps) {
     const [t] = useTranslation("deck");
     const actions = useDeckActions(open);
     const filtering = useTagFilter(ref, tags);
-    const { manager } = useTagEditing(ref);
+    const onEditing = useTagEditing();
     const [managing, setManaging] = useState(false);
     const counts = useMemo(() => tagCounts(cards), [cards]);
     return (
@@ -51,7 +51,7 @@ export function DeckTagsView({ open }: DeckTagsViewProps) {
                     actions={actions}
                     open={managing}
                     onClose={() => setManaging(false)}
-                    onEditing={manager.onEditing}
+                    onEditing={onEditing}
                 />
             )}
         </>

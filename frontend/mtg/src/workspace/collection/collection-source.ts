@@ -10,6 +10,8 @@ import type {
     NewCollectionEntry,
     UpdateCollectionEntryRequest,
 } from "src/api/generated";
+import { askedTags } from "src/workspace/tag-filter";
+import type { TagFilter } from "src/workspace/tag-filter";
 
 /** Which stacks of a collection a page holds, everything left out is not asked for */
 export type CardsQuery = {
@@ -31,6 +33,8 @@ export type CardsQuery = {
     condition?: CardCondition;
     /** Only this finish */
     finish?: CardFinish;
+    /** Only the cards of these tags */
+    tags?: TagFilter;
 };
 
 /** One collection on the server */
@@ -57,7 +61,7 @@ export type CollectionSource = {
 export function ownCollectionSource(uuid: string): CollectionSource {
     const { entries } = Api.collections;
     return {
-        cards: (query) => Api.collections.cardsIfThere(uuid, query),
+        cards: ({ tags = [], ...query }) => Api.collections.cardsIfThere(uuid, { ...query, ...askedTags(tags) }),
         update: (entry, request) => entries.update(uuid, entry, request),
         add: (entry) => entries.add(uuid, [entry]),
         remove: (entry) => entries.delete(uuid, entry),

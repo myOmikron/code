@@ -2,17 +2,19 @@ import { ArrowDownTrayIcon, MagnifyingGlassIcon, PlusIcon } from "@heroicons/rea
 import { Button, Input, InputGroup, Text } from "components";
 import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
-import type { EntryGrouping, EntrySort } from "src/api/generated";
+import type { DeckTagResponse, EntryGrouping, EntrySort } from "src/api/generated";
 import { useCardLabels } from "src/components/card-labels";
 import { DeckViewControls } from "src/components/deck-view-controls";
 import { PrimaryButton } from "src/components/primary-button";
+import { TagFilterChip } from "src/components/workspace/tags/tag-filter-chip";
+import type { TagFiltering } from "src/components/workspace/tags/use-tag-filter";
 import { COLLECTION_GROUPINGS, COLLECTION_SORTS } from "src/utils/collection-view-settings";
 import type { CollectionViewSettings } from "src/utils/collection-view-settings";
 import type { DeckView } from "src/utils/deck-view-settings";
 
 /** The properties for {@link CollectionBar} */
 export type CollectionBarProps = {
-    /** How many copies there are, only those found while something is searched, `undefined` while it is not known */
+    /** How many copies there are, only those found while something narrows them, `undefined` while it is not known */
     copies: number | undefined;
     /** What is searched */
     query: string;
@@ -20,6 +22,10 @@ export type CollectionBarProps = {
     onQuery: (query: string) => void;
     /** The search field */
     field: Ref<HTMLInputElement>;
+    /** The Global tags */
+    tags: Array<DeckTagResponse>;
+    /** The tags whose cards show, in all Tabs of the collection */
+    filtering: TagFiltering;
     /** How the cards are laid out */
     settings: CollectionViewSettings;
     /** The layouts on offer */
@@ -43,6 +49,8 @@ export function CollectionBar({
     query,
     onQuery,
     field,
+    tags,
+    filtering,
     settings,
     views,
     onArrange,
@@ -108,6 +116,11 @@ export function CollectionBar({
                     </PrimaryButton>
                 </span>
             </span>
+            {filtering.chosen.length > 0 && (
+                <div className={"flex min-w-0 basis-full flex-wrap items-center gap-2 empty:hidden"}>
+                    <TagFilterChip filtering={filtering} tags={tags} />
+                </div>
+            )}
         </div>
     );
 }

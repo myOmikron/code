@@ -21,8 +21,8 @@ export type TagGroup = {
 export type TagFilterListProps = {
     /** The tags, apart by what they have in common; a group without any is left out */
     groups: Array<TagGroup>;
-    /** The number of cards by tag, those without one under `UNTAGGED` */
-    counts: Record<string, number>;
+    /** The number of cards by tag, those without one under `UNTAGGED`; `undefined` while it is not known */
+    counts: Record<string, number> | undefined;
     /** The filter the tags belong to */
     filtering: TagFiltering;
     /** What stands beside the hint, such as the way to the tag manager */
@@ -43,7 +43,7 @@ export function TagFilterList({ groups, counts, filtering, children }: TagFilter
         <TagRow
             key={key}
             tag={tag}
-            count={counts[key] ?? 0}
+            count={counts === undefined ? undefined : (counts[key] ?? 0)}
             chosen={chosen.includes(key)}
             onToggle={() => toggle(key)}
         />
@@ -78,8 +78,8 @@ export function TagFilterList({ groups, counts, filtering, children }: TagFilter
 type TagRowProps = {
     /** The tag, `undefined` for the cards without one */
     tag: DeckTagResponse | undefined;
-    /** How many cards it is on */
-    count: number;
+    /** How many cards it is on, `undefined` while it is not known */
+    count: number | undefined;
     /** Whether the cards Tabs show its cards */
     chosen: boolean;
     /** Chooses it, or gives it up again */
@@ -121,7 +121,7 @@ function TagRow({ tag, count, chosen, onToggle }: TagRowProps) {
                         !chosen && "text-zinc-500 dark:text-zinc-400",
                     )}
                 >
-                    {t("label.cards-count", { count })}
+                    {count !== undefined && t("label.cards-count", { count })}
                 </span>
             </button>
         </li>

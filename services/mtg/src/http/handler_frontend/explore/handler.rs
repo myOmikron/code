@@ -30,10 +30,10 @@ use crate::models::account::Username;
 use crate::models::collection::Collection;
 use crate::models::collection::CollectionUuid;
 use crate::models::collection::listing::CollectionSummary;
-use crate::models::collection::listing::EntryGrouping;
 use crate::models::collection::listing::EntryPage;
 use crate::models::collection::listing::EntryQuery;
 use crate::models::collection::listing::MAX_LIMIT;
+use crate::models::collection::listing::TagFilter;
 use crate::models::collection::statistics::CollectionStatistics;
 use crate::models::deck::Deck;
 use crate::models::deck::DeckUuid;
@@ -221,8 +221,8 @@ pub async fn list_public_collection_cards(
 
     let collection = visible_collection(&mut tx, collection_uuid).await?;
 
-    if query.group == EntryGrouping::Tag {
-        return Err(ApiError::bad_request("Grouping by tag is not offered here"));
+    if query.reads_tags() {
+        return Err(ApiError::bad_request("Tags are not offered here"));
     }
 
     let limit = query.limit.clamp(1, MAX_LIMIT);
@@ -241,6 +241,7 @@ pub async fn list_public_collection_cards(
             finish: query.finish,
             rarity: query.rarity,
             printing: query.printing,
+            tags: TagFilter::default(),
         },
     )
     .await?;
