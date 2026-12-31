@@ -7,8 +7,8 @@ import type { BlockContext } from "src/workspace/building-block";
  *
  * @param right the right, e.g. `owner` for the Deck history
  *
- * @returns the check for `offered`, which lets a following block through while no deck is active
+ * @returns the check for `offered`
  */
 export function offeredTo(right: keyof DeckRights): (context: BlockContext) => boolean {
-    return ({ subject, role }) => subject === null || (subject.kind === "deck" && deckRights(role)[right]);
+    return ({ subject, role }) => subject?.kind === "deck" && deckRights(role)[right];
 }

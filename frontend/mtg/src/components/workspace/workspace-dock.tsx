@@ -14,9 +14,9 @@ import { useEffect, useRef, useState } from "react";
 import type { FocusEvent, MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ContextMenu, useContextMenu } from "src/components/context-menu";
+import { AddMenu } from "src/components/workspace/add-menu";
 import { TabFrame } from "src/components/workspace/tab-frame";
 import { TabLabel } from "src/components/workspace/tab-label";
-import { useAddMenu } from "src/components/workspace/use-add-menu";
 import { useTabMenu } from "src/components/workspace/use-tab-menu";
 import { usePlacesMenu } from "src/components/workspace/use-places-menu";
 import { useTitleOf } from "src/components/workspace/use-tab-title";
@@ -98,7 +98,6 @@ export function WorkspaceDock() {
     const titleOf = useTitleOf();
     const [dock] = useState(() => new DockModel());
     const adding = useContextMenu<Container>();
-    const addMenu = useAddMenu(adding.open?.item ?? null);
     const touching = useContextMenu<string>();
     const placing = useContextMenu<string>();
     const places = usePlacesMenu(placing.open?.item ?? null);
@@ -234,7 +233,7 @@ export function WorkspaceDock() {
                             className={BUTTON}
                             title={t("button.add-tab")}
                             aria-label={t("button.add-tab")}
-                            aria-haspopup={"menu"}
+                            aria-haspopup={"dialog"}
                             onClick={(event) => adding.openAt(container, below(event))}
                         >
                             <PlusIcon className={ICON} />
@@ -282,12 +281,7 @@ export function WorkspaceDock() {
                     </div>
                 )}
             />
-            <ContextMenu
-                title={t("heading.open-block")}
-                at={adding.open?.at ?? null}
-                sections={addMenu}
-                onClose={adding.close}
-            />
+            <AddMenu at={adding.open?.at ?? null} into={adding.open?.item ?? "default"} onClose={adding.close} />
             <ContextMenu
                 title={tabMenu.title}
                 at={touching.open?.at ?? null}

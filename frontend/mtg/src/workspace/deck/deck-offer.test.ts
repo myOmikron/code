@@ -42,9 +42,4 @@ describe("the + menu for a deck", () => {
         expect(offeredRoles(deckPhysical)).toEqual([true, true, false, false]);
         expect(offeredRoles(deckHistory)).toEqual([true, false, false, false]);
     });
-
-    it("offers a following block before a deck is active", () => {
-        const offer = block({ offered: offeredTo("owner") });
-        expect(isOffered(offer, { account, role: null, subject: null })).toBe(true);
-    });
 });

@@ -84,14 +84,18 @@
     },
     "heading": {
         "actions": "Actions",
+        "active-collection": "Active collection",
+        "active-deck": "Active deck",
         "areas": "More",
-        "blocks": "Building blocks",
         "classic-pages": "In the Classic layout",
+        "collection-tabs": "Collection: {{name}}",
         "collections": "Collections",
         "commands": "Search and open",
         "deck-not-allowed": "Not open to you: {{name}}",
+        "deck-tabs": "Deck: {{name}}",
         "deck-unreadable": "The deck cannot be loaded right now",
         "decks": "Decks",
+        "general-tabs": "General",
         "in-sheet": "Opened from below",
         "more-places": "More places",
         "no-active-deck": "No active deck",
@@ -104,6 +108,7 @@
         "unsaved-input": "Discard unsaved input?"
     },
     "label": {
+        "add-query": "Tab, deck or collection",
         "archive": "Archive",
         "command-query": "Search decks, building blocks and actions",
         "nameless": "A Tab",

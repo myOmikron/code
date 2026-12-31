@@ -4,12 +4,13 @@ import { defineBlock } from "src/workspace/building-block";
 
 export default defineBlock({
     id: "card-search",
-    order: 60,
+    order: 35,
     subject: {
         kinds: ["deck", "collection"],
         areas: ["own", "collaborating", "public", "shared"],
         binding: "following",
     },
+    general: true,
     icon: MagnifyingGlassIcon,
     title: (tg) => tg("label.tab-card-search"),
     component: lazy(async () => ({

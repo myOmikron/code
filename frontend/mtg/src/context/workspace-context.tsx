@@ -1,13 +1,4 @@
-import {
-    createContext,
-    useCallback,
-    useContext,
-    useEffect,
-    useId,
-    useMemo,
-    useState,
-    useSyncExternalStore,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useState, useSyncExternalStore } from "react";
 import type { MeResponse } from "src/api/generated";
 import type { ShortcutRow } from "src/context/shortcut-help-context";
 import { useShortcuts } from "src/utils/use-shortcuts";
@@ -15,7 +6,7 @@ import type { Shortcuts } from "src/utils/use-shortcuts";
 import { isShown } from "src/workspace/arrangement";
 import type { Tab } from "src/workspace/arrangement";
 import { blockById } from "src/workspace/blocks";
-import type { BlockContext, BuildingBlock } from "src/workspace/building-block";
+import type { BuildingBlock } from "src/workspace/building-block";
 import type { CollectionStores } from "src/workspace/collection/collection-store";
 import type { AdvisorSessions } from "src/workspace/deck/advisor-session";
 import type { GoldfishGames } from "src/workspace/deck/goldfish-games";
@@ -290,23 +281,4 @@ export function useDescribeSubject(ref: SubjectRef | null, name: string | null, 
     useEffect(() => {
         if (ref !== null && name !== null) store.describe(ref, { name, role });
     }, [store, key, name, role]);
-}
-
-/**
- * What decides which building blocks are offered right now
- *
- * @returns gives the context of one block
- */
-export function useBlockContext(): (block: BuildingBlock) => BlockContext {
-    const { store, account } = useWorkspace();
-    const actives = useWorkspaceState((state) => state.actives);
-    const subjects = useWorkspaceState((state) => state.subjects);
-    return useMemo(() => {
-        void actives;
-        return (block) => {
-            const subject = block.subject === undefined ? null : store.activeOf(block.subject.kinds);
-            const role = subject === null ? null : (subjects[subjectKey(subject)]?.role ?? null);
-            return { account, subject, role };
-        };
-    }, [store, account, actives, subjects]);
 }

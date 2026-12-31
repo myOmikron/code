@@ -88,7 +88,7 @@ export function PhoneSwitcher({ onMenu, onClose }: PhoneSwitcherProps) {
                     type={"button"}
                     aria-label={t("button.add-tab")}
                     title={t("button.add-tab")}
-                    aria-haspopup={"menu"}
+                    aria-haspopup={"dialog"}
                     onClick={() => store.setOverlay("add")}
                     className={BUTTON}
                 >

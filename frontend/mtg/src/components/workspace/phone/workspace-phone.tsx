@@ -5,13 +5,13 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ContextMenu } from "src/components/context-menu";
 import type { MenuAt } from "src/components/context-menu";
+import { AddMenu } from "src/components/workspace/add-menu";
 import { PhoneBar } from "src/components/workspace/phone/phone-bar";
 import { PhoneSheetHead } from "src/components/workspace/phone/phone-sheet-head";
 import { PhoneSwitcher } from "src/components/workspace/phone/phone-switcher";
 import { useAreasMenu } from "src/components/workspace/phone/use-areas-menu";
 import { TabFrame } from "src/components/workspace/tab-frame";
 import { TabTitle } from "src/components/workspace/tab-title";
-import { useAddMenu } from "src/components/workspace/use-add-menu";
 import { useTabMenu } from "src/components/workspace/use-tab-menu";
 import { useWorkspace, useWorkspaceState } from "src/context/workspace-context";
 import { fillsScreen, layersOf, sheetHeight } from "src/workspace/phone";
@@ -62,7 +62,6 @@ export function WorkspacePhone({ typing, onHelp, onReport }: WorkspacePhoneProps
     const menued = typeof overlay === "object" && overlay !== null && "menu" in overlay ? overlay.menu : null;
     const tabMenu = useTabMenu(menued);
     const areasMenu = useAreasMenu({ onHelp, onReport });
-    const addMenu = useAddMenu("default");
 
     const open = seen.filter((id) => id in arrangement.tabs);
     for (const id of [base, sheet]) if (id !== null && !open.includes(id)) open.push(id);
@@ -164,12 +163,7 @@ export function WorkspacePhone({ typing, onHelp, onReport }: WorkspacePhoneProps
                 sections={areasMenu}
                 onClose={close}
             />
-            <ContextMenu
-                title={t("heading.open-block")}
-                at={overlay === "add" ? at : null}
-                sections={addMenu}
-                onClose={close}
-            />
+            <AddMenu at={overlay === "add" ? at : null} into={"default"} onClose={close} />
         </>
     );
 }
