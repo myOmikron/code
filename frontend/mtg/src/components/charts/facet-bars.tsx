@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import type React from "react";
 
 /** One bar of a facet */
@@ -28,7 +29,9 @@ export type Facet = {
 export type FacetBarsProps = {
     /** The small charts, in the order they should appear */
     facets: Array<Facet>;
-    /** What a bar is labelled with under the plot */
+    /** `rows` lays the bars out left to right, which fits long labels */
+    layout?: "columns" | "rows";
+    /** What a bar is labelled with, under the plot or in front of its row */
     xLabel: (key: string) => React.ReactNode;
     /** What a bar is called in words, for the tooltip and the screen reader */
     xName: (key: string) => string;
@@ -55,11 +58,16 @@ const MIN_BAR = 2;
  *
  * @returns the grid of charts
  */
-export function FacetBars({ facets, xLabel, xName, countLabel, barColor }: FacetBarsProps) {
+export function FacetBars({ facets, layout = "columns", xLabel, xName, countLabel, barColor }: FacetBarsProps) {
     const tallest = Math.max(1, ...facets.flatMap((facet) => facet.bars.map((bar) => bar.cards)));
 
     return (
-        <div className={"grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3"}>
+        <div
+            className={clsx(
+                "grid gap-x-4 gap-y-5",
+                layout === "rows" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-3",
+            )}
+        >
             {facets.map((facet) => {
                 const total = facet.bars.reduce((sum, bar) => sum + bar.cards, 0);
 
@@ -77,52 +85,134 @@ export function FacetBars({ facets, xLabel, xName, countLabel, barColor }: Facet
                             </span>
                         </div>
 
-                        <div
-                            role={"img"}
-                            aria-label={`${facet.label}: ${facet.bars
-                                .map((bar) => `${xName(bar.key)} ${countLabel(bar.cards)}`)
-                                .join(", ")}`}
-                            className={"flex items-end gap-px border-b border-zinc-950/10 dark:border-white/10"}
-                            style={{ height: PLOT_HEIGHT }}
-                        >
-                            {facet.bars.map((bar) => (
-                                <div
-                                    key={bar.key}
-                                    aria-hidden={true}
-                                    title={`${xName(bar.key)}: ${countLabel(bar.cards)}`}
-                                    className={
-                                        "flex h-full flex-1 flex-col justify-end rounded-t-sm bg-zinc-950/[0.03] dark:bg-white/[0.04]"
-                                    }
-                                >
-                                    <div
-                                        className={"w-full rounded-t-sm"}
-                                        style={{
-                                            height:
-                                                bar.cards === 0
-                                                    ? 0
-                                                    : Math.max(MIN_BAR, (bar.cards / tallest) * PLOT_HEIGHT),
-                                            backgroundColor: barColor?.(bar.key) ?? facet.color,
-                                        }}
-                                    />
-                                </div>
-                            ))}
-                        </div>
-
-                        <div aria-hidden={true} className={"flex gap-px"}>
-                            {facet.bars.map((bar) => (
-                                <div
-                                    key={bar.key}
-                                    className={
-                                        "flex min-w-0 flex-1 justify-center text-[10px] text-zinc-400 tabular-nums dark:text-zinc-500"
-                                    }
-                                >
-                                    {xLabel(bar.key)}
-                                </div>
-                            ))}
-                        </div>
+                        {layout === "rows" ? (
+                            <FacetRows
+                                facet={facet}
+                                tallest={tallest}
+                                xLabel={xLabel}
+                                xName={xName}
+                                countLabel={countLabel}
+                                barColor={barColor}
+                            />
+                        ) : (
+                            <FacetColumns
+                                facet={facet}
+                                tallest={tallest}
+                                xLabel={xLabel}
+                                xName={xName}
+                                countLabel={countLabel}
+                                barColor={barColor}
+                            />
+                        )}
                     </div>
                 );
             })}
+        </div>
+    );
+}
+
+/**
+ * The properties for {@link FacetColumns} and {@link FacetRows}
+ */
+type FacetPlotProps = Omit<FacetBarsProps, "facets" | "layout"> & {
+    /** The facet to draw */
+    facet: Facet;
+    /** The highest count across all facets, which every bar is measured against */
+    tallest: number;
+};
+
+/**
+ * What a screen reader is told about a facet
+ *
+ * @param facet the facet
+ * @param xName what a bar is called in words
+ * @param countLabel how a count is said
+ *
+ * @returns the facet's name and every bar's count
+ */
+function describeFacet(facet: Facet, xName: FacetBarsProps["xName"], countLabel: FacetBarsProps["countLabel"]): string {
+    return `${facet.label}: ${facet.bars.map((bar) => `${xName(bar.key)} ${countLabel(bar.cards)}`).join(", ")}`;
+}
+
+/**
+ * A facet's bars standing up, labelled underneath
+ *
+ * @returns the plot
+ */
+function FacetColumns({ facet, tallest, xLabel, xName, countLabel, barColor }: FacetPlotProps) {
+    return (
+        <>
+            <div
+                role={"img"}
+                aria-label={describeFacet(facet, xName, countLabel)}
+                className={"flex items-end gap-px border-b border-zinc-950/10 dark:border-white/10"}
+                style={{ height: PLOT_HEIGHT }}
+            >
+                {facet.bars.map((bar) => (
+                    <div
+                        key={bar.key}
+                        aria-hidden={true}
+                        title={`${xName(bar.key)}: ${countLabel(bar.cards)}`}
+                        className={
+                            "flex h-full flex-1 flex-col justify-end rounded-t-sm bg-zinc-950/[0.03] dark:bg-white/[0.04]"
+                        }
+                    >
+                        <div
+                            className={"w-full rounded-t-sm"}
+                            style={{
+                                height: bar.cards === 0 ? 0 : Math.max(MIN_BAR, (bar.cards / tallest) * PLOT_HEIGHT),
+                                backgroundColor: barColor?.(bar.key) ?? facet.color,
+                            }}
+                        />
+                    </div>
+                ))}
+            </div>
+
+            <div aria-hidden={true} className={"flex gap-px"}>
+                {facet.bars.map((bar) => (
+                    <div
+                        key={bar.key}
+                        className={
+                            "flex min-w-0 flex-1 justify-center text-[10px] text-zinc-400 tabular-nums dark:text-zinc-500"
+                        }
+                    >
+                        {xLabel(bar.key)}
+                    </div>
+                ))}
+            </div>
+        </>
+    );
+}
+
+/**
+ * A facet's bars lying down, each with its name in front and its count behind
+ *
+ * @returns the plot
+ */
+function FacetRows({ facet, tallest, xLabel, xName, countLabel, barColor }: FacetPlotProps) {
+    return (
+        <div role={"img"} aria-label={describeFacet(facet, xName, countLabel)} className={"flex flex-col gap-1"}>
+            {facet.bars.map((bar) => (
+                <div
+                    key={bar.key}
+                    aria-hidden={true}
+                    title={`${xName(bar.key)}: ${countLabel(bar.cards)}`}
+                    className={"flex items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400"}
+                >
+                    <span className={"w-24 shrink-0 truncate"}>{xLabel(bar.key)}</span>
+                    <span className={"h-2.5 min-w-0 flex-1 rounded-r-sm bg-zinc-950/[0.03] dark:bg-white/[0.04]"}>
+                        <span
+                            className={"block h-full rounded-r-sm"}
+                            style={{
+                                width: `${(bar.cards / tallest) * 100}%`,
+                                minWidth: bar.cards === 0 ? undefined : MIN_BAR,
+                                backgroundColor: barColor?.(bar.key) ?? facet.color,
+                            }}
+                        />
+                    </span>
+                    <span className={"w-5 shrink-0 text-right tabular-nums"}>{bar.cards}</span>
+                </div>
+            ))}
         </div>
     );
 }
