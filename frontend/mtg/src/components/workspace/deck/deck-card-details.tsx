@@ -1,5 +1,5 @@
 import { Strong } from "components";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DeckCardResponse, DeckTagResponse } from "src/api/generated";
 import type { CardDetailProps } from "src/components/card-detail";
@@ -11,12 +11,12 @@ import { QuantityStepper } from "src/components/workspace/deck/deck-entry-parts"
 import { useDeckActions } from "src/components/workspace/deck/use-deck-actions";
 import type { DeckActions } from "src/components/workspace/deck/use-deck-actions";
 import { useEntryRows } from "src/components/workspace/deck/use-entry-rows";
-import { useOpenBlockFor } from "src/components/workspace/use-open-block-for";
 import { zonesOf } from "src/components/workspace/deck/use-deck-reading";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { usePhysicalDeck } from "src/components/workspace/deck/use-physical-deck";
 import { ownedPrintings, usePrintingSwitch } from "src/components/workspace/deck/use-printing-switch";
 import { PrintingDetails } from "src/components/workspace/printing-details";
+import { DeckTagManager } from "src/components/workspace/tags/deck-tag-manager";
 import { usePrinting } from "src/components/workspace/use-printing";
 import { DeckTagWritableContext } from "src/context/deck-tag-writable-context";
 import { finishOf } from "src/utils/deck-foil";
@@ -73,7 +73,7 @@ function EditedCard({ open, card, actions, details }: EditedCardProps) {
     const printing = usePrinting(card.printing, card.card);
     return (
         <CardDetailsView printing={printing} market={card.card} finish={finishOf(card)} details={details}>
-            <CardTags open={open} card={card} onToggle={actions.toggleTag} />
+            <CardTags open={open} card={card} actions={actions} />
             <div className={"flex flex-wrap gap-2"}>
                 <MoveToButtons
                     card={card}
@@ -98,8 +98,8 @@ function EditedCard({ open, card, actions, details }: EditedCardProps) {
 
 /** The properties for {@link CardTags} */
 type CardTagsProps = DeckCardDetailsProps & {
-    /** Puts a tag on the card or takes it off, left out where the deck is only looked at */
-    onToggle?: DeckActions["toggleTag"];
+    /** The changes to the deck, left out where it is only looked at */
+    actions?: DeckActions;
 };
 
 /**
@@ -107,13 +107,13 @@ type CardTagsProps = DeckCardDetailsProps & {
  *
  * @returns the tags, nothing where there are none to see or to put on
  */
-function CardTags({ open, card, onToggle }: CardTagsProps) {
+function CardTags({ open, card, actions }: CardTagsProps) {
     const [t] = useTranslation("deck");
-    const { tags, rights, ref } = open;
-    const openBlock = useOpenBlockFor(ref);
+    const { tags, rights } = open;
+    const [managing, setManaging] = useState(false);
     const writable = useCallback((tag: DeckTagResponse) => tagWritable(rights, tag), [rights]);
     const assigned = tags.filter((tag) => card.tags.includes(tag.uuid));
-    if (assigned.length === 0 && onToggle === undefined) return null;
+    if (assigned.length === 0 && actions === undefined) return null;
     return (
         <div data-card-tags={true} className={"flex flex-col gap-2"}>
             <Strong className={"text-xs"}>{t("label.tags")}</Strong>
@@ -121,17 +121,20 @@ function CardTags({ open, card, onToggle }: CardTagsProps) {
                 {assigned.map((tag) => (
                     <DeckTagBadge key={tag.uuid} tag={tag} />
                 ))}
-                {onToggle !== undefined && (
+                {actions !== undefined && (
                     <DeckTagWritableContext value={writable}>
                         <DeckTagPicker
                             tags={tags}
                             assigned={card.tags}
-                            onToggle={(tag, on) => onToggle(card, tag, on)}
-                            onManage={() => openBlock("tags")}
+                            onToggle={(tag, on) => actions.toggleTag(card, tag, on)}
+                            onManage={() => setManaging(true)}
                         />
                     </DeckTagWritableContext>
                 )}
             </div>
+            {actions !== undefined && (
+                <DeckTagManager deck={open} actions={actions} open={managing} onClose={() => setManaging(false)} />
+            )}
         </div>
     );
 }

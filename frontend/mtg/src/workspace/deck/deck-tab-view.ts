@@ -7,6 +7,8 @@ import { DECK_GROUPINGS, DECK_SORTS } from "src/utils/deck-grouping";
 import type { DeckGrouping, DeckSort } from "src/utils/deck-grouping";
 import { DECK_TILE_SIZES, DECK_VIEWS } from "src/utils/deck-view-settings";
 import type { DeckTileSize, DeckView } from "src/utils/deck-view-settings";
+import { hasChosenTag } from "src/workspace/tag-filter";
+import type { TagFilter } from "src/workspace/tag-filter";
 
 /** What the URL of a cards Tab carries, in the words of the Classic layout; absent means not chosen */
 export type DeckTabView = {
@@ -99,6 +101,8 @@ export type DeckFilter = {
     query: string;
     /** The cards of a remark, `null` for none */
     focus: CardFocus | null;
+    /** The chosen tags, which all Tabs of the deck share; every card where absent */
+    tags?: TagFilter;
 };
 
 /**
@@ -110,10 +114,11 @@ export type DeckFilter = {
  * @returns the Deck entries that are left
  */
 export function shownCards(cards: Array<DeckCardResponse>, filter: DeckFilter): Array<DeckCardResponse> {
-    const { zones, focus } = filter;
+    const { zones, focus, tags = [] } = filter;
     const needle = filter.query.trim().toLocaleLowerCase();
     return cards.filter((entry) => {
         if (zones !== undefined && !zones.includes(entry.zone)) return false;
+        if (!hasChosenTag(entry.tags, tags)) return false;
         const name = entry.card?.name;
         if (needle !== "" && name?.toLocaleLowerCase().includes(needle) !== true) return false;
         if (focus === null) return true;

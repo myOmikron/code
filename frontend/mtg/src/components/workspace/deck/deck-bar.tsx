@@ -1,7 +1,6 @@
 import {
     ArrowUturnLeftIcon,
     ArrowUturnRightIcon,
-    FunnelIcon,
     MagnifyingGlassIcon,
     PlusIcon,
     TagIcon,
@@ -19,6 +18,9 @@ import type { DeckArrangeProps } from "src/components/workspace/deck/deck-arrang
 import { DeckLegalityMenu } from "src/components/workspace/deck/deck-legality-menu";
 import type { DeckActions } from "src/components/workspace/deck/use-deck-actions";
 import type { DeckReading } from "src/components/workspace/deck/use-deck-reading";
+import { FilterChip } from "src/components/workspace/filter-chip";
+import { TagFilterChip } from "src/components/workspace/tags/tag-filter-chip";
+import type { TagFiltering } from "src/components/workspace/tags/use-tag-filter";
 import type { CardFocus } from "src/utils/card-focus";
 import type { OpenDeck } from "src/workspace/deck/deck-store";
 
@@ -54,6 +56,8 @@ export type DeckBarProps = {
     focus: CardFocus | null;
     /** Narrows the Tab to the cards of a remark, `null` shows all again */
     onFocus: (focus: CardFocus | null) => void;
+    /** The tags whose cards show, in all Tabs of the deck */
+    filtering: TagFiltering;
     /** Opens the card search */
     onAdd: () => void;
     /** Opens the house rules */
@@ -118,6 +122,7 @@ export function DeckBar({
     search,
     focus,
     onFocus,
+    filtering,
     onAdd,
     onEditRuleZero,
     onManageTags,
@@ -216,17 +221,14 @@ export function DeckBar({
                 </span>
             </div>
 
-            {focus !== null && (
-                <div className={"flex items-center gap-2"}>
-                    <span
-                        className={
-                            "flex min-w-0 items-center gap-1.5 rounded-(--radius-pill) bg-(--color-brand-500)/10 px-2.5 py-1 text-xs font-medium text-(--color-brand-700) ring-1 ring-(--color-brand-600)/20 dark:text-(--color-brand-300) dark:ring-(--color-brand-400)/25"
-                        }
-                    >
-                        <FunnelIcon className={"size-4 shrink-0"} />
-                        <span className={"truncate"}>{focus.label}</span>
-                    </span>
-                    <IconButton label={t("button.clear-card-filter")} icon={XMarkIcon} onClick={() => onFocus(null)} />
+            {(focus !== null || filtering.chosen.length > 0) && (
+                <div className={"flex flex-wrap items-center gap-2"}>
+                    {focus !== null && (
+                        <FilterChip clearLabel={t("button.clear-card-filter")} onClear={() => onFocus(null)}>
+                            <span className={"truncate"}>{focus.label}</span>
+                        </FilterChip>
+                    )}
+                    <TagFilterChip filtering={filtering} tags={open.tags} />
                 </div>
             )}
 

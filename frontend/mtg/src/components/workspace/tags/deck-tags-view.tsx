@@ -1,11 +1,13 @@
-import { Strong, Text } from "components";
+import { Button } from "components";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { DeckTagResponse } from "src/api/generated";
-import { DeckTagMarker } from "src/components/deck-tag-marker";
 import { useDeckActions } from "src/components/workspace/deck/use-deck-actions";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
-import { TabTagsManager } from "src/components/workspace/tags/tab-tags-manager";
+import { DeckTagManager } from "src/components/workspace/tags/deck-tag-manager";
+import { TagFilterList } from "src/components/workspace/tags/tag-filter-list";
 import { useTagEditing } from "src/components/workspace/tags/use-tag-editing";
+import { useTagFilter } from "src/components/workspace/tags/use-tag-filter";
+import { tagCounts } from "src/workspace/tag-filter";
 
 /** The properties for {@link DeckTagsView} */
 export type DeckTagsViewProps = {
@@ -14,52 +16,44 @@ export type DeckTagsViewProps = {
 };
 
 /**
- * The tags of a deck: to change for whoever may, to look at for the others
+ * The tags of a deck with their numbers of cards, which filter its cards Tabs; the way to change
+ * the tags is there for whoever may
  *
  * @returns the tags
  */
 export function DeckTagsView({ open }: DeckTagsViewProps) {
-    const { cards, deck, ref, rights, tags } = open;
+    const { cards, ref, tags } = open;
+    const [t] = useTranslation("deck");
     const actions = useDeckActions(open);
-    const editing = useTagEditing(ref);
-    if (actions === null) return <TagList tags={tags} cards={cards} />;
+    const filtering = useTagFilter(ref, tags);
+    const { manager } = useTagEditing(ref);
+    const [managing, setManaging] = useState(false);
+    const counts = useMemo(() => tagCounts(cards), [cards]);
     return (
-        <TabTagsManager
-            name={deck.name}
-            editing={editing}
-            tags={tags}
-            scope={rights.globalTags ? "both" : "local"}
-            onCreate={actions.createTags}
-            onUpdate={actions.updateTag}
-            onDelete={actions.deleteTag}
-        />
-    );
-}
-
-/** The properties for {@link TagList} */
-type TagListProps = Pick<ReadyDeck, "cards" | "tags">;
-
-/**
- * The tags of a deck the reader only looks at, with how many of its cards carry each
- *
- * @returns the list
- */
-function TagList({ tags, cards }: TagListProps) {
-    const [t] = useTranslation("workspace-cards");
-    if (tags.length === 0) return <Text>{t("description.deck-without-tags")}</Text>;
-    const copies = (tag: DeckTagResponse) =>
-        cards.filter((card) => card.tags.includes(tag.uuid)).reduce((sum, card) => sum + card.quantity, 0);
-    return (
-        <ul className={"flex flex-col divide-y divide-zinc-950/5 dark:divide-white/10"}>
-            {tags.map((tag) => (
-                <li key={tag.uuid} className={"flex items-center gap-3 py-2"}>
-                    <DeckTagMarker color={tag.color} icon={tag.icon} size={"md"} />
-                    <Strong className={"min-w-0 flex-1 truncate"}>{tag.name}</Strong>
-                    <Text className={"text-xs! tabular-nums"}>
-                        {t("description.deck-count", { count: copies(tag) })}
-                    </Text>
-                </li>
-            ))}
-        </ul>
+        <>
+            <TagFilterList
+                groups={[
+                    { heading: t("label.tag-scope-deck"), tags: tags.filter((tag) => tag.deck != null) },
+                    { heading: t("label.tag-scope-global"), tags: tags.filter((tag) => tag.deck == null) },
+                ]}
+                counts={counts}
+                filtering={filtering}
+            >
+                {actions !== null && (
+                    <Button outline onClick={() => setManaging(true)}>
+                        {t("button.manage-tags")}
+                    </Button>
+                )}
+            </TagFilterList>
+            {actions !== null && (
+                <DeckTagManager
+                    deck={open}
+                    actions={actions}
+                    open={managing}
+                    onClose={() => setManaging(false)}
+                    onEditing={manager.onEditing}
+                />
+            )}
+        </>
     );
 }

@@ -31,6 +31,8 @@ import { firstArrangement } from "src/workspace/saved-workspace";
 import type { Actives, SavedWorkspace, StartingBlock, SubjectInfo, TabView } from "src/workspace/saved-workspace";
 import { sameSubject, subjectKey } from "src/workspace/subjects";
 import type { SubjectKind, SubjectRef } from "src/workspace/subjects";
+import { tagFilterOf, withTagToggled, withoutTagFilters } from "src/workspace/tag-filter";
+import type { TagFilter, TagFilters } from "src/workspace/tag-filter";
 
 /** The part of a building block the store works with */
 export type StoreBlock = StartingBlock & {
@@ -93,6 +95,8 @@ export type WorkspaceState = {
     actives: Actives;
     /** What is known about decks and collections, by {@link subjectKey} */
     subjects: Record<string, SubjectInfo>;
+    /** The tags whose cards show, by deck and collection; never stored, so that a reload shows every card */
+    tagFilters: TagFilters;
     /** Whether a close or a move can be undone */
     canUndo: boolean;
     /** The Tabs with unsaved input a pending close would lose, `null` while nothing is asked */
@@ -244,6 +248,7 @@ export class WorkspaceStore {
             arrangement: saved?.arrangement ?? firstArrangement(options.blocks, () => this.newId()),
             actives: saved?.actives ?? { deck: null, collection: null, last: null },
             subjects: saved?.subjects ?? {},
+            tagFilters: {},
             canUndo: false,
             asking: null,
             cover: null,
@@ -997,6 +1002,36 @@ export class WorkspaceStore {
     }
 
     /**
+     * The tags all cards Tabs of a deck or collection are narrowed to
+     *
+     * @param ref the deck or collection
+     *
+     * @returns the chosen tags, the same object until they change
+     */
+    tagFilterOf(ref: SubjectRef): TagFilter {
+        return tagFilterOf(this.state.tagFilters, ref);
+    }
+
+    /**
+     * Narrows the cards Tabs of a deck or collection to a tag as well, or takes it out of the filter
+     *
+     * @param ref the deck or collection
+     * @param tag the tag, or `UNTAGGED` for the cards without one
+     */
+    toggleTagFilter(ref: SubjectRef, tag: string) {
+        this.commit({ tagFilters: withTagToggled(this.state.tagFilters, ref, tag) });
+    }
+
+    /**
+     * Has the cards Tabs of a deck or collection show the cards of every tag again
+     *
+     * @param ref the deck or collection
+     */
+    clearTagFilter(ref: SubjectRef) {
+        this.commit({ tagFilters: withoutTagFilters(this.state.tagFilters, [ref]) });
+    }
+
+    /**
      * Drops the bound Tabs of decks and collections that are deleted or no longer accessible
      *
      * @param refs the decks and collections
@@ -1010,6 +1045,7 @@ export class WorkspaceStore {
             for (const tab of Object.values(arrangement.tabs)) if (isGone(tab.subject)) this.gone.add(tab.id);
         }
         const dropped = Object.values(this.state.arrangement.tabs).filter((tab) => this.gone.has(tab.id));
+        this.commit({ tagFilters: withoutTagFilters(this.state.tagFilters, refs) });
         const { actives } = this.state;
         if (isGone(actives.deck) || isGone(actives.collection)) {
             this.commit({
