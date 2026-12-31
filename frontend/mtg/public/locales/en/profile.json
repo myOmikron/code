@@ -36,7 +36,7 @@
         "rename-passkey": "Only you see this name. It tells your devices apart in this list.",
         "theme": "“Match system” follows your device's setting and changes along with it.",
         "tournament-pushes": "For example when a round is paired, with your table and seat. Applies to all your devices.",
-        "surface": "One page at a time, or tabs you arrange yourself on this device."
+        "surface": "One page at a time, or Tabs you arrange yourself. Applies to this device only."
     },
     "error": {
         "aborted": "Cancelled. Press \"Add this device\" again and confirm your device's prompt.",

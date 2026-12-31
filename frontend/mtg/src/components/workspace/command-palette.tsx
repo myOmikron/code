@@ -1,6 +1,7 @@
 import {
     ArrowLeftStartOnRectangleIcon,
     ArrowPathIcon,
+    ArrowsRightLeftIcon,
     ArrowUturnLeftIcon,
     DocumentDuplicateIcon,
     MagnifyingGlassIcon,
@@ -19,6 +20,7 @@ import { useTranslation } from "react-i18next";
 import { Role } from "src/api/generated";
 import { useKnownDecks } from "src/components/workspace/use-known-decks";
 import { useBlockContext, useOpenPlace, useWorkspace, useWorkspaceState } from "src/context/workspace-context";
+import { chooseSurface } from "src/utils/surface";
 import { BLOCKS } from "src/workspace/blocks";
 import { isOffered } from "src/workspace/building-block";
 import { matchCommands } from "src/workspace/commands";
@@ -93,6 +95,8 @@ function useCommands(): Array<Command> {
         { label: t("label.dating"), to: "/dating" as const },
         { label: t("label.profile-settings"), to: "/profile" as const },
         ...(account.role === Role.Admin ? [{ label: t("label.admin"), to: "/admin" as const }] : []),
+        { label: tg("button.imprint"), to: "/legal" as const },
+        { label: tg("button.privacy"), to: "/privacy" as const },
     ];
 
     return [
@@ -158,6 +162,13 @@ function useCommands(): Array<Command> {
             label: t("button.reset-layout"),
             icon: ArrowPathIcon,
             run: () => store.reset(),
+        },
+        {
+            id: "surface",
+            group: t("heading.actions"),
+            label: t("button.to-classic-layout"),
+            icon: ArrowsRightLeftIcon,
+            run: () => chooseSurface("classic"),
         },
         {
             id: "logout",

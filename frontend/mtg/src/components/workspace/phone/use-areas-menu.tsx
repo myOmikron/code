@@ -1,6 +1,7 @@
 import {
     ArrowLeftStartOnRectangleIcon,
     ArrowPathIcon,
+    ArrowsRightLeftIcon,
     ArrowUturnLeftIcon,
     BugAntIcon,
     CameraIcon,
@@ -8,7 +9,9 @@ import {
     FireIcon,
     GlobeAltIcon,
     HeartIcon,
+    LockClosedIcon,
     QuestionMarkCircleIcon,
+    ScaleIcon,
     ShieldCheckIcon,
     UserIcon,
 } from "@heroicons/react/16/solid";
@@ -18,6 +21,7 @@ import { Role } from "src/api/generated";
 import type { ContextMenuSection } from "src/components/context-menu";
 import { useNavBadges } from "src/components/workspace/use-nav-badges";
 import { useWorkspace, useWorkspaceState } from "src/context/workspace-context";
+import { chooseSurface } from "src/utils/surface";
 import { BLOCKS } from "src/workspace/blocks";
 
 const ENTRIES = BLOCKS.filter((block) => block.navigation !== undefined && block.navigation.bar !== true).sort(
@@ -116,6 +120,12 @@ export function useAreasMenu({ onHelp, onReport }: AreasMenuOptions): Array<Cont
             key: "layout",
             items: [
                 {
+                    key: "classic",
+                    label: t("button.to-classic-layout"),
+                    icon: <ArrowsRightLeftIcon />,
+                    onSelect: () => chooseSurface("classic"),
+                },
+                {
                     key: "undo",
                     label: t("button.undo-layout"),
                     icon: <ArrowUturnLeftIcon />,
@@ -147,6 +157,18 @@ export function useAreasMenu({ onHelp, onReport }: AreasMenuOptions): Array<Cont
                     onSelect: onHelp,
                 },
                 { key: "report", label: tg("button.report-bug"), icon: <BugAntIcon />, onSelect: onReport },
+                {
+                    key: "imprint",
+                    label: tg("button.imprint"),
+                    icon: <ScaleIcon />,
+                    onSelect: () => void navigate({ to: "/legal" }),
+                },
+                {
+                    key: "privacy",
+                    label: tg("button.privacy"),
+                    icon: <LockClosedIcon />,
+                    onSelect: () => void navigate({ to: "/privacy" }),
+                },
                 {
                     key: "logout",
                     label: t("button.logout"),

@@ -1,9 +1,7 @@
 import { ArrowUturnLeftIcon } from "@heroicons/react/20/solid";
 import { useTranslation } from "react-i18next";
 import { useWorkspace, useWorkspaceState } from "src/context/workspace-context";
-
-/** The pages that are sized to the whole window and have a way out of their own */
-const WHOLE_WINDOW = ["/scan/live", "/game-utils/life-tracker", "/auth"];
+import { takesWholeWindow } from "src/workspace/whole-window";
 
 /**
  * The way back from a Classic page to the Workspace under it. It stands outside the page, so it
@@ -16,7 +14,7 @@ export function ClassicReturn() {
     const { url } = useWorkspace();
     const cover = useWorkspaceState((state) => state.cover);
 
-    if (cover === null || WHOLE_WINDOW.some((prefix) => cover.startsWith(prefix))) return null;
+    if (cover === null || takesWholeWindow(cover)) return null;
     return (
         <div
             className={

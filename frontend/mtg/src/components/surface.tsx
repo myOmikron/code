@@ -1,6 +1,6 @@
-import { RouterProvider } from "@tanstack/react-router";
+import type { RouterHistory } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useSyncExternalStore } from "react";
-import type { AppRouter } from "src/router";
+import { ClassicLayout } from "src/components/classic-layout";
 import { forgetTabGames } from "src/utils/goldfish-tab-games";
 import { currentSurface, subscribeSurface } from "src/utils/surface";
 
@@ -10,8 +10,8 @@ const WorkspaceGate = lazy(async () => ({
 
 /** The properties for {@link Surface} */
 export type SurfaceProps = {
-    /** The router of the Classic pages */
-    router: AppRouter;
+    /** The browser's history, which both surfaces write */
+    history: RouterHistory;
 };
 
 /**
@@ -19,7 +19,7 @@ export type SurfaceProps = {
  *
  * @returns the Classic layout, or the Workspace for whoever is logged in
  */
-export function Surface({ router }: SurfaceProps) {
+export function Surface({ history }: SurfaceProps) {
     const surface = useSyncExternalStore(subscribeSurface, currentSurface);
     useEffect(
         () =>
@@ -28,10 +28,10 @@ export function Surface({ router }: SurfaceProps) {
             }),
         [],
     );
-    if (surface === "classic") return <RouterProvider router={router} />;
+    if (surface === "classic") return <ClassicLayout history={history} />;
     return (
         <Suspense>
-            <WorkspaceGate router={router} />
+            <WorkspaceGate history={history} />
         </Suspense>
     );
 }

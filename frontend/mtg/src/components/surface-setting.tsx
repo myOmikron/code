@@ -9,17 +9,16 @@ import {
 } from "components";
 import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { chooseSurface, currentSurface, subscribeSurface, SURFACE_OFFERED } from "src/utils/surface";
+import { chooseSurface, currentSurface, subscribeSurface } from "src/utils/surface";
 
 /**
  * The choice between the Classic layout and the Workspace
  *
- * @returns the field, or nothing while the Workspace is not offered
+ * @returns the field
  */
 export function SurfaceSetting() {
     const [t] = useTranslation("profile");
     const surface = useSyncExternalStore(subscribeSurface, currentSurface);
-    if (!SURFACE_OFFERED) return null;
     return (
         <HorizontalField>
             <Label>{t("label.surface")}</Label>

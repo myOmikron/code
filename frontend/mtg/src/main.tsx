@@ -63,9 +63,9 @@ import { purgeDinov2Leftovers } from "src/scanner/dinov2-purge";
 
 void purgeDinov2Leftovers();
 
-import { createAppRouter } from "src/router";
+import { createBrowserHistory } from "@tanstack/react-router";
 
-const router = createAppRouter();
+const history = createBrowserHistory();
 
 // One client for every graph query (see `use-graph-query.ts`). Defaults
 // reproduce what the hand-rolled hook used to do by hand: no retry (a failed
@@ -89,7 +89,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <ToastContainer position={"bottom-right"} toastClassName={"toast-message"} closeOnClick={true} />
         <QueryClientProvider client={queryClient}>
             <WizardFieldTypesProvider types={wizardFieldTypes} icons={wizardIcons} accent={"lime"}>
-                <Surface router={router} />
+                <Surface history={history} />
             </WizardFieldTypesProvider>
         </QueryClientProvider>
     </StrictMode>,
