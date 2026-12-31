@@ -165,6 +165,7 @@ import type {
     MyTournamentsResponse,
     NameAccountRequest,
     OfferTournamentHandover200Response,
+    OracleTagsResponse,
     PairTournamentRound200Response,
     PhysicalDeckResponse,
     PriceHistoryResponse,
@@ -1131,6 +1132,13 @@ export interface GetMyTournamentMatchRequest {
      * 
      */
     tournament: string;
+}
+
+export interface GetOracleTagsRequest {
+    /**
+     * 
+     */
+    printing: string;
 }
 
 export interface GetPhysicalDeckRequest {
@@ -8109,6 +8117,53 @@ export class DefaultApi extends runtime.BaseAPI {
      */
     async getMyTournaments(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<MyTournamentsResponse> {
         const response = await this.getMyTournamentsRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for getOracleTags without sending the request
+     */
+    async getOracleTagsRequestOpts(requestParameters: GetOracleTagsRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['printing'] == null) {
+            throw new runtime.RequiredError(
+                'printing',
+                'Required parameter "printing" was null or undefined when calling getOracleTags().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/api/frontend/v1/printings/{printing}/oracle-tags`;
+        urlPath = urlPath.replace('{printing}', encodeURIComponent(String(requestParameters['printing'])));
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * What the card on a printing does, as the Scryfall Tagger project tags it  The rarest tag comes first. Open to anybody, since shared decks and collections show card details without a login. An empty list is the answer for a printing the catalog does not know and for a card without tags.
+     * What the card on a printing does, as the Scryfall Tagger project tags it
+     */
+    async getOracleTagsRaw(requestParameters: GetOracleTagsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OracleTagsResponse>> {
+        const requestOptions = await this.getOracleTagsRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response);
+    }
+
+    /**
+     * What the card on a printing does, as the Scryfall Tagger project tags it  The rarest tag comes first. Open to anybody, since shared decks and collections show card details without a login. An empty list is the answer for a printing the catalog does not know and for a card without tags.
+     * What the card on a printing does, as the Scryfall Tagger project tags it
+     */
+    async getOracleTags(requestParameters: GetOracleTagsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OracleTagsResponse> {
+        const response = await this.getOracleTagsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

@@ -9,6 +9,7 @@ The syntax is a *subset* of Scryfall's, bounded by what the Card node stores:
 
 - text: `t:`/`type:`, `o:`/`oracle:`, bare words and quoted strings (name)
 - keywords: `kw:`/`keyword:`
+- Tagger tags: `otag:`/`oracletag:`/`function:`, the tags below one included
 - enums: `r:`/`rarity:`, `s:`/`set:`/`e:`, `is:` flags, `banned:` format
 - numbers: `mv`/`cmc`, `eur`, `usd`, `pow`/`power`, `tou`/`toughness`, `year`,
   each with `:` `=` `<` `<=` `>` `>=`
@@ -115,11 +116,14 @@ _IS_FLAGS = {
     "unreleased": "coalesce(c.unreleased, false)",
 }
 
+_TAG_KEYS = frozenset({"otag", "oracletag", "function"})
+
 # Every key `_term` dispatches on; a term with any other key is dropped by
 # the compiler rather than rejected — see the module docstring.
 _KNOWN_KEYS = (
     frozenset(_TEXT_FIELDS)
     | frozenset(_NUMERIC_FIELDS)
+    | _TAG_KEYS
     | {"kw", "keyword", "r", "rarity", "s", "set", "e", "year", "is", "banned"}
 )
 
@@ -306,6 +310,14 @@ class _Compiler:
         if key in ("kw", "keyword"):
             self._exact_only(token)
             return f"any(k IN c.keywords WHERE toLower(k) = toLower({self._bind(value)}))"
+
+        if key in _TAG_KEYS:
+            self._exact_only(token)
+            slug = self._bind("-".join(value.lower().split()))
+            return (
+                "EXISTS { MATCH (c)-[:TAGGED]->(:Tag)<-[:PARENT_OF*0..]-"
+                f"(:Tag {{slug: {slug}}}) }}"
+            )
 
         if key in ("r", "rarity"):
             self._exact_only(token)

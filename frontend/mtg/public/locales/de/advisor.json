@@ -196,7 +196,7 @@
         "off-theme": "{{share}} % der Vorschläge lesen sich als „{{theme}}“, ein Thema, das dein Deck nicht spielt. Beliebte Karten für diesen Commander sind nicht zwangsläufig die richtigen für deinen Bau.",
         "partial-coverage": "{{amount}} Karten konnten nicht aufgelöst werden und fehlen in dieser Analyse.",
         "plateau": "Keine Änderung verbessert das Deck noch deutlich.",
-        "pool-query": "Nur Karten, die dieser Suche entsprechen, werden vorgeschlagen, z. B. eur<5, -t:artifact, set:one, year>=2020, r:rare, is:creature. Standardländer bleiben immer verfügbar. Felder, die der Graph nicht kennt (z. B. order: oder legal:), werden ignoriert. Set und Jahr beziehen sich auf das gespeicherte Printing einer Karte, nicht auf jedes je erschienene.",
+        "pool-query": "Nur Karten, die dieser Suche entsprechen, werden vorgeschlagen, z. B. eur<5, -t:artifact, set:one, year>=2020, r:rare, is:creature, otag:ramp. Standardländer bleiben immer verfügbar. Felder, die der Graph nicht kennt (z. B. order: oder legal:), werden ignoriert. Set und Jahr beziehen sich auf das gespeicherte Printing einer Karte, nicht auf jedes je erschienene.",
         "quotas": "Wie viele Karten jede Rolle füllen. Die Zielkorridore sind Vorschläge: zieh sie dorthin, wo dein Deck sie haben will.",
         "replace": "Was an dieser Stelle Ähnliches leistet. Ein Klick auf das Tauschsymbol nimmt die Karte raus und legt die gewählte rein.",
         "replace-none": "Keine Alternativen gefunden.",

@@ -114,6 +114,7 @@ All URIs are relative to *http://localhost*
 | [**getMyTournamentDeck**](DefaultApi.md#getmytournamentdeck) | **GET** /api/frontend/v1/tournaments/{tournament}/deck | The logged-in Account\&#39;s own Registered deck in a Tournament it plays in |
 | [**getMyTournamentMatch**](DefaultApi.md#getmytournamentmatch) | **GET** /api/frontend/v1/tournaments/{tournament}/my-match | The reader\&#39;s Match in the running Round of a Tournament, with the round timer |
 | [**getMyTournaments**](DefaultApi.md#getmytournaments) | **GET** /api/frontend/v1/tournaments/mine | The Tournaments the logged-in Account organizes and the ones it plays in |
+| [**getOracleTags**](DefaultApi.md#getoracletags) | **GET** /api/frontend/v1/printings/{printing}/oracle-tags | What the card on a printing does, as the Scryfall Tagger project tags it |
 | [**getPendingOidcLogin**](DefaultApi.md#getpendingoidclogin) | **GET** /api/frontend/v1/auth/oidc/pending | The session\&#39;s OIDC login waiting for its username step |
 | [**getPhysicalDeck**](DefaultApi.md#getphysicaldeck) | **GET** /api/frontend/v1/decks/{deck}/physical-deck | What lies in the Physical deck: real cards and Proxies |
 | [**getPriceHistory**](DefaultApi.md#getpricehistory) | **GET** /api/frontend/v1/printings/{printing}/price-history | What a card has cost over time |
@@ -7949,6 +7950,76 @@ This endpoint does not need any parameter.
 ### Return type
 
 [**MyTournamentsResponse**](MyTournamentsResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** |  |  -  |
+| **400** |  |  -  |
+| **500** |  |  -  |
+| **401** |  |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## getOracleTags
+
+> OracleTagsResponse getOracleTags(printing)
+
+What the card on a printing does, as the Scryfall Tagger project tags it
+
+What the card on a printing does, as the Scryfall Tagger project tags it  The rarest tag comes first. Open to anybody, since shared decks and collections show card details without a login. An empty list is the answer for a printing the catalog does not know and for a card without tags.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  DefaultApi,
+} from '';
+import type { GetOracleTagsRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const api = new DefaultApi();
+
+  const body = {
+    // string
+    printing: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+  } satisfies GetOracleTagsRequest;
+
+  try {
+    const data = await api.getOracleTags(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **printing** | `string` |  | [Defaults to `undefined`] |
+
+### Return type
+
+[**OracleTagsResponse**](OracleTagsResponse.md)
 
 ### Authorization
 

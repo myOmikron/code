@@ -52,6 +52,10 @@ _Avoid_: removal, purge
 Changing an Account's username, by the Account itself or by an Admin. The old username is free for anyone at once, and links to the old profile stop working; deck links and sessions are unaffected. No limit on how often. A locked Account cannot Rename itself, but an Admin can Rename it. An Admin's Rename carries a **Rename reason** (required, seen only by Admins) and mails the Account its new username, since Login and recovery both need it; a Rename by the Account itself is not recorded anywhere.
 _Avoid_: display name, nickname
 
+**Oracle tag**:
+What a card does in the words of the Scryfall Tagger community, e.g. `spot-removal`: English, the same for all printings, and arranged in a hierarchy, so a search for one finds the cards of those below it. Taken over by the catalog sync, without design cycles and tags only one card has. Not to be confused with the tags players put on cards themselves.
+_Avoid_: tag (that is a player's own), otag, category
+
 **Sync run**:
 One attempt of the catalog sync or the price guide sync: when it started, how long it took, its outcome (new file read, unchanged, failed) and the error if it failed. Kept for 90 days.
 _Avoid_: job, import

@@ -126,6 +126,16 @@ def test_keywords_match_a_list_element_exactly():
     assert result.predicate == "any(k IN c.keywords WHERE toLower(k) = toLower($pq_0))"
 
 
+def test_oracle_tags_match_the_tag_or_one_below_it():
+    expected = "EXISTS { MATCH (c)-[:TAGGED]->(:Tag)<-[:PARENT_OF*0..]-(:Tag {slug: $pq_0}) }"
+    for key in ("otag", "oracletag", "function"):
+        result = parse_pool_query(f"{key}:sacrifice-outlet")
+        assert result.predicate == expected
+        assert result.params == {"pq_0": "sacrifice-outlet"}
+    assert parse_pool_query('otag:"Sacrifice Outlet"').params == {"pq_0": "sacrifice-outlet"}
+    assert parse_pool_query("-otag:ramp").predicate == f"NOT ({expected})"
+
+
 def test_comparison_operators_are_refused_where_they_mean_nothing():
     with pytest.raises(PoolQueryError, match="does not support"):
         parse_pool_query("t>creature")

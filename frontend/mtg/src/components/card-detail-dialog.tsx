@@ -39,6 +39,8 @@ export type CardDetailDialogProps = {
      * link stays — it leads out of the app rather than pricing the collection.
      */
     prices?: boolean;
+    /** Runs a search for similar cards elsewhere, another dialog opens where it is left out */
+    onSearch?: (query: string) => void;
     /**
      * Anything to put below the card's own data — the form that edits the stack
      * it belongs to, for instance.
@@ -68,6 +70,7 @@ export function CardDetailDialog({
     finish = "Nonfoil",
     details = [],
     prices = true,
+    onSearch,
     children,
     actions,
     onClose,
@@ -87,6 +90,7 @@ export function CardDetailDialog({
                             finish={finish}
                             details={details}
                             prices={prices}
+                            onSearch={onSearch}
                         />
                         {children !== undefined && (
                             <div className={"mt-6 border-t border-zinc-950/10 pt-5 dark:border-white/10"}>

@@ -10174,6 +10174,67 @@
                 }
             }
         },
+        "/api/frontend/v1/printings/{printing}/oracle-tags": {
+            "get": {
+                "summary": "What the card on a printing does, as the Scryfall Tagger project tags it",
+                "description": "What the card on a printing does, as the Scryfall Tagger project tags it\n\nThe rarest tag comes first. Open to anybody, since shared decks and\ncollections show card details without a login. An empty list is the answer\nfor a printing the catalog does not know and for a card without tags.",
+                "operationId": "get_oracle_tags",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "printing",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "style": "simple"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OracleTagsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/frontend/v1/printings/resolve": {
             "post": {
                 "summary": "Place cards in the catalog",
@@ -26327,6 +26388,45 @@
                     "deck_name",
                     "printing",
                     "quantity"
+                ]
+            },
+            "OracleTagResponse": {
+                "description": "One Oracle tag of a card",
+                "type": "object",
+                "properties": {
+                    "description": {
+                        "nullable": true,
+                        "description": "What the tag means, in English, where Tagger says",
+                        "type": "string"
+                    },
+                    "label": {
+                        "description": "The tag's name, in English",
+                        "type": "string"
+                    },
+                    "slug": {
+                        "description": "What `otag:` in a Scryfall search takes",
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "label",
+                    "slug"
+                ]
+            },
+            "OracleTagsResponse": {
+                "description": "The Oracle tags of a card",
+                "type": "object",
+                "properties": {
+                    "tags": {
+                        "description": "The tags, the one on the fewest cards first",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/OracleTagResponse"
+                        }
+                    }
+                },
+                "required": [
+                    "tags"
                 ]
             },
             "OrganizerResponse": {

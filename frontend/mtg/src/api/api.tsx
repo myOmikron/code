@@ -589,6 +589,7 @@ export const Api = {
         // so this is what changing a stack's language picks from — the catalog
         // already holds them all, nothing is fetched from Scryfall for it.
         languages: async (printing: UUID) => handleError(defaultApi.getPrintingLanguages({ printing })),
+        oracleTagsQuietly: (printing: UUID) => defaultApi.getOracleTags({ printing }),
     },
     // Reads are open to anybody and answer 400 for what the reader may not see,
     // so the public ones skip `handleError` like `explore`. The writes answer

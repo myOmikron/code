@@ -10,6 +10,7 @@ pub mod dating;
 pub mod deck;
 pub mod format;
 pub mod mpcfill;
+pub mod oracle_tag;
 pub mod price;
 pub mod printing;
 pub mod push;
