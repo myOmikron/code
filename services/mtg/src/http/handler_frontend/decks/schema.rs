@@ -948,6 +948,15 @@ pub struct SwapDeckCardRequest {
     pub foil: Option<bool>,
 }
 
+/// Copies of a Deck entry to move to another zone
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct MoveDeckCardRequest {
+    /// How many copies move
+    pub quantity: i32,
+    /// The zone they move to
+    pub zone: DeckZone,
+}
+
 /// A decklist to write into a deck
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct ImportDeckCardsRequest {

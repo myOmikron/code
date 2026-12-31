@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { DeckCardResponse, DeckTagResponse, DeckZone } from "src/api/generated";
 import { useDeckLabels } from "src/components/deck-labels";
+import { ToastWithAction, useLedToast } from "src/components/workspace/deck/use-led-toast";
 import { useKeepTab } from "src/context/workspace-context";
 import { canFoil, onlyFoil } from "src/utils/deck-foil";
 import { tagWritable } from "src/utils/deck-rights";
@@ -50,39 +51,6 @@ export type DeckActions = {
     redo: (() => void) | undefined;
 };
 
-/** The properties for {@link ToastWithAction} */
-type ToastWithActionProps = {
-    /** What happened */
-    message: string;
-    /** What the button says */
-    action: string;
-    /** Called once the button was pressed */
-    onAction: () => void;
-};
-
-/**
- * What a toast says, with a button that takes it back
- *
- * @returns the content of the toast
- */
-function ToastWithAction({ message, action, onAction }: ToastWithActionProps) {
-    return (
-        <span className={"flex flex-wrap items-center gap-3"}>
-            {message}
-            <button
-                type={"button"}
-                className={"font-semibold underline underline-offset-2"}
-                onClick={() => {
-                    notify.dismiss();
-                    onAction();
-                }}
-            >
-                {action}
-            </button>
-        </span>
-    );
-}
-
 /**
  * The changes a reader may make to an open deck, for a view to offer
  *
@@ -95,6 +63,7 @@ export function useDeckActions(open: OpenDeck): DeckActions | null {
     const [tg] = useTranslation();
     const labels = useDeckLabels();
     const keep = useKeepTab();
+    const tellLed = useLedToast();
     const { edit, own, rights } = open;
 
     return useMemo(() => {
@@ -104,24 +73,7 @@ export function useDeckActions(open: OpenDeck): DeckActions | null {
                 keep();
                 const outcome = await edit.add(printing, options);
                 if (outcome.kind === "refused") notify.error(t("toast.not-a-commander"));
-                if (outcome.kind !== "led") return outcome.kind;
-                const { joins, partner, entries } = outcome;
-                const { name } = printing;
-                notify.success(
-                    <ToastWithAction
-                        message={
-                            joins !== null
-                                ? tg("toast.joins-commander", { name, commander: joins })
-                                : partner !== null
-                                  ? tg("toast.made-commanders", { first: name, second: partner })
-                                  : tg("toast.made-commander", { name })
-                        }
-                        action={t("button.into-main-deck")}
-                        onAction={() => {
-                            for (const entry of entries) void edit.moveTo(entry, "Main");
-                        }}
-                    />,
-                );
+                if (outcome.kind === "led") tellLed(edit, printing.name, outcome);
                 return outcome.kind;
             },
             setQuantity: (card, quantity) => {
@@ -192,5 +144,5 @@ export function useDeckActions(open: OpenDeck): DeckActions | null {
             redo: own === null ? undefined : () => void own.redo(),
         };
         return actions;
-    }, [edit, own, rights.edit, rights.owner, keep, t, tg]);
+    }, [edit, own, rights.edit, rights.owner, keep, tellLed, t, tg]);
 }

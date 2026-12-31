@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import type { CollectionOverviewResponse, CollectionResponse } from "src/api/generated";
 import { CollectionDialog } from "src/components/collection-dialog";
 import { CollectionTile } from "src/components/collection-tile";
+import type { CollectionTileProps } from "src/components/collection-tile";
 import { ContextMenu, useContextMenu } from "src/components/context-menu";
 import type { ContextMenuSection } from "src/components/context-menu";
 import { PrimaryButton } from "src/components/primary-button";
@@ -23,12 +24,23 @@ import { CollectionRow } from "src/components/workspace/collection/collection-ro
 import { CollectionUnreadable } from "src/components/workspace/collection/collection-unreadable";
 import { TabLoading } from "src/components/workspace/collection/tab-collection-view";
 import { TabScroll } from "src/components/workspace/tab-scroll";
+import { useCollectionTarget } from "src/components/workspace/use-card-drop";
 import { usePageShortcuts, useShortcutHelpOpen } from "src/context/shortcut-help-context";
 import { useOpenPlace, useTabShortcuts, useTabShown, useWorkspaceState } from "src/context/workspace-context";
 import { formatCurrency } from "src/utils/format";
 import { COLLECTIONS_KEY } from "src/workspace/collection/collection-key";
 import { collectionPlace } from "src/workspace/collection/collection-place";
 import { collectionTotalsQuery, collectionsQuery } from "src/workspace/collection/collection-queries";
+
+/**
+ * One collection as a tile that takes cards which are dropped on it
+ *
+ * @returns the tile
+ */
+function DropTile({ selected, ...tile }: CollectionTileProps) {
+    const { over, handlers } = useCollectionTarget(tile.overview.collection);
+    return <CollectionTile {...tile} selected={selected === true || over !== null} drop={handlers} />;
+}
 
 /**
  * The reader's collections. A single click opens a preview of the cards, a double click keeps it.
@@ -190,7 +202,7 @@ export function CollectionsTab() {
                             }
                         >
                             {collections.map((overview) => (
-                                <CollectionTile
+                                <DropTile
                                     key={overview.collection.uuid}
                                     overview={overview}
                                     selected={selected === overview.collection.uuid}

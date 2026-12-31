@@ -1,0 +1,42 @@
+{
+    "button": {
+        "all-copies": "Alle {{copies}} Kopien",
+        "one-copy": "Eine Kopie",
+        "to-collection": "In eine Sammlung legen …",
+        "to-deck": "Zu einem Deck hinzufügen …",
+        "to-other-collection": "In eine andere Sammlung verschieben …",
+        "to-other-deck": "In ein anderes Deck kopieren …"
+    },
+    "description": {
+        "card-kept": "Die Karte bleibt in ihrer Sammlung. Im Deck steht sie danach auf der Liste.",
+        "drop-hint": "Umschalt gedrückt halten für alle {{copies}} Kopien",
+        "drop-hint-all": "Loslassen für alle {{copies}} Kopien",
+        "drop-read-only": "Du darfst dieses Deck nur ansehen",
+        "no-other-collection": "Es gibt keine andere Sammlung.",
+        "no-writable-deck": "Es gibt kein Deck, das du bearbeiten darfst."
+    },
+    "heading": {
+        "to-collection": "In eine Sammlung legen",
+        "to-deck": "Zu einem Deck hinzufügen",
+        "to-other-collection": "In eine andere Sammlung verschieben",
+        "to-other-deck": "In ein anderes Deck kopieren"
+    },
+    "label": {
+        "all-to-zone": "Alle {{copies}} Kopien verschieben nach",
+        "copies": "Wie viele Kopien",
+        "one-to-zone": "Eine Kopie verschieben nach",
+        "read-only": "Nur zum Ansehen",
+        "search-decks": "Deck suchen"
+    },
+    "toast": {
+        "copies-doubled": "{{name}} liegt jetzt in beiden Sammlungen, weil die Karte nicht aus der alten entfernt werden konnte. Entferne sie dort von Hand.",
+        "deck-unreadable": "„{{place}}“ lässt sich gerade nicht laden.",
+        "moved-to-collection": "{{copies}}× {{name}} in „{{place}}“ verschoben",
+        "moved-to-zone": "{{copies}}× {{name}} verschoben: {{zone}}",
+        "not-a-card-link": "Das war kein Scryfall-Kartenlink.",
+        "put-into-collection": "{{name}} in „{{place}}“ eingeräumt",
+        "put-into-deck": "{{copies}}× {{name}} zu „{{place}}“ hinzugefügt",
+        "unknown-card-link": "Diese Karte kennt Scryfall nicht.",
+        "zone-refused": "{{name}} passt nicht in diese Zone: {{zone}}"
+    }
+}

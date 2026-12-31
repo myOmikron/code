@@ -26,6 +26,7 @@ import {
     assignTag,
     changeEntry,
     dropTag,
+    moveCopies,
     putEntry,
     recordChange,
     setSettings,
@@ -74,8 +75,10 @@ export type EditActions = {
     setQuantity: (entry: string, quantity: number) => Promise<boolean>;
     /** Removes a Deck entry */
     remove: (entry: string) => Promise<boolean>;
-    /** Moves a Deck entry to another zone */
-    moveTo: (entry: string, zone: DeckZone) => Promise<MoveOutcome>;
+    /** Moves a Deck entry to another zone, all of its copies unless told how many */
+    moveTo: (entry: string, zone: DeckZone, quantity?: number) => Promise<MoveOutcome>;
+    /** Whether the format has room for a card in a zone, which only the command zone is strict about */
+    fits: (printing: string, zone: DeckZone) => Promise<boolean>;
     /** Changes the finish */
     setFoil: (entry: string, foil: boolean) => Promise<boolean>;
     /** Changes the printing */
@@ -233,7 +236,8 @@ export class DeckStore {
                 this.putCopies({ printing, quantity, zone, foil, card, tags }),
             setQuantity: (entry, quantity) => this.change(entry, { quantity }),
             remove: (entry) => this.change(entry, { quantity: 0 }),
-            moveTo: (entry, zone) => this.moveTo(entry, zone),
+            moveTo: (entry, zone, quantity) => this.moveTo(entry, zone, quantity),
+            fits: async (printing, zone) => this.fits(printing, zone),
             setFoil: (entry, foil) => this.change(entry, { foil }),
             setPrinting: (entry, printing) =>
                 this.change(entry, { printing: printing.id, card: catalogCard(printing) }),
@@ -651,22 +655,75 @@ export class DeckStore {
     }
 
     /**
+     * Whether a card may go into a zone of the deck
+     *
+     * @param id the printing
+     * @param zone the zone
+     *
+     * @returns whether the format has the zone and, in Commander, the card can lead from it; only
+     *   that has to be looked up
+     */
+    private fits(id: string, zone: DeckZone): boolean | Promise<boolean> {
+        if (this.state.status !== "ready" || this.state.deck.format !== "commander") return true;
+        if (zone === "Side") return false;
+        if (zone !== "Commander") return true;
+        return this.options.catalog.resolve([id]).then((found) => {
+            const printing = found.get(id);
+            return printing !== undefined && canBeCommander(printing);
+        });
+    }
+
+    /**
      * Moves a Deck entry to another zone, where the format has it
      *
      * @param entry the Deck entry
      * @param zone the zone
+     * @param quantity how many copies, all of them when left out
      *
      * @returns what became of it
      */
-    private async moveTo(entry: string, zone: DeckZone): Promise<MoveOutcome> {
+    private async moveTo(entry: string, zone: DeckZone, quantity = Infinity): Promise<MoveOutcome> {
         if (this.state.status !== "ready") return "failed";
-        if (this.state.deck.format === "commander" && zone === "Side") return "refused";
-        if (this.state.deck.format === "commander" && zone === "Commander") {
-            const id = this.state.cards.find((candidate) => candidate.uuid === this.real(entry))?.printing;
-            const printing = id === undefined ? undefined : (await this.options.catalog.resolve([id])).get(id);
-            if (printing === undefined || !canBeCommander(printing)) return "refused";
-        }
-        return (await this.change(entry, { zone })) ? "moved" : "failed";
+        const going = this.state.cards.find((candidate) => candidate.uuid === this.real(entry));
+        if (going === undefined) return "failed";
+        const fits = this.fits(going.printing, zone);
+        if (!(typeof fits === "boolean" ? fits : await fits)) return "refused";
+        const written = await (quantity < going.quantity
+            ? this.moveSome(entry, zone, quantity)
+            : this.change(entry, { zone }));
+        return written ? "moved" : "failed";
+    }
+
+    /**
+     * Moves some copies of a Deck entry to another zone as one Deck change
+     *
+     * @param entry the Deck entry
+     * @param zone the zone
+     * @param quantity how many copies, fewer than it holds
+     *
+     * @returns whether it was written
+     */
+    private moveSome(entry: string, zone: DeckZone, quantity: number): Promise<boolean> {
+        const uuid = `new:${++this.temporary}`;
+        return this.enqueue(
+            (content) => {
+                const next = moveCopies(content, this.real(entry), { zone, quantity, uuid });
+                return next === content ? content : recordChange(next);
+            },
+            async (writes) => {
+                const going = this.written()?.cards.find((candidate) => candidate.uuid === this.real(entry));
+                const answer = await writes.move(this.filedAs(entry), { zone, quantity });
+                this.filed.set(uuid, answer.uuid);
+                if (going === undefined) return undefined;
+                const left = going.quantity - quantity;
+                return (content: DeckContent) => {
+                    const onto = content.cards.find((candidate) => candidate.uuid === answer.uuid);
+                    const tags = [...new Set([...(onto?.tags ?? []), ...going.tags])];
+                    const rest = changeEntry(content, going.uuid, { quantity: left });
+                    return recordChange(putEntry(rest, { ...answer, card: going.card, tags }));
+                };
+            },
+        );
     }
 
     /**

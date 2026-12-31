@@ -12,6 +12,7 @@ import { unitPrice } from "src/components/card-view";
 import { CONTEXT_MENU_TARGET, contextMenuTrigger } from "src/components/context-menu";
 import { MarketPrice } from "src/components/market-price";
 import type { CardViewProps } from "src/components/card-view";
+import { pointerCard } from "src/utils/use-pointer-card";
 import { usePreloadImages } from "src/utils/use-preload-image";
 import { artworkOf } from "src/utils/card-artwork";
 import { useFlippedCards } from "src/utils/use-flipped-cards";
@@ -65,6 +66,7 @@ export function CardViewGrid({
                 return (
                     <li
                         key={entry.uuid}
+                        {...pointerCard(entry.uuid)}
                         onMouseEnter={() => onActivate?.(entry)}
                         className={clsx(
                             "relative",

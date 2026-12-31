@@ -1173,6 +1173,52 @@ impl DeckCard {
         Self::add(&mut *tx, going.deck, coming).await
     }
 
+    /// Move copies of a Deck entry to another zone
+    ///
+    /// All of them move the way [`DeckCard::update`] moves an entry. Some of
+    /// them leave `going` and are added to `zone` the way [`DeckCard::add`]
+    /// adds them, together with the entry's tags, since they say what the card
+    /// is for in this deck. The caller checks that `going` holds enough copies
+    /// and lies in another zone; run it in one transaction to keep the move whole.
+    /// Returns the Deck entry the copies sit in.
+    #[instrument(name = "DeckCard::move_copies", skip(tx))]
+    pub async fn move_copies(
+        tx: &mut Transaction,
+        going: DeckCard,
+        zone: DeckZone,
+        quantity: i32,
+    ) -> Result<DeckCard, rorm::Error> {
+        let onto = DeckEntryKey {
+            zone,
+            ..going.key()
+        };
+        if quantity >= going.quantity {
+            if let Some(alike) = Self::find_alike(&mut *tx, going.deck, onto).await? {
+                return Self::merge_into(&mut *tx, going.uuid, going.quantity, alike).await;
+            }
+            rorm::update(&mut *tx, DeckCardModel)
+                .set(DeckCardModel.zone, zone)
+                .condition(DeckCardModel.uuid.equals(going.uuid.0))
+                .await?;
+            return Ok(DeckCard { zone, ..going });
+        }
+
+        Self::set_quantity(&mut *tx, going.uuid, going.quantity - quantity).await?;
+        let moved = Self::add(
+            &mut *tx,
+            going.deck,
+            DeckCardInsert {
+                printing: going.printing,
+                quantity,
+                zone,
+                foil: going.foil,
+            },
+        )
+        .await?;
+        DeckTag::copy_assignments(&mut *tx, going.uuid, moved.uuid).await?;
+        Ok(moved)
+    }
+
     /// Replace a deck's card list wholesale
     ///
     /// For importing a decklist, not for editing: every Deck entry is deleted

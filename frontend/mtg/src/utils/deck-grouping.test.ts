@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DeckCardResponse, DeckTagResponse } from "src/api/generated";
-import { groupDeck } from "src/utils/deck-grouping";
+import { groupDeck, zoneOfGroup } from "src/utils/deck-grouping";
 import FIXTURE from "src/utils/card-group-keys.fixture.json";
 
 const RAMP: DeckTagResponse = { uuid: "tag-ramp", name: "Ramp", color: "lime", icon: "ramp", deck: null };
@@ -173,6 +173,17 @@ describe("groupDeck against the keys the collection listing files under", () => 
         const filed = new Map(groups.flatMap((group) => group.cards.map((card) => [card.uuid, group.key])));
 
         for (const card of FIXTURE) expect([card.name, filed.get(card.name)]).toStrictEqual([card.name, card[field]]);
+    });
+});
+
+describe("zoneOfGroup", () => {
+    it("knows the zone where a group holds cards of one zone only", () => {
+        expect(zoneOfGroup("creature", "type")).toBe("Main");
+        expect(zoneOfGroup("untagged", "tag")).toBe("Main");
+        expect(zoneOfGroup("zone:Maybe", "type")).toBe("Maybe");
+        expect(zoneOfGroup("Side", "zone")).toBe("Side");
+        expect(zoneOfGroup("3", "mana")).toBeNull();
+        expect(zoneOfGroup("R", "color")).toBeNull();
     });
 });
 

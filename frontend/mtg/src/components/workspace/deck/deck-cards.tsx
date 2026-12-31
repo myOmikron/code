@@ -1,9 +1,10 @@
 import clsx from "clsx";
 import { EmptyState, notify } from "components";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, DragEvent } from "react";
+import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { DeckCardResponse, DeckTagResponse, DeckZone } from "src/api/generated";
+import { ContextMenu } from "src/components/context-menu";
 import type { MenuAt } from "src/components/context-menu";
 import { DeckCardMenu } from "src/components/deck-card-menu";
 import { DeckCardPreview } from "src/components/deck-card-preview";
@@ -12,10 +13,12 @@ import { DeckReplaceDialog } from "src/components/deck-replace-dialog";
 import { DeckRuleZeroDialog } from "src/components/deck-rule-zero-dialog";
 import { useDeckSourcingMenu } from "src/components/deck-sourcing-menu";
 import { DeckViewDialog } from "src/components/deck-view-dialog";
+import { cardDragSource } from "src/components/workspace/card-drag-source";
 import { CardSize } from "src/components/workspace/deck/deck-arrange";
 import type { Arrange } from "src/components/workspace/deck/deck-arrange";
 import { addZoneKey } from "src/components/workspace/deck/deck-add-cards";
 import { DeckBar } from "src/components/workspace/deck/deck-bar";
+import { DeckDropBar } from "src/components/workspace/deck/deck-drop-bar";
 import { DeckEntryDialog } from "src/components/workspace/deck/deck-entry-dialog";
 import { DeckGroups } from "src/components/workspace/deck/deck-groups";
 import type { CardContext } from "src/components/workspace/deck/deck-groups";
@@ -25,15 +28,18 @@ import { DeckTagStrip, KEYED_TAGS } from "src/components/workspace/deck/deck-tag
 import { useDeckActions } from "src/components/workspace/deck/use-deck-actions";
 import { useDeckReading } from "src/components/workspace/deck/use-deck-reading";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
+import { useDeckSendMenu } from "src/components/workspace/deck/use-deck-send-menu";
 import { usePhysicalDeck } from "src/components/workspace/deck/use-physical-deck";
 import { useOpenDeckBlock } from "src/components/workspace/deck/use-open-deck-block";
 import { TabScroll } from "src/components/workspace/tab-scroll";
+import { useCardTarget } from "src/components/workspace/use-card-drop";
 import { usePrinting } from "src/components/workspace/use-printing";
 import { useAccount } from "src/context/account";
 import { DeckDeviationProvider } from "src/context/deck-deviation-context";
 import { DeckTagWritableContext } from "src/context/deck-tag-writable-context";
 import { usePageShortcuts, useShortcutHelpOpen } from "src/context/shortcut-help-context";
 import {
+    useKeepTab,
     usePickCard,
     useTabActive,
     useTabId,
@@ -45,10 +51,9 @@ import {
 import type { CardFocus } from "src/utils/card-focus";
 import { canBeCommander } from "src/utils/commander";
 import { bracketSpeed } from "src/utils/deck-advisor";
-import { DECK_GROUPINGS, groupDeck } from "src/utils/deck-grouping";
+import { DECK_GROUPINGS, groupDeck, zoneOfGroup } from "src/utils/deck-grouping";
 import { tagWritable } from "src/utils/deck-rights";
 import { DECK_VIEWS, useDeckViewSettings } from "src/utils/deck-view-settings";
-import { parseCardUrl, resolveCardUrl } from "src/utils/scryfall";
 import { useCollapsedGroups } from "src/utils/use-collapsed-groups";
 import { useDeckSourcing } from "src/utils/use-deck-sourcing";
 import { useFlippedCards } from "src/utils/use-flipped-cards";
@@ -105,6 +110,7 @@ export function DeckCards({ open }: DeckCardsProps) {
     const tabActive = useTabActive();
     const { store } = useWorkspace();
     const id = useTabId();
+    const keep = useKeepTab();
     const openBlock = useOpenDeckBlock(ref);
     const helpOpen = useShortcutHelpOpen();
 
@@ -118,7 +124,6 @@ export function DeckCards({ open }: DeckCardsProps) {
     const [menu, setMenu] = useState<{ card: string; at: MenuAt } | null>(null);
     const [printingOf, setPrintingOf] = useState<string | null>(null);
     const [replacing, setReplacing] = useState<DeckCardResponse | null>(null);
-    const [dragOver, setDragOver] = useState(false);
     const [barHeight, setBarHeight] = useState(0);
     const root = useRef<HTMLDivElement>(null);
     const bar = useRef<HTMLDivElement>(null);
@@ -151,7 +156,15 @@ export function DeckCards({ open }: DeckCardsProps) {
     const inspected = entryOf(view.card);
     const leader = cards.find((entry) => entry.zone === "Commander") ?? null;
     const menuPrinting = usePrinting(menued?.printing ?? null, menued?.card) ?? null;
-    const quiet = overlay === null && !helpOpen && printingOf === null && replacing === null && inspected === null;
+    const menuZones = zones.filter(
+        (option) =>
+            option !== "Commander" ||
+            menued?.zone === "Commander" ||
+            (menuPrinting !== null && canBeCommander(menuPrinting)),
+    );
+    const send = useDeckSendMenu(open, menuZones);
+    const quiet =
+        overlay === null && !helpOpen && printingOf === null && replacing === null && inspected === null && !send.open;
     const previewed = menued ?? (quiet ? (hovered ?? leader) : null);
 
     const go = (next: Partial<DeckTabView>) => setTail(deckTail({ ...view, ...next }));
@@ -254,24 +267,22 @@ export function DeckCards({ open }: DeckCardsProps) {
         true,
     );
 
-    const takesDrop = (event: DragEvent) => actions !== null && event.dataTransfer.types.includes("text/uri-list");
-    const drop = async (event: DragEvent) => {
-        setDragOver(false);
-        if (!takesDrop(event) || actions === null) return;
-        event.preventDefault();
-        const coordinate = parseCardUrl(event.dataTransfer.getData("text/uri-list").split("\n")[0] ?? "");
-        if (coordinate === null) {
-            notify.error(t("toast.not-a-card-link"));
-            return;
-        }
-        const printing = await resolveCardUrl(coordinate);
-        if (printing === null) {
-            notify.error(t("toast.unknown-card-link"));
-            return;
-        }
-        if ((await actions.add(printing, { zone })) !== "filed") return;
-        notify.success(t("toast.card-dropped", { name: printing.name }));
-    };
+    const target = useCardTarget((event) => {
+        const over = event.target instanceof Element ? event.target : null;
+        const picked = over?.closest<HTMLElement>("[data-drop-zone]")?.dataset.dropZone as DeckZone | undefined;
+        const group = over?.closest<HTMLElement>("[data-group]")?.dataset.group;
+        return {
+            to: "deck",
+            deck: ref,
+            name: deck.name,
+            zone: picked ?? (group === undefined ? null : zoneOfGroup(group, arrange.grouping)) ?? zone,
+            writable: actions !== null,
+        };
+    }, keep);
+    const source = cardDragSource((uuid) => {
+        const entry = entryOf(uuid);
+        return entry === null ? null : send.heldOf(entry);
+    });
 
     const context: CardContext = {
         violations: legality.slots,
@@ -284,7 +295,7 @@ export function DeckCards({ open }: DeckCardsProps) {
         onActivate: (card) => setActive(card?.uuid ?? null),
         isFlipped: (card) => flipped.isFlipped(card.uuid),
         onFlip: (card) => flipped.toggle(card.uuid),
-        onMenu: actions === null ? undefined : (card, at) => setMenu({ card: card.uuid, at }),
+        onMenu: (card, at) => setMenu({ card: card.uuid, at }),
     };
     const writable = useCallback((tag: DeckTagResponse) => tagWritable(rights, tag), [rights]);
 
@@ -302,7 +313,7 @@ export function DeckCards({ open }: DeckCardsProps) {
     return (
         <DeckTagWritableContext value={writable}>
             <DeckDeviationProvider lines={physical.lines} openMenu={sourcing && ((card, at) => setMenu({ card, at }))}>
-                <div ref={root} className={"flex h-full flex-col"}>
+                <div ref={root} className={"relative flex h-full flex-col"} {...target.handlers}>
                     <TabScroll className={"flex-1"}>
                         <DeckHead
                             open={open}
@@ -358,17 +369,11 @@ export function DeckCards({ open }: DeckCardsProps) {
                                 />
                             </aside>
                             <div
-                                onDragOver={(event) => {
-                                    if (!takesDrop(event)) return;
-                                    event.preventDefault();
-                                    event.dataTransfer.dropEffect = "copy";
-                                    setDragOver(true);
-                                }}
-                                onDragLeave={() => setDragOver(false)}
-                                onDrop={(event) => void drop(event)}
+                                {...source}
                                 className={clsx(
                                     "min-h-40 min-w-0 flex-1 rounded-lg",
-                                    dragOver && "outline-2 outline-offset-4 outline-blue-500 outline-dashed",
+                                    target.over !== null &&
+                                        "outline-2 outline-offset-4 outline-blue-500 outline-dashed",
                                 )}
                             >
                                 {(arrange.view === "grid" || arrange.view === "stack") && shown.length > 0 && (
@@ -399,6 +404,7 @@ export function DeckCards({ open }: DeckCardsProps) {
                         </div>
                     </TabScroll>
                     {actions !== null && <DeckTagStrip tags={tags} onManage={manageTags} />}
+                    <DeckDropBar deck={ref} zones={zones} writable={actions !== null} over={target.over} />
                 </div>
 
                 <DeckViewDialog
@@ -418,18 +424,24 @@ export function DeckCards({ open }: DeckCardsProps) {
                     onMoveTo={actions?.moveTo}
                     onClose={() => go({ card: undefined })}
                 />
+                {send.dialog}
+                {actions === null && (
+                    <ContextMenu
+                        title={menued?.card?.name ?? t("label.unknown-printing")}
+                        at={menued === null ? null : (menu?.at ?? null)}
+                        sections={menued === null ? [] : send.sections(menued)}
+                        onClose={() => setMenu(null)}
+                    />
+                )}
                 {actions !== null && (
                     <>
                         <DeckCardMenu
                             card={menued}
                             at={menu?.at ?? null}
                             tags={tags}
-                            zones={zones.filter(
-                                (option) =>
-                                    option !== "Commander" ||
-                                    menued?.zone === "Commander" ||
-                                    (menuPrinting !== null && canBeCommander(menuPrinting)),
-                            )}
+                            zones={menuZones}
+                            zoneHeading={send.zoneHeading}
+                            more={send.sections}
                             onInspect={inspect}
                             onChangeQuantity={actions.setQuantity}
                             onMoveTo={actions.moveTo}

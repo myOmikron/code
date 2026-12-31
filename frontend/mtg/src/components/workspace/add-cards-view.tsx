@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddCardsPanel } from "src/components/add-cards-panel";
 import type { AddCardsPanelProps } from "src/components/add-cards-panel";
+import { HitActions } from "src/components/workspace/hit-actions";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { useTabActive, useTabView } from "src/context/workspace-context";
 import { preferOf } from "src/utils/default-printing";
@@ -55,15 +56,20 @@ export function AddCardsView({ icon: Icon, name, note, place, ...panel }: AddCar
             </header>
             <TabScroll className={"flex-1"}>
                 <div className={"px-4 pb-4"}>
-                    <AddCardsPanel
-                        {...panel}
-                        inTab={true}
-                        info={t("description.search-syntax")}
-                        autoFocus={autoFocus}
-                        prefer={preferOf(order)}
-                        initialQuery={query}
-                        onQueryChange={setQuery}
-                    />
+                    <HitActions>
+                        {(hits) => (
+                            <AddCardsPanel
+                                {...panel}
+                                {...hits}
+                                inTab={true}
+                                info={t("description.search-syntax")}
+                                autoFocus={autoFocus}
+                                prefer={preferOf(order)}
+                                initialQuery={query}
+                                onQueryChange={setQuery}
+                            />
+                        )}
+                    </HitActions>
                 </div>
             </TabScroll>
         </div>

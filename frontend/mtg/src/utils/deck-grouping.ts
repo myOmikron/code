@@ -7,7 +7,7 @@
  * the same either way; only the headings move.
  */
 
-import type { DeckCardResponse, DeckTagResponse } from "src/api/generated";
+import type { DeckCardResponse, DeckTagResponse, DeckZone } from "src/api/generated";
 import { TYPE_GROUP_ORDER, hasLandBackFace, primaryType } from "src/utils/card-types";
 import type { CostedCard } from "src/utils/commander";
 import { effectiveManaValue } from "src/utils/commander";
@@ -137,6 +137,20 @@ export function groupDeck(
             withMdfcs: key === "land" && backFaceLands > 0 ? copies + backFaceLands : undefined,
         };
     }).sort((left, right) => rank(order, left.key) - rank(order, right.key) || left.key.localeCompare(right.key));
+}
+
+/**
+ * Which zone the cards of a group lie in
+ *
+ * @param key the group's key
+ * @param grouping what the deck is grouped by
+ *
+ * @returns the zone, `null` for a grouping that files the cards of every zone together
+ */
+export function zoneOfGroup(key: string, grouping: DeckGrouping): DeckZone | null {
+    if (key.startsWith("zone:")) return key.slice("zone:".length) as DeckZone;
+    if (grouping === "zone") return key as DeckZone;
+    return grouping === "type" || grouping === "tag" ? "Main" : null;
 }
 
 /**

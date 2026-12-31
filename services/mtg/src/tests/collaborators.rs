@@ -276,6 +276,11 @@ fn decklist_operations(card: &str) -> Vec<Operation> {
             format!("cards/{card}/swap"),
             json!({ "quantity": 1, "printing": printing }),
         ),
+        Operation::new(
+            Method::POST,
+            format!("cards/{card}/move"),
+            json!({ "quantity": 1, "zone": "Main" }),
+        ),
         Operation::new(Method::DELETE, format!("cards/{card}"), json!({})),
     ]
 }

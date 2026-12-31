@@ -37,6 +37,8 @@ export type AddCardsPanelProps = AddCardsTarget &
         | "info"
         | "initialQuery"
         | "markOf"
+        | "onDragHit"
+        | "onHitMenu"
         | "onQueryChange"
         | "onResults"
         | "prefer"

@@ -52,7 +52,7 @@ export type FolderDrag = {
  * @param event the drag that starts
  * @param name what the label says
  */
-function showLabel(event: DragEvent<HTMLElement>, name: string) {
+export function showLabel(event: DragEvent<HTMLElement>, name: string) {
     const label = document.createElement("div");
     label.textContent = name;
     label.className =

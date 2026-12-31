@@ -13,6 +13,7 @@ import { useCardLabels } from "src/components/card-labels";
 import { CONTEXT_MENU_TARGET, contextMenuTrigger } from "src/components/context-menu";
 import { MarketPrice } from "src/components/market-price";
 import type { CardViewProps } from "src/components/card-view";
+import { pointerCard } from "src/utils/use-pointer-card";
 
 /**
  * The table: no artwork, every number.
@@ -120,6 +121,7 @@ export function CardViewTable({
                     return (
                         <TableRow
                             key={entry.uuid}
+                            {...pointerCard(entry.uuid)}
                             onMouseEnter={() => onActivate?.(entry)}
                             className={clsx(selected === entry.uuid && "bg-(--color-brand-500)/5", CONTEXT_MENU_TARGET)}
                             {...(onMenu === undefined ? {} : contextMenuTrigger((at) => onMenu(entry, at)))}

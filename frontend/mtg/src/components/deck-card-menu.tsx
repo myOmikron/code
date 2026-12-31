@@ -46,6 +46,10 @@ export type DeckCardMenuProps = {
     onToggleTag?: (card: DeckCardResponse, tag: DeckTagResponse, on: boolean) => void;
     /** A section between the card's own lines and the zones, filled by the page; absent for none */
     extra?: (card: DeckCardResponse) => ContextMenuSection | null;
+    /** What stands above the zones, left out for the plain word */
+    zoneHeading?: (card: DeckCardResponse) => string | undefined;
+    /** Sections below the zones, filled by the page; absent for none */
+    more?: (card: DeckCardResponse) => Array<ContextMenuSection>;
     /** Takes the card out of the deck */
     onDelete: (card: DeckCardResponse) => void;
     /** Called when the menu should close */
@@ -74,6 +78,8 @@ export function DeckCardMenu({
     onToggleFoil,
     onToggleTag,
     extra,
+    zoneHeading,
+    more,
     onDelete,
     onClose,
 }: DeckCardMenuProps) {
@@ -137,7 +143,7 @@ export function DeckCardMenu({
         ...(added === null ? [] : [added]),
         {
             key: "zone",
-            heading: t("label.zone"),
+            heading: zoneHeading?.(card) ?? t("label.zone"),
             items: zones
                 .filter((zone) => zone !== card.zone)
                 .map((zone) => ({
@@ -147,6 +153,7 @@ export function DeckCardMenu({
                     onSelect: () => onMoveTo(card, zone),
                 })),
         },
+        ...(more?.(card) ?? []),
         {
             key: "tags",
             heading: t("label.tags"),

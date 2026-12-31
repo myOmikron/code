@@ -1,0 +1,42 @@
+{
+    "button": {
+        "all-copies": "All {{copies}} copies",
+        "one-copy": "One copy",
+        "to-collection": "Put into a collection …",
+        "to-deck": "Add to a deck …",
+        "to-other-collection": "Move to another collection …",
+        "to-other-deck": "Copy to another deck …"
+    },
+    "description": {
+        "card-kept": "The card stays in its collection. The deck lists it afterwards.",
+        "drop-hint": "Hold Shift for all {{copies}} copies",
+        "drop-hint-all": "Let go to drop all {{copies}} copies",
+        "drop-read-only": "You may only look at this deck",
+        "no-other-collection": "There is no other collection.",
+        "no-writable-deck": "There is no deck you may edit."
+    },
+    "heading": {
+        "to-collection": "Put into a collection",
+        "to-deck": "Add to a deck",
+        "to-other-collection": "Move to another collection",
+        "to-other-deck": "Copy to another deck"
+    },
+    "label": {
+        "all-to-zone": "Move all {{copies}} copies to",
+        "copies": "How many copies",
+        "one-to-zone": "Move one copy to",
+        "read-only": "View only",
+        "search-decks": "Search decks"
+    },
+    "toast": {
+        "copies-doubled": "{{name}} is in both collections now, because it could not be taken out of the old one. Remove it there by hand.",
+        "deck-unreadable": "“{{place}}” cannot be loaded right now.",
+        "moved-to-collection": "Moved {{copies}}× {{name}} to “{{place}}”",
+        "moved-to-zone": "Moved {{copies}}× {{name}}: {{zone}}",
+        "not-a-card-link": "That was not a Scryfall card link.",
+        "put-into-collection": "Filed {{name}} in “{{place}}”",
+        "put-into-deck": "Added {{copies}}× {{name}} to “{{place}}”",
+        "unknown-card-link": "Scryfall does not know that card.",
+        "zone-refused": "{{name}} does not fit into this zone: {{zone}}"
+    }
+}

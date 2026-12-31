@@ -278,6 +278,7 @@ docs/MeErrors.md
 docs/MeImpersonation.md
 docs/MeResponse.md
 docs/MergeCollectionEntriesRequest.md
+docs/MoveDeckCardRequest.md
 docs/MpcFillArtResponse.md
 docs/MpcFillCardbacksResponse.md
 docs/MpcFillFavoriteImage.md
