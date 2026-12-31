@@ -1,0 +1,11 @@
+@import "tailwindcss";
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+html,
+body,
+#root {
+    height: 100%;
+    /* No overflow: hidden beside this: Chromium 159 then went back in the browser history on a
+       sideways swipe over the tab strip (seen with emulated touch). */
+    overscroll-behavior: none;
+}

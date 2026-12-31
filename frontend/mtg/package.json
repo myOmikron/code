@@ -8,6 +8,7 @@
         "dev:mobile": "HTTPS=1 vite --host",
         "build": "node scripts/setup-scanner-assets.mjs && node scripts/setup-ocr-assets.mjs && tsc && vite build",
         "preview": "vite preview",
+        "prototype:workspace": "vite --config prototype/workspace/vite.config.ts --host",
         "format": "prettier --config .prettierrc.json --write src/",
         "format-check": "prettier --config .prettierrc.json --check src/",
         "ci": "bash scripts/run-ci.sh",
@@ -72,6 +73,8 @@
         "tesseract.js-core": "catalog:dependencies"
     },
     "devDependencies": {
+        "dockview-react": "catalog:devDependencies",
+        "flexlayout-react": "catalog:devDependencies",
         "@eslint/js": "catalog:devDependencies",
         "@openapitools/openapi-generator-cli": "catalog:devDependencies",
         "@tailwindcss/vite": "catalog:devDependencies",

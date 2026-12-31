@@ -337,6 +337,9 @@ catalogs:
     '@vitejs/plugin-react-swc':
       specifier: 4.3.3
       version: 4.3.3
+    dockview-react:
+      specifier: 8.11.1
+      version: 8.11.1
     esbuild:
       specifier: 0.28.2
       version: 0.28.2
@@ -346,6 +349,9 @@ catalogs:
     eslint-plugin-jsdoc:
       specifier: 65.6.3
       version: 65.6.3
+    flexlayout-react:
+      specifier: 0.11.2
+      version: 0.11.2
     jsdom:
       specifier: 31.0.1
       version: 31.0.1
@@ -1023,6 +1029,9 @@ importers:
       '@vitejs/plugin-react-swc':
         specifier: catalog:devDependencies
         version: 4.3.3(@swc/helpers@0.5.24)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+      dockview-react:
+        specifier: catalog:devDependencies
+        version: 8.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       esbuild:
         specifier: catalog:devDependencies
         version: 0.28.2
@@ -1032,6 +1041,9 @@ importers:
       eslint-plugin-jsdoc:
         specifier: catalog:devDependencies
         version: 65.6.3(eslint@10.16.0(jiti@2.7.0)(supports-color@11.0.0))(supports-color@11.0.0)(typescript@6.0.3)
+      flexlayout-react:
+        specifier: catalog:devDependencies
+        version: 0.11.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       onnxruntime-node:
         specifier: catalog:devDependencies
         version: 1.31.1
@@ -3918,6 +3930,18 @@ packages:
     resolution: {integrity: sha512-svtcdpS8CgJyqAjEQIXdb3OjhFVVYjzGAPO8WGCmRbrml64SPw/jJD4GoE98aR7r25A0XcgrK3F02yw9R/vhQw==}
     engines: {node: '>=0.3.1'}
 
+  dockview-core@8.11.1:
+    resolution: {integrity: sha512-i/SeMMke/i08MdFO9DvQNR06dZNGBIzP/V3oKw8lhxaZDltjUkv97ch6RKSmMbIb54X4Dr3Edotcc+p+nUwfZw==}
+
+  dockview-react@8.11.1:
+    resolution: {integrity: sha512-52BlHgJ9KadQ33pQhHiM/lZDmPbSjNi/m8icpGr6Sr1UOtwUwcLQeLtVbz4bfFHaymTNn8Tn3o33XagNmGfIgg==}
+    peerDependencies:
+      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+      react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+
+  dockview@8.11.1:
+    resolution: {integrity: sha512-a5taS1AWXiyuqMzrzwouwW3nn6GIxUjnfNGKm2YLhQ+t+3k6Zb0S1lnEngwfWYX2wwctI5z0FT77/YxyuCArGA==}
+
   dom-accessibility-api@0.5.16:
     resolution: {integrity: sha512-X7BJ2yElsnOJ30pZF4uIIDfBEVgF4XEBxL9Bxhy6dnrm5hkzqmsWHGTiHqRiITNhMyFLyAiWndIJP7Z1NTteDg==}
 
@@ -4163,6 +4187,13 @@ packages:
 
   flatted@3.6.1:
     resolution: {integrity: sha512-y+dSAAo8rcx1/R6Z3XbZkNN2bou7nx+EhemVqSpklBZdLCxJbtCG4WnuGXrDanpFht8umbN0+4BLlf8wtDoLhg==}
+
+  flexlayout-react@0.11.2:
+    resolution: {integrity: sha512-cInJOtoOaBrg1siFGGcEB41W1RIrO41oYL26l2mMmacpMzEz6elysRzljql819BAlb7oEjk/AxuUvoJUo5+U1Q==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
 
   follow-redirects@1.16.3:
     resolution: {integrity: sha512-toOSoqN6d51Wjf1aOFJYcoVv1aND9rj/CwjLU0Vz40oDuSpWDayCeKe4JpL5NL0WdFvoOOCI3BRo69HahjbR1A==}
@@ -8960,6 +8991,18 @@ snapshots:
 
   diff@9.0.0: {}
 
+  dockview-core@8.11.1: {}
+
+  dockview-react@8.11.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+    dependencies:
+      dockview: 8.11.1
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+
+  dockview@8.11.1:
+    dependencies:
+      dockview-core: 8.11.1
+
   dom-accessibility-api@0.5.16: {}
 
   dot-case@3.0.4:
@@ -9302,6 +9345,11 @@ snapshots:
   flatbuffers@25.9.23: {}
 
   flatted@3.6.1: {}
+
+  flexlayout-react@0.11.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   follow-redirects@1.16.3(debug@4.4.3(supports-color@11.0.0)):
     optionalDependencies:

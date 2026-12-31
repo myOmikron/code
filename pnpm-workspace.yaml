@@ -59,6 +59,9 @@ catalogs:
     tesseract.js-core: ^7.0.0
     three: ^0.187.0
   devDependencies:
+    # PROTOTYPE #770, frontend/mtg/prototype/workspace. Never merged.
+    dockview-react: 8.11.1
+    flexlayout-react: 0.11.2
     '@eslint/js': 10.0.1
     '@openapitools/openapi-generator-cli': 2.44.0
     '@tailwindcss/vite': ^4.3.2
