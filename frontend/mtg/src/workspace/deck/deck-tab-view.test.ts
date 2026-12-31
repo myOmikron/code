@@ -41,9 +41,13 @@ describe("the zones a cards Tab shows", () => {
 });
 
 describe("the cards a cards Tab shows", () => {
-    const entry = (uuid: string, name: string, zone: DeckZone) =>
-        ({ uuid, zone, card: { name } }) as unknown as DeckCardResponse;
-    const cards = [entry("1", "Sol Ring", "Main"), entry("2", "Opt", "Main"), entry("3", "Sol Talisman", "Maybe")];
+    const entry = (uuid: string, name: string, zone: DeckZone, tags: Array<string> = []) =>
+        ({ uuid, zone, tags, card: { name } }) as unknown as DeckCardResponse;
+    const cards = [
+        entry("1", "Sol Ring", "Main", ["ramp"]),
+        entry("2", "Opt", "Main"),
+        entry("3", "Sol Talisman", "Maybe", ["ramp"]),
+    ];
     const names = (filter: Parameters<typeof shownCards>[1]) =>
         shownCards(cards, filter).map((slot) => slot.card?.name);
 
@@ -55,6 +59,13 @@ describe("the cards a cards Tab shows", () => {
             "Opt",
             "Sol Talisman",
         ]);
+    });
+
+    it("carry one of the chosen tags, on top of what else narrows the Tab", () => {
+        expect(names({ query: "", focus: null, tags: ["ramp"] })).toEqual(["Sol Ring", "Sol Talisman"]);
+        expect(names({ zones: ["Main"], query: "", focus: null, tags: ["ramp"] })).toEqual(["Sol Ring"]);
+        expect(names({ query: "", focus: null, tags: ["untagged"] })).toEqual(["Opt"]);
+        expect(names({ query: "", focus: null, tags: [] })).toHaveLength(3);
     });
 });
 

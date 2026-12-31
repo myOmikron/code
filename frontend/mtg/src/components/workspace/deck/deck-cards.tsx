@@ -30,6 +30,8 @@ import { useDeckReading } from "src/components/workspace/deck/use-deck-reading";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { useDeckSendMenu } from "src/components/workspace/deck/use-deck-send-menu";
 import { usePhysicalDeck } from "src/components/workspace/deck/use-physical-deck";
+import { DeckTagManager } from "src/components/workspace/tags/deck-tag-manager";
+import { useTagFilter } from "src/components/workspace/tags/use-tag-filter";
 import { useOpenAddCards } from "src/components/workspace/use-open-add-cards";
 import { useOpenBlockFor } from "src/components/workspace/use-open-block-for";
 import { TabScroll } from "src/components/workspace/tab-scroll";
@@ -65,7 +67,7 @@ import type { DeckTabView } from "src/workspace/deck/deck-tab-view";
 import { entryZones } from "src/workspace/deck/entry-zones";
 
 /** What lies over the cards besides the dialogs the URL names */
-type Overlay = "rule-zero" | "view" | "group";
+type Overlay = "rule-zero" | "tags" | "view" | "group";
 
 /** The search within the deck, as the Tab keeps it */
 type Finding = {
@@ -121,6 +123,7 @@ export function DeckCards({ open }: DeckCardsProps) {
     const view = useMemo(() => parseDeckTail(tail), [tail]);
     const [finding, setFinding] = useTabView<Finding>("find", { open: false, query: "" });
     const [focus, setFocus] = useTabView<CardFocus | null>(`focus:${ref.id}`, null);
+    const filtering = useTagFilter(ref, tags);
 
     const [overlay, setOverlay] = useState<Overlay | null>(null);
     const pointer = usePointedCard();
@@ -144,8 +147,8 @@ export function DeckCards({ open }: DeckCardsProps) {
     const zone: DeckZone = view.zone !== undefined && zones.includes(view.zone) ? view.zone : only;
 
     const shown = useMemo(
-        () => shownCards(cards, { zones: view.zones, query: finding.query, focus }),
-        [cards, view.zones, finding.query, focus],
+        () => shownCards(cards, { zones: view.zones, query: finding.query, focus, tags: filtering.chosen }),
+        [cards, view.zones, finding.query, focus, filtering.chosen],
     );
     const groups = useMemo(
         () => groupDeck(shown, arrange.grouping, arrange.sort, tags),
@@ -183,7 +186,7 @@ export function DeckCards({ open }: DeckCardsProps) {
         pickCard({ printing: card.printing, name: card.card?.name ?? null, entry: card.uuid });
         if (!store.showsPick(id, "card-details")) go({ card: card.uuid });
     };
-    const manageTags = () => void openBlock("tags");
+    const manageTags = () => setOverlay("tags");
     const addCards = () => {
         const adding = openAddCards();
         if (view.zone !== undefined || view.zones?.length === 1) store.setView(adding, addZoneKey(ref.id), zone);
@@ -349,6 +352,7 @@ export function DeckCards({ open }: DeckCardsProps) {
                                 onClose: () => setFinding({ open: false, query: "" }),
                             }}
                             focus={focus}
+                            filtering={filtering}
                             onFocus={setFocus}
                             onAdd={addCards}
                             onEditRuleZero={() => setOverlay("rule-zero")}
@@ -390,7 +394,11 @@ export function DeckCards({ open }: DeckCardsProps) {
                                 ) : shown.length === 0 ? (
                                     <EmptyState
                                         title={t("heading.no-cards-found")}
-                                        description={t("description.no-cards-found")}
+                                        description={
+                                            filtering.chosen.length > 0
+                                                ? t("description.no-cards-tagged")
+                                                : t("description.no-cards-found")
+                                        }
                                     />
                                 ) : (
                                     <DeckGroups
@@ -458,6 +466,12 @@ export function DeckCards({ open }: DeckCardsProps) {
                             extra={sourcingSection}
                             onDelete={actions.remove}
                             onClose={() => setMenu(null)}
+                        />
+                        <DeckTagManager
+                            deck={open}
+                            actions={actions}
+                            open={overlay === "tags"}
+                            onClose={() => setOverlay(null)}
                         />
                         <DeckPrinting
                             deckUuid={ref.id}

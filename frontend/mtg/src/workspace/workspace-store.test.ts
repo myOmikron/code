@@ -755,6 +755,70 @@ describe("the picked card", () => {
     });
 });
 
+describe("the tag filter", () => {
+    const filterIn = (store: WorkspaceStore, tab: string) => store.tagFilterOf(store.subjectOf(tab)!);
+
+    it("is shared by all Tabs of a deck, and leaves other decks and collections alone", () => {
+        const store = makeStore();
+        const first = store.open(cards("a"));
+        const second = store.duplicate(first)!;
+        const tags = store.openBlock("statistics");
+        store.toggleTagFilter(store.subjectOf(tags)!, "ramp");
+        expect(filterIn(store, first)).toEqual(["ramp"]);
+        expect(filterIn(store, second)).toEqual(["ramp"]);
+        expect(filterIn(store, store.open(cards("b")))).toEqual([]);
+        expect(filterIn(store, store.open(stacks("a")))).toEqual([]);
+    });
+
+    it("takes several tags, each of which goes again, or all at once", () => {
+        const store = makeStore();
+        store.toggleTagFilter(deck("a"), "ramp");
+        store.toggleTagFilter(deck("a"), "removal");
+        store.toggleTagFilter(deck("a"), "ramp");
+        expect(store.tagFilterOf(deck("a"))).toEqual(["removal"]);
+        store.toggleTagFilter(deck("a"), "ramp");
+        store.clearTagFilter(deck("a"));
+        expect(store.tagFilterOf(deck("a"))).toEqual([]);
+    });
+
+    it("tells the Tabs when it changes", () => {
+        const store = makeStore();
+        const told = vi.fn();
+        store.subscribe(told);
+        store.toggleTagFilter(deck("a"), "ramp");
+        expect(told).toHaveBeenCalledTimes(1);
+        store.clearTagFilter(deck("b"));
+        expect(told).toHaveBeenCalledTimes(1);
+    });
+
+    it("is neither saved nor part of the URL", () => {
+        const store = makeStore();
+        const tab = store.open(cards("a"));
+        vi.runAllTimers();
+        const saves = written.length;
+        const href = store.hrefOf(tab);
+        store.toggleTagFilter(deck("a"), "ramp");
+        vi.runAllTimers();
+        expect(written).toHaveLength(saves);
+        expect(store.hrefOf(tab)).toBe(href);
+        store.navigate(tab, "?view=list");
+        vi.runAllTimers();
+        expect(JSON.stringify(written.at(-1))).not.toContain("ramp");
+        expect(filterIn(makeStore(written.at(-1)), tab)).toEqual([]);
+    });
+
+    it("stays when the deck is read through another door, and goes with the deck", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        store.toggleTagFilter(deck("a"), "ramp");
+        const elsewhere = { ...deck("a"), area: "collaborating" as const };
+        store.relocate(deck("a"), elsewhere);
+        expect(store.tagFilterOf(elsewhere)).toEqual(["ramp"]);
+        store.dropSubjects([elsewhere]);
+        expect(store.tagFilterOf(deck("a"))).toEqual([]);
+    });
+});
+
 describe("whether a picked card can be seen", () => {
     const add = { block: "add", subject: null, params: {}, tail: "" };
 
