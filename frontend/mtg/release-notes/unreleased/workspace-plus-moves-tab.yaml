@@ -1,0 +1,3 @@
+kind: improved
+de: Wählst du im Workspace über das „+“ etwas, das schon als Tab offen ist, wandert der Tab dorthin, wo du gedrückt hast. Das lässt sich rückgängig machen.
+en: In the Workspace, choosing something from the “+” that is already open as a tab now moves that tab to where you pressed. You can undo this.
