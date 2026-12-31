@@ -1,4 +1,4 @@
-import { CommandLineIcon } from "@heroicons/react/20/solid";
+import { ChevronDoubleLeftIcon, ChevronDoubleRightIcon, CommandLineIcon } from "@heroicons/react/20/solid";
 import { Avatar, Dropdown, DropdownButton, DropdownItem, DropdownLabel, DropdownMenu } from "components";
 import { useTranslation } from "react-i18next";
 import { NavEntry } from "src/components/workspace/nav-entry";
@@ -6,7 +6,7 @@ import { useFrameActions } from "src/components/workspace/use-frame-actions";
 import type { FrameAction, FrameDialogs, FramePage } from "src/components/workspace/use-frame-actions";
 import { useNavBadges } from "src/components/workspace/use-nav-badges";
 import { useNavWidth } from "src/components/workspace/use-nav-width";
-import { useWorkspace, useWorkspaceState } from "src/context/workspace-context";
+import { useWorkspace } from "src/context/workspace-context";
 import { navigationBlocks } from "src/workspace/blocks";
 import type { BuildingBlock } from "src/workspace/building-block";
 
@@ -20,7 +20,7 @@ const ENTRIES = navigationBlocks();
 
 /**
  * The navigation bar at the outer edge: the building blocks with an entry, the areas that lie over
- * the Workspace, and at the end what is new and the Account
+ * the Workspace, at the end what is new and the Account, and the button that widens the bar
  *
  * @returns the bar
  */
@@ -28,21 +28,16 @@ export function WorkspaceNav({ onSearch, ...dialogs }: WorkspaceNavProps) {
     const [t] = useTranslation("workspace");
     const [tg] = useTranslation();
     const { store, account } = useWorkspace();
-    const tabs = useWorkspaceState((state) => state.arrangement.tabs);
-    const focused = useWorkspaceState((state) => state.arrangement.focused);
     const { areas, undo, profile, classic, help, reset, report, legal, logout } = useFrameActions(dialogs);
-    const { width, labelled, handle } = useNavWidth();
+    const { width, labelled, toggle, handle } = useNavWidth();
     const badges = useNavBadges();
 
-    const openBlocks = new Set(Object.values(tabs).map((tab) => tab.block));
     const entry = (block: BuildingBlock) => (
         <NavEntry
             key={block.id}
             icon={block.icon}
             label={block.title(tg)}
             labelled={labelled}
-            open={openBlocks.has(block.id)}
-            current={focused !== null && tabs[focused].block === block.id}
             badge={badges[block.id]}
             onClick={() => store.openBlock(block.id)}
         />
@@ -92,6 +87,12 @@ export function WorkspaceNav({ onSearch, ...dialogs }: WorkspaceNavProps) {
                     {[profile, classic, help, reset, report, ...legal, logout].map(accountEntry)}
                 </DropdownMenu>
             </Dropdown>
+            <NavEntry
+                icon={labelled ? ChevronDoubleLeftIcon : ChevronDoubleRightIcon}
+                label={labelled ? t("button.collapse-navigation") : t("button.expand-navigation")}
+                labelled={labelled}
+                onClick={toggle}
+            />
             <div
                 {...handle}
                 aria-label={t("accessibility.resize-navigation")}
