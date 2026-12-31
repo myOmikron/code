@@ -57,7 +57,7 @@ catalogs:
     recharts: ^3.8.1
     tesseract.js: ^7.0.0
     tesseract.js-core: ^7.0.0
-    three: ^0.187.0
+    three: ^0.188.0
   devDependencies:
     '@eslint/js': 10.0.1
     '@openapitools/openapi-generator-cli': 2.44.1
@@ -70,7 +70,7 @@ catalogs:
     '@types/node': 26.6.12
     '@types/react': 19.3.4
     '@types/react-dom': 19.3.0
-    '@types/three': 0.187.0
+    '@types/three': 0.188.0
     '@vitejs/plugin-react': 6.4.0
     '@vitejs/plugin-react-swc': 4.3.3
     esbuild: 0.28.2
