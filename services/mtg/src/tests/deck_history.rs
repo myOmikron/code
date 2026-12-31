@@ -189,6 +189,17 @@ impl Fixture {
             .await
     }
 
+    /// Moves copies of a Deck entry to another zone
+    async fn move_to(&mut self, entry: &str, copies: Value) -> TestResponse {
+        self.owner
+            .json(
+                Method::POST,
+                &api(&format!("decks/{}/cards/{entry}/move", self.deck)),
+                &copies,
+            )
+            .await
+    }
+
     /// The deck's Deck entries as the card list shows them
     async fn entries(&mut self) -> Vec<Value> {
         let body = self
@@ -927,6 +938,103 @@ fn only_the_owner_swaps() {
             lines(&fixture.entries().await),
             vec![(going.to_string(), "Main".to_string(), 1)]
         );
+    });
+}
+
+#[test]
+fn moving_some_copies_is_one_move_that_one_undo_takes_back() {
+    run(async {
+        let mut fixture = Fixture::new().await;
+        let printing = Uuid::new_v4();
+        let entry = fixture
+            .add(json!({ "printing": printing, "quantity": 4, "zone": "Main" }))
+            .await;
+        let ramp = fixture.tag(&entry, "Ramp").await;
+
+        let moved = fixture
+            .move_to(&entry, json!({ "quantity": 1, "zone": "Side" }))
+            .await
+            .ok_json();
+
+        assert_ne!(moved["uuid"], entry.as_str());
+        let mut expected = vec![
+            (printing.to_string(), "Main".to_string(), 3),
+            (printing.to_string(), "Side".to_string(), 1),
+        ];
+        expected.sort();
+        let entries = fixture.entries().await;
+        assert_eq!(lines(&entries), expected);
+        for entry in &entries {
+            assert_eq!(tags(entry), vec![ramp.clone()]);
+        }
+        assert_eq!(fixture.kinds().await, vec!["Move", "Quantity", "Created"]);
+        let mut latest = fixture.latest().await;
+        latest.sort();
+        assert_eq!(
+            latest,
+            vec![("Main".to_string(), 4, 3), ("Side".to_string(), 0, 1)]
+        );
+
+        fixture
+            .owner
+            .json(
+                Method::POST,
+                &api(&format!("decks/{}/history/undo", fixture.deck)),
+                &json!(null),
+            )
+            .await
+            .ok_json();
+        assert_eq!(
+            lines(&fixture.entries().await),
+            vec![(printing.to_string(), "Main".to_string(), 4)]
+        );
+    });
+}
+
+#[test]
+fn moving_every_copy_joins_the_alike_entry_of_the_zone() {
+    run(async {
+        let mut fixture = Fixture::new().await;
+        let printing = Uuid::new_v4();
+        let entry = fixture
+            .add(json!({ "printing": printing, "quantity": 2, "zone": "Main" }))
+            .await;
+        let side = fixture
+            .add(json!({ "printing": printing, "quantity": 1, "zone": "Side" }))
+            .await;
+
+        let moved = fixture
+            .move_to(&entry, json!({ "quantity": 2, "zone": "Side" }))
+            .await
+            .ok_json();
+
+        assert_eq!(moved["uuid"], side.as_str());
+        assert_eq!(
+            lines(&fixture.entries().await),
+            vec![(printing.to_string(), "Side".to_string(), 3)]
+        );
+    });
+}
+
+#[test]
+fn a_move_that_cannot_happen_as_a_whole_changes_nothing() {
+    run(async {
+        let mut fixture = Fixture::new().await;
+        let entry = fixture
+            .add(json!({ "printing": Uuid::new_v4(), "quantity": 2, "zone": "Main" }))
+            .await;
+        let before = lines(&fixture.entries().await);
+
+        for copies in [
+            json!({ "quantity": 3, "zone": "Side" }),
+            json!({ "quantity": 0, "zone": "Side" }),
+            json!({ "quantity": 1, "zone": "Main" }),
+        ] {
+            let response = fixture.move_to(&entry, copies.clone()).await;
+            assert_eq!(response.status, StatusCode::BAD_REQUEST, "{copies}");
+        }
+
+        assert_eq!(lines(&fixture.entries().await), before);
     });
 }
 

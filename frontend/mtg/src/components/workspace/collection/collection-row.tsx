@@ -6,6 +6,7 @@ import type { CollectionOverviewResponse } from "src/api/generated";
 import { CollectionMarker } from "src/components/collection-marker";
 import { CONTEXT_MENU_TARGET, contextMenuTrigger } from "src/components/context-menu";
 import type { MenuAt } from "src/components/context-menu";
+import { useCollectionTarget } from "src/components/workspace/use-card-drop";
 import { formatCurrency } from "src/utils/format";
 
 /** The properties for {@link CollectionRow} */
@@ -25,15 +26,17 @@ export type CollectionRowProps = {
 };
 
 /**
- * One collection in a line, for a Tab too narrow for tiles
+ * One collection in a line, for a Tab too narrow for tiles. Takes cards that are dropped on it.
  *
  * @returns the row
  */
 export function CollectionRow({ overview, active, selected, onOpen, onActivate, onMenu }: CollectionRowProps) {
     const [t] = useTranslation("collection");
     const { collection } = overview;
+    const { over, handlers } = useCollectionTarget(collection);
     return (
         <li
+            {...handlers}
             {...contextMenuTrigger((at) => onMenu(overview, at))}
             onMouseEnter={onActivate}
             className={clsx("group/row relative", CONTEXT_MENU_TARGET)}
@@ -49,7 +52,11 @@ export function CollectionRow({ overview, active, selected, onOpen, onActivate, 
                 onFocus={onActivate}
                 className={clsx(
                     "flex items-center gap-2.5 rounded-(--radius-control) py-1.5 pr-9 pl-2 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-(--color-brand-500)",
-                    active ? "bg-(--color-brand-500)/10" : selected && "bg-lime-400/15",
+                    over !== null
+                        ? "bg-lime-400/40 ring-2 ring-lime-500"
+                        : active
+                          ? "bg-(--color-brand-500)/10"
+                          : selected && "bg-lime-400/15",
                 )}
             >
                 <CollectionMarker color={collection.color} icon={collection.icon} size={"md"} />

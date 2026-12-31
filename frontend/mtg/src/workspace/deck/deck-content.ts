@@ -123,6 +123,36 @@ export function changeEntry(content: DeckContent, uuid: string, patch: EntryPatc
 }
 
 /**
+ * Moves some copies of a Deck entry to another zone: onto the alike one there, or as one of their
+ * own. Either way they keep the tags.
+ *
+ * @param content the deck
+ * @param entry the Deck entry
+ * @param move where they go
+ * @param move.zone the zone
+ * @param move.quantity how many copies, fewer than the entry holds
+ * @param move.uuid the uuid a new Deck entry gets
+ *
+ * @returns the changed deck, the same object when the entry is gone
+ */
+export function moveCopies(
+    content: DeckContent,
+    entry: string,
+    { zone, quantity, uuid }: { zone: DeckZone; quantity: number; uuid: string },
+): DeckContent {
+    const going = content.cards.find((candidate) => candidate.uuid === entry);
+    if (going === undefined) return content;
+    const left = changeEntry(content, entry, { quantity: going.quantity - quantity });
+    const { cards, ...rest } = addCopies(left, { ...going, zone, quantity, uuid });
+    const tagged = cards.map((candidate) =>
+        candidate.uuid !== entry && alike(candidate, { ...going, zone })
+            ? { ...candidate, tags: [...new Set([...candidate.tags, ...going.tags])] }
+            : candidate,
+    );
+    return { ...rest, cards: tagged };
+}
+
+/**
  * Puts a tag on a card or takes it off
  *
  * @param content the deck

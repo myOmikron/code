@@ -37,6 +37,7 @@ import {
     ListSharedCollectionCardsRequest,
     MailLanguage,
     MeResponse,
+    MoveDeckCardRequest,
     MpcFillFavoriteImage,
     NewCollectionEntry,
     PrintingLookupRequest,
@@ -407,6 +408,8 @@ export const Api = {
              *
              * @returns the Deck entry the incoming card sits in
              */
+            move: async (deck: UUID, card: UUID, req: MoveDeckCardRequest) =>
+                handleError(defaultApi.moveDeckCard({ deck, card, MoveDeckCardRequest: req })),
             swap: async (deck: UUID, card: UUID, req: SwapDeckCardRequest) =>
                 handleError(defaultApi.swapDeckCard({ deck, card, SwapDeckCardRequest: req })),
             // A pasted decklist in one transaction: it either lands whole or

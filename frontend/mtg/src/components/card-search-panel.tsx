@@ -1,10 +1,12 @@
 import { FunnelIcon, MinusIcon, PlusIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { Button, Description, Field, Input, Label, Text } from "components";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { DragEvent, KeyboardEvent, ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CardFlipButton } from "src/components/card-flip-button";
+import { CONTEXT_MENU_TARGET, contextMenuTrigger } from "src/components/context-menu";
+import type { MenuAt } from "src/components/context-menu";
 import { formatCurrency } from "src/utils/format";
 import { GraphFilterDialog } from "src/components/graph-filter-dialog";
 import {
@@ -136,6 +138,10 @@ export type CardSearchPanelProps = {
     onChangeOff?: (keys: Array<string>) => void;
     /** What picking a hit does, for a screen reader; adding it unless said otherwise */
     pickLabel?: (printing: Printing) => string;
+    /** Hears that a hit is being dragged, once its link is on the drag */
+    onDragHit?: (event: DragEvent<HTMLElement>, printing: Printing) => void;
+    /** Opens the menu of a hit at a point, left out for hits without one */
+    onHitMenu?: (printing: Printing, at: MenuAt) => void;
 };
 
 /**
@@ -184,6 +190,8 @@ export function CardSearchPanel({
     initialOff = [],
     onChangeOff,
     pickLabel,
+    onDragHit,
+    onHitMenu,
 }: CardSearchPanelProps) {
     const [t] = useTranslation("collection");
     const { isFlipped, toggle } = useFlippedCards();
@@ -609,7 +617,16 @@ export function CardSearchPanel({
                         const back = printing.backLargeImageUrl ?? printing.backImageUrl ?? null;
                         const showBack = back !== null && isFlipped(printing.id);
                         return (
-                            <li key={printing.id} className={"group/hit flex flex-col gap-1"}>
+                            <li
+                                key={printing.id}
+                                className={clsx(
+                                    "group/hit flex flex-col gap-1",
+                                    onHitMenu !== undefined && CONTEXT_MENU_TARGET,
+                                )}
+                                {...(onHitMenu === undefined
+                                    ? {}
+                                    : contextMenuTrigger((at) => onHitMenu(printing, at)))}
+                            >
                                 <div className={"relative"}>
                                     <button
                                         type={"button"}
@@ -627,6 +644,7 @@ export function CardSearchPanel({
                                             event.dataTransfer.setData("text/uri-list", url);
                                             event.dataTransfer.setData("text/plain", url);
                                             event.dataTransfer.effectAllowed = "copy";
+                                            onDragHit?.(event, printing);
                                         }}
                                         onClick={
                                             onPick === undefined && onAdd === undefined

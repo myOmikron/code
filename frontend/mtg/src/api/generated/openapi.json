@@ -7465,6 +7465,85 @@
                 }
             }
         },
+        "/api/frontend/v1/decks/{deck}/cards/{card}/move": {
+            "post": {
+                "summary": "Move copies of a Deck entry to another zone",
+                "description": "Move copies of a Deck entry to another zone\n\nOne Deck change, also where only some of the copies move: they leave the\nentry and join an alike one in the zone or open their own, which gets the\nentry's tags. The answer is the Deck entry the copies sit in.",
+                "operationId": "move_deck_card",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "deck",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/components/schemas/DeckUuid"
+                        },
+                        "style": "simple"
+                    },
+                    {
+                        "in": "path",
+                        "name": "card",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/components/schemas/DeckCardUuid"
+                        },
+                        "style": "simple"
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MoveDeckCardRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeckCardResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/frontend/v1/decks/{deck}/tags": {
             "post": {
                 "summary": "Create a tag on a deck",
@@ -25652,6 +25731,29 @@
                 },
                 "required": [
                     "entries"
+                ]
+            },
+            "MoveDeckCardRequest": {
+                "description": "Copies of a Deck entry to move to another zone",
+                "type": "object",
+                "properties": {
+                    "quantity": {
+                        "description": "How many copies move",
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "zone": {
+                        "description": "The zone they move to",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/DeckZone"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "quantity",
+                    "zone"
                 ]
             },
             "MpcFillArtResponse": {

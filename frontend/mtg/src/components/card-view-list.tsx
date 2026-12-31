@@ -10,6 +10,7 @@ import { unitPrice } from "src/components/card-view";
 import { CONTEXT_MENU_TARGET, contextMenuTrigger } from "src/components/context-menu";
 import { MarketPrice } from "src/components/market-price";
 import type { CardViewProps } from "src/components/card-view";
+import { pointerCard } from "src/utils/use-pointer-card";
 
 /**
  * The compact list: one line per stack, artwork as a stamp.
@@ -47,6 +48,7 @@ export function CardViewList({
                 return (
                     <StackedListFlexRow
                         key={entry.uuid}
+                        {...pointerCard(entry.uuid)}
                         onMouseEnter={() => onActivate?.(entry)}
                         className={clsx(
                             "flex-wrap gap-x-4 gap-y-3",

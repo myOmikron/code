@@ -164,6 +164,7 @@ All URIs are relative to *http://localhost*
 | [**logout**](DefaultApi.md#logout) | **GET** /api/frontend/v1/auth/logout | Log out, dropping the session |
 | [**me**](DefaultApi.md#me) | **GET** /api/frontend/v1/accounts/me | The account the current session acts as |
 | [**mergeCollectionEntries**](DefaultApi.md#mergecollectionentriesoperation) | **POST** /api/frontend/v1/collections/{collection}/entries/merge | Combine stacks of the same cards into one |
+| [**moveDeckCard**](DefaultApi.md#movedeckcardoperation) | **POST** /api/frontend/v1/decks/{deck}/cards/{card}/move | Move copies of a Deck entry to another zone |
 | [**offerTournamentHandover**](DefaultApi.md#offertournamenthandover) | **PUT** /api/frontend/v1/tournaments/{tournament}/handover | Offer a Tournament to an Account by its username, as its Owner |
 | [**pairTournamentRound**](DefaultApi.md#pairtournamentround) | **POST** /api/frontend/v1/tournaments/{tournament}/rounds | Pair the next Round as a preview, as an Organizer |
 | [**putDeckCollaborator**](DefaultApi.md#putdeckcollaboratoroperation) | **PUT** /api/frontend/v1/decks/{deck}/collaborators | Name an Account on a deck by its username, or change the level it is named at |
@@ -11504,6 +11505,82 @@ example().catch(console.error);
 ### Return type
 
 [**CollectionEntryResponse**](CollectionEntryResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: `application/json`
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** |  |  -  |
+| **400** |  |  -  |
+| **500** |  |  -  |
+| **401** |  |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## moveDeckCard
+
+> DeckCardResponse moveDeckCard(deck, card, MoveDeckCardRequest)
+
+Move copies of a Deck entry to another zone
+
+Move copies of a Deck entry to another zone  One Deck change, also where only some of the copies move: they leave the entry and join an alike one in the zone or open their own, which gets the entry\&#39;s tags. The answer is the Deck entry the copies sit in.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  DefaultApi,
+} from '';
+import type { MoveDeckCardOperationRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const api = new DefaultApi();
+
+  const body = {
+    // string
+    deck: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+    // string
+    card: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+    // MoveDeckCardRequest
+    MoveDeckCardRequest: ...,
+  } satisfies MoveDeckCardOperationRequest;
+
+  try {
+    const data = await api.moveDeckCard(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **deck** | `string` |  | [Defaults to `undefined`] |
+| **card** | `string` |  | [Defaults to `undefined`] |
+| **MoveDeckCardRequest** | [MoveDeckCardRequest](MoveDeckCardRequest.md) |  | |
+
+### Return type
+
+[**DeckCardResponse**](DeckCardResponse.md)
 
 ### Authorization
 

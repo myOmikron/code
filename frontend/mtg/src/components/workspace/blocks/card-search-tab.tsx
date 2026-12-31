@@ -7,6 +7,7 @@ import { useDeckReading } from "src/components/workspace/deck/use-deck-reading";
 import { useTabDeck } from "src/components/workspace/deck/use-open-deck";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { useSearchConstraints } from "src/components/workspace/deck/use-search-constraints";
+import { HitActions } from "src/components/workspace/hit-actions";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { TabSubjectLine } from "src/components/workspace/tab-subject-line";
 import { useTabActive, useTabId, useTabView, useWorkspace } from "src/context/workspace-context";
@@ -60,7 +61,7 @@ function DeckCardSearch({ open }: DeckCardSearchProps) {
 }
 
 /**
- * The search itself: a hit shows in the card details, and can be dragged out
+ * The search itself: a hit shows in the card details, and can be dragged or sent to a deck
  *
  * @returns the search
  */
@@ -82,21 +83,26 @@ function CardSearch(held: Pick<CardSearchPanelProps, "constraints" | "countOf">)
     };
 
     return (
-        <CardSearchPanel
-            {...held}
-            inTab={true}
-            stickySearch={true}
-            hideInfoOnMobile={true}
-            info={t("description.search-syntax")}
-            unique={"cards"}
-            prefer={preferOf(order)}
-            autoFocus={autoFocus}
-            initialQuery={query}
-            onQueryChange={setQuery}
-            initialOff={off}
-            onChangeOff={setOff}
-            onPick={show}
-            pickLabel={(printing) => t("accessibility.show-card", { name: printing.name })}
-        />
+        <HitActions>
+            {(hits) => (
+                <CardSearchPanel
+                    {...held}
+                    {...hits}
+                    inTab={true}
+                    stickySearch={true}
+                    hideInfoOnMobile={true}
+                    info={t("description.search-syntax")}
+                    unique={"cards"}
+                    prefer={preferOf(order)}
+                    autoFocus={autoFocus}
+                    initialQuery={query}
+                    onQueryChange={setQuery}
+                    initialOff={off}
+                    onChangeOff={setOff}
+                    onPick={show}
+                    pickLabel={(printing) => t("accessibility.show-card", { name: printing.name })}
+                />
+            )}
+        </HitActions>
     );
 }

@@ -1,4 +1,4 @@
-import type { CardRarity, DeckCardCatalogResponse, DeckCardResponse } from "src/api/generated";
+import type { CardRarity, DeckCardCatalogResponse, DeckCardResponse, ListedEntryResponse } from "src/api/generated";
 import type { Printing } from "src/utils/scryfall";
 
 /** The rarities the catalog keeps, by Scryfall's spelling */
@@ -51,4 +51,29 @@ export function catalogCard(printing: Printing): NonNullable<DeckCardResponse["c
         mass_land_denial: false,
     };
     return card;
+}
+
+/**
+ * What the catalog says about a card of a collection, to show it in a deck before the server has
+ * answered. A collection does not know about bans and brackets, so that the card counts as allowed.
+ *
+ * @param listed the card as the collection lists it
+ * @param format the format of the deck
+ *
+ * @returns the card, without the flags of the bracket rules
+ */
+export function cardFromCollection(
+    listed: NonNullable<ListedEntryResponse["card"]>,
+    format: string,
+): NonNullable<DeckCardResponse["card"]> {
+    return {
+        ...listed,
+        mana_cost: "",
+        legal_formats: [format],
+        produced_mana: [],
+        extra_turns: false,
+        fast_mana: false,
+        game_changer: false,
+        mass_land_denial: false,
+    };
 }

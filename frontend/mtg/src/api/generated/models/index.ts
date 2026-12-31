@@ -6039,6 +6039,23 @@ export interface MergeCollectionEntriesRequest {
     entries: Array<string>;
 }
 /**
+ * Copies of a Deck entry to move to another zone
+ * @export
+ * @interface MoveDeckCardRequest
+ */
+export interface MoveDeckCardRequest {
+    /**
+     * How many copies move
+     */
+    quantity: number;
+    /**
+     * The zone they move to
+     */
+    zone: DeckZone;
+}
+
+
+/**
  * The art found for one name
  * @export
  * @interface MpcFillArtResponse

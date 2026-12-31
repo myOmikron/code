@@ -1,7 +1,6 @@
 import clsx from "clsx";
-import { EmptyState, notify } from "components";
+import { EmptyState } from "components";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { ListedEntryResponse } from "src/api/generated";
 import { useCardLabels } from "src/components/card-labels";
@@ -11,6 +10,7 @@ import { DeckTagsDialog } from "src/components/deck-tags-dialog";
 import { DeckViewDialog } from "src/components/deck-view-dialog";
 import { ImportCollectionDialog } from "src/components/import-collection-dialog";
 import { PrintingDialog } from "src/components/printing-dialog";
+import { cardDragSource } from "src/components/workspace/card-drag-source";
 import { CollectionBar } from "src/components/workspace/collection/collection-bar";
 import { CollectionDialogs } from "src/components/workspace/collection/collection-dialogs";
 import type { CollectionDialogKind } from "src/components/workspace/collection/collection-dialogs";
@@ -27,11 +27,20 @@ import { useCollectionPage } from "src/components/workspace/collection/use-open-
 import type { ReadyCollection } from "src/components/workspace/collection/use-open-collection";
 import { useStackMenu } from "src/components/workspace/collection/use-stack-menu";
 import { TabScroll } from "src/components/workspace/tab-scroll";
+import { useCardTarget } from "src/components/workspace/use-card-drop";
+import { useSendMenu } from "src/components/workspace/use-send-menu";
 import { usePageShortcuts, useShortcutHelpOpen } from "src/context/shortcut-help-context";
-import { usePickCard, useTabId, useTabShortcuts, useTabTail, useWorkspace } from "src/context/workspace-context";
+import {
+    useKeepTab,
+    usePickCard,
+    useTabId,
+    useTabShortcuts,
+    useTabTail,
+    useWorkspace,
+} from "src/context/workspace-context";
+import type { HeldCard } from "src/workspace/card-drop";
 import { COLLECTION_GROUPINGS, OWNER_COLLECTION_OFFER } from "src/utils/collection-view-settings";
 import { DECK_VIEWS } from "src/utils/deck-view-settings";
-import { parseCardUrl, resolveCardUrl } from "src/utils/scryfall";
 import { useCollectionView } from "src/utils/use-collection-view";
 import { collectionTail, parseCollectionTail } from "src/workspace/collection/collection-tab-view";
 import type { CollectionTabView } from "src/workspace/collection/collection-tab-view";
@@ -66,6 +75,7 @@ export function CollectionCards({ open }: CollectionCardsProps) {
     const { tags, ...tagActions } = useCardTags();
     const { store: workspace } = useWorkspace();
     const id = useTabId();
+    const keep = useKeepTab();
     const pickCard = usePickCard();
     const helpOpen = useShortcutHelpOpen();
     const menu = useContextMenu<ListedEntryResponse>();
@@ -77,7 +87,6 @@ export function CollectionCards({ open }: CollectionCardsProps) {
     const [active, setActive] = useState<string | null>(null);
     const [printingOf, setPrintingOf] = useState<ListedEntryResponse | null>(null);
     const [deleting, setDeleting] = useState<ListedEntryResponse | null>(null);
-    const [dragOver, setDragOver] = useState(false);
     const field = useRef<HTMLInputElement>(null);
     const top = useRef<HTMLDivElement>(null);
 
@@ -134,12 +143,27 @@ export function CollectionCards({ open }: CollectionCardsProps) {
         onDelete: setDeleting,
     });
 
+    const shelf = collection.deck == null;
+    const send = useSendMenu();
+    const heldOf = (entry: ListedEntryResponse): HeldCard => ({
+        from: "collection",
+        collection: ref.id,
+        shelf,
+        entry,
+        tab: id,
+    });
+    const sectionsOf = (entry: ListedEntryResponse) => {
+        const [first, ...rest] = sections(entry);
+        return [first, send.section(heldOf(entry)), ...rest];
+    };
+
     const quiet =
         overlay === null &&
         printingOf === null &&
         deleting === null &&
         inspected === null &&
         menu.open === null &&
+        !send.open &&
         !helpOpen;
     const openBlock = useCollectionTabs(ref, quiet);
     const addCards = () => {
@@ -189,153 +213,139 @@ export function CollectionCards({ open }: CollectionCardsProps) {
         { keys: "3", description: t("heading.statistics") },
     ]);
 
-    const takesDrop = (event: DragEvent) => event.dataTransfer.types.includes("text/uri-list");
-    const drop = async (event: DragEvent) => {
-        setDragOver(false);
-        if (!takesDrop(event)) return;
-        event.preventDefault();
-        const coordinate = parseCardUrl(event.dataTransfer.getData("text/uri-list").split("\n")[0] ?? "");
-        if (coordinate === null) {
-            notify.error(t("toast.not-a-card-link"));
-            return;
-        }
-        const printing = await resolveCardUrl(coordinate);
-        if (printing === null) {
-            notify.error(t("toast.unknown-card-link"));
-            return;
-        }
-        if (await actions.file(printing)) notify.success(t("toast.card-filed", { name: printing.name }));
-    };
+    const target = useCardTarget(() => ({ to: "collection", collection: ref.id, name: collection.name, shelf }), keep);
+    const source = cardDragSource((uuid) => {
+        const entry = rowOf(uuid);
+        return entry === null ? null : heldOf(entry);
+    });
 
     return (
-        <TabScroll>
-            <div ref={top} />
-            <CollectionHead open={open} onDialog={setOverlay} onOpenBlock={openBlock} />
-            <CollectionBar
-                copies={page?.total_copies}
-                query={typed ?? view.q ?? ""}
-                onQuery={setTyped}
-                field={field}
-                settings={settings}
-                views={settings.group === "none" ? DECK_VIEWS.filter((option) => option !== "stack") : DECK_VIEWS}
-                onArrange={arrange}
-                onImport={() => setOverlay("import")}
-                onAdd={addCards}
-            />
-            <div
-                aria-busy={outdated}
-                onDragOver={(event) => {
-                    if (!takesDrop(event)) return;
-                    event.preventDefault();
-                    event.dataTransfer.dropEffect = "copy";
-                    setDragOver(true);
-                }}
-                onDragLeave={() => setDragOver(false)}
-                onDrop={(event) => void drop(event)}
-                className={clsx(
-                    "m-3 min-h-40 rounded-lg transition-opacity @xl:m-4",
-                    outdated && "opacity-60",
-                    dragOver && "outline-2 outline-offset-4 outline-blue-500 outline-dashed",
-                )}
-            >
-                {page === undefined ? (
-                    failed ? (
-                        <CollectionUnreadable onRetry={reload} />
-                    ) : (
-                        <TabLoading />
-                    )
-                ) : page.total === 0 ? (
-                    <EmptyState
-                        variant={"bare"}
-                        title={view.q !== undefined ? t("heading.no-hits") : t("heading.no-entries")}
-                        description={view.q !== undefined ? t("description.no-hits") : t("description.no-entries")}
-                    />
-                ) : (
-                    <CollectionCardGroups
-                        entries={rows}
-                        groups={page.groups}
-                        grouping={settings.group}
-                        view={settings.view}
-                        size={settings.size}
-                        columns={cardColumns(settings.size)}
-                        tags={tags}
-                        sort={settings.sort}
-                        descending={settings.descending}
-                        onSort={(sort, descending) => arrange({ sort, descending })}
-                        selected={active}
-                        onActivate={(entry) => setActive(entry.uuid)}
-                        onInspect={inspect}
-                        onChangeQuantity={changeQuantity}
-                        onDelete={setDeleting}
-                        onMenu={menu.openAt}
-                    />
-                )}
-            </div>
-            <CollectionPager
-                page={Math.min(view.page, pages ?? 1)}
-                pages={pages ?? 1}
-                onChange={(next) => {
-                    go({ page: next }, true);
-                    toTop();
-                }}
-            />
-
-            <ContextMenu
-                title={menu.open?.item.card?.name ?? t("label.unknown-printing")}
-                at={menu.open?.at ?? null}
-                sections={menu.open === null ? [] : sections(rowOf(menu.open.item.uuid) ?? menu.open.item)}
-                onClose={menu.close}
-            />
-            {inspected !== null && (
-                <CollectionStackDialog
-                    open={open}
-                    actions={actions}
-                    entry={inspected}
-                    onClose={() => go({ card: undefined })}
+        <div className={"h-full"} {...target.handlers}>
+            <TabScroll>
+                <div ref={top} />
+                <CollectionHead open={open} onDialog={setOverlay} onOpenBlock={openBlock} />
+                <CollectionBar
+                    copies={page?.total_copies}
+                    query={typed ?? view.q ?? ""}
+                    onQuery={setTyped}
+                    field={field}
+                    settings={settings}
+                    views={settings.group === "none" ? DECK_VIEWS.filter((option) => option !== "stack") : DECK_VIEWS}
+                    onArrange={arrange}
+                    onImport={() => setOverlay("import")}
+                    onAdd={addCards}
                 />
-            )}
-            <DeckViewDialog
-                choosing={overlay === "view" || overlay === "group" ? overlay : null}
-                view={settings.view}
-                views={settings.group === "none" ? DECK_VIEWS.filter((option) => option !== "stack") : DECK_VIEWS}
-                grouping={settings.group}
-                groupings={COLLECTION_GROUPINGS}
-                groupingLabel={labels.grouping}
-                onChangeView={(next) => arrange({ view: next })}
-                onChangeGrouping={(group) => arrange({ group })}
-                onClose={() => setOverlay(null)}
-            />
-            <ImportCollectionDialog
-                open={overlay === "import"}
-                collectionUuid={ref.id}
-                onClose={() => setOverlay(null)}
-                onImported={actions.refresh}
-            />
-            <PrintingDialog
-                card={printingOf?.card == null ? null : { name: printingOf.card.name, printing: printingOf.printing }}
-                onPick={(printing) => {
-                    if (printingOf !== null) void actions.setPrinting(printingOf, printing);
-                    setPrintingOf(null);
-                }}
-                onClose={() => setPrintingOf(null)}
-            />
-            <DeckTagsDialog
-                open={overlay === "tags"}
-                tags={tags}
-                scope={"global"}
-                {...tagActions}
-                onClose={() => setOverlay(null)}
-            />
-            <CollectionDialogs
-                collection={collection}
-                dialog={overlay === "edit" || overlay === "share" || overlay === "delete" ? overlay : null}
-                onChangeDialog={setOverlay}
-            />
-            <StackDeleteAlert
-                entry={deleting}
-                onDelete={(entry) => void actions.remove(entry)}
-                onClose={() => setDeleting(null)}
-            />
-        </TabScroll>
+                <div
+                    aria-busy={outdated}
+                    {...source}
+                    className={clsx(
+                        "m-3 min-h-40 rounded-lg transition-opacity @xl:m-4",
+                        outdated && "opacity-60",
+                        target.over !== null && "outline-2 outline-offset-4 outline-blue-500 outline-dashed",
+                    )}
+                >
+                    {page === undefined ? (
+                        failed ? (
+                            <CollectionUnreadable onRetry={reload} />
+                        ) : (
+                            <TabLoading />
+                        )
+                    ) : page.total === 0 ? (
+                        <EmptyState
+                            variant={"bare"}
+                            title={view.q !== undefined ? t("heading.no-hits") : t("heading.no-entries")}
+                            description={view.q !== undefined ? t("description.no-hits") : t("description.no-entries")}
+                        />
+                    ) : (
+                        <CollectionCardGroups
+                            entries={rows}
+                            groups={page.groups}
+                            grouping={settings.group}
+                            view={settings.view}
+                            size={settings.size}
+                            columns={cardColumns(settings.size)}
+                            tags={tags}
+                            sort={settings.sort}
+                            descending={settings.descending}
+                            onSort={(sort, descending) => arrange({ sort, descending })}
+                            selected={active}
+                            onActivate={(entry) => setActive(entry.uuid)}
+                            onInspect={inspect}
+                            onChangeQuantity={changeQuantity}
+                            onDelete={setDeleting}
+                            onMenu={menu.openAt}
+                        />
+                    )}
+                </div>
+                <CollectionPager
+                    page={Math.min(view.page, pages ?? 1)}
+                    pages={pages ?? 1}
+                    onChange={(next) => {
+                        go({ page: next }, true);
+                        toTop();
+                    }}
+                />
+
+                <ContextMenu
+                    title={menu.open?.item.card?.name ?? t("label.unknown-printing")}
+                    at={menu.open?.at ?? null}
+                    sections={menu.open === null ? [] : sectionsOf(rowOf(menu.open.item.uuid) ?? menu.open.item)}
+                    onClose={menu.close}
+                />
+                {send.dialog}
+                {inspected !== null && (
+                    <CollectionStackDialog
+                        open={open}
+                        actions={actions}
+                        entry={inspected}
+                        onClose={() => go({ card: undefined })}
+                    />
+                )}
+                <DeckViewDialog
+                    choosing={overlay === "view" || overlay === "group" ? overlay : null}
+                    view={settings.view}
+                    views={settings.group === "none" ? DECK_VIEWS.filter((option) => option !== "stack") : DECK_VIEWS}
+                    grouping={settings.group}
+                    groupings={COLLECTION_GROUPINGS}
+                    groupingLabel={labels.grouping}
+                    onChangeView={(next) => arrange({ view: next })}
+                    onChangeGrouping={(group) => arrange({ group })}
+                    onClose={() => setOverlay(null)}
+                />
+                <ImportCollectionDialog
+                    open={overlay === "import"}
+                    collectionUuid={ref.id}
+                    onClose={() => setOverlay(null)}
+                    onImported={actions.refresh}
+                />
+                <PrintingDialog
+                    card={
+                        printingOf?.card == null ? null : { name: printingOf.card.name, printing: printingOf.printing }
+                    }
+                    onPick={(printing) => {
+                        if (printingOf !== null) void actions.setPrinting(printingOf, printing);
+                        setPrintingOf(null);
+                    }}
+                    onClose={() => setPrintingOf(null)}
+                />
+                <DeckTagsDialog
+                    open={overlay === "tags"}
+                    tags={tags}
+                    scope={"global"}
+                    {...tagActions}
+                    onClose={() => setOverlay(null)}
+                />
+                <CollectionDialogs
+                    collection={collection}
+                    dialog={overlay === "edit" || overlay === "share" || overlay === "delete" ? overlay : null}
+                    onChangeDialog={setOverlay}
+                />
+                <StackDeleteAlert
+                    entry={deleting}
+                    onDelete={(entry) => void actions.remove(entry)}
+                    onClose={() => setDeleting(null)}
+                />
+            </TabScroll>
+        </div>
     );
 }

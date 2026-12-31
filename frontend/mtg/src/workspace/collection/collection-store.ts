@@ -50,6 +50,15 @@ export type Copies = NewCollectionEntry & {
     signed: boolean;
 };
 
+/**
+ * What became of copies on their way to another collection: they moved, both collections are as
+ * they were, or the copies are in both, since they arrived but could not be taken out or put back
+ */
+export type Transfer = "moved" | "refused" | "doubled";
+
+/** Whether copies left a stack, where the server's answer may have got lost */
+type Departure = "gone" | "held" | "unknown";
+
 /** What the listing says about a card */
 type ListedCard = ListedEntryResponse["card"];
 
@@ -250,55 +259,59 @@ export class CollectionStore {
      *
      * @returns whether it was written
      */
-    async file(copies: Copies): Promise<boolean> {
-        return (await this.deposit(copies)) !== null;
+    file(copies: Copies): Promise<boolean> {
+        return this.receive(copies, () => this.put(copies));
     }
 
     /**
-     * Files copies and tells how to take exactly them back out
+     * Shows copies as filed at once and files them in turn
      *
      * @param copies the copies
+     * @param send files them
      *
-     * @returns takes them back out, `null` where they were not filed
+     * @returns whether it was written
      */
-    private async deposit(copies: Copies): Promise<(() => Promise<boolean>) | null> {
-        const { source } = this.options;
-        const twin = async () => {
-            const { printing, condition, finish } = copies;
-            const page = await source.cards({ printing, condition, finish, limit: STACKS_OF_PRINTING });
-            return twinOf(page?.entries ?? [], copies);
-        };
-        const paid = copies.purchase_price_cents;
-        let undo = async (): Promise<unknown> => undefined;
+    private receive(copies: Copies, send: () => Promise<unknown>): Promise<boolean> {
         const step: Step = (page, query) => {
             if (query.printing !== copies.printing || query.condition != null || query.finish != null) return page;
             const found = twinOf(page.entries, copies);
             if (found !== undefined) return editEntry(page, found.uuid, { quantity: found.quantity + copies.quantity });
             return { ...page, total_copies: page.total_copies + copies.quantity };
         };
-        const written = await this.enqueue(step, [copies.printing], async () => {
-            const found = await twin();
-            if (found === undefined) {
-                await source.add(copies);
-                undo = async () => {
-                    const filed = await twin();
-                    if (filed === undefined) return;
-                    const quantity = filed.quantity - copies.quantity;
-                    await (quantity < 1 ? source.remove(filed.uuid) : source.update(filed.uuid, { quantity }));
-                };
-                return;
-            }
-            const { quantity, purchase_price_cents: price = null } = found;
-            await source.update(found.uuid, {
-                quantity: quantity + copies.quantity,
-                purchase_price_cents: foldPriceCents([
-                    { priceCents: price, quantity },
-                    { priceCents: paid, quantity: copies.quantity },
-                ]),
-            });
-            undo = () => source.update(found.uuid, { quantity, purchase_price_cents: price });
+        return this.enqueue(step, [copies.printing], send);
+    }
+
+    /**
+     * Files copies on the server
+     *
+     * @param copies the copies
+     *
+     * @returns takes exactly them back out
+     */
+    private async put(copies: Copies): Promise<() => Promise<unknown>> {
+        const { source } = this.options;
+        const twin = async () => {
+            const { printing, condition, finish } = copies;
+            const page = await source.cards({ printing, condition, finish, limit: STACKS_OF_PRINTING });
+            return twinOf(page?.entries ?? [], copies);
+        };
+        const found = await twin();
+        if (found === undefined) {
+            await source.add(copies);
+            return async () => {
+                const filed = await twin();
+                if (filed !== undefined) await this.leave(filed.uuid, filed.quantity - copies.quantity);
+            };
+        }
+        const { quantity, purchase_price_cents: price = null } = found;
+        await source.update(found.uuid, {
+            quantity: quantity + copies.quantity,
+            purchase_price_cents: foldPriceCents([
+                { priceCents: price, quantity },
+                { priceCents: copies.purchase_price_cents, quantity: copies.quantity },
+            ]),
         });
-        return written ? () => this.enqueue(null, [copies.printing], undo) : null;
+        return () => source.update(found.uuid, { quantity, purchase_price_cents: price });
     }
 
     /**
@@ -364,34 +377,82 @@ export class CollectionStore {
     }
 
     /**
-     * Moves copies of a stack into another collection, with all that is known about them
+     * Moves copies of a stack into another collection, with all that is known about them.
+     *
+     * They are filed there before they leave here, so that a move that breaks off halfway never
+     * loses one. Both collections keep a place in their queue from the start, so that moves in
+     * both directions at once never wait for each other.
      *
      * @param target the other collection
      * @param entry the stack
      * @param quantity how many copies
      *
-     * @returns whether they moved; if not, both collections are as they were
+     * @returns what became of them
      */
-    moveTo(target: CollectionStore, entry: ListedEntryResponse, quantity: number): Promise<boolean> {
-        const { uuid, printing, condition, finish, signed, acquired_at, purchase_price_cents } =
-            this.find(entry.uuid) ?? entry;
-        const left = (this.find(entry.uuid) ?? entry).quantity - quantity;
-        if (target === this || quantity < 1 || left < 0) return Promise.resolve(false);
+    async moveTo(target: CollectionStore, entry: ListedEntryResponse, quantity: number): Promise<Transfer> {
+        const going = this.find(entry.uuid) ?? entry;
+        const { uuid, printing, condition, finish, signed, acquired_at, purchase_price_cents } = going;
+        const left = going.quantity - quantity;
+        if (target === this || quantity < 1 || left < 0) return "refused";
         const copies = { printing, condition, finish, signed, acquired_at, purchase_price_cents, quantity };
-        return this.enqueue(
+        const turn = Promise.withResolvers<void>();
+        const filed = Promise.withResolvers<boolean>();
+        const gone = Promise.withResolvers<Departure>();
+        let doubled = false;
+
+        const leaving = this.enqueue(
             (page) => keepCopies(page, uuid, left),
             [printing],
             async () => {
-                const takeBack = await target.deposit(copies);
-                if (takeBack === null) throw new Error("the other collection did not take the copies");
-                try {
-                    await this.leave(uuid, left);
-                } catch (error) {
-                    await takeBack();
-                    throw error;
-                }
+                turn.resolve();
+                if (!(await filed.promise)) throw new Error("the other collection did not take the copies");
+                const departure = await this.giveUp(going, left);
+                gone.resolve(departure);
+                if (departure !== "gone") throw new Error("the copies did not leave");
             },
         );
+        const arriving = target.receive(copies, async () => {
+            await turn.promise;
+            const takeBack = await target.put(copies).catch((error: unknown) => {
+                filed.resolve(false);
+                throw error;
+            });
+            filed.resolve(true);
+            const departure = await gone.promise;
+            if (departure === "gone") return;
+            doubled =
+                departure === "unknown" ||
+                !(await takeBack().then(
+                    () => true,
+                    () => false,
+                ));
+            if (!doubled) throw new Error("the copies went back");
+        });
+        const [parted, arrived] = await Promise.all([leaving, arriving]);
+        if (doubled) return "doubled";
+        return parted && arrived ? "moved" : "refused";
+    }
+
+    /**
+     * Takes copies out of a stack for good, and finds out whether they are out when the answer is
+     * an error: the server may have done it all the same
+     *
+     * @param entry the stack
+     * @param left how many copies stay in it
+     *
+     * @returns whether they are out
+     */
+    private async giveUp(entry: ListedEntryResponse, left: number): Promise<Departure> {
+        const { uuid, printing } = entry;
+        try {
+            await this.leave(uuid, left);
+            return "gone";
+        } catch {
+            const page = await this.options.source.cards(stacksOf(printing)).catch(() => null);
+            if (page === null) return "unknown";
+            const held = page.entries.find((one) => one.uuid === uuid)?.quantity ?? 0;
+            return held > left ? "held" : "gone";
+        }
     }
 
     /**

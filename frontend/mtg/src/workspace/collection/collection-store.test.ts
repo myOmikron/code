@@ -378,16 +378,19 @@ describe("moving copies into another collection", () => {
         const to = new Server([]);
         const source = open(from, client, "c1");
         const target = open(to, client, "c2");
-        return { from, to, source, target, left: await source.tab(), right: await target.tab() };
+        const right = await target.tab();
+        const counting = await target.tab({ printing: "Opt" });
+        return { from, to, source, target, left: await source.tab(), right, counting };
     };
 
     it("carries over what is known about them", async () => {
-        const { from, to, source, target, left, right } = await pair();
+        const { from, to, source, target, left, right, counting } = await pair();
 
         const moved = source.store.moveTo(target.store, left.page().entries[0], 1);
 
         expect(left.shown()).toEqual(["2 Opt"]);
-        expect(await moved).toBe(true);
+        expect(counting.page().total_copies).toBe(1);
+        expect(await moved).toBe("moved");
         expect(from.stacks[0].quantity).toBe(2);
         expect(to.stacks[0]).toMatchObject({
             quantity: 1,
@@ -410,13 +413,78 @@ describe("moving copies into another collection", () => {
         const [entry] = left.page().entries;
 
         to.refuse = "add 1 Opt";
-        expect(await source.store.moveTo(target.store, entry, 1)).toBe(false);
+        expect(await source.store.moveTo(target.store, entry, 1)).toBe("refused");
         expect([from.stacks[0].quantity, to.stacks.length]).toEqual([3, 0]);
 
         from.refuse = 'update entry-Opt {"quantity":2}';
-        expect(await source.store.moveTo(target.store, entry, 1)).toBe(false);
+        expect(await source.store.moveTo(target.store, entry, 1)).toBe("refused");
         expect([from.stacks[0].quantity, to.stacks.length]).toEqual([3, 0]);
         await vi.waitFor(() => expect(left.shown()).toEqual(["3 Opt"]));
+    });
+});
+
+describe("a move between collections that breaks off halfway", () => {
+    const broken = async () => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+        const from = new Server([stack("Opt", { quantity: 3 })]);
+        const to = new Server([]);
+        const source = open(from, client, "c1");
+        const target = open(to, client, "c2");
+        const [entry] = (await source.tab()).page().entries;
+        return { from, to, source, target, entry };
+    };
+
+    it("counts as moved when the copies left although the answer got lost", async () => {
+        const { from, to, source, target, entry } = await broken();
+        const { remove } = from;
+        from.remove = async (uuid) => {
+            await remove(uuid);
+            throw new Error("the answer got lost");
+        };
+        expect(await source.store.moveTo(target.store, entry, 3)).toBe("moved");
+        expect([from.stacks.length, to.stacks[0].quantity]).toEqual([0, 3]);
+    });
+
+    it("leaves the copies in both while nobody can tell whether they left", async () => {
+        const { from, to, source, target, entry } = await broken();
+        from.remove = async () => {
+            from.cards = () => Promise.reject(new Error("offline"));
+            throw new Error("offline");
+        };
+        expect(await source.store.moveTo(target.store, entry, 3)).toBe("doubled");
+        expect([from.stacks[0].quantity, to.stacks[0].quantity]).toEqual([3, 3]);
+    });
+
+    it("leaves the copies in both when the way back fails as well", async () => {
+        const { from, to, source, target, entry } = await broken();
+        from.refuse = "remove entry-Opt";
+        to.remove = () => Promise.reject(new Error("offline"));
+        expect(await source.store.moveTo(target.store, entry, 3)).toBe("doubled");
+        expect([from.stacks[0].quantity, to.stacks[0].quantity]).toEqual([3, 3]);
+    });
+});
+
+describe("moves between collections in both directions at once", () => {
+    it("all come through", async () => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+        const left = new Server([stack("Opt", { quantity: 4 })]);
+        const right = new Server([stack("Sol Ring")]);
+        const one = open(left, client, "c1");
+        const other = open(right, client, "c2");
+        const [opt] = (await one.tab()).page().entries;
+        const [ring] = (await other.tab()).page().entries;
+        const release = left.hold();
+
+        const moves = [
+            one.store.moveTo(other.store, opt, 1),
+            one.store.moveTo(other.store, opt, 1),
+            other.store.moveTo(one.store, ring, 1),
+        ];
+        release();
+
+        expect(await Promise.all(moves)).toEqual(["moved", "moved", "moved"]);
+        const held = (server: Server) => server.stacks.map((one) => `${one.quantity} ${one.printing}`).sort();
+        expect([held(left), held(right)]).toEqual([["1 Sol Ring", "2 Opt"], ["2 Opt"]]);
     });
 });
 

@@ -5,6 +5,7 @@ import {
     assignTag,
     changeEntry,
     dropTag,
+    moveCopies,
     putEntry,
     recordChange,
     setSettings,
@@ -102,6 +103,26 @@ describe("changing a Deck entry", () => {
     it("leaves the deck alone when the entry is gone", () => {
         const deck = content([entry("a")]);
         expect(changeEntry(deck, "gone", { quantity: 3 })).toBe(deck);
+    });
+});
+
+describe("moving copies to another zone", () => {
+    it("joins the alike Deck entry there, which gets the tags of both", () => {
+        const deck = content([
+            entry("a", { quantity: 3, tags: ["ramp"] }),
+            entry("b", { zone: "Maybe", tags: ["cut"] }),
+        ]);
+        const moved = moveCopies(deck, "a", { zone: "Maybe", quantity: 2, uuid: "new" });
+        expect(counts(moved)).toEqual([
+            ["a", 1],
+            ["b", 3],
+        ]);
+        expect(moved.cards[1]?.tags).toEqual(["cut", "ramp"]);
+    });
+
+    it("leaves the deck alone when the entry is gone", () => {
+        const deck = content([entry("a")]);
+        expect(moveCopies(deck, "gone", { zone: "Maybe", quantity: 1, uuid: "new" })).toBe(deck);
     });
 });
 

@@ -1,0 +1,253 @@
+import { describe, expect, it } from "vitest";
+import type { DeckCardResponse, DeckZone, ListedEntryResponse } from "src/api/generated";
+import type { Printing } from "src/utils/scryfall";
+import { dropCard, effectOf } from "src/workspace/card-drop";
+import type { DropPlace, HeldCard } from "src/workspace/card-drop";
+import type { CollectionStore } from "src/workspace/collection/collection-store";
+import type { NewCopies } from "src/workspace/deck/deck-content";
+import type { DeckState, DeckStore } from "src/workspace/deck/deck-store";
+import type { SubjectRef } from "src/workspace/subjects";
+
+const deckRef = (id: string): SubjectRef => ({ kind: "deck", area: "own", id });
+
+const entry = (extra: Partial<DeckCardResponse> = {}): DeckCardResponse => ({
+    uuid: "e1",
+    printing: "bolt",
+    quantity: 4,
+    zone: "Main",
+    foil: true,
+    tags: ["burn"],
+    card: { name: "Lightning Bolt" } as DeckCardResponse["card"],
+    ...extra,
+});
+
+const stack = (extra: Partial<ListedEntryResponse> = {}) =>
+    ({
+        uuid: "s1",
+        printing: "bolt",
+        quantity: 3,
+        finish: "Etched",
+        tags: ["mine"],
+        card: { name: "Lightning Bolt" },
+        ...extra,
+    }) as ListedEntryResponse;
+
+const hit = { id: "bolt", name: "Lightning Bolt", finishes: ["nonfoil"], priceEur: 1.5 } as unknown as Printing;
+const fromSearch: HeldCard = { from: "search", printing: hit };
+const fromDeck = (extra: Partial<DeckCardResponse> = {}): HeldCard => ({
+    from: "deck",
+    deck: deckRef("goblins"),
+    entry: entry(extra),
+    tab: "t1",
+});
+const fromShelf = (shelf = true): HeldCard => ({
+    from: "collection",
+    collection: "binder",
+    shelf,
+    entry: stack(),
+    tab: "t2",
+});
+const deck = (id: string, zone: DeckZone = "Main", writable = true): DropPlace => ({
+    to: "deck",
+    deck: deckRef(id),
+    name: id,
+    zone,
+    writable,
+});
+const collection = (id: string, shelf = true): DropPlace => ({ to: "collection", collection: id, name: id, shelf });
+
+/** Decks and collections that note what they are told */
+class Shelves {
+    told: Array<string> = [];
+    watched = 0;
+    fits = true;
+    state: DeckState = { status: "ready", deck: { format: "modern" }, cards: [entry()] } as unknown as DeckState;
+    private listeners = new Set<() => void>();
+
+    /**
+     * What the decks say from now on
+     *
+     * @param state the state of every deck
+     */
+    become(state: DeckState) {
+        this.state = state;
+        for (const listener of [...this.listeners]) listener();
+    }
+
+    /**
+     * An open deck
+     *
+     * @param id the deck
+     *
+     * @returns one that notes what it is told
+     */
+    private deck(id: string): DeckStore {
+        const tell = (what: string) => void this.told.push(`${id}: ${what}`);
+        const edit = {
+            add: async ({ name }: Printing, { zone }: { zone: DeckZone }) => (
+                tell(`add ${name} ${zone}`),
+                { kind: "filed" }
+            ),
+            putCopies: async (copies: NewCopies) => (tell(`put ${JSON.stringify(copies)}`), true),
+            moveTo: async (uuid: string, zone: DeckZone, quantity?: number) => (
+                tell(`move ${quantity ?? "all"} ${uuid} ${zone}`),
+                "moved"
+            ),
+            fits: async () => this.fits,
+        };
+        return {
+            getState: () => (this.state.status === "ready" ? { ...this.state, edit } : this.state),
+            subscribe: (listener: () => void) => {
+                this.listeners.add(listener);
+                this.watched += 1;
+                return () => {
+                    this.listeners.delete(listener);
+                    this.watched -= 1;
+                };
+            },
+        } as unknown as DeckStore;
+    }
+
+    decks = { of: ({ id }: SubjectRef) => this.deck(id) };
+
+    collections = {
+        of: (id: string) =>
+            ({
+                id,
+                find: () => stack({ quantity: 5 }),
+                file: async (copies: { printing: string; quantity: number }) => (
+                    this.told.push(`${id}: file ${copies.quantity} ${copies.printing}`),
+                    true
+                ),
+                moveTo: async (target: { id: string }, one: ListedEntryResponse, quantity: number) => (
+                    this.told.push(`${id}: move ${quantity} ${one.uuid} to ${target.id}`),
+                    "moved"
+                ),
+            }) as unknown as CollectionStore,
+    };
+}
+
+describe("effectOf", () => {
+    it("adds a hit to a deck and files it in a collection", () => {
+        expect(effectOf(fromSearch, deck("goblins"))).toBe("add");
+        expect(effectOf(fromSearch, collection("binder"))).toBe("file");
+    });
+
+    it("moves between the zones of a deck and copies to another deck", () => {
+        expect(effectOf(fromDeck(), deck("goblins", "Side"))).toBe("move");
+        expect(effectOf(fromDeck(), deck("goblins", "Main"))).toBeNull();
+        expect(effectOf(fromDeck(), deck("elves"))).toBe("copy");
+    });
+
+    it("knows a deck by any of its doors", () => {
+        const shared: DropPlace = {
+            ...deck("goblins"),
+            to: "deck",
+            deck: { ...deckRef("goblins"), area: "collaborating" },
+        } as DropPlace;
+        expect(effectOf(fromDeck(), shared)).toBeNull();
+    });
+
+    it("lists a real card in a deck and moves it to another collection", () => {
+        expect(effectOf(fromShelf(), deck("elves"))).toBe("copy");
+        expect(effectOf(fromShelf(), collection("trades"))).toBe("move");
+        expect(effectOf(fromShelf(), collection("binder"))).toBeNull();
+    });
+
+    it("leaves the cards of a Physical deck where they are", () => {
+        expect(effectOf(fromShelf(false), collection("trades"))).toBeNull();
+        expect(effectOf(fromShelf(), collection("goblins", false))).toBeNull();
+        expect(effectOf(fromShelf(false), deck("elves"))).toBe("copy");
+        expect(effectOf(fromSearch, collection("goblins", false))).toBeNull();
+    });
+
+    it("offers nothing without write access, nor for a card of a deck over a collection", () => {
+        for (const card of [fromSearch, fromDeck(), fromShelf()])
+            expect(effectOf(card, deck("elves", "Main", false))).toBeNull();
+        expect(effectOf(fromDeck(), collection("binder"))).toBeNull();
+    });
+});
+
+describe("dropCard", () => {
+    it("adds one copy of a hit, also with all asked for", async () => {
+        const shelves = new Shelves();
+        expect(await dropCard(shelves, fromSearch, deck("elves", "Maybe"), true)).toEqual({
+            kind: "added",
+            outcome: { kind: "filed" },
+        });
+        expect(shelves.told).toEqual(["elves: add Lightning Bolt Maybe"]);
+    });
+
+    it("copies one card or all of them, with the finish and without the tags of the deck", async () => {
+        const shelves = new Shelves();
+        const { card } = entry();
+        expect(await dropCard(shelves, fromDeck({ quantity: 2 }), deck("elves"), false)).toEqual({
+            kind: "done",
+            copies: 1,
+        });
+        expect(await dropCard(shelves, fromDeck({ quantity: 2 }), deck("elves"), true)).toEqual({
+            kind: "done",
+            copies: 4,
+        });
+        const put = (quantity: number) =>
+            `elves: put ${JSON.stringify({ printing: "bolt", quantity, zone: "Main", foil: true, card })}`;
+        expect(shelves.told).toEqual([put(1), put(4)]);
+    });
+
+    it("moves one card or all of them to another zone", async () => {
+        const shelves = new Shelves();
+        await dropCard(shelves, fromDeck(), deck("goblins", "Side"), false);
+        expect(await dropCard(shelves, fromDeck(), deck("goblins", "Side"), true)).toEqual({ kind: "done", copies: 4 });
+        expect(shelves.told).toEqual(["goblins: move 1 e1 Side", "goblins: move all e1 Side"]);
+    });
+
+    it("lists a real card with its printing and finish, and leaves the collection alone", async () => {
+        const shelves = new Shelves();
+        await dropCard(shelves, fromShelf(), deck("elves", "Side"), true);
+        expect(shelves.told).toHaveLength(1);
+        expect(JSON.parse(shelves.told[0].replace("elves: put ", ""))).toMatchObject({
+            printing: "bolt",
+            quantity: 5,
+            zone: "Side",
+            foil: true,
+            card: { name: "Lightning Bolt", legal_formats: ["modern"] },
+        });
+    });
+
+    it("moves a real card, one copy or the whole stack", async () => {
+        const shelves = new Shelves();
+        await dropCard(shelves, fromShelf(), collection("trades"), false);
+        await dropCard(shelves, fromShelf(), collection("trades"), true);
+        expect(shelves.told).toEqual(["binder: move 1 s1 to trades", "binder: move 5 s1 to trades"]);
+    });
+
+    it("files a hit in a collection", async () => {
+        const shelves = new Shelves();
+        expect(await dropCard(shelves, fromSearch, collection("trades"), true)).toEqual({ kind: "done", copies: 1 });
+        expect(shelves.told).toEqual(["trades: file 1 bolt"]);
+    });
+
+    it("asks the format before a card goes into a zone", async () => {
+        const shelves = new Shelves();
+        shelves.fits = false;
+        expect(await dropCard(shelves, fromDeck(), deck("elves", "Commander"), false)).toEqual({ kind: "refused" });
+        expect(shelves.told).toEqual([]);
+    });
+
+    it("reads a deck that no Tab shows first, and lets go of it afterwards", async () => {
+        const shelves = new Shelves();
+        const ready = shelves.state;
+        shelves.become({ status: "loading" });
+        const dropped = dropCard(shelves, fromSearch, deck("elves"), false);
+        expect(shelves.watched).toBeGreaterThan(0);
+        shelves.become(ready);
+        expect(await dropped).toEqual({ kind: "added", outcome: { kind: "filed" } });
+        expect(shelves.watched).toBe(0);
+    });
+
+    it("says so when the deck cannot be read", async () => {
+        const shelves = new Shelves();
+        shelves.become({ status: "failed" });
+        expect(await dropCard(shelves, fromSearch, deck("elves"), false)).toEqual({ kind: "unreadable" });
+    });
+});

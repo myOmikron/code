@@ -154,6 +154,7 @@ import type {
     MatchPlayResponse,
     Me200Response,
     MergeCollectionEntriesRequest,
+    MoveDeckCardRequest,
     MpcFillCardbacksResponse,
     MpcFillFavoriteResponse,
     MpcFillFavoritesResponse,
@@ -1588,6 +1589,21 @@ export interface MergeCollectionEntriesOperationRequest {
      * 
      */
     MergeCollectionEntriesRequest: MergeCollectionEntriesRequest;
+}
+
+export interface MoveDeckCardOperationRequest {
+    /**
+     * 
+     */
+    deck: string;
+    /**
+     * 
+     */
+    card: string;
+    /**
+     * 
+     */
+    MoveDeckCardRequest: MoveDeckCardRequest;
 }
 
 export interface OfferTournamentHandoverRequest {
@@ -10570,6 +10586,71 @@ export class DefaultApi extends runtime.BaseAPI {
      */
     async mergeCollectionEntries(requestParameters: MergeCollectionEntriesOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CollectionEntryResponse> {
         const response = await this.mergeCollectionEntriesRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for moveDeckCard without sending the request
+     */
+    async moveDeckCardRequestOpts(requestParameters: MoveDeckCardOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['deck'] == null) {
+            throw new runtime.RequiredError(
+                'deck',
+                'Required parameter "deck" was null or undefined when calling moveDeckCard().'
+            );
+        }
+
+        if (requestParameters['card'] == null) {
+            throw new runtime.RequiredError(
+                'card',
+                'Required parameter "card" was null or undefined when calling moveDeckCard().'
+            );
+        }
+
+        if (requestParameters['MoveDeckCardRequest'] == null) {
+            throw new runtime.RequiredError(
+                'MoveDeckCardRequest',
+                'Required parameter "MoveDeckCardRequest" was null or undefined when calling moveDeckCard().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/api/frontend/v1/decks/{deck}/cards/{card}/move`;
+        urlPath = urlPath.replace('{deck}', encodeURIComponent(String(requestParameters['deck'])));
+        urlPath = urlPath.replace('{card}', encodeURIComponent(String(requestParameters['card'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: requestParameters['MoveDeckCardRequest'],
+        };
+    }
+
+    /**
+     * Move copies of a Deck entry to another zone  One Deck change, also where only some of the copies move: they leave the entry and join an alike one in the zone or open their own, which gets the entry\'s tags. The answer is the Deck entry the copies sit in.
+     * Move copies of a Deck entry to another zone
+     */
+    async moveDeckCardRaw(requestParameters: MoveDeckCardOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DeckCardResponse>> {
+        const requestOptions = await this.moveDeckCardRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response);
+    }
+
+    /**
+     * Move copies of a Deck entry to another zone  One Deck change, also where only some of the copies move: they leave the entry and join an alike one in the zone or open their own, which gets the entry\'s tags. The answer is the Deck entry the copies sit in.
+     * Move copies of a Deck entry to another zone
+     */
+    async moveDeckCard(requestParameters: MoveDeckCardOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DeckCardResponse> {
+        const response = await this.moveDeckCardRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

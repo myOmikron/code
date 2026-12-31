@@ -6,9 +6,9 @@ import type { DeckTagResponse, ListedEntryResponse } from "src/api/generated";
 import type { ReadyCollection } from "src/components/workspace/collection/use-open-collection";
 import { useKeepTab } from "src/context/workspace-context";
 import { defaultFinish } from "src/utils/default-finish";
-import { marketPriceCents } from "src/utils/prices";
 import type { Printing } from "src/utils/scryfall";
 import type { EntryEdit } from "src/utils/use-entry-mutations";
+import { filedCopy } from "src/workspace/collection/filed-copy";
 import { catalogCard } from "src/workspace/deck/catalog-card";
 
 /** The ways a view changes a collection: they say in a toast what happened, and keep the Tab open */
@@ -48,16 +48,7 @@ export function useCollectionActions(open: Pick<ReadyCollection, "ref" | "store"
         () => ({
             file: async (printing) => {
                 keep();
-                const finish = defaultFinish(printing.finishes);
-                return store.file({
-                    printing: printing.id,
-                    quantity: 1,
-                    condition: "NearMint",
-                    finish,
-                    signed: false,
-                    purchase_price_cents: marketPriceCents(printing, finish),
-                    acquired_at: null,
-                });
+                return store.file(filedCopy(printing));
             },
             take: async (printing) => {
                 keep();

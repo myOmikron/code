@@ -162,6 +162,22 @@ class Server {
             );
             return answer;
         },
+        move: async (uuid, { quantity, zone }) => {
+            let answer = entry("none");
+            await this.call(`move ${quantity} ${uuid} ${zone}`, () =>
+                this.record(() => {
+                    const going = this.cards.find((slot) => slot.uuid === uuid)!;
+                    this.cards = this.cards.map((slot) =>
+                        slot === going ? { ...going, quantity: going.quantity - quantity } : slot,
+                    );
+                    answer = this.put({ ...going, quantity, zone });
+                    this.cards = this.cards.map((slot) =>
+                        slot.uuid === answer.uuid ? { ...slot, tags: going.tags } : slot,
+                    );
+                }),
+            );
+            return answer;
+        },
         fill: (requests) =>
             this.call("import", () => this.record(() => requests.forEach((request) => this.put(request)))),
         assignTag: (uuid, tag, on) =>
@@ -531,6 +547,36 @@ describe("the ways to edit a Deck entry", () => {
         expect(await edit().moveTo("entry-Opt", "Maybe")).toBe("moved");
         expect(await edit().moveTo("entry-Krenko", "Commander")).toBe("moved");
         expect(shown()).toEqual(["1 Krenko Commander", "1 Opt Maybe"]);
+    });
+
+    it("moves some copies of a card to another zone as one Deck change, with their tags", async () => {
+        const server = new Server("Owner", "modern");
+        server.cards = [entry("Opt", { quantity: 4, tags: ["draw"] })];
+        const { edit, own, deck, shown, saved } = await open(server);
+        const release = server.hold();
+
+        const moved = edit().moveTo("entry-Opt", "Side", 1);
+        expect(shown()).toEqual(["3 Opt Main", "1 Opt Side"]);
+        release();
+        expect(await moved).toBe("moved");
+        await saved();
+
+        expect(server.calls.filter((call) => call !== "read")).toEqual(["move 1 entry-Opt Side"]);
+        expect(deck().cards.map((slot) => slot.tags)).toEqual([["draw"], ["draw"]]);
+        await own().undo();
+        await vi.waitFor(() => expect(shown()).toEqual(["4 Opt Main"]));
+    });
+
+    it("takes some copies back when the server refuses the move", async () => {
+        const server = new Server("Owner", "modern");
+        server.cards = [entry("Opt", { quantity: 4 }), entry("Opt", { uuid: "side", zone: "Side", quantity: 2 })];
+        server.refuse = "move 1 entry-Opt Side";
+        const { edit, shown, saved } = await open(server);
+        const moved = edit().moveTo("entry-Opt", "Side", 1);
+        expect(shown()).toEqual(["3 Opt Main", "3 Opt Side"]);
+        expect(await moved).toBe("failed");
+        await saved();
+        expect(shown()).toEqual(["4 Opt Main", "2 Opt Side"]);
     });
 
     it("fills in several cards at once, as one Deck change", async () => {

@@ -7,6 +7,7 @@ import type {
     DeckCardResponse,
     DeckUndoResponse,
     ListDeckCardsResponse,
+    MoveDeckCardRequest,
     PublicDeckResponse,
     SharedDeckResponse,
     SwapDeckCardRequest,
@@ -28,6 +29,8 @@ export type DeckWrites = {
     remove: (entry: string) => Promise<unknown>;
     /** Swaps copies for another card and answers the Deck entry that is in */
     swap: (entry: string, request: SwapDeckCardRequest) => Promise<DeckCardResponse>;
+    /** Moves copies to another zone and answers the Deck entry they are in */
+    move: (entry: string, request: MoveDeckCardRequest) => Promise<DeckCardResponse>;
     /** Puts several cards in as one Deck change */
     fill: (requests: Array<AddDeckCardRequest>) => Promise<unknown>;
     /** Puts a tag on a card or takes it off */
@@ -127,6 +130,7 @@ export function deckSource(ref: SubjectRef): DeckSource {
             update: (entry, request) => Api.decks.cards.update(id, entry, request),
             remove: (entry) => Api.decks.cards.delete(id, entry),
             swap: (entry, request) => Api.decks.cards.swap(id, entry, request),
+            move: (entry, request) => Api.decks.cards.move(id, entry, request),
             fill: (cards) => Api.decks.cards.import(id, { cards, mode: "Fill" }),
             assignTag: (entry, tag, on) =>
                 on ? Api.decks.cards.tag(id, entry, tag) : Api.decks.cards.untag(id, entry, tag),

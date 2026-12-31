@@ -81,7 +81,7 @@ pub enum DeckOperation {
     AddCard,
     /// Write a whole decklist into the deck
     ImportCards,
-    /// Change a Deck entry, swapping it for another card included
+    /// Change a Deck entry, swapping or moving its copies included
     UpdateCard,
     /// Take a card out of the deck
     DeleteCard,

@@ -13,6 +13,7 @@ import { useDeckLabels } from "src/components/deck-labels";
 import { ManaCost } from "src/components/mana-cost";
 import { artworkOf } from "src/utils/card-artwork";
 import type { DeckTileSize, DeckView } from "src/utils/deck-view-settings";
+import { pointerCard } from "src/utils/use-pointer-card";
 
 /** One run of rows under one heading */
 type Segment = {
@@ -188,6 +189,7 @@ function CardViewStacks({ runs, size, name, onInspect, onMenu, onActivate, selec
                         {run.entries.map((entry, index) => (
                             <li
                                 key={entry.uuid}
+                                {...pointerCard(entry.uuid)}
                                 onMouseEnter={() => onActivate?.(entry)}
                                 className={clsx(
                                     "relative transition-[margin] [&:hover+li]:mt-0",

@@ -36,6 +36,7 @@ use crate::http::handler_frontend::decks::schema::ImportDeckCardsResponse;
 use crate::http::handler_frontend::decks::schema::ImportMode;
 use crate::http::handler_frontend::decks::schema::ListDeckCardsResponse;
 use crate::http::handler_frontend::decks::schema::ListFormatsResponse;
+use crate::http::handler_frontend::decks::schema::MoveDeckCardRequest;
 use crate::http::handler_frontend::decks::schema::PhysicalDeckResponse;
 use crate::http::handler_frontend::decks::schema::PutDeckProxiesRequest;
 use crate::http::handler_frontend::decks::schema::ReadDeckCardResponse;
@@ -1398,6 +1399,59 @@ pub async fn swap_deck_card(
     let card = DeckCard::swap(&mut tx, going, coming).await?;
     difference.entry(card.key(), card.quantity - quantity, card.quantity);
     edit.record(&mut tx, DeckChangeKind::Swap, difference)
+        .await?;
+
+    tx.commit().await?;
+
+    Ok(ApiJson(DeckCardResponse {
+        uuid: card.uuid,
+        printing: card.printing,
+        quantity: card.quantity,
+        zone: card.zone,
+        foil: card.foil,
+        card: None,
+        tags: Vec::new(),
+    }))
+}
+
+/// Move copies of a Deck entry to another zone
+///
+/// One Deck change, also where only some of the copies move: they leave the
+/// entry and join an alike one in the zone or open their own, which gets the
+/// entry's tags. The answer is the Deck entry the copies sit in.
+#[post("/{deck}/cards/{card}/move")]
+pub async fn move_deck_card(
+    account: Account,
+    Path((deck_uuid, card_uuid)): Path<(DeckUuid, DeckCardUuid)>,
+    ApiJson(MoveDeckCardRequest { quantity, zone }): ApiJson<MoveDeckCardRequest>,
+) -> ApiResult<ApiJson<DeckCardResponse>> {
+    let mut tx = Database::global().start_transaction().await?;
+
+    let grant = granted(
+        Deck::authorize(&mut tx, deck_uuid, account.uuid, DeckOperation::UpdateCard).await?,
+    )?;
+    let edit = granted(DeckHistory::lock(&mut tx, &grant).await?)?;
+
+    let going = DeckCard::get(&mut tx, deck_uuid, card_uuid)
+        .await?
+        .ok_or_else(denied)?;
+    if quantity < 1 {
+        return Err(ApiError::bad_request("A move takes at least one copy"));
+    }
+    if quantity > going.quantity {
+        return Err(ApiError::bad_request(
+            "The Deck entry holds fewer copies than the move takes",
+        ));
+    }
+    if zone == going.zone {
+        return Err(ApiError::bad_request("The Deck entry is in that zone"));
+    }
+
+    let mut difference = DeckDifference::default();
+    difference.entry(going.key(), going.quantity, going.quantity - quantity);
+    let card = DeckCard::move_copies(&mut tx, going, zone, quantity).await?;
+    difference.entry(card.key(), card.quantity - quantity, card.quantity);
+    edit.record(&mut tx, DeckChangeKind::Move, difference)
         .await?;
 
     tx.commit().await?;
