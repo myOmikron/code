@@ -17,7 +17,6 @@
         "remove-card": "Karte aus dem Deck nehmen",
         "share-deck": "Deck {{name}} teilen",
         "shown-zones": "Angezeigte Zonen",
-        "statistics-info": "Was hier gezählt wird",
         "tag-color": "Farbe {{color}}",
         "tag-icon": "Symbol {{icon}}",
         "toggle-folder": "Unterordner von {{name}}"

@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { Label, Strong, Switch, SwitchField, Text } from "components";
 import { useTranslation } from "react-i18next";
 import type { DeckTagResponse } from "src/api/generated";
@@ -7,7 +8,9 @@ import { handViewName } from "src/components/deck-odds";
 import type { HandView } from "src/components/deck-odds";
 import { ManaCost } from "src/components/mana-cost";
 import { StatColumns } from "src/components/workspace/statistics/stat-bars";
+import { StatList } from "src/components/workspace/statistics/stat-list";
 import { StatPanel } from "src/components/workspace/statistics/stat-panel";
+import { useStatPlace } from "src/components/workspace/statistics/stat-sections";
 import { useTabView } from "src/context/workspace-context";
 import { useDeckFreeMulligan } from "src/utils/deck-mulligan-settings";
 import { HAND_SPLITS, verdictFor } from "src/utils/deck-odds";
@@ -41,6 +44,7 @@ export function OpeningHandPanel({ mulliganKey, odds, tags }: OpeningHandPanelPr
     const [t] = useTranslation("deck");
     const [freeMulligan, setFreeMulligan] = useDeckFreeMulligan(mulliganKey);
     const [view, setView] = useTabView<HandView>("split:hand", "lands");
+    const flat = useStatPlace().shape === "flat";
     const { opening } = odds;
     const hand = freeMulligan ? opening.mulliganed : opening.first;
     const composition = freeMulligan ? opening.composition.mulliganed : opening.composition.first;
@@ -76,8 +80,8 @@ export function OpeningHandPanel({ mulliganKey, odds, tags }: OpeningHandPanelPr
                 )
             }
         >
-            {chosen === "lands" ? (
-                <>
+            <div className={clsx("flex flex-1 gap-2", flat ? "min-h-0 gap-x-6" : "flex-col")}>
+                {chosen === "lands" ? (
                     <StatColumns
                         label={t("heading.opening-hand")}
                         bars={hand.distribution.map(({ lands, chance }) => ({
@@ -89,44 +93,60 @@ export function OpeningHandPanel({ mulliganKey, odds, tags }: OpeningHandPanelPr
                             color: VERDICT_COLORS[verdictFor(lands)],
                         }))}
                     />
-                    <dl className={"grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-4 gap-y-0.5 text-xs/5"}>
-                        {hand.summary.map(({ verdict, chance }) => (
-                            <div key={verdict} className={"flex items-center gap-1.5"}>
-                                <span
-                                    aria-hidden={true}
-                                    className={"size-2 shrink-0 rounded-full"}
-                                    style={{ backgroundColor: VERDICT_COLORS[verdict] }}
-                                />
-                                <dt className={"min-w-0 flex-1 truncate text-zinc-600 dark:text-zinc-300"}>
-                                    {verdicts[verdict]}
-                                </dt>
-                                <dd className={"font-medium text-zinc-950 tabular-nums dark:text-white"}>
-                                    {formatChance(chance)}
-                                </dd>
-                            </div>
-                        ))}
-                    </dl>
-                </>
-            ) : (
-                <div className={"flex flex-col gap-1.5"}>
-                    <DeckHandComposition groups={composition[chosen]} split={chosen} tags={tags} t={t} />
+                ) : (
+                    <div className={clsx("flex flex-col gap-1.5", flat && "w-80 shrink-0 overflow-y-auto pr-3")}>
+                        <DeckHandComposition groups={composition[chosen]} split={chosen} tags={tags} t={t} />
+                    </div>
+                )}
+                <div className={clsx("flex flex-col gap-2", flat && "w-44 shrink-0")}>
+                    {chosen === "lands" && (
+                        <dl
+                            className={
+                                "grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-4 gap-y-0.5 text-xs/5"
+                            }
+                        >
+                            {hand.summary.map(({ verdict, chance }) => (
+                                <div key={verdict} className={"flex items-center gap-1.5"}>
+                                    <span
+                                        aria-hidden={true}
+                                        className={"size-2 shrink-0 rounded-full"}
+                                        style={{ backgroundColor: VERDICT_COLORS[verdict] }}
+                                    />
+                                    <dt className={"min-w-0 flex-1 truncate text-zinc-600 dark:text-zinc-300"}>
+                                        {verdicts[verdict]}
+                                    </dt>
+                                    <dd className={"font-medium text-zinc-950 tabular-nums dark:text-white"}>
+                                        {formatChance(chance)}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    )}
+                    {opening.colors.length > 0 && (
+                        <div
+                            className={"flex flex-wrap items-center gap-x-3 gap-y-1"}
+                            title={t("description.opening-colors")}
+                        >
+                            <span className={"sr-only"}>{t("description.opening-colors")}</span>
+                            {opening.colors.map((color) => (
+                                <span key={color.key} className={"flex items-center gap-1"}>
+                                    <ManaCost value={`{${color.key}}`} />
+                                    <Strong className={"text-xs tabular-nums"}>{formatChance(color.chance)}</Strong>
+                                </span>
+                            ))}
+                        </div>
+                    )}
+                    <SwitchField>
+                        <Label className={"text-xs!"}>{t("label.free-mulligan")}</Label>
+                        <Switch
+                            name={"free-mulligan"}
+                            color={"lime"}
+                            checked={freeMulligan}
+                            onChange={setFreeMulligan}
+                        />
+                    </SwitchField>
                 </div>
-            )}
-            {opening.colors.length > 0 && (
-                <div className={"flex flex-wrap items-center gap-x-3 gap-y-1"} title={t("description.opening-colors")}>
-                    <span className={"sr-only"}>{t("description.opening-colors")}</span>
-                    {opening.colors.map((color) => (
-                        <span key={color.key} className={"flex items-center gap-1"}>
-                            <ManaCost value={`{${color.key}}`} />
-                            <Strong className={"text-xs tabular-nums"}>{formatChance(color.chance)}</Strong>
-                        </span>
-                    ))}
-                </div>
-            )}
-            <SwitchField>
-                <Label className={"text-xs!"}>{t("label.free-mulligan")}</Label>
-                <Switch name={"free-mulligan"} color={"lime"} checked={freeMulligan} onChange={setFreeMulligan} />
-            </SwitchField>
+            </div>
         </StatPanel>
     );
 }
@@ -149,7 +169,7 @@ export function ThinSupportPanel({ odds }: ThinSupportPanelProps) {
             {odds.thin.length === 0 ? (
                 <Text className={"text-xs"}>{t("label.support-fine", { count: odds.checked })}</Text>
             ) : (
-                <ul className={"flex flex-col gap-1.5"}>
+                <StatList rowHeight={32} columnWidth={240} count={odds.thin.length}>
                     {odds.thin.map((card) => (
                         <li key={`${card.uuid}-${card.color}`} className={"flex items-center gap-2"}>
                             <ManaCost value={`{${card.color}}`.repeat(card.wanted)} className={"shrink-0"} />
@@ -157,16 +177,16 @@ export function ThinSupportPanel({ odds }: ThinSupportPanelProps) {
                                 <Strong className={"truncate text-xs"} title={card.name}>
                                     {card.name}
                                 </Strong>
-                                <Text className={"text-[11px]/4"}>
+                                <span className={"text-[11px]/4 text-zinc-500 dark:text-zinc-400"}>
                                     {t("label.support-detail", { turn: card.turn, sources: card.sources })}
-                                </Text>
+                                </span>
                             </span>
                             <Strong className={"shrink-0 text-xs text-amber-700 tabular-nums dark:text-amber-300"}>
                                 {formatChance(card.chance)}
                             </Strong>
                         </li>
                     ))}
-                </ul>
+                </StatList>
             )}
         </StatPanel>
     );

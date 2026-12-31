@@ -41,6 +41,8 @@ export type FacetBarsProps = {
     barColor?: (key: string) => string | undefined;
     /** How many charts lie side by side, by default as the window allows */
     columns?: string;
+    /** Whether standing bars share the height of the column they lie in, instead of having one of their own */
+    fill?: boolean;
 };
 
 /** How tall a facet's plot is, in pixels */
@@ -68,6 +70,7 @@ export function FacetBars({
     countLabel,
     barColor,
     columns,
+    fill = false,
 }: FacetBarsProps) {
     const tallest = Math.max(1, ...facets.flatMap((facet) => facet.bars.map((bar) => bar.cards)));
 
@@ -75,6 +78,7 @@ export function FacetBars({
         <div
             className={clsx(
                 "grid gap-x-4 gap-y-5",
+                fill && "flex-1",
                 columns ?? (layout === "rows" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-3"),
             )}
         >
@@ -112,6 +116,7 @@ export function FacetBars({
                                 xName={xName}
                                 countLabel={countLabel}
                                 barColor={barColor}
+                                fill={fill}
                             />
                         )}
                     </div>
@@ -149,14 +154,17 @@ function describeFacet(facet: Facet, xName: FacetBarsProps["xName"], countLabel:
  *
  * @returns the plot
  */
-function FacetColumns({ facet, tallest, xLabel, xName, countLabel, barColor }: FacetPlotProps) {
+function FacetColumns({ facet, tallest, xLabel, xName, countLabel, barColor, fill = false }: FacetPlotProps) {
     return (
         <>
             <div
                 role={"img"}
                 aria-label={describeFacet(facet, xName, countLabel)}
-                className={"flex items-end gap-px border-b border-zinc-950/10 dark:border-white/10"}
-                style={{ height: PLOT_HEIGHT }}
+                className={clsx(
+                    "flex items-end gap-px border-b border-zinc-950/10 dark:border-white/10",
+                    fill && "flex-1",
+                )}
+                style={fill ? { minHeight: PLOT_HEIGHT } : { height: PLOT_HEIGHT }}
             >
                 {facet.bars.map((bar) => (
                     <div
@@ -170,7 +178,7 @@ function FacetColumns({ facet, tallest, xLabel, xName, countLabel, barColor }: F
                         <div
                             className={"w-full rounded-t-sm"}
                             style={{
-                                height: bar.cards === 0 ? 0 : Math.max(MIN_BAR, (bar.cards / tallest) * PLOT_HEIGHT),
+                                height: bar.cards === 0 ? 0 : `max(${MIN_BAR}px, ${(bar.cards / tallest) * 100}%)`,
                                 backgroundColor: barColor?.(bar.key) ?? facet.color,
                             }}
                         />

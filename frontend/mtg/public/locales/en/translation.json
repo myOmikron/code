@@ -107,7 +107,8 @@
         "something-went-wrong": "Something went wrong",
         "review": "Review your entries",
         "wizard-invalid": "Broken assistant",
-        "page-not-found": "This page does not exist"
+        "page-not-found": "This page does not exist",
+        "key-figures": "Key figures"
     },
     "label": {
         "access-private": "Private",
