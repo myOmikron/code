@@ -6,7 +6,6 @@ use galvyn::core::Module;
 use galvyn::core::re_exports::axum::http::Method;
 use galvyn::rorm::Database;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value as SqlValue;
 use serde_json::Value;
 use serde_json::json;
@@ -110,7 +109,7 @@ pub(super) async fn start(fixture: &Fixture) {
         .await
         .expect("start a transaction");
     (&mut tx)
-        .execute::<All>(
+        .fetch_all(
             "UPDATE tournament SET state = 'Swiss' WHERE uuid = $1".to_string(),
             vec![SqlValue::Uuid(uuid)],
         )

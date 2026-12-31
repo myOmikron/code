@@ -7,9 +7,9 @@
 use galvyn::core::re_exports::time::Duration;
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::core::session::Session;
+use galvyn::core::session::session::Error;
 use serde::Deserialize;
 use serde::Serialize;
-use tower_sessions::session::Error;
 
 /// Session key holding the state of a running Login
 const LOGIN: &str = "oidc_login";

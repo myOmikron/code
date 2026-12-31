@@ -14,8 +14,6 @@
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::AffectedRows;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
 use galvyn::rorm::fields::types::MaxStr;
@@ -65,9 +63,7 @@ impl WatchListEntry {
                     OR m.market_price_cents IS NULL \
                     OR m.market_price_cents > w.alarm_price_cents)"
         );
-        let disarmed = (&mut *tx)
-            .execute::<AffectedRows>(disarm, Vec::new())
-            .await?;
+        let disarmed = (&mut *tx).fetch_affected_rows(disarm, Vec::new()).await?;
 
         let arm = format!(
             "UPDATE watch_list_entry AS t \
@@ -82,7 +78,7 @@ impl WatchListEntry {
                AND m.market_price_cents IS NOT NULL \
                AND m.market_price_cents <= w.alarm_price_cents"
         );
-        let armed = (&mut *tx).execute::<AffectedRows>(arm, Vec::new()).await?;
+        let armed = (&mut *tx).fetch_affected_rows(arm, Vec::new()).await?;
 
         Ok(AlarmSweep { armed, disarmed })
     }
@@ -129,7 +125,7 @@ impl TriggeredAlarm {
              ORDER BY w.triggered_at DESC, w.uuid ASC";
 
         let rows = (&mut *tx)
-            .execute::<All>(statement.to_owned(), vec![Value::Uuid(owner.into_inner())])
+            .fetch_all(statement.to_owned(), vec![Value::Uuid(owner.into_inner())])
             .await?;
 
         let mut alarms = Vec::with_capacity(rows.len());

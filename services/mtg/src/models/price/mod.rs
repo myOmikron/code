@@ -17,8 +17,6 @@ use galvyn::core::re_exports::time::Date;
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::AffectedRows;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::NullType;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
@@ -118,7 +116,7 @@ impl CardmarketPrice {
                  low_foil = EXCLUDED.low_foil, trend_foil = EXCLUDED.trend_foil"
             );
 
-            written += (&mut *tx).execute::<AffectedRows>(query, values).await?;
+            written += (&mut *tx).fetch_affected_rows(query, values).await?;
         }
 
         Ok(written)
@@ -135,7 +133,7 @@ impl CardmarketPrice {
     #[instrument(name = "CardmarketPrice::compact", skip(tx))]
     pub async fn compact(tx: &mut Transaction) -> Result<u64, rorm::Error> {
         (&mut *tx)
-            .execute::<AffectedRows>(
+            .fetch_affected_rows(
                 format!(
                     "DELETE FROM cardmarket_price \
                      WHERE day < CURRENT_DATE - INTERVAL '{DAILY_DAYS} days' \
@@ -161,7 +159,7 @@ impl CardmarketPrice {
         printing: Uuid,
     ) -> Result<Vec<PriceDay>, rorm::Error> {
         let rows = (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 "SELECT h.day, h.low, h.trend, h.low_foil, h.trend_foil \
                  FROM printing p \
                  JOIN cardmarket_price h ON h.cardmarket_id = p.cardmarket_id \
@@ -189,7 +187,7 @@ impl CardmarketPrice {
     #[instrument(name = "CardmarketPrice::count", skip(tx))]
     pub async fn count(tx: &mut Transaction) -> Result<i64, rorm::Error> {
         let rows = (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 "SELECT COUNT(*)::bigint AS count FROM cardmarket_price".to_string(),
                 Vec::new(),
             )
@@ -230,7 +228,7 @@ impl PriceGuideSync {
     #[instrument(name = "PriceGuideSync::read", skip(tx))]
     pub async fn read(tx: &mut Transaction) -> Result<Option<PriceGuideSync>, rorm::Error> {
         let rows = (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 "SELECT etag, day FROM cardmarket_price_sync WHERE id = $1".to_string(),
                 vec![Value::String(PRICE_SYNC_ID)],
             )
@@ -252,7 +250,7 @@ impl PriceGuideSync {
     #[instrument(name = "PriceGuideSync::record", skip(tx))]
     pub async fn record(tx: &mut Transaction, etag: &str, day: Date) -> Result<(), rorm::Error> {
         (&mut *tx)
-            .execute::<AffectedRows>(
+            .fetch_affected_rows(
                 "INSERT INTO cardmarket_price_sync (id, etag, day, synced_at) \
                  VALUES ($1, $2, $3, $4) \
                  ON CONFLICT (id) DO UPDATE SET \

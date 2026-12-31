@@ -1,7 +1,7 @@
 //! Everything a service configures about [`IdentityModule`](super::IdentityModule)
 
 use galvyn::core::re_exports::time::Duration;
-use tower_sessions::Expiry;
+use galvyn::core::session::Expiry;
 use url::Url;
 
 /// Setup of the [`IdentityModule`](super::IdentityModule)

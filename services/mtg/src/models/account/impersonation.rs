@@ -103,17 +103,17 @@ impl Impersonation {
     }
 
     /// The Impersonation `session` is in, if any
-    pub async fn read(session: &Session) -> Result<Option<Self>, session::Error> {
+    pub async fn read(session: &Session) -> Result<Option<Self>, session::session::Error> {
         session.get(SESSION_KEY).await
     }
 
     /// Put the Impersonation into `session`: from its next request on, it acts as the Account
-    pub async fn put_into(&self, session: &Session) -> Result<(), session::Error> {
+    pub async fn put_into(&self, session: &Session) -> Result<(), session::session::Error> {
         session.insert(SESSION_KEY, self).await
     }
 
     /// Drop any Impersonation from `session`: it acts as its own Account again
-    pub async fn remove_from(session: &Session) -> Result<(), session::Error> {
+    pub async fn remove_from(session: &Session) -> Result<(), session::session::Error> {
         session.remove_value(SESSION_KEY).await?;
         Ok(())
     }

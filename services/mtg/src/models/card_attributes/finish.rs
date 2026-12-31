@@ -29,7 +29,6 @@ pub enum CardFinish {
 custom_db_enum! {
     enum: CardFinish,
     variants: [Nonfoil, Foil, Etched],
-    decoder: CardFinishDecoder,
 }
 
 impl CardFinish {

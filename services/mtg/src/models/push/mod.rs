@@ -47,7 +47,6 @@ pub enum PushLanguage {
 custom_db_enum! {
     enum: PushLanguage,
     variants: [De, En],
-    decoder: PushLanguageDecoder,
 }
 
 /// What a device hands over when it subscribes, as its browser reports it

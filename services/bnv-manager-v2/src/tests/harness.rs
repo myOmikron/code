@@ -67,7 +67,7 @@ use crate::modules::mailcow::MailcowSetup;
 use crate::modules::oidc::OidcSetup;
 use crate::tests::fake_mailcow;
 
-/// Name of the session cookie (tower-sessions' default)
+/// Name of the session cookie (galvyn's default)
 pub const SESSION_COOKIE: &str = "id";
 
 /// Prefix of every database the harness creates

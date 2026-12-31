@@ -4,7 +4,6 @@ use galvyn::core::Module;
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::rorm::Database;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
 use galvyn::rorm::fields::types::MaxStr;
@@ -161,7 +160,7 @@ fn a_snapshot_counts_what_the_accounts_own() {
             .await
             .expect("start a transaction");
         (&mut tx)
-            .execute::<All>(
+            .fetch_all(
                 "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ".to_string(),
                 Vec::new(),
             )
@@ -175,7 +174,7 @@ fn a_snapshot_counts_what_the_accounts_own() {
         let owner = insert_account(&mut tx).await;
         let veteran = insert_account(&mut tx).await;
         (&mut tx)
-            .execute::<All>(
+            .fetch_all(
                 "UPDATE account SET created_at = now() - interval '8 days' WHERE uuid = $1"
                     .to_string(),
                 vec![Value::Uuid(veteran.into_inner())],
@@ -227,7 +226,7 @@ fn a_snapshot_counts_what_the_accounts_own() {
         create_tournament(&mut tx, owner).await;
         let finished = create_tournament(&mut tx, veteran).await;
         (&mut tx)
-            .execute::<All>(
+            .fetch_all(
                 "UPDATE tournament SET state = 'Finished' WHERE uuid = $1".to_string(),
                 vec![Value::Uuid(finished.uuid.into_inner())],
             )
@@ -238,7 +237,7 @@ fn a_snapshot_counts_what_the_accounts_own() {
             .await
             .expect("take a snapshot");
         let rows = (&mut tx)
-            .execute::<All>(
+            .fetch_all(
                 "SELECT count(*) AS total FROM account".to_string(),
                 Vec::new(),
             )
@@ -277,7 +276,7 @@ fn an_admin_sees_the_newest_snapshot_and_the_last_30_days() {
             .await
             .expect("take a snapshot");
         (&mut tx)
-            .execute::<All>(
+            .fetch_all(
                 "UPDATE statistics_snapshot SET taken_at = now() - interval '31 days' \
                  WHERE uuid = $1"
                     .to_string(),

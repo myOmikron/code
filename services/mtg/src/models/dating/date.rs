@@ -48,7 +48,6 @@ pub enum DateProgress {
 custom_db_enum! {
     enum: DateProgress,
     variants: [Active, Left, Done],
-    decoder: DateProgressDecoder,
 }
 
 /// Whose turn it was

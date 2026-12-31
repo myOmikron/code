@@ -54,7 +54,7 @@ fn an_unknown_external_identity_ends_as_pending_with_its_email() {
         database().await;
         let fake = FakeOpenIdProvider::start().await;
         let module = module(&fake, true).await;
-        let session = session();
+        let session = session().await;
 
         let outcome = log_in(&module, &fake, &session, alice()).await.unwrap();
 
@@ -80,7 +80,7 @@ fn an_unverified_email_is_reported_as_such() {
         let fake = FakeOpenIdProvider::start().await;
         let module = module(&fake, true).await;
 
-        let outcome = log_in(&module, &fake, &session(), alice().unverified())
+        let outcome = log_in(&module, &fake, &session().await, alice().unverified())
             .await
             .unwrap();
         assert!(matches!(outcome, OidcLoginOutcome::Pending(pending) if !pending.email_verified));
@@ -93,7 +93,7 @@ fn binding_creates_identity_and_external_identity_in_the_callers_transaction() {
         database().await;
         let fake = FakeOpenIdProvider::start().await;
         let module = module(&fake, true).await;
-        let session = session();
+        let session = session().await;
         let person = alice();
         log_in(&module, &fake, &session, person.clone())
             .await
@@ -115,7 +115,7 @@ fn binding_creates_identity_and_external_identity_in_the_callers_transaction() {
                 .unwrap()
                 .is_some()
         );
-        let again = log_in(&module, &fake, &super::session(), person).await;
+        let again = log_in(&module, &fake, &super::session().await, person).await;
         assert!(matches!(again, Ok(OidcLoginOutcome::Pending(_))));
 
         let identity = sign_up(&module, &session).await;
@@ -146,7 +146,7 @@ fn nothing_is_bound_without_a_pending_external_identity() {
 
         let mut tx = Database::global().start_transaction().await.unwrap();
         let bound = module
-            .bind_pending_external_identity(&session(), &mut tx)
+            .bind_pending_external_identity(&session().await, &mut tx)
             .await;
         tx.rollback().await.unwrap();
         assert!(matches!(bound, Err(BindError::NothingPending)));
@@ -159,7 +159,7 @@ fn a_discarded_external_identity_is_no_longer_pending() {
         database().await;
         let fake = FakeOpenIdProvider::start().await;
         let module = module(&fake, true).await;
-        let session = session();
+        let session = session().await;
         log_in(&module, &fake, &session, alice()).await.unwrap();
 
         module
@@ -183,7 +183,7 @@ fn an_external_identity_is_bound_only_once() {
         let fake = FakeOpenIdProvider::start().await;
         let module = module(&fake, true).await;
         let person = alice();
-        let (first, second) = (session(), session());
+        let (first, second) = (session().await, session().await);
         log_in(&module, &fake, &first, person.clone())
             .await
             .unwrap();
@@ -213,7 +213,7 @@ fn a_known_external_identity_logs_in() {
         .await;
         let before = stored(identity).await.unwrap().last_login_at;
 
-        let session = session();
+        let session = session().await;
         let outcome = log_in(&module, &fake, &session, person).await.unwrap();
 
         let OidcLoginOutcome::Known(known) = outcome else {
@@ -235,7 +235,7 @@ async fn session_with_pending(
     fake: &FakeOpenIdProvider,
     person: &FakePerson,
 ) -> galvyn::core::session::Session {
-    let session = session();
+    let session = session().await;
     log_in(module, fake, &session, person.clone())
         .await
         .unwrap();
@@ -248,7 +248,7 @@ fn a_provider_that_does_not_admit_refuses_an_unknown_external_identity() {
         database().await;
         let fake = FakeOpenIdProvider::start().await;
         let module = module(&fake, false).await;
-        let session = session();
+        let session = session().await;
 
         let outcome = log_in(&module, &fake, &session, alice()).await;
 
@@ -274,7 +274,7 @@ fn a_provider_that_does_not_admit_still_logs_in_a_known_external_identity() {
         .await;
 
         let module = module(&fake, false).await;
-        let outcome = log_in(&module, &fake, &session(), person).await;
+        let outcome = log_in(&module, &fake, &session().await, person).await;
         assert!(
             matches!(outcome, Ok(OidcLoginOutcome::Known(known)) if known.identity() == identity)
         );
@@ -287,11 +287,13 @@ fn a_rotated_signing_key_is_fetched_again() {
         database().await;
         let fake = FakeOpenIdProvider::start().await;
         let module = module(&fake, true).await;
-        log_in(&module, &fake, &session(), alice()).await.unwrap();
+        log_in(&module, &fake, &session().await, alice())
+            .await
+            .unwrap();
 
         fake.rotate_keys();
 
-        let outcome = log_in(&module, &fake, &session(), alice()).await;
+        let outcome = log_in(&module, &fake, &session().await, alice()).await;
         assert!(matches!(outcome, Ok(OidcLoginOutcome::Pending(_))));
     });
 }
@@ -314,7 +316,7 @@ fn a_deleted_identity_takes_its_external_identity_along() {
             .await
             .unwrap();
 
-        let outcome = log_in(&module, &fake, &session(), person).await;
+        let outcome = log_in(&module, &fake, &session().await, person).await;
         assert!(matches!(outcome, Ok(OidcLoginOutcome::Pending(_))));
     });
 }
@@ -339,7 +341,7 @@ fn an_external_identity_enrolled_without_ceremony_logs_in() {
             .unwrap();
         tx.commit().await.unwrap();
 
-        let outcome = log_in(&module, &fake, &session(), person).await;
+        let outcome = log_in(&module, &fake, &session().await, person).await;
         assert!(matches!(
             outcome,
             Ok(OidcLoginOutcome::Known(known)) if known.identity() == identity

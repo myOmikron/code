@@ -21,7 +21,6 @@ use galvyn::core::re_exports::schemars::JsonSchema;
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
 use galvyn::rorm::fields::types::ForeignModelByField;
@@ -59,7 +58,6 @@ pub enum DeckFolderKind {
 custom_db_enum! {
     enum: DeckFolderKind,
     variants: [Custom, Archive],
-    decoder: DeckFolderKindDecoder,
 }
 
 /// A shelf an account files its decks on
@@ -314,7 +312,7 @@ impl From<DeckFolderModel> for DeckFolder {
 /// Two moves checked side by side could each be fine and together form a loop.
 async fn lock_tree(tx: &mut Transaction, owner: AccountUuid) -> Result<(), rorm::Error> {
     (&mut *tx)
-        .execute::<All>(
+        .fetch_all(
             LOCK_OWNER.to_string(),
             vec![Value::Uuid(owner.into_inner())],
         )

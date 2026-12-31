@@ -6,7 +6,6 @@ use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::core::stuff::schema::SchemaDateTime;
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::row::Row;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
@@ -96,7 +95,6 @@ pub enum AdminAction {
 custom_db_enum! {
     enum: AdminAction,
     variants: [Lock, Unlock, RoleChange, Deletion, Rename, ImpersonationStart, ImpersonationEnd],
-    decoder: AdminActionDecoder,
 }
 
 /// Who made a change the Admin log records
@@ -260,7 +258,7 @@ impl AdminLogEntry {
              FROM admin_log_entry {condition} ORDER BY uuid DESC LIMIT ${}",
             values.len()
         );
-        let rows = (&mut *tx).execute::<All>(statement, values).await?;
+        let rows = (&mut *tx).fetch_all(statement, values).await?;
 
         let mut entries = rows
             .iter()

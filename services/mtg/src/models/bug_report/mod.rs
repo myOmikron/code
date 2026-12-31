@@ -9,9 +9,6 @@ use galvyn::core::re_exports::time::Duration;
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::AffectedRows;
-use galvyn::rorm::db::executor::All;
-use galvyn::rorm::db::executor::One;
 use galvyn::rorm::db::row::Row;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
@@ -91,7 +88,6 @@ pub enum BugReportState {
 custom_db_enum! {
     enum: BugReportState,
     variants: [Open, Done],
-    decoder: BugReportStateDecoder,
 }
 
 /// The kinds of image a Bug report takes
@@ -276,10 +272,10 @@ impl BugReport {
     ) -> Result<Option<BugReportNumber>, rorm::Error> {
         let reporter = report.reporter.into_inner();
         (&mut *tx)
-            .execute::<All>(LOCK_REPORTER.to_string(), vec![Value::Uuid(reporter)])
+            .fetch_all(LOCK_REPORTER.to_string(), vec![Value::Uuid(reporter)])
             .await?;
         let row = (&mut *tx)
-            .execute::<One>(
+            .fetch_one(
                 "SELECT count(*) AS sent FROM bug_report WHERE reporter = $1 AND created_at > $2"
                     .to_string(),
                 vec![
@@ -359,7 +355,7 @@ impl BugReport {
              {condition} ORDER BY r.id DESC LIMIT ${}",
             values.len()
         );
-        let rows = (&mut *tx).execute::<All>(statement, values).await?;
+        let rows = (&mut *tx).fetch_all(statement, values).await?;
 
         let mut reports = rows
             .iter()
@@ -384,7 +380,7 @@ impl BugReport {
         number: BugReportNumber,
     ) -> Result<Option<BugReportDetail>, rorm::Error> {
         let rows = (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 format!(
                     "SELECT {OVERVIEW_COLUMNS}, r.text, r.user_agent, r.viewport, r.language, \
                        r.diagnostics, r.done_by, d.username AS done_by_username, \
@@ -476,7 +472,7 @@ impl BugReport {
         admin: &Account,
     ) -> Result<bool, rorm::Error> {
         let changed = (&mut *tx)
-            .execute::<AffectedRows>(
+            .fetch_affected_rows(
                 "UPDATE bug_report SET state = $2, done_by = $3, done_at = now() WHERE id = $1"
                     .to_string(),
                 vec![
@@ -499,7 +495,7 @@ impl BugReport {
         number: BugReportNumber,
     ) -> Result<bool, rorm::Error> {
         let changed = (&mut *tx)
-            .execute::<AffectedRows>(
+            .fetch_affected_rows(
                 "UPDATE bug_report SET state = $2, done_by = NULL, done_at = NULL WHERE id = $1"
                     .to_string(),
                 vec![
@@ -525,7 +521,7 @@ impl BugReport {
             None => Value::Null(rorm::db::sql::value::NullType::String),
         };
         let changed = (&mut *tx)
-            .execute::<AffectedRows>(
+            .fetch_affected_rows(
                 "UPDATE bug_report SET note = $2 WHERE id = $1".to_string(),
                 vec![Value::I64(number.0), note],
             )
@@ -540,7 +536,7 @@ impl BugReport {
     #[instrument(name = "BugReport::purge", skip(tx))]
     pub async fn purge(tx: &mut Transaction, now: OffsetDateTime) -> Result<u64, rorm::Error> {
         let rows = (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 "UPDATE bug_report SET diagnostics = NULL, purged_at = $1 \
                  WHERE state = $2 AND done_at < $3 AND purged_at IS NULL \
                  RETURNING id"

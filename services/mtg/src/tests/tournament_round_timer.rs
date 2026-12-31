@@ -6,8 +6,6 @@ use galvyn::core::re_exports::axum::http::Method;
 use galvyn::core::re_exports::axum::http::StatusCode;
 use galvyn::rorm::Database;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::AffectedRows;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value as SqlValue;
 use serde_json::Value;
 use serde_json::json;
@@ -69,7 +67,7 @@ async fn paused_ten_minutes_ago(event: &Event) {
         .await
         .expect("start a transaction");
     (&mut tx)
-        .execute::<All>(
+        .fetch_all(
             "UPDATE tournament_round \
              SET timer_paused_at = timer_paused_at - interval '600 seconds', \
                  timer_ends_at = timer_ends_at - interval '600 seconds' \
@@ -257,7 +255,7 @@ fn a_taken_back_round_drops_its_paused_timer() {
         assert!(timer(&mut event).await.is_null());
         let tournament: Uuid = event.tournament.parse().expect("a uuid");
         let still_paused = Database::global()
-            .execute::<AffectedRows>(
+            .fetch_affected_rows(
                 "UPDATE tournament_round SET number = number \
                  WHERE tournament = $1 AND timer_paused_at IS NOT NULL"
                     .to_string(),

@@ -86,7 +86,6 @@ pub enum DeckZone {
 custom_db_enum! {
     enum: DeckZone,
     variants: [Main, Side, Commander, Companion, Maybe],
-    decoder: DeckZoneDecoder,
 }
 
 /// Outcome of taking a deck's Physical deck apart

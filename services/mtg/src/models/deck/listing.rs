@@ -14,7 +14,6 @@ use std::collections::HashMap;
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
 use galvyn::rorm::db::Row;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
 use tracing::instrument;
@@ -126,7 +125,7 @@ impl ListedSlot {
         );
 
         let rows = (&mut *tx)
-            .execute::<All>(statement, vec![Value::Uuid(deck.into_inner())])
+            .fetch_all(statement, vec![Value::Uuid(deck.into_inner())])
             .await?;
 
         let mut tags = read_tags(&mut *tx, deck).await?;
@@ -161,7 +160,7 @@ impl ListedSlot {
         );
 
         let rows = (&mut *tx)
-            .execute::<All>(statement, vec![Value::Uuid(participant)])
+            .fetch_all(statement, vec![Value::Uuid(participant)])
             .await?;
         rows.iter()
             .map(|row| {
@@ -337,7 +336,7 @@ async fn read_summaries(
     );
 
     let rows = (&mut *tx)
-        .execute::<All>(counts, vec![Value::Uuid(account.into_inner())])
+        .fetch_all(counts, vec![Value::Uuid(account.into_inner())])
         .await?;
 
     let mut summaries: HashMap<DeckUuid, DeckSummary> = HashMap::new();
@@ -366,7 +365,7 @@ async fn read_summaries(
     );
 
     let rows = (&mut *tx)
-        .execute::<All>(proxies, vec![Value::Uuid(account.into_inner())])
+        .fetch_all(proxies, vec![Value::Uuid(account.into_inner())])
         .await?;
 
     for row in rows {
@@ -386,7 +385,7 @@ async fn read_summaries(
     );
 
     let rows = (&mut *tx)
-        .execute::<All>(commanders, vec![Value::Uuid(account.into_inner())])
+        .fetch_all(commanders, vec![Value::Uuid(account.into_inner())])
         .await?;
 
     for row in rows {
@@ -439,7 +438,7 @@ async fn read_tags(
         .to_string();
 
     let rows = (&mut *tx)
-        .execute::<All>(statement, vec![Value::Uuid(deck.into_inner())])
+        .fetch_all(statement, vec![Value::Uuid(deck.into_inner())])
         .await?;
 
     let mut grouped: HashMap<DeckCardUuid, Vec<DeckTagUuid>> = HashMap::new();

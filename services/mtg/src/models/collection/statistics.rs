@@ -18,7 +18,6 @@ use galvyn::core::re_exports::time::Date;
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
 use tracing::instrument;
@@ -385,7 +384,7 @@ impl CollectionStatistics {
             .to_string();
 
         let rows = (&mut *tx)
-            .execute::<All>(statement, vec![Value::Uuid(collection.into_inner())])
+            .fetch_all(statement, vec![Value::Uuid(collection.into_inner())])
             .await?;
 
         let mut total_cards = 0;

@@ -23,5 +23,4 @@ pub enum Visibility {
 custom_db_enum! {
     enum: Visibility,
     variants: [Public, Unlisted, Private],
-    decoder: VisibilityDecoder,
 }

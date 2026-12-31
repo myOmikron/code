@@ -28,7 +28,7 @@ pub type RequestTraceLayer = TraceLayer<
 /// A [`TraceLayer`] whose request span is named `<method> <route>`, e.g.
 /// `GET /api/frontend/v1/collections/{uuid}`
 ///
-/// Apply it outside the session layer: `tower-sessions` opens an INFO span `call` per request,
+/// Apply it outside the session layer: galvyn's opens an INFO span `call` per request,
 /// which would otherwise be the root of the trace. galvyn's own `TraceLayer` creates its span at
 /// DEBUG and is filtered out by default.
 pub fn trace_layer() -> RequestTraceLayer {

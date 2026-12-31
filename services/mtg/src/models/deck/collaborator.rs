@@ -39,7 +39,6 @@ pub enum CollaboratorLevel {
 custom_db_enum! {
     enum: CollaboratorLevel,
     variants: [Viewer, Editor],
-    decoder: CollaboratorLevelDecoder,
 }
 
 impl CollaboratorLevel {

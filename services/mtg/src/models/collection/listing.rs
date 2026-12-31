@@ -19,8 +19,6 @@ use galvyn::core::re_exports::time::Date;
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
-use galvyn::rorm::db::executor::One;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
 use serde::Deserialize;
@@ -87,7 +85,7 @@ impl OnLoan {
             .to_string();
 
         let rows = (&mut *tx)
-            .execute::<All>(statement, vec![Value::Uuid(collection.into_inner())])
+            .fetch_all(statement, vec![Value::Uuid(collection.into_inner())])
             .await?;
 
         let mut loans = Vec::with_capacity(rows.len());
@@ -181,7 +179,7 @@ impl CollectionTotals {
         );
 
         let row = (&mut *tx)
-            .execute::<One>(statement, vec![Value::Uuid(account.into_inner())])
+            .fetch_one(statement, vec![Value::Uuid(account.into_inner())])
             .await?;
         let decode = |error: rorm::db::row::RowError<'_>| rorm::Error::RowError(error.into_owned());
         Ok(CollectionTotals {
@@ -231,7 +229,7 @@ impl CollectionSummary {
         );
 
         let rows = (&mut *tx)
-            .execute::<All>(statement, vec![Value::Uuid(account.into_inner())])
+            .fetch_all(statement, vec![Value::Uuid(account.into_inner())])
             .await?;
 
         let mut summaries: HashMap<CollectionUuid, CollectionSummary> = HashMap::new();
@@ -282,7 +280,7 @@ impl CollectionSummary {
         );
 
         let rows = (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 artwork,
                 vec![Value::Uuid(account.into_inner()), Value::I64(TILE_ARTS)],
             )
@@ -889,9 +887,7 @@ impl EntryPage {
                 "SELECT count(*), coalesce(sum(e.quantity), 0) FROM collection_entry e \
                  LEFT JOIN printing p ON p.id = e.printing WHERE {where_clause}"
             );
-            let row = (&mut *tx)
-                .execute::<One>(count, filters.values.clone())
-                .await?;
+            let row = (&mut *tx).fetch_one(count, filters.values.clone()).await?;
             let decode =
                 |error: rorm::db::row::RowError<'_>| rorm::Error::RowError(error.into_owned());
 
@@ -911,7 +907,7 @@ impl EntryPage {
                  WHERE {where_clause} GROUP BY 1"
             );
             let rows = (&mut *tx)
-                .execute::<All>(statement, filters.values.clone())
+                .fetch_all(statement, filters.values.clone())
                 .await?;
             for row in rows {
                 let decode =
@@ -970,7 +966,7 @@ impl EntryPage {
              WHERE {where_clause} ORDER BY {order} LIMIT ${limit_placeholder} OFFSET ${offset_placeholder}"
         );
 
-        let rows = (&mut *tx).execute::<All>(statement, values).await?;
+        let rows = (&mut *tx).fetch_all(statement, values).await?;
 
         let on_page: Vec<CollectionEntryUuid> = rows
             .iter()
@@ -1090,7 +1086,7 @@ async fn read_tags(
     let mut values = vec![Value::Uuid(collection.into_inner())];
     values.extend(entries.iter().map(|entry| Value::Uuid(entry.into_inner())));
 
-    let rows = (&mut *tx).execute::<All>(statement, values).await?;
+    let rows = (&mut *tx).fetch_all(statement, values).await?;
 
     let mut grouped: HashMap<CollectionEntryUuid, Vec<DeckTagUuid>> = HashMap::new();
     for row in rows {

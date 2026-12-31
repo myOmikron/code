@@ -9,7 +9,6 @@ use galvyn::core::Module;
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::row::Row;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
@@ -168,7 +167,7 @@ impl AccountOverview {
             conditions.join(" AND "),
             values.len()
         );
-        let rows = (&mut *tx).execute::<All>(statement, values).await?;
+        let rows = (&mut *tx).fetch_all(statement, values).await?;
 
         let mut accounts = rows
             .iter()
@@ -203,7 +202,7 @@ impl AccountDetail {
              FROM account a WHERE a.uuid = $1 AND NOT a.tombstone"
         );
         let rows = (&mut *tx)
-            .execute::<All>(statement, vec![Value::Uuid(uuid.0)])
+            .fetch_all(statement, vec![Value::Uuid(uuid.0)])
             .await?;
         let Some(row) = rows.first() else {
             return Ok(None);

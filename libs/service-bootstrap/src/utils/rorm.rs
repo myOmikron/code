@@ -50,9 +50,6 @@ pub fn truncate_string<const MAX_LEN: usize>(
 /// [`FieldType`]: galvyn::rorm::fields::traits::FieldType
 /// [`FieldEq`]: galvyn::rorm::fields::traits::FieldEq
 ///
-/// The decoder argument needs to be a unique identifier.
-/// It is recommended to use `<Enum>Decoder`.
-///
 /// ```rust
 /// use service_bootstrap::custom_db_enum;
 /// #[derive(Clone, Copy)]
@@ -63,12 +60,11 @@ pub fn truncate_string<const MAX_LEN: usize>(
 /// custom_db_enum! {
 ///     enum: MyEnum,
 ///     variants: [Foo, Bar],
-///     decoder: MyEnumDecoder,
 /// }
 /// ```
 #[macro_export]
 macro_rules! custom_db_enum {
-    (enum: $Enum:ident, variants: [$($Variant:ident),+$(,)?], decoder: $Decoder:ident,) => {
+    (enum: $Enum:ident, variants: [$($Variant:ident),+$(,)?]$(,)?) => {
         impl $Enum {
             /// Returns the variant's name as stored in the database
             pub fn as_str(self) -> &'static str {
@@ -97,18 +93,20 @@ macro_rules! custom_db_enum {
                 [::galvyn::rorm::conditions::Value::String(::std::borrow::Cow::Borrowed(self.as_str()))]
             }
 
-            type Decoder = $Decoder;
+            fn decode(
+                row: &::galvyn::rorm::db::Row,
+                index: usize,
+            ) -> ::std::result::Result<Self, ::galvyn::rorm::db::row::RowError<'static>> {
+                let value: ::std::string::String = row.get(index)?;
+                Self::from_str(value.as_str()).ok_or_else(|| ::galvyn::rorm::db::row::RowError::Decode {
+                    index: index.into(),
+                    source: ::std::concat!("Invalid ", ::std::stringify!($Enum)).into(),
+                })
+            }
+
             type GetNames = <::galvyn::rorm::fields::types::MaxStr<255> as ::galvyn::rorm::fields::traits::FieldType>::GetNames;
             type GetAnnotations = <::galvyn::rorm::fields::types::MaxStr<255> as ::galvyn::rorm::fields::traits::FieldType>::GetAnnotations;
-            type Check = <::galvyn::rorm::fields::types::MaxStr<255> as ::galvyn::rorm::fields::traits::FieldType>::Check;
         }
-
-        ::galvyn::rorm::new_converting_decoder!(
-            #[doc = concat!("Decoder for [`", stringify!($Enum), "`]")]
-            pub $Decoder, |value: String| -> $Enum {
-                $Enum::from_str(value.as_str()).ok_or(concat!("Invalid ", stringify!($Enum)))
-            }
-        );
 
         impl<'rhs> ::galvyn::rorm::fields::traits::FieldEq<'rhs, Self> for $Enum {
             type EqCond<I: ::galvyn::rorm::fields::proxy::FieldProxyImpl>

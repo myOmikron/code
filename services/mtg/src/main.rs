@@ -19,7 +19,6 @@ use galvyn::rorm::DatabaseDriver;
 use galvyn::rorm::cli::migrate;
 use galvyn::rorm::config::DatabaseConfig;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn_identity::IdentityModule;
 use galvyn_identity::IdentitySetup;
 use galvyn_identity::OidcSetup;
@@ -235,7 +234,7 @@ async fn migrate(driver: DatabaseDriver) -> Result<(), GalvynError> {
         .map_err(io_error)?;
     let mut guard = database.start_transaction().await.map_err(io_error)?;
     (&mut guard)
-        .execute::<All>(
+        .fetch_all(
             format!("SELECT pg_advisory_xact_lock({MIGRATION_LOCK})"),
             Vec::new(),
         )
