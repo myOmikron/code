@@ -14,4 +14,5 @@ export default defineBlock({
     })),
     offered: offeredTo("edit"),
     dock: "middle",
+    parallel: true,
 });

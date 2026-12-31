@@ -22,6 +22,7 @@ import { toRequest } from "src/utils/advisor-settings";
 import { AdvisorSession, AdvisorSessions } from "src/workspace/deck/advisor-session";
 import { deckKey } from "src/workspace/deck/deck-key";
 import { deckSource } from "src/workspace/deck/deck-source";
+import { GoldfishGames } from "src/workspace/deck/goldfish-games";
 import { DeckStore, DeckStores } from "src/workspace/deck/deck-store";
 import { isCramped, onCrampedChange } from "src/workspace/form-factor";
 import { phoneBlocks } from "src/workspace/phone";
@@ -109,6 +110,7 @@ export function WorkspaceSurface({ account, formFactor, onReady, suspended, rout
             notify: (notice) => tell.current?.(notice),
         });
     });
+    const [goldfish] = useState(() => new GoldfishGames(store, `${formFactor}.${account.uuid}`));
     const [decks] = useState(
         () =>
             new DeckStores((ref) => {
@@ -144,6 +146,8 @@ export function WorkspaceSurface({ account, formFactor, onReady, suspended, rout
             ),
     );
     const cover = useSyncExternalStore(store.subscribe, () => store.getState().cover);
+
+    useLayoutEffect(() => goldfish.connect(), [goldfish]);
 
     useLayoutEffect(() => {
         const url = connectUrl(store, router.history, (block) => !store.phone && (blockById(block)?.browses ?? false));
@@ -226,6 +230,7 @@ export function WorkspaceSurface({ account, formFactor, onReady, suspended, rout
                       decks,
                       collections,
                       advisors,
+                      goldfish,
                       account,
                       shortcuts,
                       listShortcuts,
@@ -236,7 +241,7 @@ export function WorkspaceSurface({ account, formFactor, onReady, suspended, rout
                               await router.navigate({ to: "/" });
                           }),
                   },
-        [store, connection, decks, collections, advisors, account, shortcuts, listShortcuts, logout, router],
+        [store, connection, decks, collections, advisors, goldfish, account, shortcuts, listShortcuts, logout, router],
     );
 
     if (connection === null || workspace === null) return null;

@@ -18,6 +18,7 @@ import { blockById } from "src/workspace/blocks";
 import type { BlockContext, BuildingBlock } from "src/workspace/building-block";
 import type { CollectionStores } from "src/workspace/collection/collection-store";
 import type { AdvisorSessions } from "src/workspace/deck/advisor-session";
+import type { GoldfishGames } from "src/workspace/deck/goldfish-games";
 import type { DeckStores } from "src/workspace/deck/deck-store";
 import type { Place } from "src/workspace/places";
 import type { SubjectInfo } from "src/workspace/saved-workspace";
@@ -38,6 +39,8 @@ export type Workspace = {
     collections: CollectionStores;
     /** What the advisor Tabs of each deck share */
     advisors: AdvisorSessions;
+    /** The test games of its goldfish Tabs */
+    goldfish: GoldfishGames;
     /** The Account it belongs to */
     account: MeResponse;
     /** The shortcuts each Tab lists, by Tab */
@@ -195,10 +198,11 @@ export function useUnsavedInput(unsaved: boolean): void {
 export function useHoldSubject(running: boolean): boolean {
     const { store } = useWorkspace();
     const id = useTabId();
+    const subject = useTabSubject()?.id;
     useEffect(() => {
         if (running) store.hold(id);
         else store.release(id);
-    }, [store, id, running]);
+    }, [store, id, running, subject]);
     return useSyncExternalStore(store.subscribe, () => store.isHeld(id));
 }
 

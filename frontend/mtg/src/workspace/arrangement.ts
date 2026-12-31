@@ -16,6 +16,8 @@ export type Tab = Place & {
     preview: boolean;
     /** What the Tab called itself, e.g. the name of a watch list; `null` for the block's title */
     name: string | null;
+    /** Tells it apart from the other Tabs in which the same runs for the same deck; left out while nothing runs */
+    number?: number;
 };
 
 /** An edge Tabs can be docked at */

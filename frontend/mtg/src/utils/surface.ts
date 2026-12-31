@@ -48,3 +48,12 @@ export function subscribeSurface(listener: () => void): () => void {
     listeners.add(listener);
     return () => listeners.delete(listener);
 }
+
+/**
+ * The surface this device opens with, which another window may have chosen
+ *
+ * @returns the Classic layout unless the Workspace was chosen
+ */
+export function storedSurface(): SurfaceChoice {
+    return loadChoice(STORAGE_KEY, CHOICES, "classic");
+}

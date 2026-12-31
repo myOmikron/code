@@ -207,6 +207,7 @@ function readArrangement(value: unknown): Arrangement {
             preview: tab.preview === true,
             name: typeof tab.name === "string" ? tab.name : null,
         };
+        if (Number.isInteger(tab.number)) tabs[id].number = tab.number as number;
     }
 
     const placed = new Set<string>();

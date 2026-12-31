@@ -1,9 +1,8 @@
 /**
- * The test game of a deck, shared by every Tab that shows it: it runs on while its Tab moves or
- * hides. Knows nothing of React.
+ * The test game of a goldfish Tab: it runs on while its Tab moves or hides. Knows nothing of React.
  */
 
-import { inZone, loadGame, saveGame } from "src/utils/goldfish";
+import { inZone } from "src/utils/goldfish";
 import type { GoldfishGame } from "src/utils/goldfish";
 
 /** How many moves can be taken back */
@@ -11,9 +10,9 @@ const UNDO_LIMIT = 100;
 
 /** Where the game is kept between visits */
 export type GameShelf = {
-    /** The game the deck was in the middle of, `null` for none */
-    load: () => GoldfishGame | null;
-    /** Keeps the game, `null` forgets it */
+    /** The game that was running, `null` for none, `undefined` where nothing is kept any more */
+    load: () => GoldfishGame | null | undefined;
+    /** Keeps the game, `null` for its end */
     save: (game: GoldfishGame | null) => void;
 };
 
@@ -31,7 +30,7 @@ export type TableState = Snapshot & {
     undoable: boolean;
 };
 
-/** The test game of one deck and every way to change it */
+/** A test game and every way to change it */
 export class GoldfishTable {
     private state: TableState;
     private past: Array<Snapshot> = [];
@@ -42,7 +41,7 @@ export class GoldfishTable {
      * @param shelf where the game is kept
      */
     constructor(private readonly shelf: GameShelf) {
-        const game = shelf.load();
+        const game = shelf.load() ?? null;
         this.kept = JSON.stringify(game);
         this.state = { game, looking: null, undoable: false };
     }
@@ -104,9 +103,16 @@ export class GoldfishTable {
         this.put({ game, looking: null });
     };
 
-    /** Takes over a game that was played on elsewhere, e.g. in another window */
+    /**
+     * Takes over a game that was played on elsewhere, e.g. in another window. A game that is not kept
+     * any more, since only the other window is done with it, stays here and is kept again.
+     */
     refresh = () => {
         const game = this.shelf.load();
+        if (game === undefined) {
+            if (this.state.game !== null) this.shelf.save(this.state.game);
+            return;
+        }
         const text = JSON.stringify(game);
         if (text === this.kept) return;
         this.past = [];
@@ -122,7 +128,7 @@ export class GoldfishTable {
     private put(next: Snapshot) {
         if (next.game !== this.state.game) {
             this.shelf.save(next.game);
-            this.kept = JSON.stringify(this.shelf.load());
+            this.kept = JSON.stringify(this.shelf.load() ?? null);
         }
         this.show(next);
     }
@@ -136,22 +142,4 @@ export class GoldfishTable {
         this.state = { ...next, undoable: this.past.length > 0 };
         for (const listener of [...this.listeners]) listener();
     }
-}
-
-const tables = new Map<string, GoldfishTable>();
-
-/**
- * The table of a deck, with the game its owner was in the middle of
- *
- * @param deck the deck
- *
- * @returns the table, the same one for every Tab
- */
-export function goldfishTable(deck: string): GoldfishTable {
-    let table = tables.get(deck);
-    if (table === undefined) {
-        table = new GoldfishTable({ load: () => loadGame(deck), save: (game) => saveGame(deck, game) });
-        tables.set(deck, table);
-    }
-    return table;
 }

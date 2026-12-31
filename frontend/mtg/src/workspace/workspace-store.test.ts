@@ -35,6 +35,13 @@ const BLOCKS = [
             binding: "following" as const,
         },
     },
+    {
+        id: "goldfish",
+        order: 6,
+        dock: "middle" as const,
+        parallel: true,
+        subject: { kinds: ["deck" as const], areas: ["own" as const], binding: "following" as const, view: "goldfish" },
+    },
 ];
 
 const deck = (id: string) => ({ kind: "deck" as const, area: "own" as const, id });
@@ -235,6 +242,68 @@ describe("a following Tab with something running in it", () => {
         expect(store.hrefOf(id)).toBe("/decks/b/statistics");
         store.focus(b);
         expect(store.isHeld(id)).toBe(true);
+    });
+});
+
+describe("a block that runs once per Tab", () => {
+    const place = { block: "goldfish", subject: null, params: {}, tail: "" };
+    const numbers = (store: WorkspaceStore, ids: Array<string>) =>
+        ids.map((id) => store.getState().arrangement.tabs[id].number);
+
+    it("opens another Tab from the menus while something runs in the first, and then the idle one", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const first = store.openBlock("goldfish");
+        expect(store.openBlock("goldfish")).toBe(first);
+        store.hold(first);
+        const second = store.openBlock("goldfish");
+        expect(second).not.toBe(first);
+        store.focus(first);
+        expect(store.openBlock("goldfish")).toBe(second);
+        store.release(first);
+        store.hold(second);
+        expect(store.openBlock("goldfish")).toBe(first);
+    });
+
+    it("focuses the running one for a link", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const id = store.openBlock("goldfish");
+        store.hold(id);
+        expect(store.open({ ...place, subject: deck("a") })).toBe(id);
+    });
+
+    it("leaves other blocks with something running as they are", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const id = store.openBlock("statistics");
+        store.hold(id);
+        expect(store.openBlock("statistics")).toBe(id);
+        expect(numbers(store, [id])).toEqual([undefined]);
+    });
+
+    it("numbers what runs for one deck, and keeps the numbers until it ends", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const ids = [1, 2, 3].map(() => {
+            const id = store.openBlock("goldfish");
+            store.hold(id);
+            return id;
+        });
+        expect(numbers(store, ids)).toEqual([1, 2, 3]);
+        store.release(ids[1]);
+        expect(numbers(store, ids)).toEqual([1, undefined, 3]);
+        store.hold(ids[1]);
+        expect(numbers(store, ids)).toEqual([1, 2, 3]);
+        store.close([ids[0]]);
+        expect(numbers(store, ids.slice(1))).toEqual([2, 3]);
+
+        store.open(cards("b"));
+        const other = store.openBlock("goldfish");
+        store.hold(other);
+        expect(numbers(store, [other])).toEqual([1]);
+        store.flush();
+        expect(numbers(makeStore(written.at(-1)), [other, ids[2]])).toEqual([1, 3]);
     });
 });
 
