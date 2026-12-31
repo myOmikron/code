@@ -1,6 +1,10 @@
 import { IdentificationIcon } from "@heroicons/react/20/solid";
 import { EmptyState } from "components";
 import { useTranslation } from "react-i18next";
+import { CollectionCardDetails } from "src/components/workspace/collection/collection-card-details";
+import { TabCollectionView } from "src/components/workspace/collection/tab-collection-view";
+import { useTabCollection } from "src/components/workspace/collection/use-open-collection";
+import type { TabCollection } from "src/components/workspace/collection/use-open-collection";
 import { DeckCardDetails } from "src/components/workspace/deck/deck-card-details";
 import { TabDeckView } from "src/components/workspace/deck/tab-deck-view";
 import { useTabDeck } from "src/components/workspace/deck/use-open-deck";
@@ -23,6 +27,7 @@ export function CardDetailsTab() {
     const kind = useTabSubject()?.kind;
     const picked = usePickedCard();
     const deck = useTabDeck();
+    const collection = useTabCollection();
     return (
         <div className={"flex h-full flex-col"}>
             <TabSubjectLine />
@@ -36,11 +41,36 @@ export function CardDetailsTab() {
                     />
                 ) : kind === "deck" && picked.entry !== null ? (
                     <PickedDeckCard deck={deck} picked={picked} />
+                ) : kind === "collection" && picked.entry !== null ? (
+                    <PickedStack collection={collection} uuid={picked.entry} printing={picked.printing} />
                 ) : (
                     <PrintingDetails key={picked.printing} printing={picked.printing} />
                 )}
             </TabScroll>
         </div>
+    );
+}
+
+/** The properties for {@link PickedStack} */
+type PickedStackProps = {
+    /** The collection */
+    collection: TabCollection | null;
+    /** The stack that was picked */
+    uuid: string;
+    /** The printing it held then */
+    printing: string;
+};
+
+/**
+ * A stack picked in a collection, as the collection has it now
+ *
+ * @returns the card, without the collection's part once the stack is gone
+ */
+function PickedStack({ collection, uuid, printing }: PickedStackProps) {
+    return (
+        <TabCollectionView tab={collection}>
+            {(open) => <CollectionCardDetails key={uuid} open={open} uuid={uuid} printing={printing} />}
+        </TabCollectionView>
     );
 }
 

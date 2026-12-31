@@ -16,7 +16,7 @@ import type { DeckGroup, DeckGrouping } from "src/utils/deck-grouping";
 import type { DeckTileSize, DeckView } from "src/utils/deck-view-settings";
 import type { CollapsedGroups } from "src/utils/use-collapsed-groups";
 import { useMediaQuery } from "src/utils/use-media-query";
-import { CARD_WIDTHS, keepsPairs, stackColumns } from "src/workspace/deck/deck-tab-view";
+import { CARD_WIDTHS, cardColumns, stackColumns } from "src/workspace/deck/deck-tab-view";
 
 /** From which width on the commander is drawn bigger than the rest, in pixels */
 const ROOMY = 480;
@@ -86,13 +86,8 @@ type CardGridProps = {
  */
 function CardGrid({ group, size, context }: CardGridProps) {
     const { violations, tags, isFlipped, onFlip, ...handlers } = context;
-    const width = CARD_WIDTHS[size];
-    const least = keepsPairs(size) ? `min(${width}px, calc(50% - 0.5rem))` : `min(${width}px, 100%)`;
     return (
-        <ul
-            className={"grid gap-2 @xl:gap-3"}
-            style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${least}, 1fr))` }}
-        >
+        <ul className={"grid gap-2 @xl:gap-3"} style={{ gridTemplateColumns: cardColumns(size) }}>
             {group.cards.map((card) => (
                 <Tile
                     key={card.uuid}
@@ -100,7 +95,7 @@ function CardGrid({ group, size, context }: CardGridProps) {
                     remarks={violations.get(card.uuid) ?? []}
                     tags={tags}
                     strip={handlers.onToggleTag !== undefined || tags.length > 0}
-                    width={`${width}px`}
+                    width={`${CARD_WIDTHS[size]}px`}
                     flipped={isFlipped(card)}
                     onFlip={() => onFlip(card)}
                     {...handlers}

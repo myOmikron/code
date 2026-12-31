@@ -43,6 +43,11 @@ export type CardViewProps = {
     sort: EntrySort;
     /** Whether that order is reversed */
     descending: boolean;
+    /**
+     * The columns of the grid and the stacks, as `grid-template-columns` takes them. Left out, the
+     * size decides how many stand side by side in the window.
+     */
+    columns?: string;
     /** The card-wide tags the account keeps, for the markers on a stack */
     tags?: Array<DeckTagResponse>;
     /** The stack keyboard navigation points at */

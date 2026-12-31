@@ -386,6 +386,14 @@ describe("leaving the Workspace", () => {
 });
 
 describe("things that are gone", () => {
+    it("says nothing when the reader deleted it just now", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        store.dropSubjects([deck("a")], true);
+        expect(openTabs(store)).not.toContain("cards");
+        expect(notices).toEqual([]);
+    });
+
     it("drops the Tabs of a deck with a notice that names it", () => {
         const store = makeStore();
         store.open(cards("a"));

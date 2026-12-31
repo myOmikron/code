@@ -76,17 +76,25 @@ export function CardViewTable({
                     {/* Dropped in order of how little they carry as the window
                         narrows. Nothing is lost: the dialog a row opens shows
                         all of it. */}
-                    <TableHeader className={"hidden lg:table-cell"} {...sortable("rarity")}>
+                    <TableHeader
+                        className={"hidden lg:not-in-data-tab:table-cell @5xl:table-cell"}
+                        {...sortable("rarity")}
+                    >
                         {t("label.rarity")}
                     </TableHeader>
                     <TableHeader {...sortable("condition")}>{t("label.condition")}</TableHeader>
-                    <TableHeader className={"hidden md:table-cell"}>{t("label.finish")}</TableHeader>
+                    <TableHeader className={"hidden md:not-in-data-tab:table-cell @4xl:table-cell"}>
+                        {t("label.finish")}
+                    </TableHeader>
                     <TableHeader className={"text-right"} {...sortable("quantity")}>
                         {t("label.quantity")}
                     </TableHeader>
                     {prices && (
                         <>
-                            <TableHeader className={"hidden text-right sm:table-cell"} {...sortable("unit_price")}>
+                            <TableHeader
+                                className={"hidden text-right sm:not-in-data-tab:table-cell @3xl:table-cell"}
+                                {...sortable("unit_price")}
+                            >
                                 {t("label.unit-price")}
                             </TableHeader>
                             <TableHeader className={"text-right"} {...sortable("stack_value")}>
@@ -127,7 +135,7 @@ export function CardViewTable({
                                         type={"button"}
                                         onClick={() => onInspect(entry)}
                                         className={
-                                            "block max-w-36 truncate text-left font-medium hover:text-(--color-accent) hover:underline sm:max-w-56 lg:max-w-72"
+                                            "block max-w-36 truncate text-left font-medium hover:text-(--color-accent) hover:underline sm:not-in-data-tab:max-w-56 lg:not-in-data-tab:max-w-72 @xl:max-w-56 @5xl:max-w-72"
                                         }
                                     >
                                         {card?.name ?? t("label.unknown-printing")}
@@ -163,13 +171,13 @@ export function CardViewTable({
                                     {card != null ? `${card.set_code} #${card.collector_number}` : "—"}
                                 </Text>
                             </TableCell>
-                            <TableCell className={"hidden lg:table-cell"}>
+                            <TableCell className={"hidden lg:not-in-data-tab:table-cell @5xl:table-cell"}>
                                 <Text className={"text-xs"}>{card != null ? labels.rarity(card.rarity) : "—"}</Text>
                             </TableCell>
                             <TableCell>
                                 <ConditionBadge condition={entry.condition} />
                             </TableCell>
-                            <TableCell className={"hidden md:table-cell"}>
+                            <TableCell className={"hidden md:not-in-data-tab:table-cell @4xl:table-cell"}>
                                 <div className={"flex flex-wrap items-center gap-1.5"}>
                                     <FinishBadge finish={entry.finish} />
                                     <SignedBadge signed={entry.signed} />
@@ -178,7 +186,11 @@ export function CardViewTable({
                             <TableCell className={"text-right tabular-nums"}>{entry.quantity}</TableCell>
                             {prices && (
                                 <>
-                                    <TableCell className={"hidden text-right tabular-nums sm:table-cell"}>
+                                    <TableCell
+                                        className={
+                                            "hidden text-right tabular-nums sm:not-in-data-tab:table-cell @3xl:table-cell"
+                                        }
+                                    >
                                         {price === null ? "—" : <MarketPrice value={price} lang={card?.lang} />}
                                     </TableCell>
                                     <TableCell className={"text-right font-medium tabular-nums"}>

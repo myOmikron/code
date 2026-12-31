@@ -767,8 +767,9 @@ export class WorkspaceStore {
      * Drops the bound Tabs of decks and collections that are deleted or no longer accessible
      *
      * @param refs the decks and collections
+     * @param quiet leaves the notice out, where the reader deleted them just now
      */
-    dropSubjects(refs: Array<SubjectRef>) {
+    dropSubjects(refs: Array<SubjectRef>, quiet = false) {
         const keys = new Set(refs.map(subjectKey));
         const isGone = (ref: SubjectRef | null) => ref !== null && keys.has(subjectKey(ref));
         const known = [this.state.arrangement, ...this.undoSteps.map((step) => step.before)];
@@ -790,6 +791,7 @@ export class WorkspaceStore {
         this.drop(
             dropped.map((tab) => tab.id),
             [...names],
+            quiet,
         );
     }
 
@@ -814,13 +816,14 @@ export class WorkspaceStore {
      *
      * @param ids the Tabs
      * @param names what is gone
+     * @param quiet leaves the notice out
      */
-    private drop(ids: Array<string>, names: Array<string | null>) {
+    private drop(ids: Array<string>, names: Array<string | null>, quiet = false) {
         if (ids.length === 0) return;
         for (const id of ids) this.unsaved.delete(id);
         this.commit({ arrangement: closeTabs(this.state.arrangement, ids) });
         this.pruneViews();
-        this.options.notify({ kind: "dropped", names });
+        if (!quiet) this.options.notify({ kind: "dropped", names });
     }
 
     /**

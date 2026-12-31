@@ -27,12 +27,13 @@ import {
     VISITOR_COLLECTION_GROUPINGS,
     VISITOR_COLLECTION_OFFER,
     VISITOR_COLLECTION_SORTS,
+    collectionViewSearch,
 } from "src/utils/collection-view-settings";
+import type { CollectionViewSearch } from "src/utils/collection-view-settings";
 import { DECK_VIEWS } from "src/utils/deck-view-settings";
 import { useShortcuts } from "src/utils/use-shortcuts";
 import { useShortcutHelpOpen } from "src/context/shortcut-help-context";
-import { collectionViewSearch, useCollectionView } from "src/utils/use-collection-view";
-import type { CollectionViewSearch } from "src/utils/use-collection-view";
+import { useCollectionView } from "src/utils/use-collection-view";
 import { pageWindow } from "src/utils/pagination";
 import { isDeadShareLink } from "src/utils/share-link";
 

@@ -36,7 +36,7 @@ import {
     Text,
     notify,
 } from "components";
-import type { ComponentType, ReactNode } from "react";
+import type { ComponentType } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DeckBracketPicker } from "src/components/deck-bracket-picker";
@@ -47,6 +47,7 @@ import type { DeckHeadDialog } from "src/components/workspace/deck/deck-head-dia
 import type { DeckActions } from "src/components/workspace/deck/use-deck-actions";
 import type { DeckReading } from "src/components/workspace/deck/use-deck-reading";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
+import { ACTION_RING, HeadButton } from "src/components/workspace/head-button";
 import { useWorkspace } from "src/context/workspace-context";
 import { deviationCount } from "src/utils/deck-deviation";
 import { folderOptions } from "src/utils/deck-folders";
@@ -55,38 +56,6 @@ import { formatCurrency } from "src/utils/format";
 import type { DeckPhysical } from "src/utils/use-deck-physical";
 import { deckCollaboratorsQuery } from "src/workspace/deck/deck-queries";
 import { deckFoldersQuery } from "src/workspace/queries";
-
-/** How the small buttons of the head are framed */
-const ACTION_RING = "ring-1 ring-zinc-950/10 dark:ring-white/15";
-
-/** The properties for {@link HeadButton} */
-type HeadButtonProps = {
-    /** Its mark */
-    icon: ComponentType<{ className?: string }>;
-    /** What it opens; a narrow Tab has only room for the mark */
-    name: string;
-    /** Called when it is pressed */
-    onClick: () => void;
-    /** What shows beside the name, however narrow the Tab is */
-    children?: ReactNode;
-};
-
-/**
- * One of the small buttons of the head
- *
- * @returns the button
- */
-function HeadButton({ icon: Icon, name, onClick, children }: HeadButtonProps) {
-    return (
-        <span title={name} className={"inline-flex"}>
-            <BadgeButton color={"zinc"} className={ACTION_RING} onClick={onClick}>
-                <Icon className={"size-3.5"} />
-                <span className={"@max-sm:sr-only"}>{name}</span>
-                {children}
-            </BadgeButton>
-        </span>
-    );
-}
 
 /** The properties for {@link MenuEntry} */
 type MenuEntryProps = {

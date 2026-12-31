@@ -55,6 +55,7 @@
         "advisor-no-deck": "No active deck",
         "blocks": "Building blocks",
         "classic-pages": "In the Classic layout",
+        "collections": "Collections",
         "commands": "Search and open",
         "deck-not-allowed": "Not open to you: {{name}}",
         "deck-unreadable": "The deck cannot be loaded right now",

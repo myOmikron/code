@@ -34,6 +34,7 @@ import {
 import type { DeckContent, DeckHead, EntryPatch, NewCopies } from "src/workspace/deck/deck-content";
 import type { DeckSource, DeckWrites } from "src/workspace/deck/deck-source";
 import { deckKey } from "src/workspace/deck/deck-key";
+import { COLLECTIONS_KEY, COLLECTION_KEY, TAGS_KEY } from "src/workspace/collection/collection-key";
 import type { SubjectRef } from "src/workspace/subjects";
 import { WORKSPACE_KEY } from "src/workspace/workspace-key";
 
@@ -200,6 +201,7 @@ export class DeckStore {
     private pending = 0;
     private readings = 0;
     private temporary = 0;
+    private shared = false;
     private lists: Lists = "none";
     private listsTimer: ReturnType<typeof setTimeout> | null = null;
     private unobserve: (() => void) | null = null;
@@ -239,23 +241,23 @@ export class DeckStore {
             toggleTag: (entry, tag, on) =>
                 this.enqueue(
                     (content) => assignTag(content, this.real(entry), tag, on),
-                    (writes) => writes.assignTag(this.filedAs(entry), tag, on),
+                    (writes) => this.sharing(writes.assignTag(this.filedAs(entry), tag, on)),
                     "none",
                 ),
             createTags: (tags) =>
                 this.enqueue(null, async (writes) => {
-                    for (const tag of tags) await writes.createTag(tag);
+                    for (const tag of tags) await this.sharing(writes.createTag(tag));
                 }),
             updateTag: (tag, request) =>
                 this.enqueue(
                     (content) => updateTag(content, tag, request),
-                    (writes) => writes.updateTag(tag, request),
+                    (writes) => this.sharing(writes.updateTag(tag, request)),
                     "none",
                 ),
             deleteTag: (tag) =>
                 this.enqueue(
                     (content) => dropTag(content, tag),
-                    (writes) => writes.deleteTag(tag),
+                    (writes) => this.sharing(writes.deleteTag(tag)),
                     "none",
                 ),
             setBracket: (bracket) =>
@@ -264,7 +266,7 @@ export class DeckStore {
                     (writes) => writes.setBracket(bracket),
                     "now",
                 ),
-            write: (work) => this.enqueue(null, () => work(), "now"),
+            write: (work) => this.enqueue(null, () => this.sharing(work()), "now"),
         };
         this.owning = {
             undo: () => this.step("can_undo", (writes) => writes.undo()),
@@ -444,6 +446,19 @@ export class DeckStore {
         return run;
     }
 
+    /**
+     * Notes that a write also changes what the collections show: card-wide tags, or cards that move
+     * between them and the Physical deck
+     *
+     * @param work the write
+     *
+     * @returns the write
+     */
+    private sharing(work: Promise<unknown>): Promise<unknown> {
+        this.shared = true;
+        return work;
+    }
+
     /** Reads the deck and what is derived from it again, once nothing is on its way */
     private async readBack(): Promise<void> {
         const { client, key } = this.options;
@@ -451,6 +466,12 @@ export class DeckStore {
             queryKey: deckQueryKey(key),
             predicate: (query) => query.queryKey[3] !== "content",
         });
+        if (this.shared) {
+            this.shared = false;
+            for (const queryKey of [COLLECTION_KEY, COLLECTIONS_KEY, TAGS_KEY]) {
+                void client.invalidateQueries({ queryKey });
+            }
+        }
         this.outdateLists();
         await client.cancelQueries({ queryKey: this.queryKey, exact: true });
         await client

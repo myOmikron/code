@@ -298,7 +298,7 @@ export function CollectionCharts({ stats, prices = true }: CollectionChartsProps
 
     return (
         <>
-            <div className={"grid gap-6 lg:grid-cols-2"}>
+            <div className={"grid gap-6 lg:not-in-data-tab:grid-cols-2 @4xl:grid-cols-2"}>
                 <ChartCard title={t("heading.mana-curve")} hint={t("description.mana-curve")}>
                     <BarDistribution
                         data={stats.manaCurve.map((bucket) => ({
@@ -322,7 +322,7 @@ export function CollectionCharts({ stats, prices = true }: CollectionChartsProps
                 </ChartCard>
             </div>
 
-            <div className={"grid gap-6 lg:grid-cols-2"}>
+            <div className={"grid gap-6 lg:not-in-data-tab:grid-cols-2 @4xl:grid-cols-2"}>
                 <ChartCard title={t("heading.pips")} hint={t("description.pips")}>
                     <BarDistribution
                         data={stats.pips.map((bucket) => ({
@@ -345,7 +345,7 @@ export function CollectionCharts({ stats, prices = true }: CollectionChartsProps
                 </ChartCard>
             </div>
 
-            <div className={"grid gap-6 lg:grid-cols-2"}>
+            <div className={"grid gap-6 lg:not-in-data-tab:grid-cols-2 @4xl:grid-cols-2"}>
                 <ChartCard title={t("heading.types")}>
                     {/* Rows rather than a donut: Magic has a dozen card types,
                         and a ring of a dozen slices is a colour wheel with a
@@ -397,7 +397,7 @@ export function CollectionCharts({ stats, prices = true }: CollectionChartsProps
             </ChartCard>
 
             {prices && (
-                <div className={"grid gap-6 lg:grid-cols-2"}>
+                <div className={"grid gap-6 lg:not-in-data-tab:grid-cols-2 @4xl:grid-cols-2"}>
                     <ChartCard title={t("heading.value-distribution")} hint={t("description.value-distribution")}>
                         <BarDistribution
                             data={stats.valueBuckets.map((bucket, index) => ({
@@ -421,7 +421,7 @@ export function CollectionCharts({ stats, prices = true }: CollectionChartsProps
                 </div>
             )}
 
-            <div className={"grid gap-6 lg:grid-cols-2"}>
+            <div className={"grid gap-6 lg:not-in-data-tab:grid-cols-2 @4xl:grid-cols-2"}>
                 <ChartCard title={t("heading.years")} hint={t("description.years")}>
                     <BarDistribution
                         data={stats.years.map((bucket) => ({ label: bucket.key, value: bucket.cards }))}
@@ -441,7 +441,7 @@ export function CollectionCharts({ stats, prices = true }: CollectionChartsProps
                 </ChartCard>
             </div>
 
-            <div className={"grid gap-6 lg:grid-cols-2"}>
+            <div className={"grid gap-6 lg:not-in-data-tab:grid-cols-2 @4xl:grid-cols-2"}>
                 {/* Taller than the cards beside it, and only the formats the
                     collection actually holds something for: the catalog tracks
                     every format Scryfall reports, and a rail of two dozen rows

@@ -233,6 +233,7 @@
         "group-set": "Nach Set",
         "group-tag": "Nach Tag",
         "group-type": "Nach Typ",
+        "grouping": "Gruppierung",
         "import-resolving": "Karten werden im Katalog nachgeschlagen",
         "in-deck-of": "{{filed}} von {{needed}} im Deck",
         "in-decks": "in {{count}} Decks",

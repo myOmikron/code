@@ -28,6 +28,8 @@ export type BuildingBlock = StoreBlock & {
     icon: ComponentType<{ className?: string }>;
     /** What it is called, from the general namespace */
     title: (tg: Translate) => string;
+    /** What the menus call it, where the title says too little without the name of a deck or collection */
+    menuTitle?: (tg: Translate) => string;
     /** What a Tab shows, best loaded with `lazy` */
     component: ComponentType;
     /** Its rank in the navigation bar, left out for a block without an entry; `end` puts it at the far end */

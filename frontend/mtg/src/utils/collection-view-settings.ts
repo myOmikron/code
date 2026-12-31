@@ -182,3 +182,47 @@ export function resolveCollectionView(
     if (settings.view === "stack" && settings.group === "none") settings.view = "grid";
     return settings;
 }
+
+/** The groupings and orders a page offers */
+export type CollectionViewOffer = {
+    /** The groupings on offer */
+    groupings: Array<EntryGrouping>;
+    /** The orders on offer */
+    sorts: Array<EntrySort>;
+};
+
+/** The search params a collection card page keeps its view in */
+export type CollectionViewSearch = {
+    /** How the cards are laid out */
+    view?: DeckView;
+    /** How big the cards are drawn */
+    size?: DeckTileSize;
+    /** What to order by */
+    sort?: EntrySort;
+    /** Whether to reverse that order */
+    desc?: boolean;
+    /** What to break the list up by */
+    group?: EntryGrouping;
+};
+
+/**
+ * Reads the view part of a page's search params
+ *
+ * @param search the raw search params
+ * @param offer what the page offers, anything else is dropped
+ *
+ * @returns the view params the url names
+ */
+export function collectionViewSearch(
+    search: Record<string, unknown>,
+    offer: CollectionViewOffer,
+): CollectionViewSearch {
+    const read = readCollectionViewSearch(search);
+    return {
+        view: read.view,
+        size: read.size,
+        sort: read.sort !== undefined && offer.sorts.includes(read.sort) ? read.sort : undefined,
+        desc: read.descending,
+        group: read.group !== undefined && offer.groupings.includes(read.group) ? read.group : undefined,
+    };
+}

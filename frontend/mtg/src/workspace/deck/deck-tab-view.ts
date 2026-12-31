@@ -144,6 +144,19 @@ export function keepsPairs(size: DeckTileSize): boolean {
 }
 
 /**
+ * The columns of a grid of cards, as many as fit into the Tab
+ *
+ * @param size the step of the size slider
+ *
+ * @returns the value for `grid-template-columns`
+ */
+export function cardColumns(size: DeckTileSize): string {
+    const width = CARD_WIDTHS[size];
+    const least = keepsPairs(size) ? `min(${width}px, calc(50% - 0.5rem))` : `min(${width}px, 100%)`;
+    return `repeat(auto-fill, minmax(${least}, 1fr))`;
+}
+
+/**
  * How many stacks stand side by side
  *
  * @param width the room there is, in pixels, 0 while the Tab is hidden

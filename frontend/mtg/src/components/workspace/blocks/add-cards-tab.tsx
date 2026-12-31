@@ -1,16 +1,17 @@
-import { ArrowTopRightOnSquareIcon } from "@heroicons/react/16/solid";
-import { EyeIcon, PlusCircleIcon, Square3Stack3DIcon } from "@heroicons/react/20/solid";
-import { Button, EmptyState } from "components";
+import { EyeIcon, PlusCircleIcon } from "@heroicons/react/20/solid";
+import { EmptyState } from "components";
 import { useTranslation } from "react-i18next";
+import { CollectionAddCards } from "src/components/workspace/collection/collection-add-cards";
+import { TabCollectionView } from "src/components/workspace/collection/tab-collection-view";
+import { useTabCollection } from "src/components/workspace/collection/use-open-collection";
 import { DeckAddCards } from "src/components/workspace/deck/deck-add-cards";
 import { TabDeckView } from "src/components/workspace/deck/tab-deck-view";
 import { useDeckActions } from "src/components/workspace/deck/use-deck-actions";
 import { useTabDeck } from "src/components/workspace/deck/use-open-deck";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { TabSubjectLine } from "src/components/workspace/tab-subject-line";
-import { useTabSubject, useWorkspace } from "src/context/workspace-context";
+import { useTabSubject } from "src/context/workspace-context";
 import { deckKey } from "src/workspace/deck/deck-key";
-import type { SubjectRef } from "src/workspace/subjects";
 
 /**
  * Adds cards to the deck or collection that was active last, or to the one the Tab is bound to
@@ -21,6 +22,7 @@ export function AddCardsTab() {
     const [t] = useTranslation("workspace-cards");
     const subject = useTabSubject();
     const deck = useTabDeck();
+    const collection = useTabCollection();
     if (subject === null) {
         return (
             <EmptyState
@@ -31,7 +33,9 @@ export function AddCardsTab() {
             />
         );
     }
-    if (subject.kind === "collection") return <CollectionTarget subject={subject} />;
+    if (subject.kind === "collection") {
+        return <TabCollectionView tab={collection}>{(open) => <CollectionAddCards open={open} />}</TabCollectionView>;
+    }
     return <TabDeckView deck={deck}>{(open) => <DeckTarget key={deckKey(open.ref)} open={open} />}</TabDeckView>;
 }
 
@@ -58,39 +62,6 @@ function DeckTarget({ open }: DeckTargetProps) {
                 icon={<EyeIcon />}
                 title={t("heading.deck-read-only")}
                 description={t("description.add-read-only")}
-            />
-        </>
-    );
-}
-
-/** The properties for {@link CollectionTarget} */
-type CollectionTargetProps = {
-    /** The collection */
-    subject: SubjectRef;
-};
-
-/**
- * A collection as the target, which the Workspace cannot fill yet
- *
- * @returns the way to its Classic page
- */
-function CollectionTarget({ subject }: CollectionTargetProps) {
-    const [t] = useTranslation("workspace-cards");
-    const { url } = useWorkspace();
-    return (
-        <>
-            <TabSubjectLine />
-            <EmptyState
-                variant={"bare"}
-                icon={<Square3Stack3DIcon />}
-                title={t("heading.collection-in-classic")}
-                description={t("description.collection-in-classic")}
-                action={
-                    <Button outline={true} onClick={() => url.openClassic(`/collections/${subject.id}`)}>
-                        <ArrowTopRightOnSquareIcon />
-                        {t("button.open-collection")}
-                    </Button>
-                }
             />
         </>
     );

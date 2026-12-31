@@ -22,7 +22,7 @@ export function useAddMenu(at: Container | null): Array<ContextMenuSection> {
             key: "blocks",
             items: BLOCKS.filter((block) => isOffered(block, context(block))).map((block) => ({
                 key: block.id,
-                label: block.title(tg),
+                label: (block.menuTitle ?? block.title)(tg),
                 icon: <block.icon />,
                 onSelect: () => void store.openBlock(block.id, { at }),
             })),
