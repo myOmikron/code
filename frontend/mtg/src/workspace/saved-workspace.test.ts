@@ -24,18 +24,20 @@ const saved = (): SavedWorkspace => ({
     version: 1,
     arrangement: addTab(addTab(emptyArrangement(), tab("tree"), { side: "left" }), tab("home"), "middle"),
     actives: { deck: { kind: "deck", area: "own", id: "atraxa" }, collection: null, last: "deck" },
+    edgesOpened: false,
     subjects: { "deck:own:atraxa": { name: "Atraxa" } },
     views: { home: { scroll: 12 } },
 });
 
 describe("the first start", () => {
-    it("shows the deck tree left, home in the middle, card details right and the bottom collapsed", () => {
+    it("shows the deck tree left, home in the middle, card details in the collapsed right edge", () => {
         const { edges, tabs, focused, ...rest } = firstArrangement(BLOCKS);
         const blocks = (ids: Array<string>) => ids.map((id) => tabs[id].block);
         expect(blocks(edges.left.tabs)).toEqual(["tree", "lists"]);
         expect(tabs[edges.left.selected!].block).toBe("tree");
         expect(blocks(groupsOf({ ...rest, edges, tabs, focused })[0].tabs)).toEqual(["home"]);
-        expect(tabs[edges.right.selected!].block).toBe("details");
+        expect(blocks(edges.right.tabs)).toEqual(["details"]);
+        expect(edges.right.selected).toBeNull();
         expect(edges.bottom).toMatchObject({ tabs: [], selected: null });
         expect(tabs[focused!].block).toBe("home");
     });

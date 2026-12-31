@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { DeckRole, MeResponse } from "src/api/generated";
-import { blockById, BLOCKS } from "src/workspace/blocks";
+import { blockById, BLOCKS, navigationBlocks } from "src/workspace/blocks";
 import { isOffered } from "src/workspace/building-block";
-import { addTab, emptyArrangement } from "src/workspace/arrangement";
+import { addTab, emptyArrangement, groupsOf } from "src/workspace/arrangement";
 import { firstArrangement, parseWorkspace } from "src/workspace/saved-workspace";
 import { resolveHref } from "src/workspace/places";
 import type { SubjectRef } from "src/workspace/subjects";
@@ -94,12 +94,25 @@ describe("the building blocks", () => {
         }
     });
 
-    it("start with the deck tree, home and the card details on show", () => {
-        const { edges, tabs, focused } = firstArrangement(BLOCKS);
+    it("start with what decks and collections need, the right and bottom edges collapsed", () => {
+        const { edges, tabs, focused, ...rest } = firstArrangement(BLOCKS);
+        const blocks = (ids: Array<string>) => ids.map((id) => tabs[id].block);
+        expect(blocks(edges.left.tabs)).toEqual(["deck-tree", "collections", "card-search"]);
+        expect(blocks(groupsOf({ ...rest, edges, tabs, focused })[0].tabs)).toEqual(["home"]);
+        expect(blocks(edges.right.tabs)).toEqual(["tags", "card-details", "add-cards"]);
+        expect(blocks(edges.bottom.tabs)).toEqual(["statistics"]);
         expect(tabs[edges.left.selected!].block).toBe("deck-tree");
-        expect(tabs[edges.right.selected!].block).toBe("card-details");
+        expect([edges.right.selected, edges.bottom.selected]).toEqual([null, null]);
         expect(tabs[focused!].block).toBe("home");
-        expect(edges.bottom.selected).toBeNull();
+    });
+
+    it("keep watch lists and tournaments in the navigation, though not open at first", () => {
+        const navigation = navigationBlocks().map((block) => block.id);
+        const open = Object.values(firstArrangement(BLOCKS).tabs).map((tab) => tab.block);
+        for (const id of ["watch-lists", "tournaments"]) {
+            expect(navigation).toContain(id);
+            expect(open).not.toContain(id);
+        }
     });
 
     it("have no place for the Tabs of blocks that were merged, which leave a saved arrangement", () => {

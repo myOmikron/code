@@ -5,6 +5,7 @@ import { saveChoice } from "src/utils/stored-choice";
 import {
     addTab,
     closeTabs,
+    collapseEdge,
     emptyArrangement,
     focusTab,
     groupsOf,
@@ -48,6 +49,8 @@ export type SavedWorkspace = {
     arrangement: Arrangement;
     /** The Active deck and the active collection */
     actives: Actives;
+    /** Whether the right and bottom edges have opened by themselves, which they do once */
+    edgesOpened: boolean;
     /** What is known about the decks and collections of the Tabs, by {@link "src/workspace/subjects".subjectKey} */
     subjects: Record<string, SubjectInfo>;
     /** The view state of the Tabs, by Tab */
@@ -60,6 +63,8 @@ export type StartingBlock = BlockAddress & {
     order: number;
     /** Where it lies on the first start, left out for a block that is not open then */
     start?: Side | "middle";
+    /** Its rank among the blocks that start in the same place, where that is not its rank among all; the first is in front */
+    startOrder?: number;
 };
 
 const STORAGE_PREFIX = "mtg.workspace.v1";
@@ -77,7 +82,8 @@ export function storageKey(accountUuid: string, formFactor: FormFactor): string 
 }
 
 /**
- * The arrangement of a first start, and of "Reset layout"
+ * The arrangement of a first start, and of "Reset layout": what lies right and at the bottom is about a
+ * deck or collection, so these edges are collapsed until there is one
  *
  * @param blocks the building blocks there are
  * @param newId names the Tab of a block
@@ -89,7 +95,9 @@ export function firstArrangement(
     newId: (block: string) => string = (block) => `start-${block}`,
 ): Arrangement {
     let result = emptyArrangement();
-    const starting = blocks.filter((block) => block.start !== undefined).sort((a, b) => a.order - b.order);
+    const starting = blocks
+        .filter((block) => block.start !== undefined)
+        .sort((a, b) => (a.startOrder ?? a.order) - (b.startOrder ?? b.order));
     for (const block of starting) {
         const tab: Tab = {
             id: newId(block.id),
@@ -104,6 +112,7 @@ export function firstArrangement(
     for (const side of SIDES) {
         const [first] = result.edges[side].tabs;
         if (first !== undefined) result = focusTab(result, first);
+        if (side !== "left") result = collapseEdge(result, side);
     }
     const [middle] = groupsOf(result)[0].tabs;
     return middle === undefined ? result : focusTab(result, middle);
@@ -262,7 +271,8 @@ function readArrangement(value: unknown): Arrangement {
 }
 
 /**
- * Reads what was stored
+ * Reads what was stored. One from before the edges opened by themselves counts as if they had: its
+ * edges are as the reader left them.
  *
  * @param raw the stored text, `null` where there is none
  * @param blocks the building blocks there are
@@ -295,6 +305,7 @@ export function parseWorkspace(raw: string | null, blocks: Array<BlockAddress>):
                 collection: readSubject(actives.collection),
                 last: actives.last === "deck" || actives.last === "collection" ? actives.last : null,
             },
+            edgesOpened: stored.edgesOpened !== false,
             subjects,
             views,
         };

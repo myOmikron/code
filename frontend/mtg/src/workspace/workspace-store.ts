@@ -15,6 +15,7 @@ import {
     isShown,
     keepTab,
     moveTab,
+    openEdge,
     restoreInto,
     sameContainer,
     settleFocus,
@@ -136,6 +137,8 @@ export type OpenOptions = {
 type UndoStep = {
     /** The arrangement before it */
     before: Arrangement;
+    /** Whether the edges had opened by themselves before it */
+    edgesOpened: boolean;
     /** The Tabs it closed */
     closed: Array<string>;
     /** The arrangement it put in instead, absent where it only changed the one there was */
@@ -221,6 +224,7 @@ export class WorkspaceStore {
     private readonly gone = new Set<string>();
     private readonly goneListeners = new Set<(refs: Array<SubjectRef>) => void>();
     private undoSteps: Array<UndoStep> = [];
+    private edgesOpened: boolean;
     private confirmed: (() => void) | null = null;
     private saving: ReturnType<typeof setTimeout> | null = null;
     private state: WorkspaceState;
@@ -235,6 +239,7 @@ export class WorkspaceStore {
         this.newId = options.newId ?? randomId;
         this.blocks = new Map(options.blocks.map((block) => [block.id, block]));
         const { saved } = options;
+        this.edgesOpened = saved?.edgesOpened ?? false;
         this.state = {
             arrangement: saved?.arrangement ?? firstArrangement(options.blocks, () => this.newId()),
             actives: saved?.actives ?? { deck: null, collection: null, last: null },
@@ -283,17 +288,26 @@ export class WorkspaceStore {
      * Applies a change and tells everybody, or does nothing where nothing changed
      *
      * @param change the parts of the state that change
+     * @param about the deck or collection it opens, `null` for none
      */
-    private commit(change: Partial<WorkspaceState>) {
+    private commit(change: Partial<WorkspaceState>, about: SubjectRef | null = null) {
         const next = { ...this.state, ...change };
         const id = next.arrangement.focused;
+        let opened = about;
         if (id !== null && id !== this.state.arrangement.focused) {
-            const { subject } = next.arrangement.tabs[id];
-            if (subject !== null) next.actives = this.activated(next.actives, subject);
+            opened = next.arrangement.tabs[id].subject ?? about;
             const pick = this.pickOf(id);
             if (pick !== undefined) this.setView(id, PICKED, { ...pick, rank: this.nextRank() }, true);
         }
+        if (opened !== null) next.actives = this.activated(next.actives, opened);
         if (next.actives !== this.state.actives) next.arrangement = this.followed(next);
+        if (opened !== null && !this.edgesOpened && !this.phone) {
+            this.undoSteps = this.undoSteps.map((step) =>
+                step.edgesOpened ? step : { ...step, before: this.withOpenEdges(step.before) },
+            );
+            next.arrangement = this.withOpenEdges(next.arrangement);
+            this.edgesOpened = true;
+        }
         if (this.options.cramped?.() === true) next.arrangement = keepOneSide(this.state.arrangement, next.arrangement);
         next.canUndo = this.undoSteps.length > 0;
         const keys = Object.keys(next) as Array<keyof WorkspaceState>;
@@ -332,6 +346,19 @@ export class WorkspaceStore {
         return changed;
     }
 
+    /**
+     * Opens the edges that are about a deck or collection, as the first one does by itself
+     *
+     * @param arrangement the arrangement
+     *
+     * @returns the arrangement with the right and bottom edges open, just the bottom one where there is
+     * only room for one side edge
+     */
+    private withOpenEdges(arrangement: Arrangement): Arrangement {
+        const sides: Array<Side> = this.options.cramped?.() === true ? ["bottom"] : ["right", "bottom"];
+        return sides.reduce(openEdge, arrangement);
+    }
+
     /** Tells every listener */
     private emit() {
         for (const listener of [...this.listeners]) listener();
@@ -358,6 +385,7 @@ export class WorkspaceStore {
             version: 1,
             arrangement,
             actives,
+            edgesOpened: this.edgesOpened,
             subjects: Object.fromEntries(Object.entries(subjects).filter(([key]) => used.has(key))),
             views: Object.fromEntries([...this.views].filter(([id]) => id in arrangement.tabs)),
         });
@@ -509,7 +537,6 @@ export class WorkspaceStore {
         const { preview = false, at, alone = false, idle = false } = options;
         const block = this.blocks.get(place.block);
         if (block === undefined) throw new Error(`there is no building block "${place.block}"`);
-        const actives = place.subject === null ? this.state.actives : this.activated(this.state.actives, place.subject);
         const found = this.find(place, idle, at);
         if (found !== undefined) {
             let { arrangement } = this.state;
@@ -522,7 +549,7 @@ export class WorkspaceStore {
                 if (!sameContainer(containerOf(moved, found.id), containerOf(arrangement, found.id))) this.remember([]);
                 arrangement = moved;
             }
-            this.commit({ arrangement: this.shown(focusTab(arrangement, found.id), alone), actives });
+            this.commit({ arrangement: this.shown(focusTab(arrangement, found.id), alone) }, place.subject);
             return found.id;
         }
         const id = this.newId();
@@ -533,7 +560,7 @@ export class WorkspaceStore {
             preview,
         };
         const target = at ?? (block.dock === "middle" ? "middle" : { side: block.dock });
-        this.commit({ arrangement: this.shown(addTab(this.state.arrangement, tab, target), alone), actives });
+        this.commit({ arrangement: this.shown(addTab(this.state.arrangement, tab, target), alone) }, place.subject);
         this.pruneViews();
         return id;
     }
@@ -809,6 +836,7 @@ export class WorkspaceStore {
         const step = this.undoSteps.pop();
         if (step === undefined) return;
         const { before, made } = step;
+        this.edgesOpened ||= step.edgesOpened;
         const closed = step.closed.filter((id) => !this.gone.has(id));
         let { arrangement } = this.state;
         if (made !== undefined) {
@@ -826,6 +854,7 @@ export class WorkspaceStore {
             const made = firstArrangement(this.options.blocks, () => this.newId());
             this.remember(open, made);
             this.unsaved.clear();
+            this.edgesOpened = false;
             this.commit({ arrangement: made });
         });
     }
@@ -846,7 +875,8 @@ export class WorkspaceStore {
      * @param made the arrangement it is about to put in instead, if it does
      */
     private remember(closed: Array<string>, made?: Arrangement) {
-        this.undoSteps = [...this.undoSteps, { before: this.state.arrangement, closed, made }].slice(-UNDO_LIMIT);
+        const step = { before: this.state.arrangement, edgesOpened: this.edgesOpened, closed, made };
+        this.undoSteps = [...this.undoSteps, step].slice(-UNDO_LIMIT);
         this.pruneViews();
     }
 
@@ -939,7 +969,8 @@ export class WorkspaceStore {
         const tab = this.state.arrangement.tabs[id];
         if (tab === undefined) return;
         const place = this.resolve(href);
-        let { arrangement, actives } = this.state;
+        let { arrangement } = this.state;
+        let about: SubjectRef | null = null;
         const leaves =
             place?.subject != null &&
             this.follows(id) &&
@@ -947,9 +978,9 @@ export class WorkspaceStore {
             !sameThing(place.subject, this.subjectOf(id));
         if (place !== null && place.block === tab.block && !leaves) {
             arrangement = changeTab(arrangement, id, { params: place.params, tail: place.tail });
-            if (place.subject !== null && this.follows(id)) actives = this.activated(actives, place.subject);
+            if (this.follows(id)) about = place.subject;
         }
-        this.commit({ arrangement: focusTab(arrangement, id), actives });
+        this.commit({ arrangement: focusTab(arrangement, id) }, about);
     }
 
     /**

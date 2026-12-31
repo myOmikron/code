@@ -15,6 +15,8 @@ export default defineBlock({
         default: (await import("src/components/workspace/blocks/add-cards-tab")).AddCardsTab,
     })),
     dock: "right",
+    start: "right",
+    startOrder: 30,
     offered: (context) =>
         context.subject?.kind === "collection" ? context.subject.area === "own" : offeredToEditors(context),
 });

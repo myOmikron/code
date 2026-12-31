@@ -17,4 +17,5 @@ export default defineBlock({
         default: (await import("src/components/workspace/blocks/statistics-tab")).StatisticsTab,
     })),
     dock: "bottom",
+    start: "bottom",
 });
