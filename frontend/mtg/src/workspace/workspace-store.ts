@@ -1,0 +1,718 @@
+/**
+ * The state of the Workspace: which Tabs are open and where, the Active deck, what each Tab
+ * keeps about its view, unsaved input and undo. Knows neither React nor the docking library.
+ */
+
+import {
+    addTab,
+    changeTab,
+    closeTabs,
+    containerOf,
+    duplicateTab,
+    focusTab,
+    isShown,
+    keepTab,
+    moveTab,
+    restoreInto,
+    settleFocus,
+    toggleEdge,
+} from "src/workspace/arrangement";
+import type { Arrangement, Container, Destination, Side, Tab } from "src/workspace/arrangement";
+import { hrefOf, resolveHref } from "src/workspace/places";
+import type { Place } from "src/workspace/places";
+import { firstArrangement } from "src/workspace/saved-workspace";
+import type { Actives, SavedWorkspace, StartingBlock, SubjectInfo, TabView } from "src/workspace/saved-workspace";
+import { sameSubject, subjectKey } from "src/workspace/subjects";
+import type { SubjectKind, SubjectRef } from "src/workspace/subjects";
+
+/** The part of a building block the store works with */
+export type StoreBlock = StartingBlock & {
+    /** Where its Tabs open */
+    dock: Side | "middle";
+};
+
+/** Something the user should be told in passing */
+export type Notice = {
+    /** Tabs were dropped because what they showed is deleted or no longer accessible */
+    kind: "dropped";
+    /** What is gone, by name; `null` for what never had one */
+    names: Array<string | null>;
+};
+
+/** What the Workspace shows */
+export type WorkspaceState = {
+    /** Where the Tabs lie */
+    arrangement: Arrangement;
+    /** The Active deck and the active collection */
+    actives: Actives;
+    /** What is known about decks and collections, by {@link subjectKey} */
+    subjects: Record<string, SubjectInfo>;
+    /** Whether a close or a move can be undone */
+    canUndo: boolean;
+    /** The Tabs with unsaved input a pending close would lose, `null` while nothing is asked */
+    asking: Array<string> | null;
+    /** The URL of the Classic page lying over the Workspace, `null` while the Workspace shows */
+    cover: string | null;
+};
+
+/** What a {@link WorkspaceStore} is made from */
+export type WorkspaceStoreOptions = {
+    /** The building blocks there are */
+    blocks: Array<StoreBlock>;
+    /** The Workspace as it was stored, `null` on a first start */
+    saved: SavedWorkspace | null;
+    /** Stores the Workspace */
+    save: (saved: SavedWorkspace) => void;
+    /** Tells the user something */
+    notify: (notice: Notice) => void;
+    /** Makes a new, unique id */
+    newId?: () => string;
+};
+
+/** How a place is opened */
+export type OpenOptions = {
+    /** Opens a preview Tab, which the next preview replaces */
+    preview?: boolean;
+    /** The edge or group for a new Tab, where the block belongs by default */
+    at?: Container;
+};
+
+/** One step that can be undone */
+type UndoStep = {
+    /** The arrangement before it */
+    before: Arrangement;
+    /** The Tabs it closed */
+    closed: Array<string>;
+};
+
+/** How many steps can be undone */
+const UNDO_LIMIT = 50;
+
+/** How long after a change the Workspace is stored, in ms */
+const SAVE_DELAY = 250;
+
+/**
+ * An id no other Tab has
+ *
+ * @returns the id
+ */
+function randomId(): string {
+    return `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/** Holds the Workspace of one Account and changes it */
+export class WorkspaceStore {
+    private readonly blocks: Map<string, StoreBlock>;
+    private readonly options: WorkspaceStoreOptions;
+    private readonly newId: () => string;
+    private readonly listeners = new Set<() => void>();
+    private readonly views = new Map<string, TabView>();
+    private readonly unsaved = new Map<string, Set<string>>();
+    private readonly gone = new Set<string>();
+    private undoSteps: Array<UndoStep> = [];
+    private confirmed: (() => void) | null = null;
+    private saving: ReturnType<typeof setTimeout> | null = null;
+    private state: WorkspaceState;
+
+    /**
+     * Starts from what was stored, or from the first arrangement
+     *
+     * @param options the blocks, the stored Workspace and the ways out
+     */
+    constructor(options: WorkspaceStoreOptions) {
+        this.options = options;
+        this.newId = options.newId ?? randomId;
+        this.blocks = new Map(options.blocks.map((block) => [block.id, block]));
+        const { saved } = options;
+        this.state = {
+            arrangement: saved?.arrangement ?? firstArrangement(options.blocks, () => this.newId()),
+            actives: saved?.actives ?? { deck: null, collection: null, last: null },
+            subjects: saved?.subjects ?? {},
+            canUndo: false,
+            asking: null,
+            cover: null,
+        };
+        for (const [id, view] of Object.entries(saved?.views ?? {})) this.views.set(id, view);
+    }
+
+    /** @returns the current state, the same object until something changes */
+    getState = (): WorkspaceState => this.state;
+
+    /**
+     * Registers a listener for every change
+     *
+     * @param listener called after a change
+     *
+     * @returns the way to stop listening
+     */
+    subscribe = (listener: () => void): (() => void) => {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener);
+    };
+
+    /**
+     * Applies a change and tells everybody, or does nothing where nothing changed
+     *
+     * @param change the parts of the state that change
+     */
+    private commit(change: Partial<WorkspaceState>) {
+        const next = { ...this.state, ...change };
+        const id = next.arrangement.focused;
+        if (id !== null && id !== this.state.arrangement.focused) {
+            const { subject } = next.arrangement.tabs[id];
+            if (subject !== null) next.actives = this.activated(next.actives, subject);
+        }
+        next.canUndo = this.undoSteps.length > 0;
+        const keys = Object.keys(next) as Array<keyof WorkspaceState>;
+        if (keys.every((key) => next[key] === this.state[key])) return;
+        const { arrangement, actives, subjects } = this.state;
+        this.state = next;
+        if (next.arrangement !== arrangement || next.actives !== actives || next.subjects !== subjects) this.saveSoon();
+        this.emit();
+    }
+
+    /** Tells every listener */
+    private emit() {
+        for (const listener of [...this.listeners]) listener();
+    }
+
+    /** Stores the Workspace in a moment */
+    private saveSoon() {
+        if (this.saving !== null) return;
+        this.saving = setTimeout(() => this.flush(), SAVE_DELAY);
+    }
+
+    /** Stores the Workspace now, if it changed since it was stored last */
+    flush() {
+        if (this.saving === null) return;
+        clearTimeout(this.saving);
+        this.saving = null;
+        const { arrangement, actives, subjects } = this.state;
+        const used = new Set(
+            [actives.deck, actives.collection, ...Object.values(arrangement.tabs).map((tab) => tab.subject)]
+                .filter((ref) => ref !== null)
+                .map(subjectKey),
+        );
+        this.options.save({
+            version: 1,
+            arrangement,
+            actives,
+            subjects: Object.fromEntries(Object.entries(subjects).filter(([key]) => used.has(key))),
+            views: Object.fromEntries([...this.views].filter(([id]) => id in arrangement.tabs)),
+        });
+    }
+
+    /**
+     * Makes a deck or collection the active one of its kind
+     *
+     * @param actives the active ones so far
+     * @param ref the new one
+     *
+     * @returns the active ones, the same object where nothing changes
+     */
+    private activated(actives: Actives, ref: SubjectRef): Actives {
+        if (sameSubject(actives[ref.kind], ref) && actives.last === ref.kind) return actives;
+        return { ...actives, [ref.kind]: ref, last: ref.kind };
+    }
+
+    /**
+     * The active one of the given kinds, the latest where several are active
+     *
+     * @param kinds the kinds in question
+     *
+     * @returns the deck or collection, `null` where none is active
+     */
+    activeOf(kinds: Array<SubjectKind>): SubjectRef | null {
+        const { actives } = this.state;
+        if (actives.last !== null && kinds.includes(actives.last)) return actives[actives.last];
+        return kinds.map((kind) => actives[kind]).find((ref) => ref !== null) ?? null;
+    }
+
+    /**
+     * The deck or collection a Tab shows right now
+     *
+     * @param id the Tab
+     *
+     * @returns its own one, the active one for a following Tab, `null` for a Tab without any
+     */
+    subjectOf(id: string): SubjectRef | null {
+        const tab = this.state.arrangement.tabs[id];
+        const subject = tab === undefined ? undefined : this.blocks.get(tab.block)?.subject;
+        if (tab === undefined || subject === undefined) return null;
+        return tab.subject ?? this.activeOf(subject.kinds);
+    }
+
+    /**
+     * Whether a Tab shows whatever is active
+     *
+     * @param id the Tab
+     *
+     * @returns whether it is a following Tab
+     */
+    follows(id: string): boolean {
+        const tab = this.state.arrangement.tabs[id];
+        return tab !== undefined && tab.subject === null && this.blocks.get(tab.block)?.subject !== undefined;
+    }
+
+    /**
+     * The URL of a Tab
+     *
+     * @param id the Tab
+     *
+     * @returns the URL below the origin, `null` for a Tab without one
+     */
+    hrefOf(id: string): string | null {
+        const tab = this.state.arrangement.tabs[id];
+        const block = tab === undefined ? undefined : this.blocks.get(tab.block);
+        return tab === undefined || block === undefined ? null : hrefOf(block, tab, this.subjectOf(id));
+    }
+
+    /**
+     * The place a URL stands for
+     *
+     * @param href the URL below the origin
+     *
+     * @returns the place, `null` where the Workspace does not have the area
+     */
+    resolve(href: string): Place | null {
+        return resolveHref([...this.blocks.values()], href);
+    }
+
+    /**
+     * Finds the Tab that shows a place, the active or a visible one first
+     *
+     * @param place the place
+     *
+     * @returns the Tab, `undefined` where none does
+     */
+    private find(place: Place): Tab | undefined {
+        const { arrangement } = this.state;
+        const same = Object.values(arrangement.tabs).filter(
+            (tab) =>
+                tab.block === place.block &&
+                Object.keys({ ...tab.params, ...place.params }).every((key) => tab.params[key] === place.params[key]),
+        );
+        const showing = same.filter((tab) => sameSubject(tab.subject, place.subject));
+        const following = same.filter((tab) => this.follows(tab.id));
+        const candidates = showing.length > 0 ? showing : following;
+        return (
+            candidates.find((tab) => tab.id === arrangement.focused) ??
+            candidates.find((tab) => isShown(arrangement, tab.id)) ??
+            candidates[0]
+        );
+    }
+
+    /**
+     * Opens a place, or focuses the Tab that already shows it
+     *
+     * @param place the building block and what it is about
+     * @param options whether as a preview, and where
+     *
+     * @returns the Tab's id
+     */
+    open(place: Place, options: OpenOptions = {}): string {
+        const { preview = false, at } = options;
+        const block = this.blocks.get(place.block);
+        if (block === undefined) throw new Error(`there is no building block "${place.block}"`);
+        const actives = place.subject === null ? this.state.actives : this.activated(this.state.actives, place.subject);
+        const found = this.find(place);
+        if (found !== undefined) {
+            let { arrangement } = this.state;
+            if (!preview) arrangement = keepTab(arrangement, found.id);
+            if (place.tail !== "" && place.tail !== found.tail) {
+                arrangement = changeTab(arrangement, found.id, { tail: place.tail });
+            }
+            this.commit({ arrangement: focusTab(arrangement, found.id), actives });
+            return found.id;
+        }
+        const id = this.newId();
+        const tab: Tab = {
+            ...place,
+            id,
+            subject: block.subject?.binding === "bound" ? place.subject : null,
+            preview,
+            name: null,
+        };
+        const target = at ?? (block.dock === "middle" ? "middle" : { side: block.dock });
+        this.commit({ arrangement: addTab(this.state.arrangement, tab, target), actives });
+        this.pruneViews();
+        return id;
+    }
+
+    /**
+     * Opens a building block for whatever is active, or focuses its Tab
+     *
+     * @param blockId the building block
+     * @param options whether as a preview, and where
+     *
+     * @returns the Tab's id
+     */
+    openBlock(blockId: string, options: OpenOptions = {}): string {
+        const subject = this.blocks.get(blockId)?.subject;
+        const bound = subject?.binding === "bound" ? this.activeOf(subject.kinds) : null;
+        return this.open({ block: blockId, subject: bound, params: {}, tail: "" }, options);
+    }
+
+    /**
+     * Shows a Tab and makes it the active one
+     *
+     * @param id the Tab
+     */
+    focus(id: string) {
+        this.commit({ arrangement: focusTab(this.state.arrangement, id) });
+    }
+
+    /**
+     * Turns a preview Tab into an ordinary one
+     *
+     * @param id the Tab
+     */
+    keep(id: string) {
+        this.commit({ arrangement: keepTab(this.state.arrangement, id) });
+    }
+
+    /**
+     * Closes Tabs, asking first where that would lose unsaved input
+     *
+     * @param ids the Tabs
+     */
+    close(ids: Array<string>) {
+        const open = ids.filter((id) => id in this.state.arrangement.tabs);
+        if (open.length === 0) return;
+        this.guarded(open, () => {
+            this.remember(open);
+            for (const id of open) this.unsaved.delete(id);
+            this.commit({ arrangement: closeTabs(this.state.arrangement, open) });
+        });
+    }
+
+    /**
+     * Moves a Tab to an edge or a group
+     *
+     * @param id the Tab
+     * @param to where it goes
+     */
+    move(id: string, to: Destination) {
+        const arrangement = moveTab(this.state.arrangement, id, to, this.newId());
+        if (arrangement === this.state.arrangement) return;
+        this.remember([]);
+        this.commit({ arrangement });
+    }
+
+    /**
+     * Opens a second Tab showing the same, with a view of its own that starts as a copy
+     *
+     * @param id the Tab
+     *
+     * @returns the new Tab's id, `null` for a Tab that is not open
+     */
+    duplicate(id: string): string | null {
+        if (!(id in this.state.arrangement.tabs)) return null;
+        const copy = this.newId();
+        const view = this.views.get(id);
+        if (view !== undefined) this.views.set(copy, structuredClone(view));
+        this.commit({ arrangement: duplicateTab(this.state.arrangement, id, copy) });
+        return copy;
+    }
+
+    /**
+     * Collapses an edge or opens it again
+     *
+     * @param side the edge
+     */
+    toggle(side: Side) {
+        this.commit({ arrangement: toggleEdge(this.state.arrangement, side) });
+    }
+
+    /**
+     * Binds a following Tab to the deck or collection it shows
+     *
+     * @param id the Tab
+     */
+    bind(id: string) {
+        const subject = this.subjectOf(id);
+        if (subject !== null) this.commit({ arrangement: changeTab(this.state.arrangement, id, { subject }) });
+    }
+
+    /**
+     * Lets a bound Tab follow the active deck or collection again
+     *
+     * @param id the Tab
+     */
+    follow(id: string) {
+        const tab = this.state.arrangement.tabs[id];
+        if (tab === undefined || this.blocks.get(tab.block)?.subject?.binding !== "following") return;
+        this.commit({ arrangement: changeTab(this.state.arrangement, id, { subject: null }) });
+    }
+
+    /**
+     * Takes over an arrangement the user made by hand, by dragging or resizing
+     *
+     * @param arrangement the new arrangement
+     * @param made what the user did
+     * @param made.focus the Tab they touched, if any
+     * @param made.moved whether Tabs moved, which can be undone
+     */
+    adopt(arrangement: Arrangement, made: { focus: string | null; moved: boolean }) {
+        if (made.moved) this.remember([]);
+        let next = arrangement;
+        if (made.moved && made.focus !== null) next = keepTab(next, made.focus);
+        if (made.focus !== null && isShown(next, made.focus)) next = focusTab(next, made.focus);
+        this.commit({ arrangement: settleFocus(next) });
+    }
+
+    /** Undoes the latest close or move */
+    undo() {
+        const step = this.undoSteps.pop();
+        if (step === undefined) return;
+        const closed = step.closed.filter((id) => !this.gone.has(id));
+        this.commit({ arrangement: restoreInto(this.state.arrangement, step.before, closed) });
+        this.pruneViews();
+    }
+
+    /** Goes back to the first arrangement, asking first where that would lose unsaved input */
+    reset() {
+        const open = Object.keys(this.state.arrangement.tabs);
+        this.guarded(open, () => {
+            this.remember(open);
+            this.unsaved.clear();
+            this.commit({ arrangement: firstArrangement(this.options.blocks, () => this.newId()) });
+        });
+    }
+
+    /**
+     * Does something that ends the Workspace, asking first where that would lose unsaved input
+     *
+     * @param run ends it, e.g. logs out
+     */
+    leave(run: () => void) {
+        this.guarded(Object.keys(this.state.arrangement.tabs), run);
+    }
+
+    /**
+     * Remembers the arrangement as it is, for undo
+     *
+     * @param closed the Tabs the step is about to close
+     */
+    private remember(closed: Array<string>) {
+        this.undoSteps = [...this.undoSteps, { before: this.state.arrangement, closed }].slice(-UNDO_LIMIT);
+        this.pruneViews();
+    }
+
+    /** Forgets the views of Tabs that neither are open nor can come back */
+    private pruneViews() {
+        const kept = new Set(this.undoSteps.flatMap((step) => step.closed));
+        for (const id of this.views.keys()) {
+            if (!(id in this.state.arrangement.tabs) && !kept.has(id)) this.views.delete(id);
+        }
+    }
+
+    /**
+     * Runs something that closes Tabs, after a confirmation where one of them has unsaved input
+     *
+     * @param ids the Tabs it closes
+     * @param run closes them
+     */
+    private guarded(ids: Array<string>, run: () => void) {
+        const dirty = ids.filter((id) => (this.unsaved.get(id)?.size ?? 0) > 0);
+        if (dirty.length === 0) {
+            run();
+            return;
+        }
+        this.confirmed = run;
+        this.commit({ asking: dirty });
+    }
+
+    /**
+     * Answers the question whether unsaved input may be lost
+     *
+     * @param discard whether it may
+     */
+    answer(discard: boolean) {
+        const run = this.confirmed;
+        this.confirmed = null;
+        this.commit({ asking: null });
+        if (discard) run?.();
+    }
+
+    /**
+     * Notes whether an input of a Tab is unsaved, which also keeps a preview
+     *
+     * @param id the Tab
+     * @param input names the input within the Tab
+     * @param unsaved whether it is
+     */
+    setUnsaved(id: string, input: string, unsaved: boolean) {
+        const inputs = this.unsaved.get(id) ?? new Set();
+        if (unsaved) inputs.add(input);
+        else inputs.delete(input);
+        this.unsaved.set(id, inputs);
+        if (unsaved) this.keep(id);
+    }
+
+    /** @returns whether any open Tab has unsaved input */
+    hasUnsaved(): boolean {
+        return [...this.unsaved].some(([id, inputs]) => inputs.size > 0 && id in this.state.arrangement.tabs);
+    }
+
+    /**
+     * Changes the part of a Tab's URL behind its block: a deeper path, the search, or both
+     *
+     * @param id the Tab
+     * @param tail the new part
+     */
+    navigate(id: string, tail: string) {
+        if (this.state.arrangement.tabs[id]?.tail === tail) return;
+        this.commit({ arrangement: changeTab(this.state.arrangement, id, { tail }) });
+    }
+
+    /**
+     * Returns to a Tab as it was at a point of the browser's history
+     *
+     * @param id the Tab
+     * @param href the URL it had then
+     */
+    restore(id: string, href: string) {
+        const tab = this.state.arrangement.tabs[id];
+        if (tab === undefined) return;
+        const place = this.resolve(href);
+        let { arrangement, actives } = this.state;
+        if (place !== null && place.block === tab.block) {
+            arrangement = changeTab(arrangement, id, { params: place.params, tail: place.tail });
+            if (place.subject !== null && this.follows(id)) actives = this.activated(actives, place.subject);
+        }
+        this.commit({ arrangement: focusTab(arrangement, id), actives });
+    }
+
+    /**
+     * Names a Tab after what it shows
+     *
+     * @param id the Tab
+     * @param name the name, `null` for the title of its building block
+     */
+    rename(id: string, name: string | null) {
+        const tab = this.state.arrangement.tabs[id];
+        if (tab === undefined || tab.name === name) return;
+        this.commit({ arrangement: changeTab(this.state.arrangement, id, { name }) });
+    }
+
+    /**
+     * Notes what is known about a deck or collection, which names its Tabs
+     *
+     * @param ref the deck or collection
+     * @param info its name and the reader's role
+     */
+    describe(ref: SubjectRef, info: SubjectInfo) {
+        const key = subjectKey(ref);
+        const known = this.state.subjects[key];
+        if (known?.name === info.name && known.role === (info.role ?? known.role)) return;
+        this.commit({ subjects: { ...this.state.subjects, [key]: { ...known, ...info } } });
+    }
+
+    /**
+     * Drops the bound Tabs of decks and collections that are deleted or no longer accessible
+     *
+     * @param refs the decks and collections
+     */
+    dropSubjects(refs: Array<SubjectRef>) {
+        const keys = new Set(refs.map(subjectKey));
+        const isGone = (ref: SubjectRef | null) => ref !== null && keys.has(subjectKey(ref));
+        const known = [this.state.arrangement, ...this.undoSteps.map((step) => step.before)];
+        for (const arrangement of known) {
+            for (const tab of Object.values(arrangement.tabs)) if (isGone(tab.subject)) this.gone.add(tab.id);
+        }
+        const dropped = Object.values(this.state.arrangement.tabs).filter((tab) => this.gone.has(tab.id));
+        const { actives } = this.state;
+        if (isGone(actives.deck) || isGone(actives.collection)) {
+            this.commit({
+                actives: {
+                    deck: isGone(actives.deck) ? null : actives.deck,
+                    collection: isGone(actives.collection) ? null : actives.collection,
+                    last: actives.last !== null && isGone(actives[actives.last]) ? null : actives.last,
+                },
+            });
+        }
+        const names = new Set(dropped.map((tab) => this.state.subjects[subjectKey(tab.subject!)]?.name ?? null));
+        this.drop(
+            dropped.map((tab) => tab.id),
+            [...names],
+        );
+    }
+
+    /**
+     * Drops a Tab whose thing is deleted or no longer accessible
+     *
+     * @param id the Tab
+     */
+    dropTab(id: string) {
+        const tab = this.state.arrangement.tabs[id];
+        if (tab === undefined) return;
+        if (tab.subject !== null) {
+            this.dropSubjects([tab.subject]);
+            return;
+        }
+        this.gone.add(id);
+        this.drop([id], [tab.name]);
+    }
+
+    /**
+     * Removes Tabs for good and says so
+     *
+     * @param ids the Tabs
+     * @param names what is gone
+     */
+    private drop(ids: Array<string>, names: Array<string | null>) {
+        if (ids.length === 0) return;
+        for (const id of ids) this.unsaved.delete(id);
+        this.commit({ arrangement: closeTabs(this.state.arrangement, ids) });
+        this.pruneViews();
+        this.options.notify({ kind: "dropped", names });
+    }
+
+    /**
+     * Lays a Classic page over the Workspace, or takes it away
+     *
+     * @param href the page's URL, `null` for none
+     */
+    setCover(href: string | null) {
+        this.commit({ cover: href });
+    }
+
+    /**
+     * What a Tab keeps about its view
+     *
+     * @param id the Tab
+     * @param key names the value within the Tab
+     *
+     * @returns the value, `undefined` where nothing was kept
+     */
+    view(id: string, key: string): unknown {
+        return this.views.get(id)?.[key];
+    }
+
+    /**
+     * Keeps something about a Tab's view: it survives a reload and is copied to a duplicate
+     *
+     * @param id the Tab
+     * @param key names the value within the Tab
+     * @param value the value, which has to survive JSON
+     * @param quiet leaves the listeners alone, for values nothing renders from
+     */
+    setView(id: string, key: string, value: unknown, quiet = false) {
+        if (Object.is(this.view(id, key), value)) return;
+        this.views.set(id, { ...this.views.get(id), [key]: value });
+        this.saveSoon();
+        if (!quiet) this.emit();
+    }
+
+    /**
+     * Where a Tab lies
+     *
+     * @param id the Tab
+     *
+     * @returns its edge or group, `null` for a Tab that is not open
+     */
+    containerOf(id: string): Container | null {
+        return containerOf(this.state.arrangement, id);
+    }
+}

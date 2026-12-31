@@ -1,0 +1,79 @@
+{
+    "accessibility": {
+        "account-menu": "Konto",
+        "navigation": "Navigation im Workspace",
+        "resize-navigation": "Breite der Navigation",
+        "tab-menu": "Menü des Tabs",
+        "unread-release-notes": "Es gibt Neuigkeiten"
+    },
+    "button": {
+        "add-tab": "Tab öffnen",
+        "all-commands": "Suchen und öffnen",
+        "back-to-workspace": "Zurück zum Workspace",
+        "bind-tab": "Deck oder Sammlung festhalten",
+        "close-others": "Andere Tabs schließen",
+        "close-tab": "Tab schließen",
+        "discard": "Verwerfen und schließen",
+        "duplicate-tab": "Duplizieren",
+        "follow-active": "Dem aktiven Deck folgen",
+        "keep-input": "Zurück zur Eingabe",
+        "keep-tab": "Geöffnet lassen",
+        "logout": "Abmelden",
+        "maximize-group": "Gruppe maximieren",
+        "more-tabs": "Weitere Tabs",
+        "move-bottom": "Nach unten andocken",
+        "move-left": "Links andocken",
+        "move-middle": "In die Mitte verschieben",
+        "move-right": "Rechts andocken",
+        "open-classic": "Im klassischen Layout öffnen",
+        "reset-layout": "Layout zurücksetzen",
+        "restore-group": "Maximieren beenden",
+        "split-below": "Darunter teilen",
+        "split-right": "Rechts teilen",
+        "toggle-bottom": "Unteren Rand ein- oder ausklappen",
+        "toggle-left": "Linken Rand ein- oder ausklappen",
+        "toggle-right": "Rechten Rand ein- oder ausklappen",
+        "undo-layout": "Schließen oder Verschieben rückgängig machen"
+    },
+    "description": {
+        "card-details-empty": "Wähle in einem Deck oder einer Sammlung eine Karte aus. Sie erscheint dann hier.",
+        "deck-cards-missing": "Die Kartenansicht kommt noch in den Workspace. Bis dahin öffnest du das Deck im klassischen Layout.",
+        "missing-area": "Diesen Bereich gibt es im Workspace noch nicht. Im klassischen Layout findest du ihn wie gewohnt.",
+        "missing-card-search": "Die Kartensuche gibt es im Workspace noch nicht. Bis dahin suchst du Karten in einem Deck im klassischen Layout.",
+        "no-tabs": "Öffne einen Tab über das Plus, die Navigation oder die Suche.",
+        "shortcut-help": "Tastaturkürzel zeigen",
+        "unsaved-input": "Was du hier eingegeben hast, ist noch nicht gespeichert und geht sonst verloren: {{names}}"
+    },
+    "error": {
+        "tab-failed": "Dieser Tab lässt sich nicht anzeigen."
+    },
+    "heading": {
+        "actions": "Aktionen",
+        "blocks": "Bausteine",
+        "classic-pages": "Im klassischen Layout",
+        "commands": "Suchen und öffnen",
+        "decks": "Decks",
+        "no-card": "Keine Karte ausgewählt",
+        "no-tabs": "Hier ist noch kein Tab offen",
+        "open-block": "Tab öffnen",
+        "shared-decks": "Mit mir geteilt",
+        "unsaved-input": "Ungespeicherte Eingabe verwerfen?"
+    },
+    "label": {
+        "admin": "Verwaltung",
+        "archive": "Archiv",
+        "command-query": "Decks, Bausteine und Aktionen suchen",
+        "dating": "Command Zone Dating",
+        "game-tools": "Game-Tools",
+        "nameless": "Ein Tab",
+        "no-commands": "Nichts gefunden",
+        "no-decks": "Noch kein Deck",
+        "profile-settings": "Profil & Einstellungen",
+        "public-decks": "Decks entdecken",
+        "search-decks": "Deck suchen"
+    },
+    "toast": {
+        "gone_one": "„{{names}}“ gibt es nicht mehr oder du hast keinen Zugriff darauf. Der Tab wurde geschlossen.",
+        "gone_other": "{{names}} gibt es nicht mehr oder du hast keinen Zugriff darauf. Die Tabs wurden geschlossen."
+    }
+}

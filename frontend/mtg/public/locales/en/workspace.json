@@ -1,0 +1,79 @@
+{
+    "accessibility": {
+        "account-menu": "Account",
+        "navigation": "Workspace navigation",
+        "resize-navigation": "Width of the navigation",
+        "tab-menu": "Tab menu",
+        "unread-release-notes": "There is news"
+    },
+    "button": {
+        "add-tab": "Open a Tab",
+        "all-commands": "Search and open",
+        "back-to-workspace": "Back to the Workspace",
+        "bind-tab": "Hold on to this deck or collection",
+        "close-others": "Close other Tabs",
+        "close-tab": "Close Tab",
+        "discard": "Discard and close",
+        "duplicate-tab": "Duplicate",
+        "follow-active": "Follow the active deck",
+        "keep-input": "Back to the input",
+        "keep-tab": "Keep open",
+        "logout": "Log out",
+        "maximize-group": "Maximize group",
+        "more-tabs": "More Tabs",
+        "move-bottom": "Dock at the bottom",
+        "move-left": "Dock on the left",
+        "move-middle": "Move to the middle",
+        "move-right": "Dock on the right",
+        "open-classic": "Open in the Classic layout",
+        "reset-layout": "Reset layout",
+        "restore-group": "Restore group",
+        "split-below": "Split below",
+        "split-right": "Split right",
+        "toggle-bottom": "Toggle the bottom edge",
+        "toggle-left": "Toggle the left edge",
+        "toggle-right": "Toggle the right edge",
+        "undo-layout": "Undo closing or moving"
+    },
+    "description": {
+        "card-details-empty": "Pick a card in a deck or a collection. It then shows up here.",
+        "deck-cards-missing": "The card view is still to come to the Workspace. Until then, open the deck in the Classic layout.",
+        "missing-area": "This area is not in the Workspace yet. In the Classic layout you find it as usual.",
+        "missing-card-search": "The card search is not in the Workspace yet. Until then, search for cards inside a deck in the Classic layout.",
+        "no-tabs": "Open a Tab with the plus, the navigation or the search.",
+        "shortcut-help": "Show the shortcuts",
+        "unsaved-input": "What you entered here is not saved yet and would be lost: {{names}}"
+    },
+    "error": {
+        "tab-failed": "This Tab cannot be shown."
+    },
+    "heading": {
+        "actions": "Actions",
+        "blocks": "Building blocks",
+        "classic-pages": "In the Classic layout",
+        "commands": "Search and open",
+        "decks": "Decks",
+        "no-card": "No card selected",
+        "no-tabs": "No Tab is open here",
+        "open-block": "Open a Tab",
+        "shared-decks": "Shared with me",
+        "unsaved-input": "Discard unsaved input?"
+    },
+    "label": {
+        "admin": "Admin",
+        "archive": "Archive",
+        "command-query": "Search decks, building blocks and actions",
+        "dating": "Command Zone Dating",
+        "game-tools": "Game tools",
+        "nameless": "A Tab",
+        "no-commands": "Nothing found",
+        "no-decks": "No deck yet",
+        "profile-settings": "Profile & settings",
+        "public-decks": "Browse decks",
+        "search-decks": "Search decks"
+    },
+    "toast": {
+        "gone_one": "“{{names}}” no longer exists or you cannot access it. The Tab was closed.",
+        "gone_other": "{{names}} no longer exist or you cannot access them. The Tabs were closed."
+    }
+}

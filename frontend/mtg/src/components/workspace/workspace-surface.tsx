@@ -1,0 +1,165 @@
+import { createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
+import type { RouterHistory } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { notify } from "components";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useTranslation } from "react-i18next";
+import type { MeResponse } from "src/api/generated";
+import { ClassicCover } from "src/components/workspace/classic-cover";
+import { WorkspaceFrame } from "src/components/workspace/workspace-frame";
+import { useAccount } from "src/context/account";
+import type { ShortcutRow } from "src/context/shortcut-help-context";
+import { WorkspaceProvider } from "src/context/workspace-context";
+import type { AppRouter } from "src/router";
+import { blockById, BLOCKS } from "src/workspace/blocks";
+import { refreshWorkspace } from "src/workspace/queries";
+import { loadWorkspace, saveWorkspace, storageKey } from "src/workspace/saved-workspace";
+import type { FormFactor } from "src/workspace/saved-workspace";
+import { WorkspaceStore } from "src/workspace/workspace-store";
+import type { Notice } from "src/workspace/workspace-store";
+import { connectUrl } from "src/workspace/workspace-url";
+import type { UrlConnection } from "src/workspace/workspace-url";
+
+/**
+ * The router the Tabs share: it has a single route and is there for their links, which only write
+ * the history. Which Tab a URL opens is up to {@link connectUrl}.
+ *
+ * @param history the browser's history
+ *
+ * @returns the router
+ */
+function createFrameRouter(history: RouterHistory) {
+    const root = createRootRoute({ component: WorkspaceFrame, notFoundComponent: () => null });
+    const anywhere = createRoute({ getParentRoute: () => root, path: "$" });
+    return createRouter({ routeTree: root.addChildren([anywhere]), history });
+}
+
+/** The connection to the browser's history and the router of the Tabs on it */
+type Connection = {
+    /** Turns URLs into Tabs and back */
+    url: UrlConnection;
+    /** The router the Tabs share */
+    frame: AppRouter;
+};
+
+/** The properties for {@link WorkspaceSurface} */
+export type WorkspaceSurfaceProps = {
+    /** Whose Workspace it is */
+    account: MeResponse;
+    /** The kind of window its arrangement is made for */
+    formFactor: FormFactor;
+    /** Whether the session ran out, so that only the login is shown */
+    suspended: boolean;
+    /** The router of the Classic layout, which takes over after logging out */
+    router: AppRouter;
+};
+
+/**
+ * The Workspace of one Account, and the Classic pages lying over it
+ *
+ * @returns the surface
+ */
+export function WorkspaceSurface({ account, formFactor, suspended, router }: WorkspaceSurfaceProps) {
+    const [t] = useTranslation("workspace");
+    const client = useQueryClient();
+    const { logout } = useAccount();
+    const [shortcuts, setShortcuts] = useState<Record<string, Array<ShortcutRow>>>({});
+    const [connection, setConnection] = useState<Connection | null>(null);
+
+    const tell = useRef<(notice: Notice) => void>(undefined);
+    useEffect(() => {
+        tell.current = ({ names }) =>
+            notify.info(
+                t("toast.gone", {
+                    count: names.length,
+                    names: names.map((name) => name ?? t("label.nameless")).join(", "),
+                }),
+            );
+    }, [t]);
+
+    const [store] = useState(() => {
+        const key = storageKey(account.uuid, formFactor);
+        return new WorkspaceStore({
+            blocks: BLOCKS,
+            saved: loadWorkspace(key, BLOCKS),
+            save: (saved) => saveWorkspace(key, saved),
+            notify: (notice) => tell.current?.(notice),
+        });
+    });
+    const cover = useSyncExternalStore(store.subscribe, () => store.getState().cover);
+
+    useLayoutEffect(() => {
+        const url = connectUrl(store, router.history, (block) => blockById(block)?.browses ?? false);
+        const frame = createFrameRouter(router.history) as unknown as AppRouter;
+        setConnection({ url, frame });
+        return () => {
+            url.disconnect();
+            store.flush();
+        };
+    }, [store, router]);
+
+    useLayoutEffect(() => connection?.url.suspend(suspended), [connection, suspended]);
+
+    useEffect(() => {
+        const save = () => store.flush();
+        const warn = (event: BeforeUnloadEvent) => {
+            if (store.hasUnsaved()) event.preventDefault();
+        };
+        window.addEventListener("pagehide", save);
+        window.addEventListener("beforeunload", warn);
+        return () => {
+            window.removeEventListener("pagehide", save);
+            window.removeEventListener("beforeunload", warn);
+        };
+    }, [store]);
+
+    const covered = cover !== null;
+    const wasCovered = useRef(covered);
+    useEffect(() => {
+        if (wasCovered.current && !covered) void refreshWorkspace(client);
+        wasCovered.current = covered;
+    }, [client, covered]);
+
+    useLayoutEffect(() => {
+        if (covered) return;
+        const { style } = document.documentElement;
+        style.scrollbarGutter = "auto";
+        return () => {
+            style.scrollbarGutter = "";
+        };
+    }, [covered]);
+
+    const listShortcuts = useCallback((tab: string, rows: Array<ShortcutRow> | null) => {
+        setShortcuts((before) => {
+            const { [tab]: _, ...others } = before;
+            return rows === null ? others : { ...others, [tab]: rows };
+        });
+    }, []);
+
+    const workspace = useMemo(
+        () =>
+            connection === null
+                ? null
+                : {
+                      store,
+                      url: connection.url,
+                      account,
+                      shortcuts,
+                      listShortcuts,
+                      logout: () =>
+                          store.leave(async () => {
+                              await logout();
+                              await router.navigate({ to: "/" });
+                          }),
+                  },
+        [store, connection, account, shortcuts, listShortcuts, logout, router],
+    );
+
+    if (connection === null || workspace === null) return null;
+    return (
+        <WorkspaceProvider value={workspace}>
+            <RouterProvider router={connection.frame} />
+            {covered && <ClassicCover history={connection.url.coverHistory} suspended={suspended} />}
+        </WorkspaceProvider>
+    );
+}

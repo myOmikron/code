@@ -1,0 +1,351 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { groupsOf } from "src/workspace/arrangement";
+import type { SavedWorkspace } from "src/workspace/saved-workspace";
+import { WorkspaceStore } from "src/workspace/workspace-store";
+import type { Notice } from "src/workspace/workspace-store";
+
+const BLOCKS = [
+    { id: "home", path: "/home", order: 0, dock: "middle" as const, start: "middle" as const },
+    { id: "tree", path: "/decks", order: 1, dock: "left" as const, start: "left" as const },
+    { id: "list", path: "/watch-lists/$list", order: 2, dock: "middle" as const },
+    {
+        id: "cards",
+        order: 3,
+        dock: "middle" as const,
+        subject: { kinds: ["deck" as const], areas: ["own" as const], binding: "bound" as const, view: "cards" },
+    },
+    {
+        id: "statistics",
+        order: 4,
+        dock: "bottom" as const,
+        subject: {
+            kinds: ["deck" as const],
+            areas: ["own" as const],
+            binding: "following" as const,
+            view: "statistics",
+        },
+    },
+    {
+        id: "add",
+        order: 5,
+        dock: "right" as const,
+        subject: {
+            kinds: ["deck" as const, "collection" as const],
+            areas: ["own" as const],
+            binding: "following" as const,
+        },
+    },
+];
+
+const deck = (id: string) => ({ kind: "deck" as const, area: "own" as const, id });
+const cards = (id: string) => ({ block: "cards", subject: deck(id), params: {}, tail: "" });
+const statistics = (id: string) => ({ block: "statistics", subject: deck(id), params: {}, tail: "" });
+
+let written: Array<SavedWorkspace>;
+let notices: Array<Notice>;
+
+/**
+ * A Workspace whose saves and notices are collected
+ *
+ * @param saved what was stored before
+ *
+ * @returns its store
+ */
+function makeStore(saved: SavedWorkspace | null = null) {
+    let count = 0;
+    return new WorkspaceStore({
+        blocks: BLOCKS,
+        saved,
+        save: (next) => written.push(next),
+        notify: (notice) => notices.push(notice),
+        newId: () => `t${++count}${saved === null ? "" : "b"}`,
+    });
+}
+
+const openTabs = (store: WorkspaceStore) => Object.values(store.getState().arrangement.tabs).map((tab) => tab.block);
+const focused = (store: WorkspaceStore) => store.getState().arrangement.focused!;
+
+beforeEach(() => {
+    vi.useFakeTimers();
+    written = [];
+    notices = [];
+});
+
+describe("opening", () => {
+    it("focuses the Tab that already shows it", () => {
+        const store = makeStore();
+        const first = store.open(cards("a"));
+        store.open(cards("b"));
+        expect(store.open(cards("a"))).toBe(first);
+        expect(focused(store)).toBe(first);
+        expect(openTabs(store).filter((block) => block === "cards")).toHaveLength(2);
+    });
+
+    it("tells places of one block apart by their parameters", () => {
+        const store = makeStore();
+        const place = (list: string) => ({ block: "list", subject: null, params: { list }, tail: "" });
+        expect(store.open(place("1"))).not.toBe(store.open(place("2")));
+    });
+
+    it("docks a block where it belongs, or where it was asked for", () => {
+        const store = makeStore();
+        store.open(statistics("a"));
+        expect(store.getState().arrangement.edges.bottom.selected).toBe(focused(store));
+        store.open(cards("a"), { at: { side: "right" } });
+        expect(store.getState().arrangement.edges.right.selected).toBe(focused(store));
+    });
+
+    it("replaces the preview, and keeps it on the second opening", () => {
+        const store = makeStore();
+        const first = store.open(cards("a"), { preview: true });
+        const second = store.open(cards("b"), { preview: true });
+        expect(store.getState().arrangement.tabs[first]).toBeUndefined();
+        store.open(cards("b"));
+        expect(store.getState().arrangement.tabs[second].preview).toBe(false);
+        store.open(cards("c"), { preview: true });
+        expect(store.getState().arrangement.tabs[second]).toBeDefined();
+    });
+
+    it("keeps the filters of an open Tab unless the link brings its own", () => {
+        const store = makeStore();
+        const id = store.open({ ...cards("a"), tail: "?q=elf" });
+        store.open(cards("a"));
+        expect(store.hrefOf(id)).toBe("/decks/a/cards?q=elf");
+        store.open({ ...cards("a"), tail: "?q=orc" });
+        expect(store.hrefOf(id)).toBe("/decks/a/cards?q=orc");
+    });
+});
+
+describe("the Active deck", () => {
+    it("is the deck of the last focused Tab that belongs to one", () => {
+        const store = makeStore();
+        const a = store.open(cards("a"));
+        store.open(cards("b"));
+        expect(store.getState().actives.deck).toEqual(deck("b"));
+        store.focus(a);
+        expect(store.getState().actives.deck).toEqual(deck("a"));
+        store.open({ block: "home", subject: null, params: {}, tail: "" });
+        expect(store.getState().actives.deck).toEqual(deck("a"));
+    });
+
+    it("is what a following Tab shows, wherever it lies", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const following = store.open(statistics("a"));
+        store.open(cards("b"));
+        expect(store.hrefOf(following)).toBe("/decks/b/statistics");
+        expect(store.open(statistics("b"))).toBe(following);
+    });
+
+    it("changes with a link to a following Tab", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const following = store.open(statistics("a"));
+        expect(store.open(statistics("c"))).toBe(following);
+        expect(store.getState().actives.deck).toEqual(deck("c"));
+    });
+
+    it("leaves a bound Tab where it is, until it follows again", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const id = store.open(statistics("a"));
+        store.bind(id);
+        store.open(cards("b"));
+        expect(store.hrefOf(id)).toBe("/decks/a/statistics");
+        store.follow(id);
+        expect(store.hrefOf(id)).toBe("/decks/b/statistics");
+    });
+
+    it("yields to the collection for a block that follows both", () => {
+        const store = makeStore();
+        const id = store.openBlock("add");
+        expect(store.subjectOf(id)).toBeNull();
+        store.open(cards("a"));
+        expect(store.subjectOf(id)).toEqual(deck("a"));
+    });
+});
+
+describe("the view of a Tab", () => {
+    it("is copied to a duplicate and changes on its own from there", () => {
+        const store = makeStore();
+        const id = store.open(cards("a"));
+        store.setView(id, "scroll", 300);
+        store.navigate(id, "?q=elf");
+        const copy = store.duplicate(id)!;
+        expect(store.view(copy, "scroll")).toBe(300);
+        store.setView(copy, "scroll", 10);
+        store.navigate(copy, "?q=orc");
+        expect(store.view(id, "scroll")).toBe(300);
+        expect(store.hrefOf(id)).toBe("/decks/a/cards?q=elf");
+        expect(store.hrefOf(copy)).toBe("/decks/a/cards?q=orc");
+    });
+
+    it("comes back when closing is undone", () => {
+        const store = makeStore();
+        const id = store.open(cards("a"));
+        store.setView(id, "scroll", 300);
+        store.close([id]);
+        store.open(cards("b"));
+        store.undo();
+        expect(store.view(id, "scroll")).toBe(300);
+        expect(openTabs(store).filter((block) => block === "cards")).toHaveLength(2);
+    });
+});
+
+describe("undo", () => {
+    it("takes back closing and moving, latest first", () => {
+        const store = makeStore();
+        const id = store.open(cards("a"));
+        expect(store.getState().canUndo).toBe(false);
+        store.move(id, { side: "bottom" });
+        store.close([id]);
+        store.undo();
+        expect(store.getState().arrangement.edges.bottom.tabs).toEqual([id]);
+        store.undo();
+        expect(groupsOf(store.getState().arrangement)[0].tabs).toContain(id);
+        expect(store.getState().canUndo).toBe(false);
+    });
+
+    it("takes back resetting the layout", () => {
+        const store = makeStore();
+        const id = store.open(cards("a"));
+        store.reset();
+        expect(openTabs(store).sort()).toEqual(["home", "tree"]);
+        store.undo();
+        expect(openTabs(store)).toContain("cards");
+        expect(store.hrefOf(id)).toBe("/decks/a/cards");
+    });
+});
+
+describe("unsaved input", () => {
+    it("asks before closing and closes on the answer", () => {
+        const store = makeStore();
+        const id = store.open(cards("a"));
+        store.setUnsaved(id, "form", true);
+        store.close([id]);
+        expect(store.getState().asking).toEqual([id]);
+        store.answer(false);
+        expect(store.getState().asking).toBeNull();
+        expect(openTabs(store)).toContain("cards");
+        store.close([id]);
+        store.answer(true);
+        expect(openTabs(store)).not.toContain("cards");
+    });
+
+    it("closes right away once everything is saved", () => {
+        const store = makeStore();
+        const id = store.open(cards("a"));
+        store.setUnsaved(id, "one", true);
+        store.setUnsaved(id, "two", true);
+        store.setUnsaved(id, "one", false);
+        store.close([id]);
+        expect(store.getState().asking).toEqual([id]);
+        store.answer(false);
+        store.setUnsaved(id, "two", false);
+        store.close([id]);
+        expect(store.getState().asking).toBeNull();
+    });
+
+    it("keeps a preview, so the next one cannot replace it", () => {
+        const store = makeStore();
+        const id = store.open(cards("a"), { preview: true });
+        store.setUnsaved(id, "form", true);
+        store.open(cards("b"), { preview: true });
+        expect(store.getState().arrangement.tabs[id]).toBeDefined();
+    });
+
+    it("asks before a reset", () => {
+        const store = makeStore();
+        const id = store.open(cards("a"));
+        store.setUnsaved(id, "form", true);
+        store.reset();
+        expect(store.getState().asking).toEqual([id]);
+        store.answer(true);
+        expect(openTabs(store)).not.toContain("cards");
+    });
+});
+
+describe("leaving the Workspace", () => {
+    it("asks first while there is unsaved input", () => {
+        const store = makeStore();
+        const leave = vi.fn();
+        store.setUnsaved(focused(store), "form", true);
+        store.leave(leave);
+        expect(leave).not.toHaveBeenCalled();
+        expect(store.getState().asking).toEqual([focused(store)]);
+        store.answer(true);
+        expect(leave).toHaveBeenCalledOnce();
+    });
+
+    it("goes right away otherwise", () => {
+        const leave = vi.fn();
+        makeStore().leave(leave);
+        expect(leave).toHaveBeenCalledOnce();
+    });
+});
+
+describe("things that are gone", () => {
+    it("drops the Tabs of a deck with a notice that names it", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        store.describe(deck("a"), { name: "Atraxa" });
+        store.open(statistics("a"));
+        store.dropSubjects([deck("a")]);
+        expect(openTabs(store)).not.toContain("cards");
+        expect(openTabs(store)).toContain("statistics");
+        expect(store.getState().actives.deck).toBeNull();
+        expect(notices).toEqual([{ kind: "dropped", names: ["Atraxa"] }]);
+    });
+
+    it("does not bring them back by undo", () => {
+        const store = makeStore();
+        const id = store.open(cards("a"));
+        store.move(id, { side: "right" });
+        store.close([id]);
+        store.dropSubjects([deck("a")]);
+        store.undo();
+        expect(openTabs(store)).not.toContain("cards");
+    });
+
+    it("stays silent when no Tab was open", () => {
+        const store = makeStore();
+        store.dropSubjects([deck("a")]);
+        expect(notices).toEqual([]);
+    });
+});
+
+describe("saving", () => {
+    it("writes the arrangement a moment after a change and restores it", () => {
+        const store = makeStore();
+        const id = store.open(cards("a"));
+        store.describe(deck("a"), { name: "Atraxa" });
+        store.setView(id, "scroll", 300, true);
+        expect(written).toHaveLength(0);
+        vi.runAllTimers();
+        expect(written).toHaveLength(1);
+        const again = makeStore(JSON.parse(JSON.stringify(written[0])));
+        expect(again.getState().arrangement).toEqual(store.getState().arrangement);
+        expect(again.getState().actives.deck).toEqual(deck("a"));
+        expect(again.getState().subjects["deck:own:a"].name).toBe("Atraxa");
+        expect(again.view(id, "scroll")).toBe(300);
+    });
+
+    it("forgets the views and decks of closed Tabs", () => {
+        const store = makeStore();
+        const id = store.open(cards("a"));
+        store.describe(deck("a"), { name: "Atraxa" });
+        store.setView(id, "scroll", 300);
+        store.open(cards("b"));
+        store.close([id]);
+        store.flush();
+        expect(written.at(-1)!.views).toEqual({});
+        expect(written.at(-1)!.subjects).toEqual({});
+    });
+
+    it("does not write without a change, so another window's arrangement stays", () => {
+        const store = makeStore();
+        store.flush();
+        vi.runAllTimers();
+        expect(written).toHaveLength(0);
+    });
+});

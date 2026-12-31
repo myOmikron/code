@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import type { MeResponse } from "src/api/generated";
+import { isOffered, titleOf } from "src/workspace/building-block";
+import type { BuildingBlock } from "src/workspace/building-block";
+
+const block = (extra: Partial<BuildingBlock>): BuildingBlock => ({
+    id: "x",
+    order: 0,
+    dock: "middle",
+    icon: () => null,
+    component: () => null,
+    title: () => "Statistics",
+    ...extra,
+});
+const account = { uuid: "me", username: "me", role: "Member" } as MeResponse;
+const subject = { kinds: ["deck" as const], areas: ["own" as const], binding: "bound" as const, view: "cards" };
+const own = { kind: "deck" as const, area: "own" as const, id: "a" };
+const nobody = { account, subject: null, role: null };
+
+describe("the + menu", () => {
+    it("offers a block that stands on its own", () => {
+        expect(isOffered(block({ path: "/home" }), nobody)).toBe(true);
+    });
+
+    it("leaves out a block that only a link can open", () => {
+        expect(isOffered(block({ path: "/watch-lists/$id" }), nobody)).toBe(false);
+    });
+
+    it("offers a bound block only while something it can show is active", () => {
+        expect(isOffered(block({ subject }), nobody)).toBe(false);
+        expect(isOffered(block({ subject }), { ...nobody, subject: own })).toBe(true);
+        expect(isOffered(block({ subject }), { ...nobody, subject: { ...own, area: "shared" } })).toBe(false);
+    });
+
+    it("offers a following block before anything is active", () => {
+        expect(isOffered(block({ subject: { ...subject, binding: "following" } }), nobody)).toBe(true);
+    });
+
+    it("leaves out a block its own permission check refuses", () => {
+        const history = block({ subject, offered: ({ role }) => role === "Owner" });
+        expect(isOffered(history, { account, subject: own, role: "Owner" })).toBe(true);
+        expect(isOffered(history, { account, subject: own, role: "Editor" })).toBe(false);
+    });
+});
+
+describe("the title of a Tab", () => {
+    const tg = (key: string) => key;
+    const tab = { name: null };
+
+    it("names the deck", () => {
+        expect(titleOf(block({ subject }), tab, "Atraxa", tg)).toBe("Atraxa: Statistics");
+    });
+
+    it("is the block's own without a deck", () => {
+        expect(titleOf(block({ subject }), tab, null, tg)).toBe("Statistics");
+        expect(titleOf(block({}), { name: "Wants" }, null, tg)).toBe("Wants");
+    });
+});

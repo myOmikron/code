@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { CardmarketSettings } from "src/components/cardmarket-settings";
 import { DefaultPrintingSettings } from "src/components/default-printing-settings";
 import { PushSettings } from "src/components/push-settings";
+import { SurfaceSetting } from "src/components/surface-setting";
 import { useAccount } from "src/context/account";
 import { foilTiltEnabled, foilTiltSupported, setFoilTilt, subscribeFoilTilt } from "src/utils/foil-tilt";
 import { proxyFadeEnabled, setProxyFade, subscribeProxyFade } from "src/utils/proxy-fade";
@@ -110,6 +111,8 @@ function RouteComponent() {
                     </ListboxOption>
                 </Listbox>
             </HorizontalField>
+
+            {account && <SurfaceSetting />}
 
             {foilTiltSupported() && (
                 <HorizontalField>

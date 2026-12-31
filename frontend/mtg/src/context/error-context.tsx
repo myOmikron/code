@@ -9,28 +9,29 @@ type ErrorListener = (error: unknown) => void;
  * Handler for errors and has to be a singleton
  */
 class ErrorStore {
-    private listener: ErrorListener | null = null;
+    private listeners: Array<ErrorListener> = [];
 
     /**
-     * Register a new ErrorListener
+     * Register a new ErrorListener, which takes over from the one before it until it lets go
      *
      * @param listener ErrorListener
+     *
+     * @returns the way to let go
      */
-    subscribe(listener: ErrorListener) {
-        if (!this.listener) {
-            this.listener = listener;
-        }
+    subscribe(listener: ErrorListener): () => void {
+        this.listeners = [...this.listeners, listener];
+        return () => {
+            this.listeners = this.listeners.filter((entry) => entry !== listener);
+        };
     }
 
     /**
-     * Triggers for all listener the ErrorListener
+     * Triggers the ErrorListener registered last
      *
      * @param error error
      */
     report(error: unknown) {
-        if (this.listener) {
-            this.listener(error);
-        }
+        this.listeners.at(-1)?.(error);
     }
 }
 
@@ -50,9 +51,7 @@ export type ErrorContextProps = {};
 export function ErrorContext(props: ErrorContextProps) {
     const [error, setError] = React.useState<unknown>(null);
 
-    useEffect(() => {
-        ERROR_STORE.subscribe(setError);
-    }, []);
+    useEffect(() => ERROR_STORE.subscribe(setError), []);
 
     if (error) {
         throw error;

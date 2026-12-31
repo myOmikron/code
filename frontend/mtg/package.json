@@ -58,6 +58,7 @@
         "@zxcvbn-ts/language-en": "catalog:dependencies",
         "clsx": "catalog:dependencies",
         "components": "link:../../components",
+        "flexlayout-react": "catalog:dependencies",
         "i18next": "catalog:dependencies",
         "i18next-browser-languagedetector": "catalog:dependencies",
         "i18next-http-backend": "catalog:dependencies",
