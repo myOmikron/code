@@ -553,9 +553,7 @@ describe("whether a picked card can be seen", () => {
         store.move(details, { group: (store.containerOf(a) as { group: string }).group, split: "right" });
         store.focus(a);
         expect(store.showsPick(a, "add")).toBe(true);
-        const { arrangement } = store.getState();
-        const { group } = store.containerOf(a) as { group: string };
-        store.adopt({ ...arrangement, maximized: group }, { focus: a, moved: false });
+        store.toggleMaximized(a);
         expect(store.showsPick(a, "add")).toBe(false);
     });
 });

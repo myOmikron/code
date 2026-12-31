@@ -1,8 +1,17 @@
 /** The Workspace as it is kept in `localStorage`, and what a first start looks like */
 
 import type { DeckRole } from "src/api/generated";
-import { addTab, closeTabs, emptyArrangement, focusTab, groupsOf, settleFocus, SIDES } from "src/workspace/arrangement";
-import type { Arrangement, Edge, Group, Side, Split, Tab } from "src/workspace/arrangement";
+import {
+    addTab,
+    closeTabs,
+    emptyArrangement,
+    focusTab,
+    groupsOf,
+    selectedIn,
+    settleFocus,
+    SIDES,
+} from "src/workspace/arrangement";
+import type { Arrangement, Container, Edge, Group, Side, Split, Tab } from "src/workspace/arrangement";
 import type { BlockAddress } from "src/workspace/places";
 import type { SubjectKind, SubjectRef } from "src/workspace/subjects";
 
@@ -163,6 +172,20 @@ function readSubject(value: unknown): SubjectRef | null {
 }
 
 /**
+ * Reads an edge or group
+ *
+ * @param value the value
+ *
+ * @returns the edge or group, which need not exist, `null` for none
+ */
+function readContainer(value: unknown): Container | null {
+    if (!isRecord(value)) return null;
+    const side = SIDES.find((entry) => entry === value.side);
+    if (side !== undefined) return { side };
+    return typeof value.group === "string" ? { group: value.group } : null;
+}
+
+/**
  * Reads the arrangement, dropping references to Tabs that are not there
  *
  * @param value the stored arrangement
@@ -229,10 +252,12 @@ function readArrangement(value: unknown): Arrangement {
         edges,
         middle,
         recentGroup: typeof stored.recentGroup === "string" ? stored.recentGroup : null,
-        maximized: typeof stored.maximized === "string" ? stored.maximized : null,
+        maximized: null,
         focused: typeof stored.focused === "string" ? stored.focused : null,
     };
     if (groupsOf(result).length === 0) throw new TypeError("no group");
+    const maximized = readContainer(stored.maximized);
+    if (maximized !== null && selectedIn(result, maximized) !== null) result.maximized = maximized;
     return settleFocus(result);
 }
 

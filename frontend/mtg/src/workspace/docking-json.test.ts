@@ -1,6 +1,6 @@
 import { Actions, DockLocation, Model } from "flexlayout-react";
 import { describe, expect, it } from "vitest";
-import { addTab, emptyArrangement, groupsOf, moveTab, toggleEdge } from "src/workspace/arrangement";
+import { addTab, emptyArrangement, groupsOf, moveTab, toggleEdge, toggleMaximized } from "src/workspace/arrangement";
 import type { Arrangement } from "src/workspace/arrangement";
 import { fromDocking, toDocking } from "src/workspace/docking-json";
 
@@ -62,6 +62,29 @@ describe("the docking library's form", () => {
         moved.doAction(Actions.selectTab("tree"));
         const result = fromDocking(moved.toJson(), start);
         expect(result.edges.left).toMatchObject({ selected: null, recent: "tree" });
+    });
+
+    it.each(["home", "tree", "details"])("shows nothing but the group of %s when that is maximized", (id) => {
+        const start = toggleMaximized(arranged(), id);
+        const shown = model(start);
+        expect(shown.toJson().borders?.map((border) => border.show)).toEqual([false, false, false]);
+        expect(shown.getMaximizedTabset()?.getSelectedNode()?.getId()).toBe(id);
+        expect(fromDocking(shown.toJson(), start)).toEqual(start);
+    });
+
+    it("keeps every Tab while one is maximized, so that none loses its view", () => {
+        const start = toggleMaximized(arranged(), "tree");
+        const shown = model(start);
+        for (const id of Object.keys(start.tabs)) expect(shown.getNodeById(id)).toBeDefined();
+    });
+
+    it("reads a new order in a maximized edge", () => {
+        const start = toggleMaximized(addTab(arranged(), tab("cards"), { side: "left" }), "cards");
+        const moved = model(start);
+        moved.doAction(Actions.moveNode("cards", moved.getMaximizedTabset()!.getId(), DockLocation.CENTER, 0, true));
+        const result = fromDocking(moved.toJson(), start);
+        expect(result.edges.left).toMatchObject({ tabs: ["cards", "tree"], selected: "cards" });
+        expect(groupsOf(result)).toEqual(groupsOf(start));
     });
 
     it("never lets a Tab float", () => {
