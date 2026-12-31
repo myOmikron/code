@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectionTail, parseCollectionTail } from "src/workspace/collection/collection-tab-view";
+import { collectionTail, firstPageTail, parseCollectionTail } from "src/workspace/collection/collection-tab-view";
 
 describe("the URL of a collection's cards Tab", () => {
     it("reads what Classic links carry", () => {
@@ -31,5 +31,10 @@ describe("the URL of a collection's cards Tab", () => {
         expect(collectionTail(view)).toBe("?page=2&sort=name&desc=false&q=bolt");
         expect(collectionTail({ page: 1 })).toBe("");
         expect(parseCollectionTail(collectionTail({ page: 1, q: "2000" }))).toEqual({ page: 1, q: "2000" });
+    });
+
+    it("goes back to the first page with everything else as it was", () => {
+        expect(firstPageTail("?page=2&sort=name&q=bolt")).toBe("?sort=name&q=bolt");
+        expect(firstPageTail("?q=%22bolt%22")).toBe("?q=%22bolt%22");
     });
 });

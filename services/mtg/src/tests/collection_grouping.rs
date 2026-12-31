@@ -43,21 +43,23 @@ struct FixtureCard {
 }
 
 /// A printing to file into the catalog
-struct Card<'a> {
+pub struct Card<'a> {
     /// The name, made unique by the caller where a test searches by it
-    name: &'a str,
+    pub name: &'a str,
     /// The type line as printed
-    type_line: &'a str,
+    pub type_line: &'a str,
     /// Mana value
-    mana_value: f64,
+    pub mana_value: f64,
     /// Colour identity letters
-    color_identity: &'a str,
+    pub color_identity: &'a str,
     /// Set code
-    set: &'a str,
+    pub set: &'a str,
     /// Release date, `YYYY-MM-DD`
-    released: &'a str,
+    pub released: &'a str,
     /// Non-foil EUR price, as Scryfall writes it
-    eur: Option<&'a str>,
+    pub eur: Option<&'a str>,
+    /// What the printings of the same card share, `None` where Scryfall has none
+    pub oracle_id: Option<Uuid>,
 }
 
 impl Default for Card<'_> {
@@ -70,18 +72,19 @@ impl Default for Card<'_> {
             set: "tcg",
             released: "2020-01-01",
             eur: None,
+            oracle_id: Some(Uuid::new_v4()),
         }
     }
 }
 
 /// Files a printing into the catalog and answers its id
-async fn print(card: Card<'_>) -> Uuid {
+pub async fn print(card: Card<'_>) -> Uuid {
     let id = Uuid::new_v4();
     let colors: Vec<String> = card.color_identity.chars().map(String::from).collect();
     let printing = printing_from_json(
         &json!({
             "id": id,
-            "oracle_id": Uuid::new_v4(),
+            "oracle_id": card.oracle_id,
             "name": card.name,
             "type_line": card.type_line,
             "cmc": card.mana_value,
@@ -114,16 +117,16 @@ fn unique_set() -> String {
 }
 
 /// An owner with one collection
-struct Shelf {
+pub struct Shelf {
     /// The owner, logged in
-    owner: TestClient,
+    pub owner: TestClient,
     /// The collection's uuid
-    collection: String,
+    pub collection: String,
 }
 
 impl Shelf {
     /// A fresh member with an empty collection
-    async fn new() -> Self {
+    pub async fn new() -> Self {
         let account = create_account(Role::Member).await;
         let mut owner = TestClient::logged_in(&account).await;
         let body = owner
@@ -145,7 +148,7 @@ impl Shelf {
     }
 
     /// Files copies of a printing, answering the stack's uuid
-    async fn file(&mut self, printing: Uuid, quantity: i32) -> String {
+    pub async fn file(&mut self, printing: Uuid, quantity: i32) -> String {
         self.owner
             .json(
                 Method::POST,
@@ -169,7 +172,7 @@ impl Shelf {
     }
 
     /// A new card-wide tag, answering its uuid
-    async fn tag(&mut self, name: &str) -> String {
+    pub async fn tag(&mut self, name: &str) -> String {
         let body = self
             .owner
             .json(
@@ -183,7 +186,7 @@ impl Shelf {
     }
 
     /// Puts a tag on a stack's card
-    async fn put_tag(&mut self, entry: &str, tag: &str) {
+    pub async fn put_tag(&mut self, entry: &str, tag: &str) {
         let response = self
             .owner
             .json(
@@ -199,7 +202,7 @@ impl Shelf {
     }
 
     /// One page of the owner's listing, by a raw query string
-    async fn cards(&mut self, query: &str) -> Value {
+    pub async fn cards(&mut self, query: &str) -> Value {
         self.owner
             .get(&api(&format!(
                 "collections/{}/cards?{query}",
@@ -209,8 +212,29 @@ impl Shelf {
             .ok_json()
     }
 
+    /// The statistics as the owner reads them
+    pub async fn statistics(&mut self) -> Value {
+        self.owner
+            .get(&api(&format!("collections/{}/statistics", self.collection)))
+            .await
+            .ok_json()
+    }
+
+    /// Lets every Account find the collection
+    pub async fn publish(&mut self) {
+        let response = self
+            .owner
+            .json(
+                Method::POST,
+                &api(&format!("collections/{}", self.collection)),
+                &json!({ "visibility": "Public" }),
+            )
+            .await;
+        assert_eq!(response.status, StatusCode::OK, "{response:?}");
+    }
+
     /// The share token of the collection
-    async fn share(&mut self) -> String {
+    pub async fn share(&mut self) -> String {
         let body = self
             .owner
             .json(
@@ -246,7 +270,7 @@ fn headings(page: &Value) -> Vec<String> {
 }
 
 /// The card names of a page, row by row
-fn names(page: &Value) -> Vec<String> {
+pub fn names(page: &Value) -> Vec<String> {
     page["entries"]
         .as_array()
         .expect("entries")
@@ -256,7 +280,7 @@ fn names(page: &Value) -> Vec<String> {
 }
 
 /// The `(stacks, copies)` a page reports for a group
-fn total(page: &Value, key: &str) -> (i64, i64) {
+pub fn total(page: &Value, key: &str) -> (i64, i64) {
     let group = page["groups"]
         .as_array()
         .expect("groups")
@@ -577,15 +601,7 @@ fn a_public_collection_cannot_be_grouped_by_tag() {
         let mut shelf = Shelf::new().await;
         let printing = print(Card::default()).await;
         shelf.file(printing, 1).await;
-        let response = shelf
-            .owner
-            .json(
-                Method::POST,
-                &api(&format!("collections/{}", shelf.collection)),
-                &json!({ "visibility": "Public" }),
-            )
-            .await;
-        assert_eq!(response.status, StatusCode::OK, "{response:?}");
+        shelf.publish().await;
         let mut visitor = TestClient::logged_in(&create_account(Role::Member).await).await;
 
         let by_tag = visitor

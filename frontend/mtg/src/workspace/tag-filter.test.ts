@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { UNTAGGED } from "src/utils/deck-stats";
-import { hasChosenTag, offeredTagFilter, tagCounts } from "src/workspace/tag-filter";
+import { askedTags, hasChosenTag, offeredTagFilter, tagCounts } from "src/workspace/tag-filter";
 
 describe("the cards of a tag filter", () => {
     it("have at least one of the chosen tags, all without a choice", () => {
@@ -27,6 +27,18 @@ describe("a tag filter whose tags changed", () => {
     it("names its tags in the order they are listed, the cards without one last", () => {
         const tags = [{ uuid: "ramp" }, { uuid: "draw" }];
         expect(offeredTagFilter([UNTAGGED, "draw", "ramp"], tags)).toEqual(["ramp", "draw", UNTAGGED]);
+    });
+});
+
+describe("a tag filter as the server is asked for it", () => {
+    it("names the tags, and the cards without one apart from them", () => {
+        expect(askedTags(["ramp", UNTAGGED, "draw"])).toEqual({ tags: "ramp,draw", untagged: true });
+        expect(askedTags(["ramp"])).toEqual({ tags: "ramp" });
+        expect(askedTags([UNTAGGED])).toEqual({ untagged: true });
+    });
+
+    it("is not asked for without a choice", () => {
+        expect(askedTags([])).toEqual({});
     });
 });
 

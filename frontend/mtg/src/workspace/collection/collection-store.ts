@@ -364,7 +364,7 @@ export class CollectionStore {
     toggleTag(entry: string, tag: string, on: boolean): Promise<boolean> {
         const name = this.find(entry)?.card?.name;
         return this.enqueue(
-            (page) => (name === undefined ? page : tagCard(page, name, tag, on)),
+            (page, query) => (name === undefined ? page : tagCard(page, name, tag, on, query.tags ?? [])),
             null,
             () => {
                 this.tagged = true;

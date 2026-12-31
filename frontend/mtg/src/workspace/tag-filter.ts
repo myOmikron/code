@@ -93,6 +93,21 @@ export function offeredTagFilter(filter: TagFilter, tags: Array<{ uuid: string }
 }
 
 /**
+ * A tag filter in the words of the listing of a collection's cards
+ *
+ * @param filter the chosen tags
+ *
+ * @returns what is asked for, nothing where no tag is chosen
+ */
+export function askedTags(filter: TagFilter): { tags?: string; untagged?: boolean } {
+    const tags = filter.filter((tag) => tag !== UNTAGGED);
+    return {
+        ...(tags.length > 0 && { tags: tags.join(",") }),
+        ...(tags.length < filter.length && { untagged: true }),
+    };
+}
+
+/**
  * Counts the copies each tag is on
  *
  * @param cards the cards

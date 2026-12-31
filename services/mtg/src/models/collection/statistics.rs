@@ -25,6 +25,8 @@ use uuid::Uuid;
 
 use crate::models::collection::CollectionEntryUuid;
 use crate::models::collection::CollectionUuid;
+use crate::models::collection::listing::CARD_TAGS;
+use crate::models::collection::listing::EntryGrouping;
 use crate::models::printing::TRACKED_FORMATS;
 
 /// The mana values shown separately before everything above is pooled
@@ -242,6 +244,8 @@ pub struct CollectionStatistics {
     pub price_points: Vec<PricePoint>,
     /// The oldest printing in the collection, `None` when nothing resolved
     pub oldest: Option<OldestPrinting>,
+    /// Copies per Global tag, most first, and those without one; a copy counts for each of its tags
+    pub tags: Vec<StatBucket>,
 }
 
 /// What one copy of a stack is worth today, in euro cents
@@ -355,8 +359,39 @@ fn fixed_buckets(
         .collect()
 }
 
+/// Counts the copies of each Global tag in a collection, and those without one
+///
+/// Keyed and matched like the groups of [`EntryGrouping::Tag`]. A tag on none of the cards is
+/// left out.
+async fn read_tag_counts(
+    tx: &mut Transaction,
+    collection: CollectionUuid,
+) -> Result<Vec<StatBucket>, rorm::Error> {
+    let key = EntryGrouping::Tag.key();
+    let joins = EntryGrouping::Tag.joins();
+    let statement = format!(
+        "{CARD_TAGS}SELECT {key} AS key, SUM(e.quantity)::bigint AS cards \
+         FROM collection_entry e LEFT JOIN printing p ON p.id = e.printing{joins} \
+         WHERE e.collection = $1 AND NOT e.proxy \
+         GROUP BY 1 ORDER BY 2 DESC, 1 ASC"
+    );
+    let rows = (&mut *tx)
+        .fetch_all(statement, vec![Value::Uuid(collection.into_inner())])
+        .await?;
+
+    let mut counts = Vec::with_capacity(rows.len());
+    for row in rows {
+        let decode = |error: rorm::db::row::RowError<'_>| rorm::Error::RowError(error.into_owned());
+        counts.push(StatBucket {
+            key: row.get("key").map_err(decode)?,
+            cards: row.get("cards").map_err(decode)?,
+        });
+    }
+    Ok(counts)
+}
+
 impl CollectionStatistics {
-    /// Counts a whole collection in one pass
+    /// Counts a whole collection in one pass, and its tags in a second
     ///
     /// The caller has to have established that the account may see the
     /// collection; this only takes the collection's id.
@@ -650,6 +685,7 @@ impl CollectionStatistics {
             top_cards: highlights,
             price_points,
             oldest,
+            tags: read_tag_counts(&mut *tx, collection).await?,
         })
     }
 }

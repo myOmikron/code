@@ -3621,6 +3621,30 @@
                             ]
                         },
                         "style": "form"
+                    },
+                    {
+                        "in": "query",
+                        "name": "tags",
+                        "schema": {
+                            "nullable": true,
+                            "description": "Only cards with at least one of these Global tags, their ids separated by commas\n\nFor the owner alone. A tag of another Account is on none of the cards.",
+                            "allOf": [
+                                {
+                                    "$ref": "#/components/schemas/MaxStr_3700"
+                                }
+                            ]
+                        },
+                        "style": "form"
+                    },
+                    {
+                        "in": "query",
+                        "name": "untagged",
+                        "schema": {
+                            "description": "Only cards without a Global tag, next to those of `tags`; for the owner alone",
+                            "default": false,
+                            "type": "boolean"
+                        },
+                        "style": "form"
                     }
                 ],
                 "responses": {
@@ -9347,6 +9371,30 @@
                             ]
                         },
                         "style": "form"
+                    },
+                    {
+                        "in": "query",
+                        "name": "tags",
+                        "schema": {
+                            "nullable": true,
+                            "description": "Only cards with at least one of these Global tags, their ids separated by commas\n\nFor the owner alone. A tag of another Account is on none of the cards.",
+                            "allOf": [
+                                {
+                                    "$ref": "#/components/schemas/MaxStr_3700"
+                                }
+                            ]
+                        },
+                        "style": "form"
+                    },
+                    {
+                        "in": "query",
+                        "name": "untagged",
+                        "schema": {
+                            "description": "Only cards without a Global tag, next to those of `tags`; for the owner alone",
+                            "default": false,
+                            "type": "boolean"
+                        },
+                        "style": "form"
                     }
                 ],
                 "responses": {
@@ -11274,6 +11322,30 @@
                                     "$ref": "#/components/schemas/EntrySort"
                                 }
                             ]
+                        },
+                        "style": "form"
+                    },
+                    {
+                        "in": "query",
+                        "name": "tags",
+                        "schema": {
+                            "nullable": true,
+                            "description": "Only cards with at least one of these Global tags, their ids separated by commas\n\nFor the owner alone. A tag of another Account is on none of the cards.",
+                            "allOf": [
+                                {
+                                    "$ref": "#/components/schemas/MaxStr_3700"
+                                }
+                            ]
+                        },
+                        "style": "form"
+                    },
+                    {
+                        "in": "query",
+                        "name": "untagged",
+                        "schema": {
+                            "description": "Only cards without a Global tag, next to those of `tags`; for the owner alone",
+                            "default": false,
+                            "type": "boolean"
                         },
                         "style": "form"
                     }
@@ -19848,6 +19920,13 @@
                             "$ref": "#/components/schemas/SetBucketResponse"
                         }
                     },
+                    "tags": {
+                        "description": "Copies per Global tag, most first, keyed by the tag's id, and `untagged` for those without one\n\nA copy counts for each of its tags. A tag on none of the cards is left out, and so is everything where somebody else reads the collection.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/StatBucketResponse"
+                        }
+                    },
                     "timeline": {
                         "description": "Cumulative copies and value over time",
                         "type": "array",
@@ -19911,6 +19990,7 @@
                     "reserved_cards",
                     "reserved_value_cents",
                     "sets",
+                    "tags",
                     "timeline",
                     "top_cards",
                     "total_cards",
@@ -25676,6 +25756,10 @@
             "MaxStr_32": {
                 "type": "string",
                 "maxLength": 32
+            },
+            "MaxStr_3700": {
+                "type": "string",
+                "maxLength": 3700
             },
             "MaxStr_4096": {
                 "type": "string",

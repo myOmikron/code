@@ -84,3 +84,15 @@ export function collectionTail(view: CollectionTabView): string {
     const text = search.toString();
     return text === "" ? "" : `?${text}`;
 }
+
+/**
+ * Takes the part of a cards Tab's URL behind `/cards` back to the first page
+ *
+ * @param tail the part, with its question mark
+ *
+ * @returns the part, the same one where it is there already
+ */
+export function firstPageTail(tail: string): string {
+    const view = parseCollectionTail(tail);
+    return view.page === 1 ? tail : collectionTail({ ...view, page: 1 });
+}

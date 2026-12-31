@@ -92,6 +92,7 @@
         "marker": "The colour and pictogram the collection is recognised by in the overview.",
         "marker-preview": "This is how the collection looks in the overview.",
         "name": "Ideally whatever is written on the collection.",
+        "no-cards-tagged": "No card matches the tag filter.",
         "no-collections": "Create a collection to start filing cards.",
         "no-entries": "No cards filed in this collection yet.",
         "no-hits": "No card found.",

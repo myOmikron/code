@@ -9628,7 +9628,7 @@ No authorization required
 
 ## listCollectionCards
 
-> ListCardsResponse listCollectionCards(collection, after, condition, descending, finish, group, limit, offset, printing, rarity, search, sort)
+> ListCardsResponse listCollectionCards(collection, after, condition, descending, finish, group, limit, offset, printing, rarity, search, sort, tags, untagged)
 
 List a page of a collection\&#39;s cards, sorted and filtered
 
@@ -9672,6 +9672,10 @@ async function example() {
     search: search_example,
     // EntrySort (optional)
     sort: ...,
+    // string (optional)
+    tags: ...,
+    // boolean (optional)
+    untagged: true,
   } satisfies ListCollectionCardsRequest;
 
   try {
@@ -9703,6 +9707,8 @@ example().catch(console.error);
 | **rarity** | [](.md) |  | [Optional] [Defaults to `undefined`] [Enum: Common, Uncommon, Rare, Mythic, Special, Bonus] |
 | **search** | `string` |  | [Optional] [Defaults to `undefined`] |
 | **sort** | [](.md) |  | [Optional] [Defaults to `undefined`] [Enum: filed, name, set, rarity, mana_value, unit_price, stack_value, quantity, condition] |
+| **tags** | `string` |  | [Optional] [Defaults to `undefined`] |
+| **untagged** | `boolean` |  | [Optional] [Defaults to `false`] |
 
 ### Return type
 
@@ -10205,7 +10211,7 @@ No authorization required
 
 ## listPublicCollectionCards
 
-> ListCardsResponse listPublicCollectionCards(collection, after, condition, descending, finish, group, limit, offset, printing, rarity, search, sort)
+> ListCardsResponse listPublicCollectionCards(collection, after, condition, descending, finish, group, limit, offset, printing, rarity, search, sort, tags, untagged)
 
 List a page of a public collection\&#39;s cards, sorted and filtered
 
@@ -10249,6 +10255,10 @@ async function example() {
     search: search_example,
     // EntrySort (optional)
     sort: ...,
+    // string (optional)
+    tags: ...,
+    // boolean (optional)
+    untagged: true,
   } satisfies ListPublicCollectionCardsRequest;
 
   try {
@@ -10280,6 +10290,8 @@ example().catch(console.error);
 | **rarity** | [](.md) |  | [Optional] [Defaults to `undefined`] [Enum: Common, Uncommon, Rare, Mythic, Special, Bonus] |
 | **search** | `string` |  | [Optional] [Defaults to `undefined`] |
 | **sort** | [](.md) |  | [Optional] [Defaults to `undefined`] [Enum: filed, name, set, rarity, mana_value, unit_price, stack_value, quantity, condition] |
+| **tags** | `string` |  | [Optional] [Defaults to `undefined`] |
+| **untagged** | `boolean` |  | [Optional] [Defaults to `false`] |
 
 ### Return type
 
@@ -10454,7 +10466,7 @@ No authorization required
 
 ## listSharedCollectionCards
 
-> ListCardsResponse listSharedCollectionCards(token, after, condition, descending, finish, group, limit, offset, printing, rarity, search, sort)
+> ListCardsResponse listSharedCollectionCards(token, after, condition, descending, finish, group, limit, offset, printing, rarity, search, sort, tags, untagged)
 
 List a page of a shared collection\&#39;s cards, sorted and filtered
 
@@ -10498,6 +10510,10 @@ async function example() {
     search: search_example,
     // EntrySort (optional)
     sort: ...,
+    // string (optional)
+    tags: ...,
+    // boolean (optional)
+    untagged: true,
   } satisfies ListSharedCollectionCardsRequest;
 
   try {
@@ -10529,6 +10545,8 @@ example().catch(console.error);
 | **rarity** | [](.md) |  | [Optional] [Defaults to `undefined`] [Enum: Common, Uncommon, Rare, Mythic, Special, Bonus] |
 | **search** | `string` |  | [Optional] [Defaults to `undefined`] |
 | **sort** | [](.md) |  | [Optional] [Defaults to `undefined`] [Enum: filed, name, set, rarity, mana_value, unit_price, stack_value, quantity, condition] |
+| **tags** | `string` |  | [Optional] [Defaults to `undefined`] |
+| **untagged** | `boolean` |  | [Optional] [Defaults to `false`] |
 
 ### Return type
 

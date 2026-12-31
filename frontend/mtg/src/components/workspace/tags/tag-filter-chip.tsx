@@ -16,16 +16,16 @@ export type TagFilterChipProps = {
 /**
  * Names the tags whose cards show, with one click to show every card again
  *
- * @returns the chip, nothing while no tag is chosen
+ * @returns the chip, nothing while no tag is chosen or none of them is known yet
  */
 export function TagFilterChip({ filtering, tags }: TagFilterChipProps) {
     const [t] = useTranslation("deck");
     const { chosen, clear } = filtering;
-    if (chosen.length === 0) return null;
     const marked = tags.filter((tag) => chosen.includes(tag.uuid));
     const names = [...marked.map((tag) => tag.name), ...(chosen.includes(UNTAGGED) ? [t("label.untagged")] : [])].join(
         ", ",
     );
+    if (names === "") return null;
     return (
         <FilterChip clearLabel={t("button.clear-tag-filter")} onClear={clear}>
             {marked.length > 0 && (

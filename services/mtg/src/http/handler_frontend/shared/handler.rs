@@ -39,10 +39,10 @@ use crate::http::handler_frontend::tournaments::schema::TournamentResponse;
 use crate::models::account::Account;
 use crate::models::account::extractor::Viewer;
 use crate::models::collection::Collection;
-use crate::models::collection::listing::EntryGrouping;
 use crate::models::collection::listing::EntryPage;
 use crate::models::collection::listing::EntryQuery;
 use crate::models::collection::listing::MAX_LIMIT;
+use crate::models::collection::listing::TagFilter;
 use crate::models::collection::statistics::CollectionStatistics;
 use crate::models::deck::Deck;
 use crate::models::deck::listing::ListedSlot;
@@ -84,8 +84,8 @@ pub async fn list_shared_collection_cards(
 
     let collection = resolve(&mut tx, &token).await?;
 
-    if query.group == EntryGrouping::Tag {
-        return Err(ApiError::bad_request("Grouping by tag is not offered here"));
+    if query.reads_tags() {
+        return Err(ApiError::bad_request("Tags are not offered here"));
     }
 
     let limit = query.limit.clamp(1, MAX_LIMIT);
@@ -104,6 +104,7 @@ pub async fn list_shared_collection_cards(
             finish: query.finish,
             rarity: query.rarity,
             printing: query.printing,
+            tags: TagFilter::default(),
         },
     )
     .await?;

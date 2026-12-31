@@ -7,6 +7,7 @@ mod bracket_flags;
 mod bug_reports;
 mod collaborators;
 mod collection_grouping;
+mod collection_tags;
 mod dating;
 mod deck_folders;
 mod deck_history;

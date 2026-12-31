@@ -7,6 +7,8 @@ import type {
     UpdateCollectionEntryRequest,
 } from "src/api/generated";
 import type { CardsQuery, CollectionSource } from "src/workspace/collection/collection-source";
+import { UNTAGGED } from "src/utils/deck-stats";
+import { hasChosenTag } from "src/workspace/tag-filter";
 import { CollectionStore } from "src/workspace/collection/collection-store";
 
 const stack = (name: string, extra: Partial<ListedEntryResponse> = {}): ListedEntryResponse => ({
@@ -77,7 +79,8 @@ class Server implements CollectionSource {
                 (one) =>
                     (query.printing == null || one.printing === query.printing) &&
                     (query.condition == null || one.condition === query.condition) &&
-                    (query.finish == null || one.finish === query.finish),
+                    (query.finish == null || one.finish === query.finish) &&
+                    hasChosenTag(one.tags, query.tags ?? []),
             );
             answer = structuredClone({
                 entries: found.slice(offset, offset + limit),
@@ -328,6 +331,41 @@ describe("tagging a card", () => {
         expect(tags()).toEqual([[], [], []]);
         await saved();
         expect(tags()).toEqual([[], [], []]);
+    });
+});
+
+describe("tagging a card while the cards are narrowed to tags", () => {
+    const tagged = (name: string, tags: Array<string>) => stack(name, { tags, quantity: 2 });
+
+    it("takes it out of the pages it no longer belongs to at once, and brings it into the others", async () => {
+        const server = new Server([tagged("Opt", ["cantrip"]), tagged("Sol Ring", ["ramp"]), tagged("Elf", [])]);
+        const { store, tab, saved } = open(server);
+        const cantrips = await tab({ tags: ["cantrip"] });
+        const either = await tab({ tags: ["cantrip", UNTAGGED] });
+        const untagged = await tab({ tags: [UNTAGGED] });
+
+        void store.toggleTag("entry-Opt", "cantrip", false);
+        expect(cantrips.shown()).toEqual([]);
+        expect(cantrips.page()).toMatchObject({ total: 0, total_copies: 0 });
+        expect(either.shown()).toEqual(["2 Opt", "2 Elf"]);
+        await saved();
+        await vi.waitFor(() => expect(untagged.shown()).toEqual(["2 Opt", "2 Elf"]));
+
+        void store.toggleTag("entry-Elf", "ramp", true);
+        expect(untagged.shown()).toEqual(["2 Opt"]);
+        expect(either.page()).toMatchObject({ total: 1, total_copies: 2 });
+        await saved();
+    });
+
+    it("brings it back when the server refuses", async () => {
+        const server = new Server([tagged("Opt", ["cantrip"])]);
+        const { store, tab } = open(server);
+        const cantrips = await tab({ tags: ["cantrip"] });
+        server.refuse = "untag entry-Opt cantrip";
+
+        expect(await store.toggleTag("entry-Opt", "cantrip", false)).toBe(false);
+
+        expect(cantrips.shown()).toEqual(["2 Opt"]);
     });
 });
 

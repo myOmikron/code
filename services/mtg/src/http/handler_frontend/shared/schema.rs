@@ -61,9 +61,9 @@ pub fn redact_entry(entry: ListedEntryResponse) -> ListedEntryResponse {
     }
 }
 
-/// Take every figure in money out of a collection's statistics, see [`redact_entry`]
+/// Take every figure in money and the tags out of a collection's statistics, see [`redact_entry`]
 ///
-/// The counts stay: how the collection is spread over colours, types, rarities
+/// The other counts stay: how the collection is spread over colours, types, rarities
 /// and years says what kind of collection it is without saying what it is worth.
 pub fn redact_statistics(mut stats: CollectionStatisticsResponse) -> CollectionStatisticsResponse {
     // The timeline is two series sharing a month, and only one of them is
@@ -83,6 +83,7 @@ pub fn redact_statistics(mut stats: CollectionStatisticsResponse) -> CollectionS
         value_buckets: Vec::new(),
         top_cards: Vec::new(),
         price_points: Vec::new(),
+        tags: Vec::new(),
         ..stats
     }
 }

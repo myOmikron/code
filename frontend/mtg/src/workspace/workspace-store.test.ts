@@ -47,6 +47,7 @@ const BLOCKS = [
         order: 7,
         dock: "middle" as const,
         subject: { kinds: ["collection" as const], areas: ["own" as const], binding: "bound" as const, view: "cards" },
+        firstPage: (tail: string) => tail.replace("page=3", "page=1"),
     },
 ];
 
@@ -848,6 +849,27 @@ describe("the tag filter", () => {
         expect(told).toHaveBeenCalledTimes(1);
         store.clearTagFilter(deck("b"));
         expect(told).toHaveBeenCalledTimes(1);
+    });
+
+    it("takes every cards Tab that pages back to its first page, those of others stay", () => {
+        const store = makeStore();
+        const collection = stacks("a").subject;
+        const first = store.open(stacks("a"));
+        const second = store.duplicate(first)!;
+        const other = store.open(stacks("b"));
+        const tails = () => [first, second, other].map((id) => store.getState().arrangement.tabs[id].tail);
+        const turn = () => {
+            for (const id of [first, second, other]) store.navigate(id, "?q=elf&page=3");
+        };
+        turn();
+        store.toggleTagFilter(collection, "ramp");
+        expect(tails()).toEqual(["?q=elf&page=1", "?q=elf&page=1", "?q=elf&page=3"]);
+        turn();
+        store.clearTagFilter(collection);
+        expect(tails()).toEqual(["?q=elf&page=1", "?q=elf&page=1", "?q=elf&page=3"]);
+        turn();
+        store.clearTagFilter(collection);
+        expect(tails()[0]).toBe("?q=elf&page=3");
     });
 
     it("is neither saved nor part of the URL", () => {

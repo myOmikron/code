@@ -548,35 +548,50 @@ const UNKNOWN_SET: &str = "unknown";
 /// The key of the group of stacks without a tag
 const UNTAGGED: &str = "untagged";
 
-/// Every card-wide tag of the owner on every stack of the collection `$1`
+/// Which card a printing is of: by oracle id, by name where the catalog has none, by the
+/// printing itself where the catalog does not know it
+macro_rules! card_key {
+    ($printing:literal, $filed:literal) => {
+        concat!(
+            "COALESCE(",
+            $printing,
+            ".oracle_id::text, ",
+            $printing,
+            ".name_sort, ",
+            $filed,
+            ".printing::text)"
+        )
+    };
+}
+
+/// The card of a listed stack, as [`CARD_TAGS`] names it
+const CARD_KEY: &str = card_key!("p", "e");
+
+/// The cards that carry a Global tag of the owner of the collection `$1`
 ///
-/// The same match as [`read_tags`], over the whole collection rather than one
-/// page: grouping by tag orders by it, so every stack's tags are needed before
-/// a page can be cut.
-const ENTRY_TAGS: &str = "WITH entry_tag AS ( \
-     SELECT DISTINCT te.uuid AS entry, t.uuid AS tag, t.name AS tag_name \
-     FROM collection_entry te \
-     JOIN collection col ON col.uuid = te.collection \
-     JOIN deck_tag t ON t.deck IS NULL AND t.owner = col.owner \
+/// Defines `card_tag (card, tag, tag_name)` for the statement behind it. A tag hangs on the
+/// printing it was put on and stands for the whole card, so it is matched by [`CARD_KEY`]: one
+/// equality between the stacks of the collection and the tags of its owner, which never reads
+/// the other printings of a card nor what other Accounts filed.
+pub(super) const CARD_TAGS: &str = concat!(
+    "WITH card_tag AS ( \
+     SELECT DISTINCT ",
+    card_key!("anchor", "a"),
+    " AS card, t.uuid AS tag, t.name AS tag_name \
+     FROM collection col \
+     JOIN deck_tag t ON t.owner = col.owner AND t.deck IS NULL \
      JOIN global_card_tag a ON a.tag = t.uuid \
-     LEFT JOIN printing card_printing ON card_printing.id = te.printing \
-     LEFT JOIN printing anchor_printing ON anchor_printing.id = a.printing \
-     WHERE te.collection = $1 AND NOT te.proxy \
-       AND (anchor_printing.oracle_id = card_printing.oracle_id \
-            OR (anchor_printing.oracle_id IS NULL \
-                AND card_printing.oracle_id IS NULL \
-                AND anchor_printing.name_sort = card_printing.name_sort) \
-            OR (anchor_printing.id IS NULL \
-                AND card_printing.id IS NULL \
-                AND a.printing = te.printing)) \
-     ) ";
+     LEFT JOIN printing anchor ON anchor.id = a.printing \
+     WHERE col.uuid = $1 \
+     ) "
+);
 
 impl EntryGrouping {
     /// The group a listed row is filed under, `NULL` without a grouping
     ///
     /// Every branch returns a literal or a fixed fragment, so nothing a caller
     /// supplies reaches the statement as text.
-    fn key(self) -> String {
+    pub(super) fn key(self) -> String {
         match self {
             Self::None => "NULL::text".to_string(),
             Self::Type => TYPE_KEY.to_string(),
@@ -613,19 +628,37 @@ impl EntryGrouping {
     }
 
     /// What the listing reads from besides the stack and its printing
-    fn joins(self) -> &'static str {
+    pub(super) fn joins(self) -> String {
         match self {
-            Self::Tag => " LEFT JOIN entry_tag et ON et.entry = e.uuid",
-            _ => "",
+            Self::Tag => format!(" LEFT JOIN card_tag et ON et.card = {CARD_KEY}"),
+            _ => String::new(),
         }
     }
+}
 
-    /// What has to be defined ahead of the statement
-    fn with(self) -> &'static str {
-        match self {
-            Self::Tag => ENTRY_TAGS,
-            _ => "",
-        }
+/// Which cards a listing shows by their Global tags, every one while nothing is chosen
+#[derive(Debug, Clone, Default)]
+pub struct TagFilter {
+    /// Cards that carry at least one of these; a tag of another Account is on none
+    pub tags: Vec<DeckTagUuid>,
+    /// Cards without any, next to those of [`Self::tags`]
+    pub untagged: bool,
+}
+
+impl TagFilter {
+    /// Reads the tags from their uuids separated by commas
+    pub fn parse(tags: &str, untagged: bool) -> Result<Self, uuid::Error> {
+        let tags = tags
+            .split(',')
+            .filter(|tag| !tag.is_empty())
+            .map(|tag| Uuid::parse_str(tag).map(DeckTagUuid::from_uuid))
+            .collect::<Result<_, _>>()?;
+        Ok(Self { tags, untagged })
+    }
+
+    /// Whether anything is chosen
+    pub fn is_active(&self) -> bool {
+        self.untagged || !self.tags.is_empty()
     }
 }
 
@@ -664,9 +697,20 @@ pub struct EntryQuery {
     /// card the reader cannot currently see still tops up its stack instead of
     /// starting a second one.
     pub printing: Option<Uuid>,
+    /// Only the cards of these Global tags
+    pub tags: TagFilter,
 }
 
 impl EntryQuery {
+    /// What has to be defined ahead of every statement
+    fn with(&self) -> &'static str {
+        if self.group == EntryGrouping::Tag || self.tags.is_active() {
+            CARD_TAGS
+        } else {
+            ""
+        }
+    }
+
     /// Whether this page can be resumed by primary key
     ///
     /// Only the filed order can: it *is* the key order. Sorting by anything
@@ -827,6 +871,10 @@ impl<'query> Filters<'query> {
         if let Some(printing) = query.printing {
             filters.push("e.printing = ", Value::Uuid(printing));
         }
+        if query.tags.is_active() {
+            let clause = filters.tag_clause(&query.tags);
+            filters.clauses.push(clause);
+        }
 
         // Resuming by key rather than by counting rows off the front. The
         // uuids are v7, so their order is the order the stacks were filed in,
@@ -848,6 +896,37 @@ impl<'query> Filters<'query> {
     fn push(&mut self, column: &str, value: Value<'query>) {
         self.values.push(value);
         self.clauses.push(format!("{column}${}", self.values.len()));
+    }
+
+    /// The clause for the chosen tags, over the `card_tag` of [`CARD_TAGS`]
+    ///
+    /// Where the cards without a tag are chosen as well, it leaves out the cards that only have
+    /// other tags, which keeps it one join instead of two alternatives checked stack by stack.
+    fn tag_clause(&mut self, filter: &TagFilter) -> String {
+        let chosen = self.bind(filter.tags.iter().map(|tag| tag.into_inner()));
+        if !filter.untagged {
+            return format!("{CARD_KEY} IN (SELECT card FROM card_tag WHERE tag IN ({chosen}))");
+        }
+        let others = if filter.tags.is_empty() {
+            String::new()
+        } else {
+            format!(" GROUP BY card HAVING NOT bool_or(tag IN ({chosen}))")
+        };
+        format!(
+            "NOT EXISTS (SELECT 1 FROM (SELECT card FROM card_tag{others}) other \
+             WHERE other.card = {CARD_KEY})"
+        )
+    }
+
+    /// Binds uuids, answering their placeholders as the body of an `IN` list
+    fn bind(&mut self, uuids: impl Iterator<Item = Uuid>) -> String {
+        let placeholders: Vec<String> = uuids
+            .map(|uuid| {
+                self.values.push(Value::Uuid(uuid));
+                format!("${}", self.values.len())
+            })
+            .collect();
+        placeholders.join(", ")
     }
 
     /// The clauses as one `WHERE` body
@@ -878,13 +957,14 @@ impl EntryPage {
 
         let filters = Filters::build(collection, query, &pattern);
         let where_clause = filters.where_clause();
+        let with = query.with();
 
         // Stacks and copies in one pass: the pager needs the first, and "how
         // many cards is this" is only ever answered by the second. `sum` is
         // null over no rows, which is zero cards by any reading.
         let (total, total_copies): (i64, i64) = {
             let count = format!(
-                "SELECT count(*), coalesce(sum(e.quantity), 0) FROM collection_entry e \
+                "{with}SELECT count(*), coalesce(sum(e.quantity), 0) FROM collection_entry e \
                  LEFT JOIN printing p ON p.id = e.printing WHERE {where_clause}"
             );
             let row = (&mut *tx).fetch_one(count, filters.values.clone()).await?;
@@ -894,7 +974,6 @@ impl EntryPage {
             (row.get(0).map_err(decode)?, row.get(1).map_err(decode)?)
         };
 
-        let with = query.group.with();
         let joins = query.group.joins();
         let group_key = query.group.key();
 
@@ -1056,15 +1135,11 @@ impl EntryPage {
     }
 }
 
-/// Every card-wide tag the owner put on a card the page holds, grouped by stack
+/// Every Global tag on the cards of a page, grouped by stack
 ///
-/// One statement for the whole page rather than one per stack, and only for the
-/// stacks on it: every tag anchor has to be resolved against every stack it is
-/// compared with, and a shelf holds far more rows than a page shows. Only the
-/// account's card-wide tags: a collection is not a deck, so nothing local to
-/// one can sit on a stack. The anchor of a tag is a printing, and it is
-/// resolved to the card it stands for, so a tag put on one artwork is on every
-/// copy of that card, in every language.
+/// One statement for the whole page rather than one per stack, and only for the stacks on it.
+/// Only the account's Global tags: a collection is not a deck, so nothing local to one can sit
+/// on a stack.
 async fn read_tags(
     tx: &mut Transaction,
     collection: CollectionUuid,
@@ -1077,11 +1152,14 @@ async fn read_tags(
     let placeholders: Vec<String> = (0..entries.len())
         .map(|at| format!("${}", at + 2))
         .collect();
-    let on_page = format!(" AND e.uuid IN ({})", placeholders.join(", "));
-
-    let statement = "SELECT e.uuid AS entry, a.tag          FROM collection_entry e          JOIN collection col ON col.uuid = e.collection          LEFT JOIN printing card_printing ON card_printing.id = e.printing          JOIN global_card_tag a ON TRUE          LEFT JOIN printing anchor_printing ON anchor_printing.id = a.printing          JOIN deck_tag t ON t.uuid = a.tag AND t.deck IS NULL AND t.owner = col.owner          WHERE e.collection = $1            AND (anchor_printing.oracle_id = card_printing.oracle_id                 OR (anchor_printing.oracle_id IS NULL                     AND card_printing.oracle_id IS NULL                     AND anchor_printing.name_sort = card_printing.name_sort)                 OR (anchor_printing.id IS NULL                     AND card_printing.id IS NULL                     AND a.printing = e.printing))"
-        .to_string()
-        + &on_page;
+    let statement = format!(
+        "{CARD_TAGS}SELECT e.uuid AS entry, et.tag \
+         FROM collection_entry e \
+         LEFT JOIN printing p ON p.id = e.printing \
+         JOIN card_tag et ON et.card = {CARD_KEY} \
+         WHERE e.collection = $1 AND e.uuid IN ({})",
+        placeholders.join(", ")
+    );
 
     let mut values = vec![Value::Uuid(collection.into_inner())];
     values.extend(entries.iter().map(|entry| Value::Uuid(entry.into_inner())));

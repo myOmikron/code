@@ -1331,6 +1331,14 @@ export interface ListCollectionCardsRequest {
      * 
      */
     sort?: EntrySort;
+    /**
+     * 
+     */
+    tags?: string | null;
+    /**
+     * 
+     */
+    untagged?: boolean;
 }
 
 export interface ListCollectionEntriesRequest {
@@ -1421,6 +1429,14 @@ export interface ListPublicCollectionCardsRequest {
      * 
      */
     sort?: EntrySort;
+    /**
+     * 
+     */
+    tags?: string | null;
+    /**
+     * 
+     */
+    untagged?: boolean;
 }
 
 export interface ListPublicDeckCardsRequest {
@@ -1494,6 +1510,14 @@ export interface ListSharedCollectionCardsRequest {
      * 
      */
     sort?: EntrySort;
+    /**
+     * 
+     */
+    tags?: string | null;
+    /**
+     * 
+     */
+    untagged?: boolean;
 }
 
 export interface ListSharedDeckCardsRequest {
@@ -9295,6 +9319,14 @@ export class DefaultApi extends runtime.BaseAPI {
             queryParameters['sort'] = requestParameters['sort'];
         }
 
+        if (requestParameters['tags'] != null) {
+            queryParameters['tags'] = requestParameters['tags'];
+        }
+
+        if (requestParameters['untagged'] != null) {
+            queryParameters['untagged'] = requestParameters['untagged'];
+        }
+
         const headerParameters: runtime.HTTPHeaders = {};
 
 
@@ -9707,6 +9739,14 @@ export class DefaultApi extends runtime.BaseAPI {
             queryParameters['sort'] = requestParameters['sort'];
         }
 
+        if (requestParameters['tags'] != null) {
+            queryParameters['tags'] = requestParameters['tags'];
+        }
+
+        if (requestParameters['untagged'] != null) {
+            queryParameters['untagged'] = requestParameters['untagged'];
+        }
+
         const headerParameters: runtime.HTTPHeaders = {};
 
 
@@ -9894,6 +9934,14 @@ export class DefaultApi extends runtime.BaseAPI {
 
         if (requestParameters['sort'] != null) {
             queryParameters['sort'] = requestParameters['sort'];
+        }
+
+        if (requestParameters['tags'] != null) {
+            queryParameters['tags'] = requestParameters['tags'];
+        }
+
+        if (requestParameters['untagged'] != null) {
+            queryParameters['untagged'] = requestParameters['untagged'];
         }
 
         const headerParameters: runtime.HTTPHeaders = {};

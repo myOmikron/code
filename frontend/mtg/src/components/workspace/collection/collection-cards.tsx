@@ -26,6 +26,7 @@ import { useCollectionPage } from "src/components/workspace/collection/use-open-
 import type { ReadyCollection } from "src/components/workspace/collection/use-open-collection";
 import { useStackMenu } from "src/components/workspace/collection/use-stack-menu";
 import { TabLoading } from "src/components/workspace/tab-loading";
+import { useCollectionTagFilter } from "src/components/workspace/tags/use-tag-filter";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { useCardTarget } from "src/components/workspace/use-card-drop";
 import { useOpenAddCards } from "src/components/workspace/use-open-add-cards";
@@ -98,6 +99,8 @@ export function CollectionCards({ open }: CollectionCardsProps) {
         go(next);
         if (next.page !== undefined) toTop();
     });
+    const filtering = useCollectionTagFilter(ref);
+    const chosen = useMemo(() => [...filtering.chosen].sort(), [filtering.chosen]);
     const { page, outdated, failed, reload } = useCollectionPage(store, {
         limit: PAGE_SIZE,
         offset: (view.page - 1) * PAGE_SIZE,
@@ -105,6 +108,7 @@ export function CollectionCards({ open }: CollectionCardsProps) {
         descending: settings.descending,
         group: settings.group,
         search: view.q,
+        tags: chosen.length > 0 ? chosen : undefined,
     });
     const pages = page === undefined ? undefined : Math.max(1, Math.ceil(page.listed / PAGE_SIZE));
 
@@ -116,6 +120,13 @@ export function CollectionCards({ open }: CollectionCardsProps) {
         }, SEARCH_PAUSE);
         return () => clearTimeout(timer);
     }, [typed]);
+
+    const narrowed = chosen.join();
+    const narrowedBefore = useRef(narrowed);
+    useEffect(() => {
+        if (narrowedBefore.current !== narrowed) toTop();
+        narrowedBefore.current = narrowed;
+    }, [narrowed]);
 
     const beyond = pages !== undefined && !outdated && view.page > pages;
     useEffect(() => {
@@ -232,6 +243,8 @@ export function CollectionCards({ open }: CollectionCardsProps) {
                     query={typed ?? view.q ?? ""}
                     onQuery={setTyped}
                     field={field}
+                    tags={tags}
+                    filtering={filtering}
                     settings={settings}
                     views={settings.group === "none" ? DECK_VIEWS.filter((option) => option !== "stack") : DECK_VIEWS}
                     onArrange={arrange}
@@ -256,8 +269,18 @@ export function CollectionCards({ open }: CollectionCardsProps) {
                     ) : page.total === 0 ? (
                         <EmptyState
                             variant={"bare"}
-                            title={view.q !== undefined ? t("heading.no-hits") : t("heading.no-entries")}
-                            description={view.q !== undefined ? t("description.no-hits") : t("description.no-entries")}
+                            title={
+                                chosen.length > 0 || view.q !== undefined
+                                    ? t("heading.no-hits")
+                                    : t("heading.no-entries")
+                            }
+                            description={
+                                chosen.length > 0
+                                    ? t("description.no-cards-tagged")
+                                    : view.q !== undefined
+                                      ? t("description.no-hits")
+                                      : t("description.no-entries")
+                            }
                         />
                     ) : (
                         <CollectionCardGroups

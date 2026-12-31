@@ -1896,6 +1896,12 @@ export interface CollectionStatisticsResponse {
      */
     sets: Array<SetBucketResponse>;
     /**
+     * Copies per Global tag, most first, keyed by the tag's id, and `untagged` for those without one
+     * 
+     * A copy counts for each of its tags. A tag on none of the cards is left out, and so is everything where somebody else reads the collection.
+     */
+    tags: Array<StatBucketResponse>;
+    /**
      * Cumulative copies and value over time
      */
     timeline: Array<TimelinePointResponse>;

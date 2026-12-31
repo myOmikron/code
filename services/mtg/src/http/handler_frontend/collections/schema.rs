@@ -1,5 +1,7 @@
 use galvyn::core::re_exports::schemars;
 use galvyn::core::re_exports::schemars::JsonSchema;
+use galvyn::core::stuff::api_error::ApiError;
+use galvyn::core::stuff::api_error::ApiResult;
 use galvyn::core::stuff::schema::SchemaDate;
 use galvyn::core::stuff::schema::SchemaDateTime;
 use galvyn::rorm::fields::types::MaxStr;
@@ -21,6 +23,7 @@ use crate::models::collection::listing::GroupTotal;
 use crate::models::collection::listing::ListedCard;
 use crate::models::collection::listing::ListedEntry;
 use crate::models::collection::listing::OnLoan;
+use crate::models::collection::listing::TagFilter;
 use crate::models::collection::statistics::CollectionStatistics;
 use crate::models::collection::statistics::OldestPrinting;
 use crate::models::collection::statistics::PricePoint;
@@ -415,6 +418,30 @@ pub struct ListCardsQuery {
     /// Only stacks of this printing
     #[serde(default)]
     pub printing: Option<Uuid>,
+    /// Only cards with at least one of these Global tags, their ids separated by commas
+    ///
+    /// For the owner alone. A tag of another Account is on none of the cards.
+    #[serde(default)]
+    pub tags: Option<MaxStr<TAG_LIST_MAX_LEN>>,
+    /// Only cards without a Global tag, next to those of `tags`; for the owner alone
+    #[serde(default)]
+    pub untagged: bool,
+}
+
+/// How long the list of tags to filter by may be, room for a hundred ids
+const TAG_LIST_MAX_LEN: usize = 3700;
+
+impl ListCardsQuery {
+    /// Whether the answer tells how the owner tagged the cards, which nobody else may learn
+    pub fn reads_tags(&self) -> bool {
+        self.group == EntryGrouping::Tag || self.untagged || self.tags.is_some()
+    }
+
+    /// The tags the listing is narrowed to
+    pub fn tag_filter(&self) -> ApiResult<TagFilter> {
+        TagFilter::parse(self.tags.as_deref().unwrap_or_default(), self.untagged)
+            .map_err(|_| ApiError::bad_request("A tag to filter by is not a valid id"))
+    }
 }
 
 /// The page size a client gets without asking for one
@@ -726,6 +753,11 @@ pub struct CollectionStatisticsResponse {
     pub price_points: Vec<PricePointResponse>,
     /// The oldest printing in the collection, `null` when nothing resolved
     pub oldest: Option<OldestPrintingResponse>,
+    /// Copies per Global tag, most first, keyed by the tag's id, and `untagged` for those without one
+    ///
+    /// A copy counts for each of its tags. A tag on none of the cards is left out, and so is
+    /// everything where somebody else reads the collection.
+    pub tags: Vec<StatBucketResponse>,
 }
 
 impl From<StatBucket> for StatBucketResponse {
@@ -814,6 +846,7 @@ impl From<CollectionStatistics> for CollectionStatisticsResponse {
                     set_name: oldest.set_name,
                     released_at: SchemaDate(oldest.released_at),
                 }),
+            tags: buckets(stats.tags),
         }
     }
 }
