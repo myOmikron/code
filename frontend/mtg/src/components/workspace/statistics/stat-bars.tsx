@@ -16,16 +16,24 @@ export type StatBar = {
     value: number;
     /** The value as printed, the plain number by default */
     text?: string;
+    /** Its part of the whole as printed behind the value of a bar that lies down */
+    share?: string;
     /** Its colour */
     color: string;
 };
 
-/** The properties for {@link StatColumns} and {@link StatRows} */
+/** The properties for {@link StatColumns} */
 export type StatBarsProps = {
     /** The bars, in the order they are drawn */
     bars: Array<StatBar>;
     /** What the chart shows, for a screen reader */
     label: string;
+};
+
+/** The properties for {@link StatRows} */
+export type StatRowsProps = StatBarsProps & {
+    /** Whether the names need more room than a word or two */
+    long?: boolean;
 };
 
 /**
@@ -50,7 +58,7 @@ function lengthsOf(bars: Array<StatBar>, full: string): (bar: StatBar) => string
  *
  * @returns the classes
  */
-function heightOf({ shape, size }: StatPlace): string {
+export function columnHeight({ shape, size }: StatPlace): string {
     if (shape === "flat") return "min-h-16 flex-1";
     if (shape === "narrow") return "h-28";
     return size === "big" ? "min-h-64 flex-1" : "min-h-36 flex-1";
@@ -66,7 +74,7 @@ export function StatColumns({ bars, label }: StatBarsProps) {
     const big = place.shape === "large" && place.size === "big";
     const height = lengthsOf(bars, big ? "(100% - 1.375rem)" : "(100% - 1.125rem)");
     return (
-        <ul aria-label={label} className={clsx("flex items-stretch gap-1", heightOf(place))}>
+        <ul aria-label={label} className={clsx("flex items-stretch gap-1", columnHeight(place))}>
             {bars.map((bar) => (
                 <li
                     key={bar.key}
@@ -105,15 +113,16 @@ export function StatColumns({ bars, label }: StatBarsProps) {
 }
 
 /**
- * Bars lying down, each with its name in front and its value behind
+ * Bars lying down, each with its name in front and its value and share behind
  *
  * @returns the chart
  */
-export function StatRows({ bars, label }: StatBarsProps) {
+export function StatRows({ bars, label, long = false }: StatRowsProps) {
     const width = lengthsOf(bars, "100%");
     const digits = Math.max(4, ...bars.map((bar) => String(bar.text ?? bar.value).length + 1));
+    const shares = bars.some((bar) => bar.share !== undefined);
     return (
-        <StatList label={label} rowHeight={16} columnWidth={256} count={bars.length}>
+        <StatList label={label} rowHeight={16} columnWidth={long ? 352 : shares ? 296 : 256} count={bars.length}>
             {bars.map((bar) => (
                 <li
                     key={bar.key}
@@ -121,7 +130,13 @@ export function StatRows({ bars, label }: StatBarsProps) {
                     aria-label={bar.description}
                     className={"flex items-center gap-2 text-xs"}
                 >
-                    <span aria-hidden={true} className={"w-24 shrink-0 truncate text-zinc-600 dark:text-zinc-300"}>
+                    <span
+                        aria-hidden={true}
+                        className={clsx(
+                            "shrink-0 truncate text-zinc-600 dark:text-zinc-300",
+                            long ? "w-[48%] max-w-56" : "w-24",
+                        )}
+                    >
                         {bar.label}
                     </span>
                     <span
@@ -140,6 +155,16 @@ export function StatRows({ bars, label }: StatBarsProps) {
                     >
                         {bar.text ?? bar.value}
                     </span>
+                    {shares && (
+                        <span
+                            aria-hidden={true}
+                            className={
+                                "w-10 shrink-0 text-right whitespace-nowrap text-zinc-500 tabular-nums dark:text-zinc-400"
+                            }
+                        >
+                            {bar.share}
+                        </span>
+                    )}
                 </li>
             ))}
         </StatList>

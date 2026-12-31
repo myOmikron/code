@@ -17,10 +17,10 @@ const LAYOUTS: Record<TabShape, string> = {
 };
 
 /**
- * The room a section takes in a large Tab: one place, the whole width, or several places for the
- * chart that matters most
+ * The room a section takes in a large Tab: one place, two side by side for a long list, the whole
+ * width, or several places for the chart that matters most
  */
-export type StatSectionSize = "normal" | "band" | "big";
+export type StatSectionSize = "normal" | "wide" | "band" | "big";
 
 /** One section of the statistics */
 export type StatSection = {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDuration } from "src/utils/format";
+import { formatCount, formatDuration } from "src/utils/format";
 
 describe("formatDuration", () => {
     it("shows short runs in milliseconds", () => {
@@ -20,5 +20,12 @@ describe("formatDuration", () => {
     it("shows runs of an hour or more in hours and minutes", () => {
         expect(formatDuration(3_600_000)).toBe("1 h 0 min");
         expect(formatDuration(5_520_000)).toBe("1 h 32 min");
+    });
+});
+
+describe("formatCount", () => {
+    it("groups the thousands of a large collection", () => {
+        expect(formatCount(812)).toBe("812");
+        expect(formatCount(20_140)).toBe("20.140");
     });
 });

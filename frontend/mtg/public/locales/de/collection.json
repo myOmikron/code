@@ -164,12 +164,14 @@
         "physical-deck": "Physisches Deck"
     },
     "label": {
+        "above-purchase": "über Kaufpreis",
         "acquired-at": "Gekauft am",
         "added-count": "{{count}} eingeräumt",
         "added-just-now": "Gerade eingeräumt",
         "against-purchase": "gegenüber Kaufpreis",
         "available": "{{count}} verfügbar",
         "average-value": "Ø Kartenwert",
+        "below-purchase": "unter Kaufpreis",
         "card": "Karte",
         "card-count": "{{cards}} Karten",
         "card-search": "Karte suchen",

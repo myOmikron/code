@@ -7,6 +7,7 @@ import { ManaCost } from "src/components/mana-cost";
 import { StatFigures } from "src/components/workspace/statistics/stat-figures";
 import { StatList } from "src/components/workspace/statistics/stat-list";
 import { StatPanel } from "src/components/workspace/statistics/stat-panel";
+import { ValuableCards } from "src/components/workspace/statistics/valuable-cards";
 import type { DeckStats } from "src/utils/deck-stats";
 import { TAG_COLOR_FALLBACK, TAG_ICON_FALLBACK, tagColor } from "src/utils/deck-tags";
 import { formatCurrency } from "src/utils/format";
@@ -183,28 +184,7 @@ export function ValuablePanel({ stats }: CompositionPanelProps) {
 
     return (
         <StatPanel title={t("heading.most-valuable")}>
-            <StatList rowHeight={32} columnWidth={240} count={stats.topCards.length}>
-                {stats.topCards.map((card) => (
-                    <li key={card.uuid} className={"flex items-center gap-2 text-xs"}>
-                        {card.imageUrl !== null && (
-                            <img
-                                src={card.imageUrl}
-                                crossOrigin={"anonymous"}
-                                alt={""}
-                                loading={"lazy"}
-                                className={
-                                    "aspect-5/7 h-8 w-auto shrink-0 rounded-sm bg-zinc-200 object-cover dark:bg-zinc-700"
-                                }
-                            />
-                        )}
-                        <Strong className={"min-w-0 flex-1 truncate"} title={card.name}>
-                            {card.name}
-                        </Strong>
-                        <span className={"shrink-0 text-zinc-500 dark:text-zinc-400"}>{`×${card.copies}`}</span>
-                        <Strong className={"shrink-0 tabular-nums"}>{formatCurrency(card.value)}</Strong>
-                    </li>
-                ))}
-            </StatList>
+            <ValuableCards cards={stats.topCards} />
         </StatPanel>
     );
 }

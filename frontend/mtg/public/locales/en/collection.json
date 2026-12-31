@@ -164,12 +164,14 @@
         "physical-deck": "Physical deck"
     },
     "label": {
+        "above-purchase": "worth more than paid",
         "acquired-at": "Acquired on",
         "added-count": "{{count}} filed",
         "added-just-now": "Just filed",
         "against-purchase": "against what was paid",
         "available": "{{count}} available",
         "average-value": "Avg. card value",
+        "below-purchase": "worth less than paid",
         "card": "Card",
         "card-count": "{{cards}} cards",
         "card-search": "Find a card",

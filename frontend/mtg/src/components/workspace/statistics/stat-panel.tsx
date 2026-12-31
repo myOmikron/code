@@ -106,6 +106,7 @@ export function StatPanel({ title, caption = title, hint, action, busy, children
                 "flex min-w-0 flex-col gap-2 rounded-lg p-3 ring-1 ring-zinc-950/10 dark:bg-white/3 dark:ring-white/10",
                 flat && "h-full shrink-0",
                 !flat && size === "band" && "col-span-full",
+                !flat && size === "wide" && "col-span-2",
                 !flat && size === "big" && "col-span-2 @4xl:row-span-2",
             )}
         >

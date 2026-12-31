@@ -211,3 +211,66 @@ export function statsFromResponse(response: CollectionStatisticsResponse): Colle
                 : null,
     };
 }
+
+/**
+ * The timeline with one point for every month, so that time runs evenly along it: months in which
+ * nothing was added keep what was there, and the empty month before the first one leads in
+ *
+ * @param points the months in which something was added, oldest first
+ *
+ * @returns every month from the one before the first to the last
+ */
+export function monthlyTimeline(points: Array<TimelinePoint>): Array<TimelinePoint> {
+    const first = points[0];
+    if (first === undefined) return [];
+    const months: Array<TimelinePoint> = [{ month: monthOf(monthIndex(first.month) - 1), cards: 0, value: 0 }];
+    let last = months[0]!;
+    for (const point of points) {
+        for (let index = monthIndex(last.month) + 1; index < monthIndex(point.month); index++) {
+            months.push({ ...last, month: monthOf(index) });
+        }
+        months.push(point);
+        last = point;
+    }
+    return months;
+}
+
+/**
+ * Counts months, so that they can be calculated with
+ *
+ * @param month the month as `YYYY-MM`
+ *
+ * @returns the months since year zero
+ */
+function monthIndex(month: string): number {
+    const [year, number] = month.split("-");
+    return Number(year) * 12 + Number(number) - 1;
+}
+
+/**
+ * The month behind {@link monthIndex}
+ *
+ * @param index the months since year zero
+ *
+ * @returns the month as `YYYY-MM`
+ */
+function monthOf(index: number): string {
+    return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+}
+
+/**
+ * The years without gaps, so that the distance between two of them is the time between them
+ *
+ * @param years the years that hold copies, oldest first
+ *
+ * @returns every year from the first to the last
+ */
+export function everyYear(years: Array<Bucket>): Array<Bucket> {
+    const counts = new Map(years.map(({ key, cards }) => [Number(key), cards]));
+    const first = Number(years[0]?.key ?? 0);
+    const last = Number(years.at(-1)?.key ?? -1);
+    return Array.from({ length: last - first + 1 }, (_, index) => ({
+        key: String(first + index),
+        cards: counts.get(first + index) ?? 0,
+    }));
+}

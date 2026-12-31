@@ -1,3 +1,3 @@
 kind: improved
-de: Die Statistik eines Decks passt sich im Workspace jetzt der Größe ihres Tabs an. Im flachen Tab stehen die Diagramme nebeneinander, im schmalen klappst du Abschnitte auf und zu, und im großen gibt es eine Übersicht mit großer Manakurve.
-en: In the Workspace, a deck's statistics now adapt to the size of their tab. A flat tab lines the charts up side by side, a narrow one has sections you can fold, and a large one shows an overview with a big mana curve.
+de: Die Statistik eines Decks oder einer Sammlung passt sich im Workspace jetzt der Größe ihres Tabs an. Im flachen Tab stehen die Diagramme nebeneinander, im schmalen klappst du Abschnitte auf und zu, und im großen gibt es eine Übersicht mit großer Manakurve oder dem Wert deiner Sammlung über die Zeit.
+en: In the Workspace, the statistics of a deck or collection now adapt to the size of their tab. A flat tab lines the charts up side by side, a narrow one has sections you can fold, and a large one shows an overview with a big mana curve or your collection's value over time.
