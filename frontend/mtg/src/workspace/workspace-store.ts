@@ -33,6 +33,8 @@ import type { SubjectKind, SubjectRef } from "src/workspace/subjects";
 export type StoreBlock = StartingBlock & {
     /** Where its Tabs open */
     dock: Side | "middle";
+    /** Whether what runs in a Tab is that Tab's own, so that another one is worth opening beside it */
+    parallel?: boolean;
 };
 
 /** Something the user should be told in passing */
@@ -124,6 +126,8 @@ export type OpenOptions = {
     at?: Container;
     /** Shows a Tab of the middle by itself, folding the sheet of a phone away */
     alone?: boolean;
+    /** Passes over Tabs with something running in them */
+    idle?: boolean;
 };
 
 /** One step that can be undone */
@@ -196,6 +200,7 @@ export class WorkspaceStore {
     private readonly views = new Map<string, TabView>();
     private readonly unsaved = new Map<string, Set<string>>();
     private readonly gone = new Set<string>();
+    private readonly goneListeners = new Set<(refs: Array<SubjectRef>) => void>();
     private undoSteps: Array<UndoStep> = [];
     private confirmed: (() => void) | null = null;
     private saving: ReturnType<typeof setTimeout> | null = null;
@@ -236,6 +241,18 @@ export class WorkspaceStore {
     subscribe = (listener: () => void): (() => void) => {
         this.listeners.add(listener);
         return () => this.listeners.delete(listener);
+    };
+
+    /**
+     * Registers a listener for decks and collections that are deleted or no longer accessible
+     *
+     * @param listener called with them, after their Tabs closed
+     *
+     * @returns the way to stop listening
+     */
+    subscribeGone = (listener: (refs: Array<SubjectRef>) => void): (() => void) => {
+        this.goneListeners.add(listener);
+        return () => this.goneListeners.delete(listener);
     };
 
     /** Fits the open edges into a window that changed its size */
@@ -286,7 +303,7 @@ export class WorkspaceStore {
             const before = activeIn(actives, kinds);
             const after = activeIn(next.actives, kinds);
             if (before === null || after === null || sameThing(before, after)) continue;
-            if (this.view(id, HOLD) !== undefined) {
+            if (this.isRunning(id)) {
                 this.setView(id, HOLD, "bound" satisfies Hold, true);
                 changed = changeTab(changed, id, { subject: before });
             } else if (tab.tail === known.tail) {
@@ -405,23 +422,23 @@ export class WorkspaceStore {
      * Finds the Tab that shows a place, the active or a visible one first
      *
      * @param place the place
+     * @param idle whether to pass over Tabs with something running in them
      *
      * @returns the Tab, `undefined` where none does
      */
-    private find(place: Place): Tab | undefined {
+    private find(place: Place, idle: boolean): Tab | undefined {
         const { arrangement } = this.state;
         const same = Object.values(arrangement.tabs).filter(
             (tab) =>
                 tab.block === place.block &&
+                !(idle && this.isRunning(tab.id)) &&
                 Object.keys({ ...tab.params, ...place.params }).every((key) => tab.params[key] === place.params[key]),
         );
         const showing = same.filter((tab) => sameSubject(tab.subject, place.subject));
         const following = same.filter(
             (tab) =>
                 this.follows(tab.id) &&
-                (this.view(tab.id, HOLD) === undefined ||
-                    place.subject === null ||
-                    sameThing(this.subjectOf(tab.id), place.subject)),
+                (!this.isRunning(tab.id) || place.subject === null || sameThing(this.subjectOf(tab.id), place.subject)),
         );
         const candidates = showing.length > 0 ? showing : following;
         return (
@@ -440,11 +457,11 @@ export class WorkspaceStore {
      * @returns the Tab's id
      */
     open(place: Place, options: OpenOptions = {}): string {
-        const { preview = false, at, alone = false } = options;
+        const { preview = false, at, alone = false, idle = false } = options;
         const block = this.blocks.get(place.block);
         if (block === undefined) throw new Error(`there is no building block "${place.block}"`);
         const actives = place.subject === null ? this.state.actives : this.activated(this.state.actives, place.subject);
-        const found = this.find(place);
+        const found = this.find(place, idle);
         if (found !== undefined) {
             let { arrangement } = this.state;
             if (!preview) arrangement = keepTab(arrangement, found.id);
@@ -469,7 +486,8 @@ export class WorkspaceStore {
     }
 
     /**
-     * Opens a building block for whatever is active, or focuses its Tab
+     * Opens a building block for whatever is active, or focuses its Tab. Where each Tab runs something
+     * of its own, one that is running is left alone.
      *
      * @param blockId the building block
      * @param options whether as a preview, and where
@@ -477,9 +495,9 @@ export class WorkspaceStore {
      * @returns the Tab's id
      */
     openBlock(blockId: string, options: OpenOptions = {}): string {
-        const subject = this.blocks.get(blockId)?.subject;
+        const { subject, parallel: idle } = this.blocks.get(blockId) ?? {};
         const bound = subject?.binding === "bound" ? this.activeOf(subject.kinds) : null;
-        return this.open({ block: blockId, subject: bound, params: {}, tail: "" }, options);
+        return this.open({ block: blockId, subject: bound, params: {}, tail: "" }, { idle, ...options });
     }
 
     /**
@@ -660,7 +678,38 @@ export class WorkspaceStore {
      * @param id the Tab
      */
     hold(id: string) {
-        if (this.view(id, HOLD) === undefined) this.setView(id, HOLD, "running" satisfies Hold);
+        if (!this.isRunning(id)) this.setView(id, HOLD, "running" satisfies Hold);
+        this.number(id);
+    }
+
+    /**
+     * Gives a Tab the lowest number that no other one running for the same deck has, unless its own
+     * is one
+     *
+     * @param id the Tab
+     */
+    private number(id: string) {
+        const { arrangement } = this.state;
+        const tab = arrangement.tabs[id];
+        if (tab === undefined || this.blocks.get(tab.block)?.parallel !== true) return;
+        const taken = Object.values(arrangement.tabs)
+            .filter((other) => other.id !== id && other.block === tab.block && this.isRunning(other.id))
+            .filter((other) => sameThing(this.subjectOf(other.id), this.subjectOf(id)))
+            .map((other) => other.number);
+        let number = tab.number ?? 1;
+        if (taken.includes(number)) for (number = 1; taken.includes(number);) number += 1;
+        this.commit({ arrangement: changeTab(arrangement, id, { number }) });
+    }
+
+    /**
+     * Whether something runs in a Tab
+     *
+     * @param id the Tab
+     *
+     * @returns whether it was noted with {@link hold} and is not over
+     */
+    isRunning(id: string): boolean {
+        return this.view(id, HOLD) !== undefined;
     }
 
     /**
@@ -671,6 +720,7 @@ export class WorkspaceStore {
     release(id: string) {
         const held = this.isHeld(id);
         this.setView(id, HOLD, undefined);
+        this.commit({ arrangement: changeTab(this.state.arrangement, id, { number: undefined }) });
         if (held) this.follow(id);
     }
 
@@ -821,7 +871,7 @@ export class WorkspaceStore {
         const leaves =
             place?.subject != null &&
             this.follows(id) &&
-            this.view(id, HOLD) !== undefined &&
+            this.isRunning(id) &&
             !sameThing(place.subject, this.subjectOf(id));
         if (place !== null && place.block === tab.block && !leaves) {
             arrangement = changeTab(arrangement, id, { params: place.params, tail: place.tail });
@@ -885,6 +935,7 @@ export class WorkspaceStore {
             [...names],
             quiet,
         );
+        for (const listener of [...this.goneListeners]) listener(refs);
     }
 
     /**

@@ -75,7 +75,8 @@ export function isOffered(block: BuildingBlock, context: BlockContext): boolean 
 }
 
 /**
- * What a Tab is called: its deck or collection first, then what it shows of it
+ * What a Tab is called: its deck or collection first, then what it shows of it, then which one of
+ * several it is
  *
  * @param block the Tab's building block
  * @param tab the Tab
@@ -86,10 +87,11 @@ export function isOffered(block: BuildingBlock, context: BlockContext): boolean 
  */
 export function titleOf(
     block: BuildingBlock,
-    tab: Pick<Tab, "name">,
+    tab: Pick<Tab, "name" | "number">,
     subjectName: string | null,
     tg: Translate,
 ): string {
-    const title = tab.name ?? block.title(tg);
+    const { name, number = 1 } = tab;
+    const title = `${name ?? block.title(tg)}${number > 1 ? ` ${number}` : ""}`;
     return subjectName === null ? title : `${subjectName}: ${title}`;
 }

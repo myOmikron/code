@@ -713,14 +713,42 @@ export function isLand(card: GoldfishCard): boolean {
     return /\bLand\b/.test(front);
 }
 
-/** What the page remembers between reloads */
+/** What is remembered between reloads */
 type StoredGame = {
     version: 2;
-    game: GoldfishGame;
+    game: GoldfishGame | null;
 };
 
 /**
- * Where a deck's game is kept
+ * Reads a stored game
+ *
+ * @param text what {@link storableGame} made
+ *
+ * @returns the game, `null` for none or one that cannot be read any more
+ */
+export function parseGame(text: string): GoldfishGame | null {
+    try {
+        const { version, game } = JSON.parse(text) as Partial<StoredGame>;
+        if (version !== 2 || game == null) return null;
+        return { ...game, cards: game.cards.map((card) => ({ ...card, attachedTo: card.attachedTo ?? null })) };
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Makes a game ready to be stored
+ *
+ * @param game the game, `null` for none
+ *
+ * @returns the text {@link parseGame} reads
+ */
+export function storableGame(game: GoldfishGame | null): string {
+    return JSON.stringify({ version: 2, game } satisfies StoredGame);
+}
+
+/**
+ * Where the Classic page keeps a deck's game
  *
  * @param deck the deck
  *
@@ -731,7 +759,7 @@ function storageKey(deck: string): string {
 }
 
 /**
- * The game this deck was in the middle of, if any
+ * The game the Classic page of this deck was in the middle of, if any
  *
  * @param deck the deck
  *
@@ -739,21 +767,15 @@ function storageKey(deck: string): string {
  */
 export function loadGame(deck: string): GoldfishGame | null {
     try {
-        const raw = window.localStorage.getItem(storageKey(deck));
-        if (raw === null) return null;
-        const stored = JSON.parse(raw) as Partial<StoredGame>;
-        if (stored.version !== 2 || stored.game === undefined) return null;
-        return {
-            ...stored.game,
-            cards: stored.game.cards.map((card) => ({ ...card, attachedTo: card.attachedTo ?? null })),
-        };
+        const text = window.localStorage.getItem(storageKey(deck));
+        return text === null ? null : parseGame(text);
     } catch {
         return null;
     }
 }
 
 /**
- * Keeps a game for the next visit, or forgets it
+ * Keeps the game of the Classic page for the next visit, or forgets it
  *
  * @param deck the deck
  * @param game the game, `null` to forget
@@ -761,7 +783,7 @@ export function loadGame(deck: string): GoldfishGame | null {
 export function saveGame(deck: string, game: GoldfishGame | null): void {
     try {
         if (game === null) window.localStorage.removeItem(storageKey(deck));
-        else window.localStorage.setItem(storageKey(deck), JSON.stringify({ version: 2, game } satisfies StoredGame));
+        else window.localStorage.setItem(storageKey(deck), storableGame(game));
     } catch {
         return;
     }

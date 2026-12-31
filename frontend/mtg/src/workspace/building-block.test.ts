@@ -55,4 +55,9 @@ describe("the title of a Tab", () => {
         expect(titleOf(block({ subject }), tab, null, tg)).toBe("Statistics");
         expect(titleOf(block({}), { name: "Wants" }, null, tg)).toBe("Wants");
     });
+
+    it("counts from the second one on", () => {
+        expect(titleOf(block({ subject }), { name: null, number: 1 }, "Atraxa", tg)).toBe("Atraxa: Statistics");
+        expect(titleOf(block({ subject }), { name: null, number: 2 }, "Atraxa", tg)).toBe("Atraxa: Statistics 2");
+    });
 });
