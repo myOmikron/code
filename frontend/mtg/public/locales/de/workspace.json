@@ -36,6 +36,7 @@
         "undo-layout": "Schließen oder Verschieben rückgängig machen"
     },
     "description": {
+        "advisor-no-deck": "Öffne ein Deck, dann liest der Berater es hier.",
         "card-details-empty": "Wähle in einem Deck oder einer Sammlung eine Karte aus. Sie erscheint dann hier.",
         "deck-unreadable": "Versuche es gleich noch einmal. Deine Tabs bleiben offen.",
         "missing-area": "Diesen Bereich gibt es im Workspace noch nicht. Im klassischen Layout findest du ihn wie gewohnt.",
@@ -49,6 +50,7 @@
     },
     "heading": {
         "actions": "Aktionen",
+        "advisor-no-deck": "Kein aktives Deck",
         "blocks": "Bausteine",
         "classic-pages": "Im klassischen Layout",
         "commands": "Suchen und öffnen",

@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 
 /**
- * The row grid the cockpit's panels share: two columns from `md`, since one
+ * The row grid the cockpit's panels share: two columns where there is room, since one
  * row of handles across the whole width is a long way to drag
  */
-export const PANEL_GRID = "grid gap-4 md:grid-cols-2 md:gap-x-10";
+export const PANEL_GRID =
+    "grid gap-4 md:not-in-data-tab:grid-cols-2 md:not-in-data-tab:gap-x-10 @2xl:grid-cols-2 @2xl:gap-x-10";
 
 /**
  * The properties for {@link DeckAdvisorPanel}

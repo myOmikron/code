@@ -104,6 +104,7 @@
     },
     "description": {
         "add-theme": "Pick what the deck is meant to play. It starts as a core theme; set how much of it in its row afterwards.",
+        "advisor-not-yours": "You can only view this deck.",
         "advisor-unavailable": "The graph service is not answering right now. The deck itself is unaffected.",
         "axis-combo-completion": "Whether the card completes a known combo with cards already in the deck, per Commander Spellbook.",
         "axis-edhrec-synergy": "How much more often decks with this commander play the card than decks in general (EDHREC). A high bar is proven practice, not theory — and it stays empty when EDHREC has no data for the commander.",
@@ -208,6 +209,7 @@
         "setup-shape": "The curve every suggestion is graded against. You can drag it later in the cockpit.",
         "setup-themes": "Pick what it is meant to be doing and every suggestion argues for it — even while few cards say so yet. Answer none of this and the advisor works it out from the cards.",
         "shaping-intro": "The advisor reshapes its raw ranking before showing it: it withholds what the bracket forbids, demotes what the deck already has enough of, and promotes what you favoured. Each adjustment is listed here with its reason.",
+        "shortcut-take": "Follow the suggestion under the pointer",
         "swipe-empty": "No more suggestions.",
         "swipe-loading": "Looking for cards",
         "swipe-package": "Tap a card to leave it out.",
@@ -233,6 +235,7 @@
     },
     "heading": {
         "add-theme": "Add a theme",
+        "advisor-not-yours": "The advisor only reads decks you edit",
         "advisor-unavailable": "Advisor unavailable",
         "combos-complete": "In the deck",
         "combos-one-short": "One card away",

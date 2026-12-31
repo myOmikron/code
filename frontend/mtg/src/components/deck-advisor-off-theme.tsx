@@ -44,7 +44,7 @@ export function DeckAdvisorOffTheme({ leans, onExclude }: DeckAdvisorOffThemePro
     return (
         <div
             className={
-                "mb-4 flex flex-col gap-3 rounded-(--radius-lg) bg-amber-50 p-4 ring-1 ring-amber-950/10 sm:flex-row sm:items-center sm:justify-between dark:bg-amber-400/10 dark:ring-amber-400/20"
+                "mb-4 flex flex-col gap-3 rounded-(--radius-lg) bg-amber-50 p-4 ring-1 ring-amber-950/10 sm:not-in-data-tab:flex-row sm:not-in-data-tab:items-center sm:not-in-data-tab:justify-between @lg:flex-row @lg:items-center @lg:justify-between dark:bg-amber-400/10 dark:ring-amber-400/20"
             }
         >
             <div className={"flex gap-3"}>

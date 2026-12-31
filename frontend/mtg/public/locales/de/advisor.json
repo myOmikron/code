@@ -104,6 +104,7 @@
     },
     "description": {
         "add-theme": "Wähle, was das Deck spielen soll. Es startet als tragendes Thema — wie viel genau, stellst du danach in seiner Zeile ein.",
+        "advisor-not-yours": "Dieses Deck darfst du nur ansehen.",
         "advisor-unavailable": "Der Graph-Dienst antwortet gerade nicht. Das Deck selbst ist davon nicht betroffen.",
         "axis-combo-completion": "Ob die Karte mit bereits vorhandenen Karten eine bekannte Combo vervollständigt, laut Commander Spellbook.",
         "axis-edhrec-synergy": "Wie viel häufiger Decks mit diesem Commander die Karte spielen als Decks im Allgemeinen (EDHREC). Ein hoher Balken ist gelebte Praxis, keine Theorie — und bleibt leer, wenn EDHREC keine Daten zum Commander hat.",
@@ -208,6 +209,7 @@
         "setup-shape": "Die Kurve, an der jeder Vorschlag gemessen wird. Im Cockpit lässt sie sich später frei ziehen.",
         "setup-themes": "Sag, worauf das Deck hinauswill, und jeder Vorschlag argumentiert dafür — auch wenn erst wenige Karten davon erzählen. Beantworte nichts davon, und der Berater liest es weiter aus den Karten.",
         "shaping-intro": "Der Berater formt sein rohes Ranking, bevor er es zeigt: Er hält zurück, was das Bracket verbietet, stuft herab, wovon das Deck schon genug hat, und bevorzugt, was du favorisiert hast. Jede Anpassung steht hier mit ihrer Begründung.",
+        "shortcut-take": "Den Vorschlag unter dem Mauszeiger übernehmen",
         "swipe-empty": "Keine Vorschläge mehr.",
         "swipe-loading": "Karten werden gesucht",
         "swipe-package": "Tippe eine Karte an, um sie wegzulassen.",
@@ -233,6 +235,7 @@
     },
     "heading": {
         "add-theme": "Thema hinzufügen",
+        "advisor-not-yours": "Der Berater liest nur Decks, die du bearbeitest",
         "advisor-unavailable": "Berater nicht erreichbar",
         "combos-complete": "Im Deck",
         "combos-one-short": "Eine Karte entfernt",

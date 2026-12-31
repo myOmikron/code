@@ -14,9 +14,10 @@ export type DeckAdvisorHeaderProps = {
     /** What the advice stands on, already joined into one line */
     goals: string;
     onOpenGoals: () => void;
-    onFill: () => void;
-    /** Open card swiping */
-    onSwipe: () => void;
+    /** Fills the deck up, left out where that is not offered */
+    onFill?: () => void;
+    /** Opens card swiping, left out where that is not offered */
+    onSwipe?: () => void;
 };
 
 /**
@@ -42,7 +43,7 @@ export function DeckAdvisorHeader({ count, target, goals, onOpenGoals, onFill, o
                 {target !== null && (
                     <span
                         className={
-                            "hidden h-1.5 w-36 overflow-hidden rounded-full bg-zinc-950/10 sm:block dark:bg-white/10"
+                            "hidden h-1.5 w-36 overflow-hidden rounded-full bg-zinc-950/10 sm:not-in-data-tab:block @md:block dark:bg-white/10"
                         }
                         role={"progressbar"}
                         aria-valuemin={0}
@@ -75,13 +76,13 @@ export function DeckAdvisorHeader({ count, target, goals, onOpenGoals, onFill, o
                     <FlagIcon className={"size-3.5 shrink-0"} />
                     <span className={"truncate"}>{goals}</span>
                 </QuietButton>
-                {diff < 0 && (
+                {diff < 0 && onSwipe !== undefined && (
                     <Button outline onClick={onSwipe}>
                         <HandRaisedIcon />
                         {t("button.swipe")}
                     </Button>
                 )}
-                {diff < 0 && (
+                {diff < 0 && onFill !== undefined && (
                     <Button outline onClick={onFill}>
                         <RectangleStackIcon />
                         {t("button.fill-count", { count: -diff })}

@@ -61,7 +61,7 @@ export function DeckAdvisorConsistency({ stats, deckSize, completeLines }: DeckA
     return (
         <div
             className={
-                "grid grid-cols-2 gap-px overflow-hidden rounded-(--radius-card) bg-zinc-950/5 ring-1 ring-zinc-950/5 sm:grid-cols-4 dark:bg-white/10 dark:ring-white/10"
+                "grid grid-cols-2 gap-px overflow-hidden rounded-(--radius-card) bg-zinc-950/5 ring-1 ring-zinc-950/5 sm:not-in-data-tab:grid-cols-4 @xl:grid-cols-4 dark:bg-white/10 dark:ring-white/10"
             }
         >
             <Chip
