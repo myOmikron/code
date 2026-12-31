@@ -55,6 +55,7 @@
         "advisor-no-deck": "Kein aktives Deck",
         "blocks": "Bausteine",
         "classic-pages": "Im klassischen Layout",
+        "collections": "Sammlungen",
         "commands": "Suchen und öffnen",
         "deck-not-allowed": "Nicht für dich freigegeben: {{name}}",
         "deck-unreadable": "Das Deck lässt sich gerade nicht laden",

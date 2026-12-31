@@ -35,6 +35,7 @@ export function CardViewGrid({
     selected,
     onActivate,
     size = "m",
+    columns,
 }: CardViewProps & {
     /** How big the cards are drawn, a step of the deck's size slider */
     size?: DeckTileSize;
@@ -46,7 +47,14 @@ export function CardViewGrid({
     usePreloadImages(entries.map((entry) => artworkOf(entry.card, "back").image));
 
     return (
-        <ul className={clsx("grid", COLUMNS[size])} style={{ "--cards": ACROSS[size] } as CSSProperties}>
+        <ul
+            className={columns === undefined ? clsx("grid", COLUMNS[size]) : "grid gap-2 @xl:gap-3"}
+            style={
+                columns === undefined
+                    ? ({ "--cards": ACROSS[size] } as CSSProperties)
+                    : { gridTemplateColumns: columns }
+            }
+        >
             {entries.map((entry) => {
                 const card = entry.card;
                 const price = unitPrice(entry);
@@ -74,7 +82,7 @@ export function CardViewGrid({
                             type={"button"}
                             onClick={() => onInspect(entry)}
                             className={
-                                "group/tile block w-full rounded-xl bg-(--surface-card) p-1.5 text-left ring-1 ring-zinc-950/5 transition hover:ring-lime-500/60 sm:p-2 dark:ring-white/10 dark:hover:ring-lime-500/60"
+                                "group/tile block w-full rounded-xl bg-(--surface-card) p-1.5 text-left ring-1 ring-zinc-950/5 transition hover:ring-lime-500/60 sm:not-in-data-tab:p-2 dark:ring-white/10 dark:hover:ring-lime-500/60"
                             }
                             aria-label={t("accessibility.inspect-card", {
                                 name: card?.name ?? t("label.unknown-printing"),
@@ -121,7 +129,11 @@ export function CardViewGrid({
                             is the button that opens the card, and neither an
                             anchor nor a button nested in one is markup a browser
                             agrees on. Over the artwork, opposite the count. */}
-                        <span className={"absolute top-3.5 left-3.5 flex items-center gap-1 sm:top-4 sm:left-4"}>
+                        <span
+                            className={
+                                "absolute top-3.5 left-3.5 flex items-center gap-1 sm:not-in-data-tab:top-4 sm:not-in-data-tab:left-4"
+                            }
+                        >
                             <CardmarketLink card={card} finish={entry.finish} variant={"overlay"} />
                             {back.image !== null && (
                                 <CardFlipButton flipped={showBack} onFlip={() => toggle(entry.uuid)} />

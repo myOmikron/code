@@ -3,12 +3,10 @@
         "show-card": "Show {{name}} in the card details"
     },
     "button": {
-        "open-collection": "Open the collection in the Classic layout",
         "show-printings": "Look at printings"
     },
     "description": {
         "add-read-only": "You can look at this deck but not add cards. Click into another deck to add cards there.",
-        "collection-in-classic": "For now, cards are added to a collection in the Classic layout.",
         "deck-count-of": "{{count}} of {{target}} cards",
         "deck-count_one": "1 card",
         "deck-count_other": "{{count}} cards",
@@ -19,7 +17,6 @@
         "unknown-card": "This card cannot be looked up right now. Try again later."
     },
     "heading": {
-        "collection-in-classic": "Collections are still to come",
         "deck-read-only": "Only to look at",
         "no-add-target": "Nowhere to put cards yet",
         "no-deck": "No active deck",

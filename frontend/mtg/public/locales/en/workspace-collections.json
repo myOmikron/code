@@ -1,0 +1,10 @@
+{
+    "description": {
+        "no-active-collection": "Open a collection and this Tab shows what belongs to it."
+    },
+    "heading": {
+        "collection-unreadable": "The collection cannot be loaded right now",
+        "collections-unreadable": "Your collections cannot be loaded right now",
+        "no-active-collection": "No active collection"
+    }
+}

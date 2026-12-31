@@ -7,61 +7,18 @@
  */
 
 import { useEffect } from "react";
-import type { EntryGrouping, EntrySort } from "src/api/generated";
 import { useAccount } from "src/context/account";
 import {
     DEFAULT_COLLECTION_VIEW_SETTINGS,
     loadCollectionViewSettings,
-    readCollectionViewSearch,
     resolveCollectionView,
     saveCollectionViewSettings,
 } from "src/utils/collection-view-settings";
-import type { CollectionViewSettings } from "src/utils/collection-view-settings";
-import type { DeckTileSize, DeckView } from "src/utils/deck-view-settings";
-
-/** The groupings and orders a page offers */
-export type CollectionViewOffer = {
-    /** The groupings on offer */
-    groupings: Array<EntryGrouping>;
-    /** The orders on offer */
-    sorts: Array<EntrySort>;
-};
-
-/** The search params a collection card page keeps its view in */
-export type CollectionViewSearch = {
-    /** How the cards are laid out */
-    view?: DeckView;
-    /** How big the cards are drawn */
-    size?: DeckTileSize;
-    /** What to order by */
-    sort?: EntrySort;
-    /** Whether to reverse that order */
-    desc?: boolean;
-    /** What to break the list up by */
-    group?: EntryGrouping;
-};
-
-/**
- * Reads the view part of a page's search params
- *
- * @param search the raw search params
- * @param offer what the page offers, anything else is dropped
- *
- * @returns the view params the url names
- */
-export function collectionViewSearch(
-    search: Record<string, unknown>,
-    offer: CollectionViewOffer,
-): CollectionViewSearch {
-    const read = readCollectionViewSearch(search);
-    return {
-        view: read.view,
-        size: read.size,
-        sort: read.sort !== undefined && offer.sorts.includes(read.sort) ? read.sort : undefined,
-        desc: read.descending,
-        group: read.group !== undefined && offer.groupings.includes(read.group) ? read.group : undefined,
-    };
-}
+import type {
+    CollectionViewOffer,
+    CollectionViewSearch,
+    CollectionViewSettings,
+} from "src/utils/collection-view-settings";
 
 /**
  * The search params spelling out a complete set of settings

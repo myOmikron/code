@@ -622,3 +622,29 @@ describe("work that writes by itself", () => {
         expect(await edit().write(() => Promise.reject(new Error("no")))).toBe(false);
     });
 });
+
+describe("what the collections share with a deck", () => {
+    it("is read again after a card-wide tag or a write of its own, not after an edit", async () => {
+        const server = new Server("Owner", "commander");
+        server.cards = [entry("Sol Ring")];
+        const { client, edit, saved } = await open(server);
+        const outdated = (...key: Array<string>) => client.getQueryState(["workspace", ...key])?.isInvalidated;
+        const forget = () => {
+            client.setQueryData(["workspace", "collection", "c1", "cards"], {});
+            client.setQueryData(["workspace", "tags"], []);
+        };
+
+        forget();
+        await edit().setQuantity("entry-Sol Ring", 2);
+        await saved();
+        expect(outdated("collection", "c1", "cards")).toBe(false);
+
+        await edit().toggleTag("entry-Sol Ring", "ramp", true);
+        await vi.waitFor(() => expect(outdated("collection", "c1", "cards")).toBe(true));
+        expect(outdated("tags")).toBe(true);
+
+        forget();
+        await edit().write(async () => undefined);
+        await vi.waitFor(() => expect(outdated("collection", "c1", "cards")).toBe(true));
+    });
+});

@@ -5,9 +5,11 @@ import {
     DocumentDuplicateIcon,
     MagnifyingGlassIcon,
     RectangleStackIcon,
+    Square3Stack3DIcon,
     ViewColumnsIcon,
     XMarkIcon,
 } from "@heroicons/react/20/solid";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import clsx from "clsx";
 import { Dialog } from "components";
@@ -21,6 +23,8 @@ import { BLOCKS } from "src/workspace/blocks";
 import { isOffered } from "src/workspace/building-block";
 import { matchCommands } from "src/workspace/commands";
 import type { Command } from "src/workspace/commands";
+import { collectionPlace } from "src/workspace/collection/collection-place";
+import { collectionsQuery } from "src/workspace/collection/collection-queries";
 import { deckPlace } from "src/workspace/deck-place";
 
 /** How many entries are shown at most; typing narrows them down */
@@ -38,7 +42,7 @@ export type CommandPaletteProps = {
 };
 
 /**
- * Finds decks, building blocks and actions by typing
+ * Finds decks, collections, building blocks and actions by typing
  *
  * @returns the dialog
  */
@@ -59,6 +63,7 @@ function useCommands(): Array<Command> {
     const openPlace = useOpenPlace();
     const context = useBlockContext();
     const decks = useKnownDecks() ?? [];
+    const collections = useQuery(collectionsQuery).data ?? [];
     const active = useWorkspaceState((state) => state.arrangement.focused);
     const canUndo = useWorkspaceState((state) => state.canUndo);
 
@@ -99,10 +104,17 @@ function useCommands(): Array<Command> {
             icon: RectangleStackIcon,
             run: () => openPlace(deckPlace(uuid, role), { info: { name, role } }),
         })),
+        ...collections.map(({ collection: { uuid, name } }): Command => ({
+            id: `collection:${uuid}`,
+            group: t("heading.collections"),
+            label: name,
+            icon: Square3Stack3DIcon,
+            run: () => openPlace(collectionPlace(uuid), { info: { name } }),
+        })),
         ...BLOCKS.filter((block) => isOffered(block, context(block))).map((block): Command => ({
             id: `block:${block.id}`,
             group: t("heading.blocks"),
-            label: block.title(tg),
+            label: (block.menuTitle ?? block.title)(tg),
             icon: block.icon,
             run: () => void store.openBlock(block.id),
         })),

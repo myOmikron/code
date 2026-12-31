@@ -1,0 +1,10 @@
+{
+    "description": {
+        "no-active-collection": "Öffne eine Sammlung, dann zeigt dieser Tab, was dazu gehört."
+    },
+    "heading": {
+        "collection-unreadable": "Die Sammlung lässt sich gerade nicht laden",
+        "collections-unreadable": "Deine Sammlungen lassen sich gerade nicht laden",
+        "no-active-collection": "Keine aktive Sammlung"
+    }
+}

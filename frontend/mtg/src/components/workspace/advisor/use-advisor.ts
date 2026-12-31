@@ -5,7 +5,7 @@ import type { Diagnostics } from "src/api/graph-generated";
 import { useDeckReading } from "src/components/workspace/deck/use-deck-reading";
 import type { DeckReading } from "src/components/workspace/deck/use-deck-reading";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
-import { useTabId, useWorkspace, useWorkspaceState } from "src/context/workspace-context";
+import { useTabShown, useWorkspace } from "src/context/workspace-context";
 import { DEFAULT_ADVISOR_SETTINGS, fromResponse } from "src/utils/advisor-settings";
 import type { AdvisorSettings } from "src/utils/advisor-settings";
 import { bracketSpeed, playedNames } from "src/utils/deck-advisor";
@@ -16,7 +16,6 @@ import type { ThemePrefs } from "src/utils/deck-theme-prefs";
 import { useDeckAnalysis } from "src/utils/use-deck-analysis";
 import { cedhCockpitApplies } from "src/utils/use-deck-lines";
 import type { GraphQuery } from "src/utils/use-graph-query";
-import { isShown } from "src/workspace/arrangement";
 import { protectedCards } from "src/workspace/deck/advice";
 import { advisorSettingsKey } from "src/workspace/deck/advisor-session";
 import type { AdvisorSession } from "src/workspace/deck/advisor-session";
@@ -121,8 +120,7 @@ export function useAdvisor(open: ReadyDeck): Advisor {
         }),
         [advisor, cards, speed, settings, accepted],
     );
-    const tab = useTabId();
-    const visible = useWorkspaceState((state) => state.cover === null && isShown(state.arrangement, tab));
+    const visible = useTabShown();
     const known = ready && rules !== undefined && deck.format === "commander";
     const shown = useHeld(query, visible && known);
     const asked = shown ?? query;

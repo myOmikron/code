@@ -53,6 +53,33 @@ describe("the building blocks", () => {
         expect(at("/decks/d1/physical-deck")).toEqual(["deck-physical", "own", ""]);
     });
 
+    it("read a collection's views out of its paths, with what follows them", () => {
+        const at = (href: string) => {
+            const place = resolveHref(BLOCKS, href);
+            return place && [place.block, place.subject?.kind, place.subject?.id, place.tail];
+        };
+        expect(resolveHref(BLOCKS, "/collections")?.block).toBe("collections");
+        expect(at("/collections/c1")).toEqual(["collection-cards", "collection", "c1", ""]);
+        expect(at("/collections/c1/cards?page=2&card=e1")).toEqual([
+            "collection-cards",
+            "collection",
+            "c1",
+            "?page=2&card=e1",
+        ]);
+        expect(at("/collections/c1/statistics")).toEqual(["collection-statistics", "collection", "c1", ""]);
+        expect(at("/collections/c1/on-loan")).toEqual(["collection-on-loan", "collection", "c1", ""]);
+    });
+
+    it("bind the cards of a collection, while its statistics and loans follow the active one", () => {
+        const blocks = ["collection-cards", "collection-statistics", "collection-on-loan"].map((id) => blockById(id)!);
+        expect(blocks.map((block) => block.subject?.binding)).toEqual(["bound", "following", "following"]);
+        const account = {} as MeResponse;
+        const offered = (subject: SubjectRef | null) =>
+            blocks.filter((block) => isOffered(block, { account, subject, role: null })).map((block) => block.id);
+        expect(offered({ kind: "collection", area: "own", id: "c1" })).toHaveLength(3);
+        expect(offered(null)).toEqual(["collection-statistics", "collection-on-loan"]);
+    });
+
     it("leave the areas that cover the Workspace to the Classic layout", () => {
         for (const href of ["/scan/live", "/game-utils/life-tracker", "/auth/login", "/profile/settings"]) {
             expect(resolveHref(BLOCKS, href)).toBeNull();

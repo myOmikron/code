@@ -167,11 +167,18 @@ type CardViewStacksProps = CardViewProps & {
  *
  * @returns the stacks
  */
-function CardViewStacks({ runs, size, name, onInspect, onMenu, onActivate, selected }: CardViewStacksProps) {
+function CardViewStacks({ runs, size, name, onInspect, onMenu, onActivate, selected, columns }: CardViewStacksProps) {
     const [t] = useTranslation("collection");
 
     return (
-        <div className={clsx("grid items-start", COLUMNS[size])} style={{ "--cards": ACROSS[size] } as CSSProperties}>
+        <div
+            className={clsx("grid items-start", columns === undefined ? COLUMNS[size] : "gap-x-3 gap-y-6")}
+            style={
+                columns === undefined
+                    ? ({ "--cards": ACROSS[size] } as CSSProperties)
+                    : { gridTemplateColumns: columns }
+            }
+        >
             {runs.map((run) => (
                 <div key={run.key} className={"flex min-w-0 flex-col gap-3"}>
                     <GroupHeading commander={false} copies={run.copies}>

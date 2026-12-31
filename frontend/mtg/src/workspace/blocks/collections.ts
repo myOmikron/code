@@ -8,11 +8,11 @@ export default defineBlock({
     icon: ArchiveBoxIcon,
     title: (tg) => tg("label.tab-collections"),
     component: lazy(async () => ({
-        default: (await import("src/components/workspace/blocks/missing-area-tab")).MissingAreaTab,
+        default: (await import("src/components/workspace/blocks/collections-tab")).CollectionsTab,
     })),
+    path: "/collections",
     dock: "left",
     start: "left",
     navigation: { order: 30 },
     browses: true,
-    classic: "/collections",
 });

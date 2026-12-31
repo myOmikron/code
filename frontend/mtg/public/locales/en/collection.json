@@ -233,6 +233,7 @@
         "group-set": "By set",
         "group-tag": "By tag",
         "group-type": "By type",
+        "grouping": "Grouping",
         "import-resolving": "Looking the cards up in the catalog",
         "in-deck-of": "{{filed}} of {{needed}} in the deck",
         "in-decks": "in {{count}} decks",

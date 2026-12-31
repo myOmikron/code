@@ -54,7 +54,7 @@ export function CollectionSummary({ stats, prices = true }: CollectionSummaryPro
         return (
             <div
                 className={
-                    "grid grid-cols-2 gap-px overflow-hidden rounded-(--radius-card) bg-zinc-950/5 ring-1 ring-zinc-950/5 sm:grid-cols-3 dark:bg-white/10 dark:ring-white/10"
+                    "grid grid-cols-2 gap-px overflow-hidden rounded-(--radius-card) bg-zinc-950/5 ring-1 ring-zinc-950/5 sm:not-in-data-tab:grid-cols-3 @lg:grid-cols-3 dark:bg-white/10 dark:ring-white/10"
                 }
             >
                 <Cell icon={<RectangleStackIcon />} label={t("label.total-cards")} value={stats.totalCards} />
@@ -68,7 +68,7 @@ export function CollectionSummary({ stats, prices = true }: CollectionSummaryPro
         <div className={"flex flex-col gap-3"}>
             <section
                 className={
-                    "relative overflow-hidden rounded-(--radius-card) bg-(--surface-card) p-6 shadow-(--shadow-card-sm) ring-1 ring-zinc-950/5 sm:p-8 dark:ring-white/10"
+                    "relative overflow-hidden rounded-(--radius-card) bg-(--surface-card) p-6 shadow-(--shadow-card-sm) ring-1 ring-zinc-950/5 sm:not-in-data-tab:p-8 @2xl:p-8 dark:ring-white/10"
                 }
             >
                 {/* Tinted by which way the collection moved, so the panel reads
@@ -86,7 +86,11 @@ export function CollectionSummary({ stats, prices = true }: CollectionSummaryPro
                     )}
                 />
 
-                <div className={"relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between"}>
+                <div
+                    className={
+                        "relative flex flex-col gap-6 sm:not-in-data-tab:flex-row sm:not-in-data-tab:items-end sm:not-in-data-tab:justify-between @xl:flex-row @xl:items-end @xl:justify-between"
+                    }
+                >
                     <div className={"min-w-0"}>
                         <p
                             className={
@@ -100,7 +104,7 @@ export function CollectionSummary({ stats, prices = true }: CollectionSummaryPro
                             shuffling as prices move. */}
                         <p
                             className={
-                                "mt-2 text-4xl font-semibold tracking-tight text-zinc-950 tabular-nums sm:text-5xl dark:text-white"
+                                "mt-2 text-4xl font-semibold tracking-tight text-zinc-950 tabular-nums sm:not-in-data-tab:text-5xl @2xl:text-5xl dark:text-white"
                             }
                         >
                             {formatCurrency(stats.marketValue)}
@@ -113,7 +117,7 @@ export function CollectionSummary({ stats, prices = true }: CollectionSummaryPro
                     </div>
 
                     {hasPurchases && (
-                        <div className={"flex flex-col items-start gap-1.5 sm:items-end"}>
+                        <div className={"flex flex-col items-start gap-1.5 sm:not-in-data-tab:items-end @xl:items-end"}>
                             <span
                                 className={clsx(
                                     "inline-flex items-center gap-1.5 rounded-(--radius-pill) px-3 py-1.5 text-sm font-semibold tabular-nums ring-1",
@@ -169,7 +173,7 @@ export function CollectionSummary({ stats, prices = true }: CollectionSummaryPro
                 one direction. */}
             <div
                 className={
-                    "grid grid-cols-2 gap-px overflow-hidden rounded-(--radius-card) bg-zinc-950/5 ring-1 ring-zinc-950/5 sm:grid-cols-4 dark:bg-white/10 dark:ring-white/10"
+                    "grid grid-cols-2 gap-px overflow-hidden rounded-(--radius-card) bg-zinc-950/5 ring-1 ring-zinc-950/5 sm:not-in-data-tab:grid-cols-4 @2xl:grid-cols-4 dark:bg-white/10 dark:ring-white/10"
                 }
             >
                 <Cell icon={<RectangleStackIcon />} label={t("label.total-cards")} value={stats.totalCards} />

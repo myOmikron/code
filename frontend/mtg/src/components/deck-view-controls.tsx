@@ -148,7 +148,9 @@ export function DeckViewControls<Grouping extends string = DeckGrouping, Sort ex
                             )}
                         >
                             <ArchiveBoxIcon className={"size-4"} />
-                            <span className={"max-sm:sr-only"}>{t("label.physical")}</span>
+                            <span className={"max-sm:not-in-data-tab:sr-only @max-xl:sr-only"}>
+                                {t("label.physical")}
+                            </span>
                         </button>
                     </>
                 )}
@@ -159,7 +161,7 @@ export function DeckViewControls<Grouping extends string = DeckGrouping, Sort ex
             {(view === "grid" || view === "stack") && (
                 <span
                     className={
-                        "flex items-center rounded-(--radius-control) bg-zinc-950/5 p-0.5 ring-1 ring-zinc-950/5 sm:hidden dark:bg-white/10 dark:ring-white/10"
+                        "flex items-center rounded-(--radius-control) bg-zinc-950/5 p-0.5 ring-1 ring-zinc-950/5 in-data-tab:hidden sm:hidden dark:bg-white/10 dark:ring-white/10"
                     }
                 >
                     {[ONE_COLUMN, TWO_COLUMNS].map((option) => (
@@ -197,14 +199,16 @@ export function DeckViewControls<Grouping extends string = DeckGrouping, Sort ex
                     aria-label={t("label.card-size")}
                     title={t("label.card-size")}
                     onChange={(event) => onChangeSize(DECK_TILE_SIZES[Number(event.target.value)] ?? "m")}
-                    className={"h-1 w-20 cursor-pointer accent-(--color-accent) max-sm:hidden"}
+                    className={"h-1 w-20 cursor-pointer accent-(--color-accent) max-sm:not-in-data-tab:hidden"}
                 />
             )}
 
             <Dropdown>
                 <DropdownButton outline={true} aria-label={t("label.arrange")}>
                     <AdjustmentsHorizontalIcon />
-                    <span className={"max-sm:sr-only"}>{groupingOptions.label(grouping)}</span>
+                    <span className={"max-sm:not-in-data-tab:sr-only @max-xl:sr-only"}>
+                        {groupingOptions.label(grouping)}
+                    </span>
                 </DropdownButton>
                 <DropdownMenu anchor={"bottom end"}>
                     {groupingOptions.options.map((option) => (

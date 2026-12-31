@@ -95,7 +95,11 @@ export function CardViewList({
                                 <CardTagMarkers on={entry.tags} tags={tags} />
                             </div>
                         </div>
-                        <div className={"flex w-full shrink-0 items-center justify-end gap-1 sm:w-auto"}>
+                        <div
+                            className={
+                                "flex w-full shrink-0 items-center justify-end gap-1 sm:not-in-data-tab:w-auto @lg:w-auto"
+                            }
+                        >
                             {onChangeQuantity === undefined ? (
                                 <Strong className={"tabular-nums"}>{`×${entry.quantity}`}</Strong>
                             ) : (

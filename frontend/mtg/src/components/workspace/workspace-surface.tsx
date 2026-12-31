@@ -15,6 +15,8 @@ import type { AppRouter } from "src/router";
 import { deckCombos } from "src/utils/use-deck-combos";
 import { searchPrintings, resolvePrintings } from "src/utils/scryfall";
 import { blockById, BLOCKS } from "src/workspace/blocks";
+import { ownCollectionSource } from "src/workspace/collection/collection-source";
+import { CollectionStore, CollectionStores } from "src/workspace/collection/collection-store";
 import { claimBrackets } from "src/workspace/deck/bracket-claim";
 import { toRequest } from "src/utils/advisor-settings";
 import { AdvisorSession, AdvisorSessions } from "src/workspace/deck/advisor-session";
@@ -120,6 +122,9 @@ export function WorkspaceSurface({ account, formFactor, suspended, router }: Wor
                 return deck;
             }),
     );
+    const [collections] = useState(
+        () => new CollectionStores((uuid) => new CollectionStore({ uuid, source: ownCollectionSource(uuid), client })),
+    );
     const [advisors] = useState(
         () =>
             new AdvisorSessions(
@@ -147,23 +152,30 @@ export function WorkspaceSurface({ account, formFactor, suspended, router }: Wor
 
     useEffect(() => {
         const save = () => store.flush();
+        const write = () => {
+            if (document.visibilityState === "hidden") void collections.flush();
+        };
         const warn = (event: BeforeUnloadEvent) => {
             if (store.hasUnsaved()) event.preventDefault();
         };
         window.addEventListener("pagehide", save);
+        document.addEventListener("visibilitychange", write);
         window.addEventListener("beforeunload", warn);
         return () => {
             window.removeEventListener("pagehide", save);
+            document.removeEventListener("visibilitychange", write);
             window.removeEventListener("beforeunload", warn);
+            void collections.flush();
         };
-    }, [store]);
+    }, [store, collections]);
 
     const covered = cover !== null;
     const wasCovered = useRef(covered);
     useEffect(() => {
         if (wasCovered.current && !covered) void refreshWorkspace(client);
+        if (covered) void collections.flush();
         wasCovered.current = covered;
-    }, [client, covered]);
+    }, [client, collections, covered]);
 
     useLayoutEffect(() => {
         if (covered) return;
@@ -189,17 +201,19 @@ export function WorkspaceSurface({ account, formFactor, suspended, router }: Wor
                       store,
                       url: connection.url,
                       decks,
+                      collections,
                       advisors,
                       account,
                       shortcuts,
                       listShortcuts,
                       logout: () =>
                           store.leave(async () => {
+                              await collections.flush();
                               await logout();
                               await router.navigate({ to: "/" });
                           }),
                   },
-        [store, connection, decks, advisors, account, shortcuts, listShortcuts, logout, router],
+        [store, connection, decks, collections, advisors, account, shortcuts, listShortcuts, logout, router],
     );
 
     if (connection === null || workspace === null) return null;

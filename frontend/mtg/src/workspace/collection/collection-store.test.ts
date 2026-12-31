@@ -1,0 +1,448 @@
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type {
+    ListCardsResponse,
+    ListedEntryResponse,
+    NewCollectionEntry,
+    UpdateCollectionEntryRequest,
+} from "src/api/generated";
+import type { CardsQuery, CollectionSource } from "src/workspace/collection/collection-source";
+import { CollectionStore } from "src/workspace/collection/collection-store";
+
+const stack = (name: string, extra: Partial<ListedEntryResponse> = {}): ListedEntryResponse => ({
+    uuid: `entry-${name}`,
+    printing: name,
+    quantity: 1,
+    condition: "NearMint",
+    finish: "Nonfoil",
+    signed: false,
+    created_at: "2026-01-01T00:00:00Z",
+    purchase_price_cents: null,
+    acquired_at: null,
+    tags: [],
+    card: { name } as ListedEntryResponse["card"],
+    ...extra,
+});
+
+/** The server with one collection: it pages, and can hold back or refuse its answers */
+class Server implements CollectionSource {
+    calls: Array<string> = [];
+    reads: Array<CardsQuery> = [];
+    refuse: string | null = null;
+    private gate: Promise<void> = Promise.resolve();
+    private count = 0;
+
+    /**
+     * Starts with some stacks
+     *
+     * @param stacks what lies in the collection
+     */
+    constructor(public stacks: Array<ListedEntryResponse>) {}
+
+    /** @returns lets the answers through that are held back from now on */
+    hold(): () => void {
+        let release = () => undefined as void;
+        this.gate = new Promise((done) => (release = done));
+        return release;
+    }
+
+    /**
+     * Notes a request and answers it, unless it is held back or refused
+     *
+     * @param name what the request is called
+     * @param work what it does
+     */
+    private async call(name: string, work: () => void = () => undefined) {
+        this.calls.push(name);
+        await this.gate;
+        if (this.refuse === name) {
+            this.refuse = null;
+            throw new Error("refused");
+        }
+        work();
+    }
+
+    /** @returns the requests that changed something */
+    writes(): Array<string> {
+        return this.calls.filter((call) => call !== "cards");
+    }
+
+    cards = async (query: CardsQuery): Promise<ListCardsResponse> => {
+        this.reads.push(query);
+        const limit = query.limit ?? 50;
+        const offset = query.offset ?? 0;
+        let answer: ListCardsResponse | null = null;
+        await this.call("cards", () => {
+            const found = this.stacks.filter(
+                (one) =>
+                    (query.printing == null || one.printing === query.printing) &&
+                    (query.condition == null || one.condition === query.condition) &&
+                    (query.finish == null || one.finish === query.finish),
+            );
+            answer = structuredClone({
+                entries: found.slice(offset, offset + limit),
+                groups: [],
+                limit,
+                offset,
+                listed: found.length,
+                total: found.length,
+                total_copies: found.reduce((sum, one) => sum + one.quantity, 0),
+                next_cursor: null,
+            });
+        });
+        return answer!;
+    };
+
+    update = (uuid: string, patch: UpdateCollectionEntryRequest) =>
+        this.call(`update ${uuid} ${JSON.stringify(patch)}`, () => {
+            this.stacks = this.stacks.map((one) =>
+                one.uuid === uuid ? ({ ...one, ...patch } as ListedEntryResponse) : one,
+            );
+        });
+
+    add = (entry: NewCollectionEntry) =>
+        this.call(`add ${entry.quantity} ${entry.printing}`, () => {
+            this.stacks = [
+                ...this.stacks,
+                { ...stack(entry.printing), ...entry, signed: entry.signed ?? false, uuid: `new-${++this.count}` },
+            ];
+        });
+
+    remove = (uuid: string) =>
+        this.call(`remove ${uuid}`, () => (this.stacks = this.stacks.filter((one) => one.uuid !== uuid)));
+
+    assignTag = (uuid: string, tag: string, on: boolean) =>
+        this.call(`${on ? "tag" : "untag"} ${uuid} ${tag}`, () => {
+            const name = this.stacks.find((one) => one.uuid === uuid)?.card?.name;
+            this.stacks = this.stacks.map((one) =>
+                one.card?.name === name
+                    ? { ...one, tags: [...one.tags.filter((other) => other !== tag), ...(on ? [tag] : [])] }
+                    : one,
+            );
+        });
+}
+
+const closers: Array<() => void> = [];
+
+afterEach(() => {
+    for (const close of closers.splice(0)) close();
+});
+
+/**
+ * Opens the server's collection
+ *
+ * @param server the server
+ * @param client what caches the readings
+ * @param uuid the collection
+ *
+ * @returns the store and what a Tab with a query shows
+ */
+function open(
+    server: Server,
+    client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } }),
+    uuid = "c1",
+) {
+    const store = new CollectionStore({ uuid, source: server, client, pause: 5 });
+    const tab = async (query: CardsQuery = {}) => {
+        const observer = new QueryObserver(client, store.pageQuery(query));
+        closers.push(observer.subscribe(() => undefined));
+        const page = () => {
+            const { data } = observer.getCurrentResult();
+            return data == null ? null : store.shown(data, query);
+        };
+        await vi.waitFor(() => expect(page()).not.toBeNull());
+        return {
+            page: () => page()!,
+            shown: () => page()!.entries.map((one) => `${one.quantity} ${one.card?.name ?? one.printing}`),
+        };
+    };
+    const saved = () => vi.waitFor(() => expect(store.isSaving()).toBe(false));
+    return { store, client, tab, saved };
+}
+
+describe("editing a stack", () => {
+    it("shows at once in every Tab and is written after a pause, as one request", async () => {
+        const server = new Server([stack("Sol Ring"), stack("Opt")]);
+        const { store, tab, saved } = open(server);
+        const all = await tab();
+        const one = await tab({ printing: "Sol Ring" });
+
+        void store.edit("entry-Sol Ring", { quantity: 2 });
+        void store.edit("entry-Sol Ring", { quantity: 3, finish: "Foil" });
+
+        expect(all.shown()).toEqual(["3 Sol Ring", "1 Opt"]);
+        expect(one.shown()).toEqual(["3 Sol Ring"]);
+        expect(all.page().total_copies).toBe(4);
+        expect(server.writes()).toEqual([]);
+
+        await saved();
+        expect(server.writes()).toEqual(['update entry-Sol Ring {"quantity":3,"finish":"Foil"}']);
+        expect(all.shown()).toEqual(["3 Sol Ring", "1 Opt"]);
+        await vi.waitFor(() => expect(all.page().total_copies).toBe(4));
+    });
+
+    it("takes the edit back when the server refuses it, and keeps the ones after it", async () => {
+        const server = new Server([stack("Sol Ring"), stack("Opt")]);
+        const { store, tab, saved } = open(server);
+        const all = await tab();
+        server.refuse = 'update entry-Sol Ring {"quantity":4}';
+
+        const refused = store.edit("entry-Sol Ring", { quantity: 4 });
+        const written = store.edit("entry-Opt", { quantity: 2 });
+        expect(all.shown()).toEqual(["4 Sol Ring", "2 Opt"]);
+
+        expect(await refused).toBe(false);
+        expect(await written).toBe(true);
+        await saved();
+        expect(all.shown()).toEqual(["1 Sol Ring", "2 Opt"]);
+    });
+
+    it("keeps an edit made while the one before it is on its way", async () => {
+        const server = new Server([stack("Sol Ring")]);
+        const { store, tab, saved } = open(server);
+        const all = await tab();
+        const release = server.hold();
+        void store.edit("entry-Sol Ring", { quantity: 2 });
+        await vi.waitFor(() => expect(server.writes()).toHaveLength(1));
+
+        void store.edit("entry-Sol Ring", { quantity: 3 });
+        release();
+        await vi.waitFor(() => expect(server.writes()).toHaveLength(2));
+
+        expect(all.shown()).toEqual(["3 Sol Ring"]);
+        await saved();
+        expect(all.shown()).toEqual(["3 Sol Ring"]);
+        expect(server.stacks[0].quantity).toBe(3);
+    });
+
+    it("writes what waits at once when it has to", async () => {
+        const server = new Server([stack("Sol Ring")]);
+        const { store, tab } = open(server);
+        await tab();
+        void store.edit("entry-Sol Ring", { quantity: 2 });
+
+        await store.flush();
+
+        expect(server.stacks[0].quantity).toBe(2);
+        expect(store.isSaving()).toBe(false);
+    });
+
+    it("shows another printing at once and finds the stack under it", async () => {
+        const server = new Server([stack("sol-1", { card: { name: "Sol Ring" } as ListedEntryResponse["card"] })]);
+        const { store, tab, saved } = open(server);
+        const all = await tab();
+        expect(store.printingOf("entry-sol-1", "sol-1")).toBe("sol-1");
+
+        void store.edit("entry-sol-1", { printing: "sol-2" });
+
+        expect(all.page().entries[0].printing).toBe("sol-2");
+        expect(store.printingOf("entry-sol-1", "sol-1")).toBe("sol-2");
+        expect(store.find("entry-sol-1")?.printing).toBe("sol-2");
+        await saved();
+        expect(store.printingOf("entry-sol-1", "sol-1")).toBe("sol-2");
+        expect(store.find("entry-gone")).toBeNull();
+    });
+});
+
+describe("removing a stack", () => {
+    it("takes it off every page at once, after the edits before it", async () => {
+        const server = new Server([stack("Sol Ring", { quantity: 3 }), stack("Opt")]);
+        const { store, tab } = open(server);
+        const all = await tab();
+        void store.edit("entry-Opt", { quantity: 5 });
+
+        const removed = store.remove("entry-Sol Ring");
+
+        expect(all.shown()).toEqual(["5 Opt"]);
+        expect(all.page()).toMatchObject({ total: 1, listed: 1, total_copies: 5 });
+        expect(await removed).toBe(true);
+        expect(server.writes()).toEqual(['update entry-Opt {"quantity":5}', "remove entry-Sol Ring"]);
+    });
+});
+
+describe("filing a copy", () => {
+    const copy = { quantity: 1, condition: "NearMint", finish: "Nonfoil", signed: false } as const;
+
+    it("joins the stack of the same shape and folds the price", async () => {
+        const server = new Server([
+            stack("Opt", { uuid: "signed", signed: true }),
+            stack("Opt", { uuid: "plain", quantity: 3, purchase_price_cents: 100 }),
+        ]);
+        const { store, tab } = open(server);
+        await tab();
+
+        expect(await store.file({ ...copy, printing: "Opt", purchase_price_cents: 200 })).toBe(true);
+
+        expect(server.writes()).toEqual(['update plain {"quantity":4,"purchase_price_cents":125}']);
+    });
+
+    it("becomes a stack of its own where there is none, and a second one joins it", async () => {
+        const server = new Server([stack("Sol Ring")]);
+        const { store, tab } = open(server);
+        const all = await tab();
+        const counting = await tab({ printing: "Opt", limit: 1 });
+        const one = { ...copy, printing: "Opt", purchase_price_cents: null };
+
+        const both = Promise.all([store.file(one), store.file(one)]);
+
+        expect(counting.page().total_copies).toBe(2);
+        expect(await both).toEqual([true, true]);
+        expect(server.writes()).toEqual(["add 1 Opt", 'update new-1 {"quantity":2,"purchase_price_cents":null}']);
+        await vi.waitFor(() => expect(all.shown()).toEqual(["1 Sol Ring", "2 Opt"]));
+        expect(counting.page().total_copies).toBe(2);
+    });
+});
+
+describe("taking a copy out", () => {
+    it("takes it from the stack a copy is filed into, then from the others", async () => {
+        const server = new Server([
+            stack("Opt", { uuid: "plain" }),
+            stack("Opt", { uuid: "foil", finish: "Foil", quantity: 2 }),
+        ]);
+        const { store, tab } = open(server);
+        const counting = await tab({ printing: "Opt" });
+
+        const both = Promise.all([store.take("Opt", "Nonfoil"), store.take("Opt", "Nonfoil")]);
+
+        expect(counting.page().total_copies).toBe(1);
+        await both;
+        expect(server.writes()).toEqual(["remove plain", 'update foil {"quantity":1}']);
+        expect(await store.take("Sol Ring", "Nonfoil")).toBe(false);
+    });
+});
+
+describe("tagging a card", () => {
+    it("shows on every stack of the card at once", async () => {
+        const card = { name: "Opt" } as ListedEntryResponse["card"];
+        const server = new Server([stack("opt-1", { card }), stack("opt-2", { card }), stack("Sol Ring")]);
+        const { store, tab, saved } = open(server);
+        const all = await tab();
+        const tags = () => all.page().entries.map((one) => one.tags);
+
+        void store.toggleTag("entry-opt-1", "cantrip", true);
+        expect(tags()).toEqual([["cantrip"], ["cantrip"], []]);
+        await saved();
+        expect(server.writes()).toEqual(["tag entry-opt-1 cantrip"]);
+
+        void store.toggleTag("entry-opt-2", "cantrip", false);
+        expect(tags()).toEqual([[], [], []]);
+        await saved();
+        expect(tags()).toEqual([[], [], []]);
+    });
+});
+
+describe("the counts of single printings", () => {
+    it("are only read again where their printing was touched", async () => {
+        const server = new Server([stack("Opt"), stack("Sol Ring"), stack("Island")]);
+        const { store, tab } = open(server);
+        await tab({ printing: "Sol Ring" });
+        const opt = await tab({ printing: "Opt" });
+        const read = () => server.reads.splice(0);
+        read();
+
+        await store.file({ printing: "Opt", quantity: 1, condition: "NearMint", finish: "Nonfoil", signed: false });
+        await vi.waitFor(() => expect(opt.shown()).toEqual(["2 Opt"]));
+        expect(read().filter((query) => query.limit === undefined)).toEqual([{ printing: "Opt" }]);
+
+        await store.edit("entry-Opt", { printing: "Sol Ring" });
+        await vi.waitFor(() => expect(server.reads).toHaveLength(2));
+        expect(read()).toEqual(expect.arrayContaining([{ printing: "Opt" }, { printing: "Sol Ring" }]));
+
+        await store.write(async () => undefined);
+        await vi.waitFor(() => expect(server.reads).toHaveLength(2));
+    });
+});
+
+describe("a write of its own, e.g. of a dialog", () => {
+    it("comes after the edits that wait, then the pages are read again", async () => {
+        const server = new Server([stack("Sol Ring")]);
+        const { store, tab } = open(server);
+        const all = await tab();
+        void store.edit("entry-Sol Ring", { quantity: 2 });
+
+        await store.write(async () => {
+            expect(server.stacks[0].quantity).toBe(2);
+            server.stacks = [...server.stacks, stack("Opt")];
+        });
+
+        await vi.waitFor(() => expect(all.shown()).toEqual(["2 Sol Ring", "1 Opt"]));
+    });
+});
+
+describe("moving copies into another collection", () => {
+    const pair = async () => {
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+        const from = new Server([
+            stack("Opt", { quantity: 3, finish: "Foil", condition: "Played", purchase_price_cents: 50 }),
+        ]);
+        const to = new Server([]);
+        const source = open(from, client, "c1");
+        const target = open(to, client, "c2");
+        return { from, to, source, target, left: await source.tab(), right: await target.tab() };
+    };
+
+    it("carries over what is known about them", async () => {
+        const { from, to, source, target, left, right } = await pair();
+
+        const moved = source.store.moveTo(target.store, left.page().entries[0], 1);
+
+        expect(left.shown()).toEqual(["2 Opt"]);
+        expect(await moved).toBe(true);
+        expect(from.stacks[0].quantity).toBe(2);
+        expect(to.stacks[0]).toMatchObject({
+            quantity: 1,
+            finish: "Foil",
+            condition: "Played",
+            purchase_price_cents: 50,
+        });
+        await vi.waitFor(() => expect(right.shown()).toEqual(["1 Opt"]));
+    });
+
+    it("removes the stack with its last copy", async () => {
+        const { from, to, source, target, left } = await pair();
+        await source.store.moveTo(target.store, left.page().entries[0], 3);
+        expect(from.stacks).toEqual([]);
+        expect(to.stacks[0].quantity).toBe(3);
+    });
+
+    it("leaves everything as it was when either side refuses", async () => {
+        const { from, to, source, target, left } = await pair();
+        const [entry] = left.page().entries;
+
+        to.refuse = "add 1 Opt";
+        expect(await source.store.moveTo(target.store, entry, 1)).toBe(false);
+        expect([from.stacks[0].quantity, to.stacks.length]).toEqual([3, 0]);
+
+        from.refuse = 'update entry-Opt {"quantity":2}';
+        expect(await source.store.moveTo(target.store, entry, 1)).toBe(false);
+        expect([from.stacks[0].quantity, to.stacks.length]).toEqual([3, 0]);
+        await vi.waitFor(() => expect(left.shown()).toEqual(["3 Opt"]));
+    });
+});
+
+describe("what else shows a collection", () => {
+    it("is read again after a change", async () => {
+        vi.useFakeTimers();
+        try {
+            const server = new Server([stack("Sol Ring")]);
+            const { store, client } = open(server);
+            client.setQueryData(["workspace", "collections", "own"], []);
+            client.setQueryData(["workspace", "collection", "c1", "statistics"], {});
+            client.setQueryData(["workspace", "deck", "member:d1", "sourcing"], {});
+            client.setQueryData(["workspace", "deck", "member:d1", "content"], {});
+            const outdated = (...key: Array<string>) => client.getQueryState(key)?.isInvalidated;
+
+            void store.remove("entry-Sol Ring");
+            await vi.advanceTimersByTimeAsync(10);
+            expect(outdated("workspace", "collection", "c1", "statistics")).toBe(true);
+            expect(outdated("workspace", "deck", "member:d1", "sourcing")).toBe(true);
+            expect(outdated("workspace", "deck", "member:d1", "content")).toBe(false);
+            expect(outdated("workspace", "collections", "own")).toBe(false);
+
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(outdated("workspace", "collections", "own")).toBe(true);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});

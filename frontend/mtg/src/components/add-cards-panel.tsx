@@ -44,6 +44,8 @@ export type AddCardsPanelProps = AddCardsTarget &
     > & {
         /** What the search is held to, e.g. the deck's format */
         constraints?: Array<SearchConstraint>;
+        /** Whether what is in already is hidden while a name is looked up, `true` unless said otherwise */
+        hidesIncluded?: boolean;
         /** The controls that begin the line below the search field */
         lead?: ReactNode;
         /** Whether the hits lie in two columns */
@@ -66,6 +68,7 @@ export function AddCardsPanel({
     onAdd,
     onRemove,
     constraints = [],
+    hidesIncluded = true,
     lead,
     twoColumns = false,
     onChangeTwoColumns,
@@ -77,12 +80,16 @@ export function AddCardsPanel({
     const included = includedOf ?? ((printing: Printing) => countOf(printing) > 0);
     const held: Array<SearchConstraint> = [
         ...constraints,
-        {
-            key: "owned",
-            label: t("label.constraint-owned"),
-            exclude: (printing) => included(printing) && printing.name !== added[0],
-            nameSearchOnly: true,
-        },
+        ...(hidesIncluded
+            ? [
+                  {
+                      key: "owned",
+                      label: t("label.constraint-owned"),
+                      exclude: (printing: Printing) => included(printing) && printing.name !== added[0],
+                      nameSearchOnly: true,
+                  },
+              ]
+            : []),
     ];
 
     /**

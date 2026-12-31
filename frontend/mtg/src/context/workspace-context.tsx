@@ -3,9 +3,11 @@ import type { MeResponse } from "src/api/generated";
 import type { ShortcutRow } from "src/context/shortcut-help-context";
 import { useShortcuts } from "src/utils/use-shortcuts";
 import type { Shortcuts } from "src/utils/use-shortcuts";
+import { isShown } from "src/workspace/arrangement";
 import type { Tab } from "src/workspace/arrangement";
 import { blockById } from "src/workspace/blocks";
 import type { BlockContext, BuildingBlock } from "src/workspace/building-block";
+import type { CollectionStores } from "src/workspace/collection/collection-store";
 import type { AdvisorSessions } from "src/workspace/deck/advisor-session";
 import type { DeckStores } from "src/workspace/deck/deck-store";
 import type { Place } from "src/workspace/places";
@@ -23,6 +25,8 @@ export type Workspace = {
     url: UrlConnection;
     /** The decks its Tabs show, each open once */
     decks: DeckStores;
+    /** The collections its Tabs show, each open once */
+    collections: CollectionStores;
     /** What the advisor Tabs of each deck share */
     advisors: AdvisorSessions;
     /** The Account it belongs to */
@@ -89,6 +93,16 @@ export function useTabBlock(): BuildingBlock | undefined {
 export function useTabActive(): boolean {
     const id = useTabId();
     return useWorkspaceState((state) => state.arrangement.focused === id && state.cover === null);
+}
+
+/**
+ * Whether the user can see the Tab around the component, so that it is worth asking the server
+ *
+ * @returns whether it is on show, with nothing lying over the Workspace
+ */
+export function useTabShown(): boolean {
+    const id = useTabId();
+    return useWorkspaceState((state) => state.cover === null && isShown(state.arrangement, id));
 }
 
 /**

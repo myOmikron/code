@@ -45,10 +45,15 @@ import type { CardViewProps } from "src/components/card-view";
 import { CollectionCardGroups } from "src/components/collection-card-groups";
 import { DeckViewControls } from "src/components/deck-view-controls";
 import { DeckViewDialog } from "src/components/deck-view-dialog";
-import { COLLECTION_GROUPINGS, COLLECTION_SORTS, OWNER_COLLECTION_OFFER } from "src/utils/collection-view-settings";
+import {
+    COLLECTION_GROUPINGS,
+    COLLECTION_SORTS,
+    OWNER_COLLECTION_OFFER,
+    collectionViewSearch,
+} from "src/utils/collection-view-settings";
+import type { CollectionViewSearch } from "src/utils/collection-view-settings";
 import { DECK_VIEWS } from "src/utils/deck-view-settings";
-import { collectionViewSearch, useCollectionView } from "src/utils/use-collection-view";
-import type { CollectionViewSearch } from "src/utils/use-collection-view";
+import { useCollectionView } from "src/utils/use-collection-view";
 import { ContextMenu, useContextMenu } from "src/components/context-menu";
 import type { ContextMenuSection } from "src/components/context-menu";
 import { ImportCollectionDialog } from "src/components/import-collection-dialog";

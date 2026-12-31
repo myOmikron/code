@@ -3,12 +3,10 @@
         "show-card": "{{name}} in den Kartendetails zeigen"
     },
     "button": {
-        "open-collection": "Sammlung im klassischen Layout öffnen",
         "show-printings": "Printings ansehen"
     },
     "description": {
         "add-read-only": "Du darfst dieses Deck ansehen, aber keine Karten hinzufügen. Klicke in ein anderes Deck, um dort Karten hinzuzufügen.",
-        "collection-in-classic": "Karten in eine Sammlung legst du vorerst im klassischen Layout.",
         "deck-count-of": "{{count}} von {{target}} Karten",
         "deck-count_one": "1 Karte",
         "deck-count_other": "{{count}} Karten",
@@ -19,7 +17,6 @@
         "unknown-card": "Diese Karte lässt sich gerade nicht nachschlagen. Versuche es später noch einmal."
     },
     "heading": {
-        "collection-in-classic": "Sammlungen kommen noch",
         "deck-read-only": "Nur zum Ansehen",
         "no-add-target": "Noch kein Ziel für die Karten",
         "no-deck": "Kein Deck aktiv",
