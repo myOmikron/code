@@ -280,6 +280,36 @@ _Avoid_: notification mail, alert, message
 Where a Tournament stands: **Registration** before the first Round starts, **Swiss** while Swiss Rounds are played, **Top cut** during the playoff, then **Finished**; **Cancelled** can follow any state and keeps the Rounds played so far.
 _Avoid_: status, phase, closed, completed
 
+## Workspace
+
+**Workspace**:
+The surface in which an Account arranges its Tabs itself: next to each other, behind each other in a Tab group, or at the edges of the window, but never floating over it. Chosen per device instead of the Classic layout, by logged-in Accounts only. The live scanner, the life tracker and Login lie over it, never in it.
+_Avoid_: workbench, VS Code layout, new layout, Werkstatt
+
+**Classic layout**:
+The surface with a menu on top and one page at a time. What everybody sees who has not chosen the Workspace, and always what a person without a Login sees. The Workspace is meant to replace it.
+_Avoid_: old layout, legacy UI
+
+**Tab**:
+One movable building block of the Workspace showing one thing, e.g. a deck's cards, a deck's statistics or adding cards to a deck. One deck is therefore several Tabs, which can be open at the same time and always show the same state of the deck.
+_Avoid_: page, panel, window, editor
+
+**Active deck**:
+The deck the Workspace is about right now: the one of the last focused Tab that belongs to a deck. A Tab without a deck, such as home or a collection, leaves it as it was. Collections have an **active collection** by the same rule.
+_Avoid_: current deck, selected deck, open deck
+
+**Following Tab**:
+A Tab that always shows the Active deck, and changes with it. How every Tab of a deck starts, except the one with its cards.
+_Avoid_: linked tab, synced tab
+
+**Bound Tab**:
+A Tab that stays with one deck whatever the Active deck is, and makes its deck the Active deck when focused. The Tab with a deck's cards is always bound; any other becomes one when the Account binds it. Where a Tab lies never decides which of the two it is.
+_Avoid_: pinned tab, locked tab
+
+**Tab group**:
+Tabs sharing one place in the Workspace, of which one is visible at a time.
+_Avoid_: split, pane, editor group
+
 ## Relationships
 
 - An **Account** has exactly one **Role**, and at most one **Lock** at a time
@@ -313,3 +343,4 @@ _Avoid_: status, phase, closed, completed
 - "Never counts the Tombstone" in a Statistics snapshot means the Tombstone is not an Account there. The public decks it holds are still decks on the site and counted as decks.
 - "Owner" of a deck is the Account that holds the deck; **Owner** with a capital O, in the Tournaments section, is the Account a Tournament belongs to. The two are unrelated: an Organizer never gains rights on a Participant's deck.
 - "Pod" is what multiplayer players and the Rulesets' documents call a **Match**; mtg says Match at every Table size.
+- "Editor" is a **Collaborator** who builds a deck, never a part of the **Workspace**: what VS Code calls an editor is a **Tab** here, and its editor group a **Tab group**.
