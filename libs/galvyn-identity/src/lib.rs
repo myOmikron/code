@@ -106,6 +106,8 @@ mod oidc;
 mod passkey;
 mod session;
 mod setup;
+#[cfg(test)]
+mod test_session;
 #[cfg(all(test, feature = "oidc", feature = "test-support"))]
 mod testing;
 

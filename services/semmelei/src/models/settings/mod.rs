@@ -47,7 +47,6 @@ pub enum ScheduleWeekday {
 custom_db_enum! {
     enum: ScheduleWeekday,
     variants: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday],
-    decoder: ScheduleWeekdayDecoder,
 }
 
 impl From<ScheduleWeekday> for Weekday {

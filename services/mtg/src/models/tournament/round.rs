@@ -77,7 +77,6 @@ pub enum RoundState {
 custom_db_enum! {
     enum: RoundState,
     variants: [Previewed, Running, Ended],
-    decoder: RoundStateDecoder,
 }
 
 /// Which part of a Tournament a Round belongs to
@@ -92,7 +91,6 @@ pub enum RoundStage {
 custom_db_enum! {
     enum: RoundStage,
     variants: [Swiss, TopCut],
-    decoder: RoundStageDecoder,
 }
 
 /// One Round of a Tournament with its Matches

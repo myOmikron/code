@@ -70,5 +70,4 @@ impl CardRarity {
 custom_db_enum! {
     enum: CardRarity,
     variants: [Common, Uncommon, Rare, Mythic, Special, Bonus],
-    decoder: CardRarityDecoder,
 }

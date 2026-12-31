@@ -43,7 +43,6 @@ pub enum SyncKind {
 custom_db_enum! {
     enum: SyncKind,
     variants: [Catalog, PriceGuide],
-    decoder: SyncKindDecoder,
 }
 
 /// What a Sync run came to
@@ -59,7 +58,6 @@ pub enum SyncRunOutcome {
 custom_db_enum! {
     enum: SyncRunOutcome,
     variants: [Synced, Unchanged, Failed],
-    decoder: SyncRunOutcomeDecoder,
 }
 
 /// A sync's own result, as far as a Sync run cares

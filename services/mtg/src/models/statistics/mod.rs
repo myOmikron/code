@@ -10,7 +10,6 @@ use galvyn::core::re_exports::time::Duration;
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
 use tracing::instrument;
@@ -76,7 +75,7 @@ impl StatisticsSnapshot {
     pub async fn take(tx: &mut Transaction) -> Result<StatisticsSnapshot, rorm::Error> {
         let taken_at = OffsetDateTime::now_utc();
         let rows = (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 COUNTS.to_string(),
                 vec![
                     Value::TimeOffsetDateTime(taken_at - NEW_ACCOUNT_WINDOW),

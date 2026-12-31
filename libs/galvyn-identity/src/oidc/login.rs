@@ -250,7 +250,7 @@ impl IdentityModule {
     pub async fn pending_external_identity(
         &self,
         session: &Session,
-    ) -> Result<Option<PendingExternalIdentity>, tower_sessions::session::Error> {
+    ) -> Result<Option<PendingExternalIdentity>, galvyn::core::session::session::Error> {
         let pending = session::pending(session, OffsetDateTime::now_utc()).await?;
         Ok(pending.map(PendingExternalIdentity::from))
     }
@@ -259,7 +259,7 @@ impl IdentityModule {
     pub async fn discard_pending_external_identity(
         &self,
         session: &Session,
-    ) -> Result<(), tower_sessions::session::Error> {
+    ) -> Result<(), galvyn::core::session::session::Error> {
         session::forget_pending(session).await
     }
 

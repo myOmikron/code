@@ -163,7 +163,10 @@ impl IdentityModule {
     }
 
     /// Log out, clearing every Login and Enrollment state and the session itself
-    pub async fn logout(&self, session: &Session) -> Result<(), tower_sessions::session::Error> {
+    pub async fn logout(
+        &self,
+        session: &Session,
+    ) -> Result<(), galvyn::core::session::session::Error> {
         session.flush().await
     }
 
@@ -175,7 +178,7 @@ impl IdentityModule {
         &self,
         session: &Session,
         identity: IdentityUuid,
-    ) -> Result<(), tower_sessions::session::Error> {
+    ) -> Result<(), galvyn::core::session::session::Error> {
         super::session::set_logged_in(session, identity).await
     }
 }

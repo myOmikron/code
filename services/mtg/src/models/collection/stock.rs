@@ -21,7 +21,6 @@
 
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::transaction::Transaction;
 use tracing::instrument;
 use uuid::Uuid;
@@ -90,7 +89,7 @@ impl StockDrift {
             ORDER BY owner, printing, finish";
 
         let rows = (&mut *tx)
-            .execute::<All>(statement.to_string(), Vec::new())
+            .fetch_all(statement.to_string(), Vec::new())
             .await?;
 
         let mut drift = Vec::with_capacity(rows.len());
@@ -122,7 +121,7 @@ impl StockDrift {
 #[instrument(name = "refresh_stock_cards", skip(tx))]
 pub async fn refresh_cards(tx: &mut Transaction) -> Result<u64, rorm::Error> {
     let rows = (&mut *tx)
-        .execute::<All>(
+        .fetch_all(
             "UPDATE collection_stock s \
              SET oracle_id = p.oracle_id, lang = p.lang \
              FROM printing p \
@@ -151,10 +150,10 @@ pub async fn refresh_cards(tx: &mut Transaction) -> Result<u64, rorm::Error> {
 #[instrument(name = "rebuild_stock", skip(tx))]
 pub async fn rebuild(tx: &mut Transaction) -> Result<u64, rorm::Error> {
     (&mut *tx)
-        .execute::<All>("DELETE FROM collection_stock".to_string(), Vec::new())
+        .fetch_all("DELETE FROM collection_stock".to_string(), Vec::new())
         .await?;
     let rows = (&mut *tx)
-        .execute::<All>(
+        .fetch_all(
             "INSERT INTO collection_stock (owner, printing, finish, oracle_id, lang, free, sleeved) \
              SELECT g.owner, g.printing, g.finish, p.oracle_id, p.lang, g.free, g.sleeved \
              FROM ( \

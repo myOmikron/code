@@ -8,7 +8,6 @@ use galvyn::core::re_exports::axum::http::StatusCode;
 use galvyn::rorm::Database;
 use galvyn::rorm::DatabaseConfiguration;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value as SqlValue;
 use serde_json::Value;
 use serde_json::json;
@@ -1654,7 +1653,7 @@ impl Fixture {
             .await
             .expect("start a transaction");
         (&mut tx)
-            .execute::<All>(
+            .fetch_all(
                 "UPDATE deck_change SET changed_at = changed_at - make_interval(secs => $2) \
                  WHERE uuid = (SELECT uuid FROM deck_change WHERE deck = $1 \
                  ORDER BY uuid DESC LIMIT 1)"
@@ -2846,7 +2845,7 @@ impl Fixture {
             .await
             .expect("start a transaction");
         (&mut tx)
-            .execute::<All>(
+            .fetch_all(
                 "UPDATE deck_change SET difference = convert_to($2, 'UTF8') WHERE uuid = $1"
                     .to_string(),
                 vec![

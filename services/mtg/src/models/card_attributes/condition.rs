@@ -32,5 +32,4 @@ pub enum CardCondition {
 custom_db_enum! {
     enum: CardCondition,
     variants: [Mint, NearMint, Excellent, Good, LightPlayed, Played, Poor],
-    decoder: CardConditionDecoder,
 }

@@ -11,7 +11,6 @@ use galvyn::core::re_exports::schemars::JsonSchema;
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
 use galvyn::rorm::fields::types::ForeignModelByField;
@@ -60,7 +59,6 @@ pub enum DateStatus {
 custom_db_enum! {
     enum: DateStatus,
     variants: [Passed, Matched, Rejected, Unmatched],
-    decoder: DateStatusDecoder,
 }
 
 /// What Commanders see of an account, as the advisor builds it
@@ -225,7 +223,7 @@ pub async fn read_profile_decks(
     let summaries = DeckSummary::read_for_account(tx, owner).await?;
 
     let rows = (&mut *tx)
-        .execute::<All>(
+        .fetch_all(
             "SELECT c.deck, p.oracle_id, c.zone, SUM(c.quantity)::BIGINT AS quantity, \
                     MIN(p.color_identity) AS color_identity \
              FROM deckcard c \
@@ -581,7 +579,7 @@ pub async fn read_commander_printings(
         .collect::<Vec<_>>()
         .join(", ");
     let rows = (&mut *tx)
-        .execute::<All>(
+        .fetch_all(
             format!(
                 "SELECT DISTINCT ON (p.oracle_id) p.oracle_id, p.id, p.name, p.color_identity, \
                     p.image_art_crop, p.image_normal \

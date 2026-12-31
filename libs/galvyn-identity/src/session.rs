@@ -4,7 +4,7 @@
 //! renaming a key or changing its value logs everyone out.
 
 use galvyn::core::session::Session;
-use tower_sessions::session::Error;
+use galvyn::core::session::session::Error;
 
 use super::models::IdentityUuid;
 
@@ -37,31 +37,31 @@ pub(crate) async fn forget_logged_in(session: &Session) -> Result<(), Error> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-
-    use tower_sessions::MemoryStore;
-    use tower_sessions::SessionStore;
+    use galvyn::core::session::config::SessionConfig;
+    use galvyn::core::session::service::SessionManagerLayer;
     use uuid::Uuid;
 
     use super::*;
+    use crate::test_session::session_in;
 
     #[tokio::test]
     async fn logging_in_gives_the_session_a_fresh_id() {
-        let store = Arc::new(MemoryStore::default());
-        let before = Session::new(None, store.clone(), None);
+        let layer = SessionManagerLayer::memory(SessionConfig::default());
+        let before = session_in(&layer, None).await;
         before.insert("ceremony", 1).await.unwrap();
         before.save().await.unwrap();
         let fixed = before.id().expect("a saved session has an id");
 
-        let session = Session::new(Some(fixed), store.clone(), None);
+        let session = session_in(&layer, Some(fixed)).await;
         let identity = IdentityUuid::new(Uuid::from_u128(1));
         set_logged_in(&session, identity).await.unwrap();
         session.save().await.unwrap();
 
         let fresh = session.id().expect("a saved session has an id");
         assert_ne!(fresh, fixed);
-        assert!(store.load(&fixed).await.unwrap().is_none());
-        let reloaded = Session::new(Some(fresh), store, None);
+        let planted = session_in(&layer, Some(fixed)).await;
+        assert_eq!(planted.get::<i32>("ceremony").await.unwrap(), None);
+        let reloaded = session_in(&layer, Some(fresh)).await;
         assert_eq!(logged_in(&reloaded).await.unwrap(), Some(identity));
         assert_eq!(reloaded.get::<i32>("ceremony").await.unwrap(), Some(1));
     }

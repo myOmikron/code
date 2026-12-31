@@ -50,37 +50,31 @@ pub mod settings;
 custom_db_enum! {
     enum: Ruleset,
     variants: [Mtr, TopDeck, MultiplayerAddendum],
-    decoder: RulesetDecoder,
 }
 
 custom_db_enum! {
     enum: BestOf,
     variants: [One, Three],
-    decoder: BestOfDecoder,
 }
 
 custom_db_enum! {
     enum: TopCut,
     variants: [Top4, Top8, Final],
-    decoder: TopCutDecoder,
 }
 
 custom_db_enum! {
     enum: CheckIn,
     variants: [Off, Required, RequiredWithDeck],
-    decoder: CheckInDecoder,
 }
 
 custom_db_enum! {
     enum: ProxyRule,
     variants: [ProxiesAllowed, NoProxies],
-    decoder: ProxyRuleDecoder,
 }
 
 custom_db_enum! {
     enum: ResultState,
     variants: [Reported, Disputed, Confirmed],
-    decoder: ResultStateDecoder,
 }
 
 /// Where a Tournament stands
@@ -104,7 +98,6 @@ pub enum TournamentState {
 custom_db_enum! {
     enum: TournamentState,
     variants: [Registration, Swiss, TopCut, Finished, Cancelled],
-    decoder: TournamentStateDecoder,
 }
 
 /// One event of Rounds played under one Ruleset at one Table size

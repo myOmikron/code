@@ -4,7 +4,7 @@
 //! renaming or adding a key, or changing its value, aborts every running ceremony.
 
 use galvyn::core::session::Session;
-use tower_sessions::session::Error;
+use galvyn::core::session::session::Error;
 use webauthn_rs::prelude::PasskeyAuthentication;
 use webauthn_rs::prelude::PasskeyRegistration;
 
@@ -108,18 +108,12 @@ pub(super) async fn take_enrollment(
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-
-    use tower_sessions::MemoryStore;
     use uuid::Uuid;
     use webauthn_rs::WebauthnBuilder;
     use webauthn_rs::prelude::Url;
 
     use super::*;
-
-    fn session() -> Session {
-        Session::new(None, Arc::new(MemoryStore::default()), None)
-    }
+    use crate::test_session::session;
 
     fn link(n: u128) -> RegistrationLinkUuid {
         RegistrationLinkUuid(Uuid::from_u128(n))
@@ -143,7 +137,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_device_enrollment_cannot_be_finished_as_link_enrollment() {
-        let session = session();
+        let session = session().await;
         start_enrollment(
             &session,
             EnrollmentKind::Device(identity(1)),
@@ -158,7 +152,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_link_enrollment_cannot_be_finished_as_device_enrollment() {
-        let session = session();
+        let session = session().await;
         start_enrollment(&session, EnrollmentKind::Link(link(1)), enrollment_state())
             .await
             .unwrap();
@@ -169,7 +163,7 @@ mod tests {
 
     #[tokio::test]
     async fn each_kind_finishes_the_enrollment_it_started() {
-        let session = session();
+        let session = session().await;
         start_enrollment(&session, EnrollmentKind::Link(link(1)), enrollment_state())
             .await
             .unwrap();
@@ -189,7 +183,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_device_enrollment_cannot_be_finished_by_another_identity() {
-        let session = session();
+        let session = session().await;
         start_enrollment(
             &session,
             EnrollmentKind::Device(identity(1)),
@@ -206,7 +200,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_link_enrollment_cannot_be_finished_through_another_link() {
-        let session = session();
+        let session = session().await;
         start_enrollment(&session, EnrollmentKind::Link(link(1)), enrollment_state())
             .await
             .unwrap();
@@ -219,7 +213,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_link_enrollment_is_finished_through_the_link_it_began_with() {
-        let session = session();
+        let session = session().await;
         start_enrollment(&session, EnrollmentKind::Link(link(1)), enrollment_state())
             .await
             .unwrap();
@@ -230,7 +224,7 @@ mod tests {
 
     #[tokio::test]
     async fn an_enrollment_can_only_be_finished_once() {
-        let session = session();
+        let session = session().await;
         start_enrollment(
             &session,
             EnrollmentKind::Device(identity(1)),

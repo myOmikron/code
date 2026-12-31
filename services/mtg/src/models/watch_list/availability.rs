@@ -13,7 +13,6 @@
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
 use tracing::instrument;
@@ -195,7 +194,7 @@ impl WatchedEntry {
         );
 
         let rows = (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 statement,
                 vec![
                     Value::Uuid(owner.into_inner()),

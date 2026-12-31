@@ -3,11 +3,8 @@
 //! The refusals here happen before the module touches the database, so they
 //! run without Postgres; [`db`] holds the rest.
 
-use std::sync::Arc;
-
 use galvyn::core::Module;
 use galvyn::core::session::Session;
-use tower_sessions::MemoryStore;
 use url::Url;
 
 use super::FakeOpenIdProvider;
@@ -19,6 +16,7 @@ use super::error::BeginOidcLoginError;
 use super::error::FinishOidcLoginError;
 use crate::IdentityModule;
 use crate::IdentitySetup;
+use crate::test_session::session;
 
 mod db;
 
@@ -48,11 +46,6 @@ fn setup(oidc: OidcSetup) -> IdentitySetup {
         oidc,
         ..IdentitySetup::default()
     }
-}
-
-/// A fresh browser session
-fn session() -> Session {
-    Session::new(None, Arc::new(MemoryStore::default()), None)
 }
 
 /// What the browser hands the callback route on its way back from the provider
@@ -89,7 +82,7 @@ async fn the_provider_sends_the_browser_back_to_the_callback_path() {
     let fake = FakeOpenIdProvider::start().await;
     let module = module(&fake, true).await;
     let authorization = module
-        .begin_oidc_login(&session(), PROVIDER, false)
+        .begin_oidc_login(&session().await, PROVIDER, false)
         .await
         .unwrap();
 
@@ -104,7 +97,9 @@ async fn the_provider_sends_the_browser_back_to_the_callback_path() {
 async fn an_unknown_provider_cannot_begin_a_login() {
     let fake = FakeOpenIdProvider::start().await;
     let module = module(&fake, true).await;
-    let begun = module.begin_oidc_login(&session(), "nobody", false).await;
+    let begun = module
+        .begin_oidc_login(&session().await, "nobody", false)
+        .await;
     assert!(matches!(begun, Err(BeginOidcLoginError::UnknownProvider)));
 }
 
@@ -114,7 +109,9 @@ async fn an_unreachable_provider_cannot_begin_a_login() {
     let module = module(&fake, true).await;
     drop(fake);
 
-    let begun = module.begin_oidc_login(&session(), PROVIDER, false).await;
+    let begun = module
+        .begin_oidc_login(&session().await, PROVIDER, false)
+        .await;
     assert!(matches!(
         begun,
         Err(BeginOidcLoginError::ProviderUnavailable)
@@ -127,7 +124,7 @@ async fn a_callback_without_a_running_login_is_refused() {
     let module = module(&fake, true).await;
     let finished = module
         .finish_oidc_login(
-            &session(),
+            &session().await,
             OidcCallback {
                 state: "state".to_string(),
                 code: Some("code".to_string()),
@@ -145,7 +142,7 @@ async fn a_callback_without_a_running_login_is_refused() {
 async fn a_tampered_state_is_refused() {
     let fake = FakeOpenIdProvider::start().await;
     let module = module(&fake, true).await;
-    let session = session();
+    let session = session().await;
     let authorization = module
         .begin_oidc_login(&session, PROVIDER, false)
         .await
@@ -161,7 +158,7 @@ async fn a_tampered_state_is_refused() {
 async fn the_state_of_another_login_is_refused() {
     let fake = FakeOpenIdProvider::start().await;
     let module = module(&fake, true).await;
-    let (session, other) = (session(), session());
+    let (session, other) = (session().await, session().await);
     let authorization = module
         .begin_oidc_login(&session, PROVIDER, false)
         .await
@@ -180,7 +177,7 @@ async fn the_state_of_another_login_is_refused() {
 async fn a_login_is_used_up_by_its_first_callback() {
     let fake = FakeOpenIdProvider::start().await;
     let module = module(&fake, true).await;
-    let session = session();
+    let session = session().await;
     let authorization = module
         .begin_oidc_login(&session, PROVIDER, false)
         .await
@@ -200,7 +197,7 @@ async fn a_login_is_used_up_by_its_first_callback() {
 async fn a_provider_error_is_reported_as_denied() {
     let fake = FakeOpenIdProvider::start().await;
     let module = module(&fake, true).await;
-    let session = session();
+    let session = session().await;
     let authorization = module
         .begin_oidc_login(&session, PROVIDER, false)
         .await
@@ -226,7 +223,7 @@ async fn a_provider_error_is_reported_as_denied() {
 async fn tampered_login(tamper: Tamper) -> Result<super::OidcLoginOutcome, FinishOidcLoginError> {
     let fake = FakeOpenIdProvider::start().await;
     let module = module(&fake, true).await;
-    log_in(&module, &fake, &session(), alice().tampered(tamper)).await
+    log_in(&module, &fake, &session().await, alice().tampered(tamper)).await
 }
 
 #[tokio::test]

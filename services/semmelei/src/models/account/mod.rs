@@ -41,7 +41,6 @@ pub enum Role {
 custom_db_enum! {
     enum: Role,
     variants: [Admin, Verkauf],
-    decoder: RoleDecoder,
 }
 
 /// A staff account (Admin or Verkauf)

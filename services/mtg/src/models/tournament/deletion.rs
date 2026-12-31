@@ -7,7 +7,6 @@
 
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
 use galvyn::rorm::fields::types::ForeignModelByField;
@@ -165,7 +164,7 @@ async fn appear_anonymously(tx: &mut Transaction, account: AccountUuid) -> Resul
             continue;
         }
         (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 "SELECT uuid FROM tournament WHERE uuid = $1 FOR NO KEY UPDATE".to_string(),
                 vec![Value::Uuid(tournament)],
             )

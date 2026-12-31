@@ -10,7 +10,6 @@ use std::time::Instant;
 use galvyn::core::Module;
 use galvyn::rorm::Database;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
@@ -88,7 +87,7 @@ pub async fn legends() -> anyhow::Result<Arc<Legends>> {
 async fn read() -> anyhow::Result<Legends> {
     let mut tx = Database::global().start_transaction().await?;
     let rows = (&mut tx)
-        .execute::<All>(
+        .fetch_all(
             "SELECT DISTINCT p.oracle_id, upper(p.set_code) AS set_code, p.set_name \
              FROM printing p \
              WHERE p.oracle_id IS NOT NULL AND p.type_line LIKE 'Legendary%'"

@@ -11,7 +11,6 @@ use std::collections::HashMap;
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
 use galvyn::rorm::fields::types::MaxStr;
@@ -175,7 +174,7 @@ impl WatchListSummary {
         );
 
         let rows = (&mut *tx)
-            .execute::<All>(counted, vec![Value::Uuid(owner.into_inner())])
+            .fetch_all(counted, vec![Value::Uuid(owner.into_inner())])
             .await?;
 
         let mut counts: HashMap<WatchListUuid, WatchListCounts> = HashMap::new();
@@ -229,7 +228,7 @@ impl WatchListSummary {
         );
 
         let rows = (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 artwork,
                 vec![Value::Uuid(owner.into_inner()), Value::I64(TILE_ARTS)],
             )
@@ -250,7 +249,7 @@ impl WatchListSummary {
              FROM watch_list l WHERE l.owner = $1 ORDER BY l.uuid ASC";
 
         let rows = (&mut *tx)
-            .execute::<All>(lists.to_owned(), vec![Value::Uuid(owner.into_inner())])
+            .fetch_all(lists.to_owned(), vec![Value::Uuid(owner.into_inner())])
             .await?;
 
         let mut summaries = Vec::with_capacity(rows.len());

@@ -46,7 +46,6 @@ pub enum OrderStatus {
 custom_db_enum! {
     enum: OrderStatus,
     variants: [Open, Ready, PickedUp, Cancelled],
-    decoder: OrderStatusDecoder,
 }
 
 /// The language every mail about an order is written in
@@ -64,7 +63,6 @@ pub enum OrderLanguage {
 custom_db_enum! {
     enum: OrderLanguage,
     variants: [De, En],
-    decoder: OrderLanguageDecoder,
 }
 
 impl OrderStatus {

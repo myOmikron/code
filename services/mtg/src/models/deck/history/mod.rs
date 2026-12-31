@@ -24,8 +24,6 @@ use galvyn::rorm;
 use galvyn::rorm::conditions::Condition;
 use galvyn::rorm::conditions::DynamicCollection;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::AffectedRows;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::row::Row;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
@@ -103,7 +101,6 @@ impl DeckChangeKind {
 custom_db_enum! {
     enum: DeckChangeKind,
     variants: [Created, Introduced, Quantity, Move, Switch, Swap, Import, Replace, Fill, Sourcing, Settings, Undo, Redo, Reset],
-    decoder: DeckChangeKindDecoder,
 }
 
 /// How long a Deck change that coalesces stays open for a quick successive
@@ -731,7 +728,7 @@ impl DeckEdit {
     /// The deck's latest Deck change
     async fn latest(&self, tx: &mut Transaction) -> Result<Option<StoredChange>, rorm::Error> {
         let rows = (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 "SELECT uuid, changed_at, kind, difference, reference, undone, checkpoint \
                  FROM deck_change \
                  WHERE deck = $1 ORDER BY uuid DESC LIMIT 1"
@@ -1044,7 +1041,7 @@ impl DeckHistory {
     ) -> Result<DeckAccess<DeckEdit>, rorm::Error> {
         let (deck, owner) = (grant.deck(), grant.owner());
         let rows = (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 "SELECT uuid FROM deck WHERE uuid = $1 AND owner = $2 FOR NO KEY UPDATE"
                     .to_string(),
                 vec![
@@ -1074,7 +1071,7 @@ impl DeckHistory {
     ) -> Result<DeckAccess, rorm::Error> {
         let (deck, owner) = (grant.deck(), grant.owner());
         let rows = (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 "SELECT uuid FROM deck WHERE uuid = $1 AND owner = $2 FOR SHARE".to_string(),
                 vec![
                     Value::Uuid(deck.into_inner()),
@@ -1100,7 +1097,7 @@ impl DeckHistory {
         deck: DeckUuid,
     ) -> Result<Option<DeckEdit>, rorm::Error> {
         let rows = (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 "SELECT uuid FROM deck WHERE uuid = $1 FOR NO KEY UPDATE".to_string(),
                 vec![Value::Uuid(deck.into_inner())],
             )
@@ -1228,7 +1225,7 @@ impl DeckHistory {
         let decode = |error: rorm::db::row::RowError<'_>| rorm::Error::RowError(error.into_owned());
 
         let undo = (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 "SELECT uuid, kind FROM deck_change \
                  WHERE deck = $1 AND NOT undone AND kind <> 'Undo' AND kind <> 'Redo' \
                  ORDER BY uuid DESC LIMIT 1"
@@ -1248,7 +1245,7 @@ impl DeckHistory {
         };
 
         let redo = (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 "SELECT uuid FROM deck_change \
                  WHERE deck = $1 AND redoable \
                  ORDER BY uuid LIMIT 1"
@@ -1289,7 +1286,7 @@ impl DeckHistory {
              WHERE {condition} ORDER BY uuid DESC LIMIT ${}",
             values.len()
         );
-        let rows = (&mut *tx).execute::<All>(statement, values).await?;
+        let rows = (&mut *tx).fetch_all(statement, values).await?;
 
         let mut stored = rows
             .iter()
@@ -1398,7 +1395,7 @@ async fn rewind(
     point: DeckChangeUuid,
 ) -> Result<Option<Rewound>, rorm::Error> {
     let rows = (&mut *tx)
-        .execute::<All>(
+        .fetch_all(
             "SELECT uuid, changed_at, kind, difference, reference, undone, checkpoint \
              FROM deck_change \
              WHERE deck = $1 AND uuid >= $2 ORDER BY uuid DESC"
@@ -1469,7 +1466,7 @@ async fn insert(
 /// redoable rows, through the partial index `deck_change_redoable`.
 async fn discard_redo(tx: &mut Transaction, deck: DeckUuid) -> Result<(), rorm::Error> {
     (&mut *tx)
-        .execute::<AffectedRows>(
+        .fetch_affected_rows(
             "UPDATE deck_change SET redoable = false WHERE deck = $1 AND redoable".to_string(),
             vec![Value::Uuid(deck.into_inner())],
         )

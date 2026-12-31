@@ -6,8 +6,6 @@ use galvyn::core::re_exports::schemars::JsonSchema;
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
-use galvyn::rorm::db::executor::One;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
 use galvyn::rorm::fields::types::ForeignModelByField;
@@ -139,7 +137,6 @@ pub enum Role {
 custom_db_enum! {
     enum: Role,
     variants: [Member, Admin],
-    decoder: RoleDecoder,
 }
 
 impl Role {
@@ -163,7 +160,6 @@ pub enum DefaultPrintingOrder {
 custom_db_enum! {
     enum: DefaultPrintingOrder,
     variants: [CheapestFirst, NewestFirst],
-    decoder: DefaultPrintingOrderDecoder,
 }
 
 /// What [`Account::delete`] does with the Account's public decks
@@ -178,7 +174,6 @@ pub enum DeletionMode {
 custom_db_enum! {
     enum: DeletionMode,
     variants: [Tombstone, Full],
-    decoder: DeletionModeDecoder,
 }
 
 impl DeletionMode {
@@ -434,7 +429,7 @@ impl Account {
         email: &str,
     ) -> Result<bool, rorm::Error> {
         let row = (&mut *tx)
-            .execute::<One>(
+            .fetch_one(
                 "SELECT EXISTS (SELECT 1 FROM account \
                  WHERE lower(email) = lower($1) AND NOT tombstone)"
                     .to_string(),
@@ -644,7 +639,7 @@ impl Account {
     #[instrument(name = "Account::tombstone", skip(tx))]
     pub async fn tombstone(tx: &mut Transaction) -> Result<AccountUuid, rorm::Error> {
         (&mut *tx)
-            .execute::<All>(
+            .fetch_all(
                 format!("SELECT pg_advisory_xact_lock({TOMBSTONE_LOCK})"),
                 Vec::new(),
             )

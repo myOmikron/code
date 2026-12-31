@@ -14,7 +14,6 @@ use galvyn::rorm;
 use galvyn::rorm::conditions::Condition;
 use galvyn::rorm::conditions::DynamicCollection;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::AffectedRows;
 use galvyn::rorm::db::sql::value::NullType;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
@@ -369,7 +368,7 @@ impl Printing {
                 COLUMNS.join(", "),
             );
 
-            written += (&mut *tx).execute::<AffectedRows>(query, values).await?;
+            written += (&mut *tx).fetch_affected_rows(query, values).await?;
         }
 
         Ok(written)
@@ -395,7 +394,7 @@ impl Printing {
     #[instrument(name = "Printing::inherit_from_english", skip(tx))]
     pub async fn inherit_from_english(tx: &mut Transaction) -> Result<u64, rorm::Error> {
         (&mut *tx)
-            .execute::<AffectedRows>(
+            .fetch_affected_rows(
                 "UPDATE printing p \
                  SET cardmarket_id = COALESCE(p.cardmarket_id, e.cardmarket_id), \
                      price_eur = COALESCE(p.price_eur, e.price_eur), \

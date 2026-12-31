@@ -19,7 +19,6 @@ use std::collections::HashMap;
 
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
 use tracing::instrument;
@@ -422,7 +421,7 @@ async fn read_ids(
     statement: String,
     values: Vec<Value<'_>>,
 ) -> Result<Vec<ResolvedPrinting>, rorm::Error> {
-    let rows = (&mut *tx).execute::<All>(statement, values).await?;
+    let rows = (&mut *tx).fetch_all(statement, values).await?;
 
     rows.into_iter().map(printing_of).collect()
 }
@@ -433,7 +432,7 @@ async fn read_pairs(
     statement: String,
     values: Vec<Value<'_>>,
 ) -> Result<Vec<(String, String, ResolvedPrinting)>, rorm::Error> {
-    let rows = (&mut *tx).execute::<All>(statement, values).await?;
+    let rows = (&mut *tx).fetch_all(statement, values).await?;
 
     rows.into_iter()
         .map(|row| {

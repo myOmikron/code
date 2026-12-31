@@ -6,7 +6,6 @@ use galvyn::core::Module;
 use galvyn::core::re_exports::axum::http::Method;
 use galvyn::rorm::Database;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value as SqlValue;
 use serde_json::Value;
 use serde_json::json;
@@ -53,7 +52,7 @@ async fn run_out(event: &Event, number: i16) {
         .await
         .expect("start a transaction");
     (&mut tx)
-        .execute::<All>(
+        .fetch_all(
             "UPDATE tournament_round SET timer_ends_at = now() - interval '1 second' \
              WHERE tournament = $1 AND number = $2"
                 .to_string(),

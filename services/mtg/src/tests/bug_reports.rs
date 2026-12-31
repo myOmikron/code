@@ -8,7 +8,6 @@ use galvyn::core::re_exports::axum::http::header;
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::rorm::Database;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value as SqlValue;
 use serde_json::Value;
 use serde_json::json;
@@ -176,7 +175,7 @@ async fn execute(statement: &str, values: Vec<SqlValue<'_>>) {
         .await
         .expect("start a transaction");
     (&mut tx)
-        .execute::<All>(statement.to_string(), values)
+        .fetch_all(statement.to_string(), values)
         .await
         .expect("run the statement");
     tx.commit().await.expect("commit");

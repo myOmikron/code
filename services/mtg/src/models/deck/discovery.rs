@@ -19,8 +19,6 @@ use galvyn::core::re_exports::schemars::JsonSchema;
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
-use galvyn::rorm::db::executor::One;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
 use serde::Deserialize;
@@ -259,9 +257,7 @@ impl PublicDeckPage {
                  JOIN account a ON a.uuid = d.owner \
                  WHERE {where_clause}"
             );
-            let row = (&mut *tx)
-                .execute::<One>(count, filters.values.clone())
-                .await?;
+            let row = (&mut *tx).fetch_one(count, filters.values.clone()).await?;
             row.get(0)
                 .map_err(|error| rorm::Error::RowError(error.into_owned()))?
         };
@@ -293,7 +289,7 @@ impl PublicDeckPage {
              ORDER BY {order} LIMIT ${limit_placeholder} OFFSET ${offset_placeholder}"
         );
 
-        let rows = (&mut *tx).execute::<All>(statement, values).await?;
+        let rows = (&mut *tx).fetch_all(statement, values).await?;
 
         let mut decks = Vec::with_capacity(rows.len());
         for row in rows {
@@ -400,7 +396,7 @@ async fn read_commanders(
         .map(|deck| Value::Uuid(deck.into_inner()))
         .collect();
 
-    let rows = (&mut *tx).execute::<All>(statement, values).await?;
+    let rows = (&mut *tx).fetch_all(statement, values).await?;
     for row in rows {
         let decode = |error: rorm::db::row::RowError<'_>| rorm::Error::RowError(error.into_owned());
         let deck = DeckUuid::from_uuid(row.get("deck").map_err(decode)?);

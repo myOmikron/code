@@ -13,7 +13,6 @@
 
 use galvyn::rorm;
 use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::executor::All;
 use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
 use tracing::instrument;
@@ -219,7 +218,7 @@ pub(in crate::models) async fn read_slots(
     );
 
     let rows = (&mut *tx)
-        .execute::<All>(statement, vec![Value::Uuid(deck.into_inner())])
+        .fetch_all(statement, vec![Value::Uuid(deck.into_inner())])
         .await?;
 
     let mut slots = Vec::with_capacity(rows.len());
@@ -270,7 +269,7 @@ pub(in crate::models) async fn read_filed(
     );
 
     let rows = (&mut *tx)
-        .execute::<All>(statement, vec![Value::Uuid(collection.into_inner())])
+        .fetch_all(statement, vec![Value::Uuid(collection.into_inner())])
         .await?;
 
     let mut filed = Vec::with_capacity(rows.len());
@@ -331,7 +330,7 @@ async fn read_candidates(
     // matches no row and keeps the statement a single shape.
     let own = collection.map_or_else(Uuid::nil, CollectionUuid::into_inner);
     let rows = (&mut *tx)
-        .execute::<All>(
+        .fetch_all(
             statement,
             vec![
                 Value::Uuid(owner.into_inner()),
