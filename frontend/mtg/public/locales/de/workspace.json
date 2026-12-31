@@ -38,8 +38,11 @@
     "description": {
         "advisor-no-deck": "Öffne ein Deck, dann liest der Berater es hier.",
         "card-details-empty": "Wähle in einem Deck, einer Sammlung oder der Kartensuche eine Karte aus. Sie erscheint dann hier.",
+        "deck-editor-only": "Das sieht nur, wer das Deck bearbeiten darf.",
+        "deck-owner-only": "Das sieht nur, wem das Deck gehört.",
         "deck-unreadable": "Versuche es gleich noch einmal. Deine Tabs bleiben offen.",
         "missing-area": "Diesen Bereich gibt es im Workspace noch nicht. Im klassischen Layout findest du ihn wie gewohnt.",
+        "no-active-deck": "Öffne ein Deck, dann zeigt dieser Tab, was dazu gehört.",
         "no-tabs": "Öffne einen Tab über das Plus, die Navigation oder die Suche.",
         "shortcut-help": "Tastaturkürzel zeigen",
         "unsaved-input": "Was du hier eingegeben hast, ist noch nicht gespeichert und geht sonst verloren: {{names}}"
@@ -53,8 +56,10 @@
         "blocks": "Bausteine",
         "classic-pages": "Im klassischen Layout",
         "commands": "Suchen und öffnen",
+        "deck-not-allowed": "Nicht für dich freigegeben: {{name}}",
         "deck-unreadable": "Das Deck lässt sich gerade nicht laden",
         "decks": "Decks",
+        "no-active-deck": "Kein aktives Deck",
         "no-card": "Keine Karte ausgewählt",
         "no-tabs": "Hier ist noch kein Tab offen",
         "open-block": "Tab öffnen",

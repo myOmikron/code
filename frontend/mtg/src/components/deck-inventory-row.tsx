@@ -48,10 +48,10 @@ export function DeckInventoryRow({ stack, collections, onReturn, onDelete, busy 
                 name={card?.name ?? ""}
                 image={card?.image_small ?? null}
                 finish={stack.finish}
-                className={"h-20 shrink-0 rounded-lg sm:h-24"}
+                className={"h-20 shrink-0 rounded-lg sm:h-24 @max-md:h-16"}
             />
 
-            <div className={"flex min-w-0 flex-1 flex-col gap-1"}>
+            <div className={"flex min-w-0 flex-1 flex-col gap-1 @max-md:basis-3/5"}>
                 <span className={"flex min-w-0 items-center gap-1.5"}>
                     <span className={"truncate font-medium text-zinc-950 dark:text-white"}>
                         {stack.quantity}× {card?.name ?? t("label.unknown-printing")}
@@ -80,7 +80,7 @@ export function DeckInventoryRow({ stack, collections, onReturn, onDelete, busy 
                 </div>
             </div>
 
-            <div className={"flex shrink-0 flex-wrap items-center gap-2"}>
+            <div className={"flex shrink-0 flex-wrap items-center gap-2 @max-md:shrink"}>
                 {homeless && collections.length > 0 && (
                     <Listbox
                         value={target}

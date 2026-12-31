@@ -1,6 +1,6 @@
 /** What is known about a deck beside its content; read again after every change of the deck */
 
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { Api } from "src/api/api";
 import { deckKey } from "src/workspace/deck/deck-key";
 import { deckQueryKey } from "src/workspace/deck/deck-store";
@@ -59,5 +59,37 @@ export function deckCollaboratorsQuery(ref: SubjectRef) {
     return queryOptions({
         queryKey: deckQueryKey(deckKey(ref), "collaborators"),
         queryFn: async () => (await Api.decks.collaborators.list(ref.id)).collaborators,
+    });
+}
+
+/**
+ * The Deck history of a deck, newest first and page by page, for its owner
+ *
+ * @param ref the deck
+ *
+ * @returns the query
+ */
+export function deckHistoryQuery(ref: SubjectRef) {
+    return infiniteQueryOptions({
+        queryKey: deckQueryKey(deckKey(ref), "history"),
+        queryFn: async ({ pageParam }) => Api.decks.history(ref.id, pageParam),
+        initialPageParam: null as string | null,
+        getNextPageParam: (page) => page.next_cursor ?? null,
+    });
+}
+
+/**
+ * A deck as it was right after one of its Deck changes, for its owner
+ *
+ * @param ref the deck
+ * @param change the Deck change
+ *
+ * @returns the query
+ */
+export function deckPointQuery(ref: SubjectRef, change: string) {
+    return queryOptions({
+        queryKey: deckQueryKey(deckKey(ref), "point", change),
+        queryFn: async () => Api.decks.point(ref.id, change),
+        retry: false,
     });
 }

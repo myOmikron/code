@@ -39,6 +39,8 @@ export type FacetBarsProps = {
     countLabel: (count: number) => string;
     /** The colour of a bar, when the bars mean something on their own */
     barColor?: (key: string) => string | undefined;
+    /** How many charts lie side by side, by default as the window allows */
+    columns?: string;
 };
 
 /** How tall a facet's plot is, in pixels */
@@ -58,14 +60,22 @@ const MIN_BAR = 2;
  *
  * @returns the grid of charts
  */
-export function FacetBars({ facets, layout = "columns", xLabel, xName, countLabel, barColor }: FacetBarsProps) {
+export function FacetBars({
+    facets,
+    layout = "columns",
+    xLabel,
+    xName,
+    countLabel,
+    barColor,
+    columns,
+}: FacetBarsProps) {
     const tallest = Math.max(1, ...facets.flatMap((facet) => facet.bars.map((bar) => bar.cards)));
 
     return (
         <div
             className={clsx(
                 "grid gap-x-4 gap-y-5",
-                layout === "rows" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-3",
+                columns ?? (layout === "rows" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-3"),
             )}
         >
             {facets.map((facet) => {
@@ -114,7 +124,7 @@ export function FacetBars({ facets, layout = "columns", xLabel, xName, countLabe
 /**
  * The properties for {@link FacetColumns} and {@link FacetRows}
  */
-type FacetPlotProps = Omit<FacetBarsProps, "facets" | "layout"> & {
+type FacetPlotProps = Omit<FacetBarsProps, "facets" | "layout" | "columns"> & {
     /** The facet to draw */
     facet: Facet;
     /** The highest count across all facets, which every bar is measured against */

@@ -38,8 +38,11 @@
     "description": {
         "advisor-no-deck": "Open a deck and the advisor reads it here.",
         "card-details-empty": "Pick a card in a deck, a collection or the card search. It then shows here.",
+        "deck-editor-only": "Only those who may edit the deck see this.",
+        "deck-owner-only": "Only the owner of the deck sees this.",
         "deck-unreadable": "Try again in a moment. Your Tabs stay open.",
         "missing-area": "This area is not in the Workspace yet. In the Classic layout you find it as usual.",
+        "no-active-deck": "Open a deck, and this Tab shows what belongs to it.",
         "no-tabs": "Open a Tab with the plus, the navigation or the search.",
         "shortcut-help": "Show the shortcuts",
         "unsaved-input": "What you entered here is not saved yet and would be lost: {{names}}"
@@ -53,8 +56,10 @@
         "blocks": "Building blocks",
         "classic-pages": "In the Classic layout",
         "commands": "Search and open",
+        "deck-not-allowed": "Not open to you: {{name}}",
         "deck-unreadable": "The deck cannot be loaded right now",
         "decks": "Decks",
+        "no-active-deck": "No active deck",
         "no-card": "No card selected",
         "no-tabs": "No Tab is open here",
         "open-block": "Open a Tab",

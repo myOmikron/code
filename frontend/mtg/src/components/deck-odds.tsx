@@ -12,7 +12,7 @@ import { formatChance } from "src/utils/format";
 import type { Translate } from "src/utils/translate";
 
 /** What the opening hand can be read as: its lands, or what it is made of */
-type HandView = "lands" | HandSplit;
+export type HandView = "lands" | HandSplit;
 
 /** The views in the order they are offered */
 const HAND_VIEWS: Array<HandView> = ["lands", ...HAND_SPLITS];
@@ -91,7 +91,7 @@ export function DeckOddsPanel({ deckId, odds, tags }: DeckOddsPanelProps) {
                             options={offered}
                             value={chosen}
                             onChange={setView}
-                            nameOf={(option) => viewName(t, option)}
+                            nameOf={(option) => handViewName(t, option)}
                         />
                     )}
                 </div>
@@ -222,7 +222,7 @@ export function DeckOddsPanel({ deckId, odds, tags }: DeckOddsPanelProps) {
  *
  * @returns its name
  */
-function viewName(t: Translate, view: HandView): string {
+export function handViewName(t: Translate, view: HandView): string {
     switch (view) {
         case "lands":
             return t("label.lands");

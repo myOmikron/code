@@ -136,7 +136,7 @@ export function DeckSplitChart({
  *
  * @returns its name
  */
-function splitName(t: Translate, split: DeckSplit): string {
+export function splitName(t: Translate, split: DeckSplit): string {
     switch (split) {
         case "all":
             return t("label.split-all");
@@ -163,7 +163,7 @@ function splitName(t: Translate, split: DeckSplit): string {
  *
  * @returns the facet, without its bars
  */
-function facetOf(
+export function facetOf(
     split: DeckSplit,
     key: string,
     index: number,

@@ -208,6 +208,15 @@ describe("areas the Workspace does not have", () => {
         expect(store.getState().cover).toBe("/decks/a/cards?view=list");
     });
 
+    it("stay where a page that was asked for redirects to another", () => {
+        const { store, connection, history } = start();
+        connection.openClassic("/decks/a");
+        history.replace("/decks/a/cards");
+        expect(store.getState().cover).toBe("/decks/a/cards");
+        history.push("/home");
+        expect(store.getState().cover).toBeNull();
+    });
+
     it("report every step to the Classic router, and nothing else", () => {
         const { store, connection, history } = start();
         const seen: Array<string> = [];

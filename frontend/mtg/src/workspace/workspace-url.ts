@@ -100,10 +100,14 @@ export function connectUrl(
         store.setCover(history.location.href);
     }
 
-    /** Follows a URL that names no Tab */
-    function follow() {
+    /**
+     * Follows a URL that names no Tab
+     *
+     * @param redirected whether it took the place of the one before
+     */
+    function follow(redirected = false) {
         const { href, pathname, state } = history.location;
-        const classic = state.classic === true || classicPath === pathname;
+        const classic = state.classic === true || classicPath === pathname || (redirected && classicPath !== null);
         if (classic && state.classic !== true) {
             history.replace(href, { ...state, classic: true });
             return;
@@ -150,7 +154,7 @@ export function connectUrl(
         const { href, state } = history.location;
         const { arrangement, cover } = store.getState();
         if (state.tab === undefined || suspended) {
-            follow();
+            follow(type === "REPLACE");
         } else {
             classicPath = null;
             const open = state.tab in arrangement.tabs;

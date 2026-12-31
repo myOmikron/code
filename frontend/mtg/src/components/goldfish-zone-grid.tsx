@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { MagnifyingGlassIcon } from "@heroicons/react/20/solid";
 import { AnimatePresence, motion } from "motion/react";
 import { Input, InputGroup, Text } from "components";
@@ -27,6 +28,8 @@ export type GoldfishZoneGridProps = {
     onOpenMenu: (card: GoldfishCard, at: MenuAt) => void;
     /** Told when the pointer comes to rest on a card, and when it leaves */
     onHover: (card: GoldfishCard | null) => void;
+    /** How many cards lie side by side, by default as the window allows */
+    columns?: string;
 };
 
 /**
@@ -46,6 +49,7 @@ export function GoldfishZoneGrid({
     hint,
     onOpenMenu,
     onHover,
+    columns = "grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7",
 }: GoldfishZoneGridProps) {
     const [t] = useTranslation("goldfish");
     const [filter, setFilter] = useState("");
@@ -74,7 +78,7 @@ export function GoldfishZoneGrid({
             {shown.length === 0 ? (
                 <div className={"py-6 text-center text-sm text-white/50"}>{t("description.empty-zone")}</div>
             ) : (
-                <ul className={"grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7"}>
+                <ul className={clsx("grid gap-3", columns)}>
                     <AnimatePresence mode={"popLayout"}>
                         {shown.map((card, index) => (
                             <motion.li

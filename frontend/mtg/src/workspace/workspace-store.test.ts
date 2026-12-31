@@ -165,6 +165,107 @@ describe("the Active deck", () => {
     });
 });
 
+describe("a following Tab with something running in it", () => {
+    const running = () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const id = store.open(statistics("a"));
+        store.hold(id);
+        return { store, id };
+    };
+
+    it("stays with its deck when the Active deck changes, until it is done", () => {
+        const { store, id } = running();
+        store.open(cards("b"));
+        expect(store.hrefOf(id)).toBe("/decks/a/statistics");
+        expect(store.isHeld(id)).toBe(true);
+        expect(store.getState().actives.deck).toEqual(deck("b"));
+        store.release(id);
+        expect(store.hrefOf(id)).toBe("/decks/b/statistics");
+        expect(store.isHeld(id)).toBe(false);
+    });
+
+    it("goes on following while nothing changes", () => {
+        const { store, id } = running();
+        store.open({ block: "home", subject: null, params: {}, tail: "" });
+        expect(store.follows(id)).toBe(true);
+        store.release(id);
+        store.open(cards("b"));
+        expect(store.hrefOf(id)).toBe("/decks/b/statistics");
+    });
+
+    it("stays bound afterwards where the user bound it", () => {
+        const { store, id } = running();
+        store.bind(id);
+        store.open(cards("b"));
+        store.release(id);
+        expect(store.hrefOf(id)).toBe("/decks/a/statistics");
+    });
+
+    it("does not make room for a link to another deck, that one gets a Tab of its own", () => {
+        const { store, id } = running();
+        expect(store.open(statistics("a"))).toBe(id);
+        const other = store.open(statistics("b"));
+        expect(other).not.toBe(id);
+        expect(store.hrefOf(id)).toBe("/decks/a/statistics");
+        expect(store.hrefOf(other)).toBe("/decks/b/statistics");
+    });
+
+    it("stays when going back to a point where it showed another deck", () => {
+        const { store, id } = running();
+        store.restore(id, "/decks/b/statistics");
+        expect(store.hrefOf(id)).toBe("/decks/a/statistics");
+        expect(focused(store)).toBe(id);
+    });
+
+    it("stays over a reload, also before it was shown again", () => {
+        const { store, id } = running();
+        store.flush();
+        const again = makeStore(written.at(-1));
+        again.open(cards("b"));
+        expect(again.hrefOf(id)).toBe("/decks/a/statistics");
+    });
+
+    it("follows at once when the user asks for it, and then holds on again", () => {
+        const { store, id } = running();
+        const b = store.open(cards("b"));
+        store.follow(id);
+        expect(store.hrefOf(id)).toBe("/decks/b/statistics");
+        store.open(cards("a"));
+        expect(store.hrefOf(id)).toBe("/decks/b/statistics");
+        store.focus(b);
+        expect(store.isHeld(id)).toBe(true);
+    });
+});
+
+describe("a deeper path of a following Tab", () => {
+    it("is left behind with the deck it belongs to, the search is kept", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const id = store.open({ ...statistics("a"), tail: "/point?view=list" });
+        store.open(cards("b"));
+        expect(store.hrefOf(id)).toBe("/decks/b/statistics?view=list");
+    });
+
+    it("comes along with a link and with going back", () => {
+        const store = makeStore();
+        const id = store.open({ ...statistics("a"), tail: "/one" });
+        store.open({ ...statistics("b"), tail: "/two" });
+        expect(store.hrefOf(id)).toBe("/decks/b/statistics/two");
+        store.restore(id, "/decks/a/statistics/one");
+        expect(store.hrefOf(id)).toBe("/decks/a/statistics/one");
+    });
+
+    it("is left behind when a bound Tab follows another deck again", () => {
+        const store = makeStore();
+        const id = store.open({ ...statistics("a"), tail: "/one" });
+        store.bind(id);
+        store.open(cards("b"));
+        store.follow(id);
+        expect(store.hrefOf(id)).toBe("/decks/b/statistics");
+    });
+});
+
 describe("the view of a Tab", () => {
     it("is copied to a duplicate and changes on its own from there", () => {
         const store = makeStore();

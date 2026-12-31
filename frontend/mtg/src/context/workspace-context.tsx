@@ -149,6 +149,24 @@ export function useUnsavedInput(unsaved: boolean): void {
 }
 
 /**
+ * Notes that something runs in a Tab that must not vanish from sight, e.g. a test game. A following
+ * Tab then stays with its deck when another one becomes active, and follows again once it is over.
+ *
+ * @param running whether something runs right now
+ *
+ * @returns whether the Tab stayed with its deck because of that
+ */
+export function useHoldSubject(running: boolean): boolean {
+    const { store } = useWorkspace();
+    const id = useTabId();
+    useEffect(() => {
+        if (running) store.hold(id);
+        else store.release(id);
+    }, [store, id, running]);
+    return useSyncExternalStore(store.subscribe, () => store.isHeld(id));
+}
+
+/**
  * Shortcuts that act only while their Tab is the active one
  *
  * @param shortcuts what each key does, see {@link useShortcuts}

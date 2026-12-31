@@ -40,6 +40,19 @@ describe("the building blocks", () => {
         expect(advisor.map((block) => block.subject?.binding)).toEqual(["following", "following", "following"]);
     });
 
+    it("read a deck's views out of its paths, with what follows them", () => {
+        const at = (href: string) => {
+            const place = resolveHref(BLOCKS, href);
+            return place && [place.block, place.subject?.area, place.tail];
+        };
+        expect(at("/decks/d1/statistics")).toEqual(["deck-statistics", "own", ""]);
+        expect(at("/collaborating/d1/statistics")).toEqual(["deck-statistics", "collaborating", ""]);
+        expect(at("/decks/d1/goldfish")).toEqual(["deck-goldfish", "own", ""]);
+        expect(at("/decks/d1/history")).toEqual(["deck-history", "own", ""]);
+        expect(at("/decks/d1/history/c7")).toEqual(["deck-history", "own", "/c7"]);
+        expect(at("/decks/d1/physical-deck")).toEqual(["deck-physical", "own", ""]);
+    });
+
     it("leave the areas that cover the Workspace to the Classic layout", () => {
         for (const href of ["/scan/live", "/game-utils/life-tracker", "/auth/login", "/profile/settings"]) {
             expect(resolveHref(BLOCKS, href)).toBeNull();

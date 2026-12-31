@@ -40,7 +40,7 @@ export type DeckResourceBalanceProps = {
  *
  * @returns the count with at most one decimal
  */
-function count(value: number): string {
+export function balanceCount(value: number): string {
     return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
@@ -154,7 +154,7 @@ export function DeckResourceBalance({ cards, deck, formatSize }: DeckResourceBal
                                 </TableCell>
                                 <TableCell className={"text-right tabular-nums max-sm:px-2"}>
                                     <BalanceCardCount
-                                        count={count(row.produced)}
+                                        count={balanceCount(row.produced)}
                                         cards={row.produced_cards ?? []}
                                         label={t("accessibility.balance-produced-cards", {
                                             resource: resourceLabel(row.resource),
@@ -163,7 +163,7 @@ export function DeckResourceBalance({ cards, deck, formatSize }: DeckResourceBal
                                 </TableCell>
                                 <TableCell className={"text-right tabular-nums max-sm:px-2"}>
                                     <BalanceCardCount
-                                        count={count(row.wanted)}
+                                        count={balanceCount(row.wanted)}
                                         cards={row.wanted_cards ?? []}
                                         label={t("accessibility.balance-wanted-cards", {
                                             resource: resourceLabel(row.resource),
@@ -171,7 +171,7 @@ export function DeckResourceBalance({ cards, deck, formatSize }: DeckResourceBal
                                     />
                                 </TableCell>
                                 <TableCell className={"text-right tabular-nums max-sm:px-2"}>
-                                    {row.gap > 0 ? `+${count(row.gap)}` : count(row.gap)}
+                                    {row.gap > 0 ? `+${balanceCount(row.gap)}` : balanceCount(row.gap)}
                                 </TableCell>
                             </TableRow>
                         ))}
@@ -185,7 +185,7 @@ export function DeckResourceBalance({ cards, deck, formatSize }: DeckResourceBal
 /**
  * The properties for {@link BalanceCardCount}
  */
-type BalanceCardCountProps = {
+export type BalanceCardCountProps = {
     /** The count as already formatted for display */
     count: string;
     /** The deck cards behind the count, by name */
@@ -203,7 +203,7 @@ type BalanceCardCountProps = {
  *
  * @returns the count, interactive when it has cards behind it
  */
-function BalanceCardCount({ count, cards, label }: BalanceCardCountProps) {
+export function BalanceCardCount({ count, cards, label }: BalanceCardCountProps) {
     if (cards.length === 0) return <>{count}</>;
 
     return (

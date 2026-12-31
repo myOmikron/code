@@ -55,6 +55,7 @@ const THEME = [
     "[--flexlayout-color-popup-border:var(--color-zinc-300)] dark:[--flexlayout-color-popup-border:var(--color-zinc-700)]",
     "[--flexlayout-font-size:0.8125rem] [--flexlayout-font-family:var(--font-sans)]",
     "[--flexlayout-splitter-size:1px] [--flexlayout-splitter-active-size:9px]",
+    String.raw`[@media_not_((hover:hover)_and_(pointer:fine))]:[&_.flexlayout\_\_tab\_toolbar]:pr-4!`,
 ].join(" ");
 
 const ICON = "size-4";

@@ -179,6 +179,10 @@
         "tab-deck-tags": "Tags",
         "tab-deck-cockpit": "Cockpit und Ziele",
         "tab-deck-combos": "Combos und Linien",
+        "tab-deck-goldfish": "Goldfish",
+        "tab-deck-history": "Deck-Verlauf",
+        "tab-deck-physical": "Physisches Deck",
+        "tab-deck-statistics": "Statistik",
         "tab-deck-suggestions": "Vorschläge",
         "tab-whats-new": "Neuigkeiten"
     },

@@ -8,7 +8,6 @@ import type { MenuAt } from "src/components/context-menu";
 import { DeckCardMenu } from "src/components/deck-card-menu";
 import { DeckCardPreview } from "src/components/deck-card-preview";
 import { useDeckLabels } from "src/components/deck-labels";
-import { DeckPhysicalDialog } from "src/components/deck-physical-dialog";
 import { DeckReplaceDialog } from "src/components/deck-replace-dialog";
 import { DeckRuleZeroDialog } from "src/components/deck-rule-zero-dialog";
 import { useDeckSourcingMenu } from "src/components/deck-sourcing-menu";
@@ -152,13 +151,7 @@ export function DeckCards({ open }: DeckCardsProps) {
     const inspected = entryOf(view.card);
     const leader = cards.find((entry) => entry.zone === "Commander") ?? null;
     const menuPrinting = usePrinting(menued?.printing ?? null, menued?.card) ?? null;
-    const quiet =
-        overlay === null &&
-        !helpOpen &&
-        printingOf === null &&
-        replacing === null &&
-        inspected === null &&
-        view.physical === undefined;
+    const quiet = overlay === null && !helpOpen && printingOf === null && replacing === null && inspected === null;
     const previewed = menued ?? (quiet ? (hovered ?? leader) : null);
 
     const go = (next: Partial<DeckTabView>) => setTail(deckTail({ ...view, ...next }));
@@ -166,6 +159,10 @@ export function DeckCards({ open }: DeckCardsProps) {
         const { grouping, zones: showing, ...layout } = { ...arrange, ...next };
         setSettings(layout);
         go({ ...layout, group: grouping === "type" ? undefined : grouping, zones: showing });
+    };
+    const openPhysical = () => {
+        physical.setOn?.(true);
+        openBlock("deck-physical");
     };
     const inspect = (card: DeckCardResponse) => {
         pickCard({ printing: card.printing, name: card.card?.name ?? null, entry: card.uuid });
@@ -295,6 +292,13 @@ export function DeckCards({ open }: DeckCardsProps) {
         if (menu !== null && menued === null) setMenu(null);
     }, [menu, menued]);
 
+    const leadsToPhysical = view.physical === true;
+    useEffect(() => {
+        if (!leadsToPhysical || !tabActive) return;
+        go({ physical: undefined });
+        if (physical.allowed) openPhysical();
+    }, [leadsToPhysical, tabActive]);
+
     return (
         <DeckTagWritableContext value={writable}>
             <DeckDeviationProvider lines={physical.lines} openMenu={sourcing && ((card, at) => setMenu({ card, at }))}>
@@ -306,7 +310,7 @@ export function DeckCards({ open }: DeckCardsProps) {
                             actions={actions}
                             physical={physical}
                             onEditRuleZero={() => setOverlay("rule-zero")}
-                            onOpenPhysical={() => go({ physical: true })}
+                            onOpenPhysical={openPhysical}
                         />
                         <DeckBar
                             ref={bar}
@@ -473,22 +477,6 @@ export function DeckCards({ open }: DeckCardsProps) {
                                 onSaved={refresh}
                             />
                         )}
-                        <DeckPhysicalDialog
-                            open={physical.allowed && view.physical === true}
-                            onClose={() => go({ physical: undefined })}
-                            deck={{ uuid: ref.id, name: deck.name }}
-                            cards={cards}
-                            owner={rights.owner}
-                            wording={{
-                                description: rights.owner
-                                    ? t("description.physical-deck-dialog")
-                                    : t("description.physical-deck-read-only"),
-                                offTheListHeading: t("heading.off-the-list"),
-                                offTheListDescription: t("description.off-the-list"),
-                            }}
-                            physical={physical}
-                            onChanged={refresh}
-                        />
                     </>
                 )}
             </DeckDeviationProvider>

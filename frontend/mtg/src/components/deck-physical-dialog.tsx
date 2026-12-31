@@ -95,37 +95,25 @@ export function DeckPhysicalDialog({
 }: DeckPhysicalDialogProps) {
     const [t] = useTranslation("collection");
     const [tg] = useTranslation();
-    const { values, deviation, sourcing, setOn, on } = physical;
+    const { setOn, on } = physical;
 
     useEffect(() => {
         if (open && !on) setOn?.(true);
     }, [open, on, setOn]);
-
-    const summary = useMemo(
-        () => shortEntries(cards, linesByEntry(deviation), sourcing?.candidates ?? []),
-        [cards, deviation, sourcing],
-    );
 
     return (
         <Dialog open={open} onClose={onClose} size={"3xl"}>
             <DialogTitle>{t("heading.physical-deck")}</DialogTitle>
             <DialogDescription>{wording.description}</DialogDescription>
             <DialogBody className={"flex flex-col gap-6"}>
-                {values != null && <PhysicalValues values={values} />}
-
-                {owner ? (
-                    sourcing === null ? null : (
-                        <OwnerSourcing
-                            deck={deck}
-                            sourcing={sourcing}
-                            summary={summary}
-                            wording={wording}
-                            onChanged={onChanged}
-                        />
-                    )
-                ) : (
-                    <EditorSourcing deviation={deviation} summary={summary} />
-                )}
+                <DeckPhysicalBody
+                    deck={deck}
+                    cards={cards}
+                    owner={owner}
+                    wording={wording}
+                    physical={physical}
+                    onChanged={onChanged}
+                />
             </DialogBody>
             <DialogActions>
                 <Button plain={true} onClick={onClose}>
@@ -133,6 +121,46 @@ export function DeckPhysicalDialog({
                 </Button>
             </DialogActions>
         </Dialog>
+    );
+}
+
+/** The properties for {@link DeckPhysicalBody} */
+export type DeckPhysicalBodyProps = Omit<DeckPhysicalDialogProps, "open" | "onClose" | "wording"> & {
+    /** The texts about the cards off the list */
+    wording: Omit<PhysicalDialogWording, "description">;
+};
+
+/**
+ * What {@link DeckPhysicalDialog} holds, without the dialog: the values, what is still to buy, the
+ * cards off the list, and the owner's deck-wide moves.
+ *
+ * @returns the sections
+ */
+export function DeckPhysicalBody({ deck, cards, owner, wording, physical, onChanged }: DeckPhysicalBodyProps) {
+    const { values, deviation, sourcing } = physical;
+    const summary = useMemo(
+        () => shortEntries(cards, linesByEntry(deviation), sourcing?.candidates ?? []),
+        [cards, deviation, sourcing],
+    );
+
+    return (
+        <>
+            {values != null && <PhysicalValues values={values} />}
+
+            {owner ? (
+                sourcing === null ? null : (
+                    <OwnerSourcing
+                        deck={deck}
+                        sourcing={sourcing}
+                        summary={summary}
+                        wording={wording}
+                        onChanged={onChanged}
+                    />
+                )
+            ) : (
+                <EditorSourcing deviation={deviation} summary={summary} />
+            )}
+        </>
     );
 }
 
@@ -220,8 +248,8 @@ type OwnerSourcingProps = {
     sourcing: DeckSourcingResponse;
     /** What the Physical deck is still short of */
     summary: ShortSummary<DeckCardResponse>;
-    /** The texts from the deck's own wording */
-    wording: PhysicalDialogWording;
+    /** The texts about the cards off the list */
+    wording: Omit<PhysicalDialogWording, "description">;
     /** Reads the deck again after a write, by default the page's loaders */
     onChanged?: () => Promise<void>;
 };
@@ -478,7 +506,7 @@ function MissingRow({ row }: MissingRowProps) {
                 compact={true}
                 className={"h-12 shrink-0 rounded"}
             />
-            <span className={"flex min-w-0 flex-1 flex-col gap-0.5"}>
+            <span className={"flex min-w-0 flex-1 flex-col gap-0.5 @max-md:basis-3/5"}>
                 <span className={"flex min-w-0 items-center gap-1.5"}>
                     <span className={"truncate font-medium text-zinc-950 dark:text-white"}>
                         {card?.name ?? t("label.unknown-printing")}
@@ -489,7 +517,7 @@ function MissingRow({ row }: MissingRowProps) {
                     {card != null && `${card.set_name} · ${card.collector_number}`}
                 </span>
             </span>
-            <span className={"flex shrink-0 flex-wrap items-center justify-end gap-1.5"}>
+            <span className={"flex shrink-0 flex-wrap items-center justify-end gap-1.5 @max-md:shrink"}>
                 <Badge color={"zinc"}>{t("label.in-deck-of", { filed: held, needed: wanted })}</Badge>
                 {available > 0 && <Badge color={"lime"}>{t("label.available", { count: available })}</Badge>}
                 {toBuy > 0 && (

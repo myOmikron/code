@@ -24,7 +24,7 @@ export type DeckTabView = {
     zone?: DeckZone;
     /** The Deck entry whose details are open */
     card?: string;
-    /** Whether the Physical deck dialog is open */
+    /** Whether the link leads on to the Physical deck, as `?physical=true` does in the Classic layout */
     physical?: true;
 };
 
