@@ -120,6 +120,14 @@ _Avoid_: directory, category
 The one Deck folder every Account has without making it, for decks that were put away. Cannot be renamed, moved or deleted, and holds decks but no Deck folders.
 _Avoid_: trash, archived decks
 
+**Global tag**:
+A tag an Account puts on a card, not on one copy of it: the card carries it in every deck and collection of that Account. The only kind of tag a collection shows.
+_Avoid_: card-wide tag, account tag, collection tag
+
+**Deck-only tag**:
+A tag that belongs to one deck and marks Deck entries there alone. It means nothing in other decks and in collections, and goes when the deck does.
+_Avoid_: local tag, deck tag
+
 **Deck change**:
 One step in a deck's Deck history: what the owner or an Editor did to its Deck entries or to its name, description, format, colors, bracket, rule-zero exceptions or size. Tags, folder, visibility, sharing and the Physical deck are not part of it. An import, a fill, a swap or a move between zones is one Deck change. Changes to the same Deck entry, or to the same field, made in quick succession become one Deck change, unless a Deck checkpoint names it. Creating the deck is its first Deck change; a deck that existed before Deck histories begins with its state at that time. Undo, redo and resetting to an earlier point are Deck changes of their own, so the Deck history only ever grows.
 _Avoid_: revision, edit, version
@@ -299,7 +307,7 @@ The deck the Workspace is about right now: the one of the last focused Tab that 
 _Avoid_: current deck, selected deck, open deck
 
 **Following Tab**:
-A Tab that always shows the Active deck, and changes with it. How every Tab of a deck starts, except the one with its cards.
+A Tab that always shows the Active deck, and changes with it. How every Tab of a deck starts, except the one with its cards. A Tab that is there for decks and collections alike, such as statistics or tags, shows whichever of the two was active last.
 _Avoid_: linked tab, synced tab
 
 **Bound Tab**:
