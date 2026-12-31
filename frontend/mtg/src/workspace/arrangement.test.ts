@@ -7,10 +7,12 @@ import {
     emptyArrangement,
     focusTab,
     groupsOf,
+    isShown,
     keepTab,
     moveTab,
     restoreInto,
     toggleEdge,
+    toggleMaximized,
 } from "src/workspace/arrangement";
 import type { Arrangement, Tab } from "src/workspace/arrangement";
 
@@ -191,5 +193,49 @@ describe("undo", () => {
         const after = closeTabs(before, ["home"]);
         const edited = { ...after, tabs: { ...after.tabs, a: { ...after.tabs.a, tail: "?q=x" } } };
         expect(restoreInto(edited, before, ["home"]).tabs.a.tail).toBe("?q=x");
+    });
+});
+
+describe("maximizing", () => {
+    it("covers the edges with a single group and gives them back untouched", () => {
+        const start = arranged();
+        const covered = toggleMaximized(start, "a");
+        expect(["a", "tree", "details"].map((id) => isShown(covered, id))).toEqual([true, false, false]);
+        expect(toggleMaximized(covered, "a")).toEqual(start);
+    });
+
+    it("works for an edge, which is opened for it", () => {
+        const covered = toggleMaximized(toggleEdge(arranged(), "left"), "tree");
+        expect(["a", "tree", "details"].map((id) => isShown(covered, id))).toEqual([false, true, false]);
+        expect(covered.focused).toBe("tree");
+        const back = toggleMaximized(covered, "tree");
+        expect(["a", "tree", "details"].every((id) => isShown(back, id))).toBe(true);
+    });
+
+    it("switches Tabs within the group, and ends for a Tab outside of it", () => {
+        const covered = toggleMaximized(arranged(), "a");
+        const other = focusTab(covered, "home");
+        expect([isShown(other, "home"), isShown(other, "tree")]).toEqual([true, false]);
+        const tree = focusTab(covered, "tree");
+        expect([isShown(tree, "a"), isShown(tree, "tree")]).toEqual([true, true]);
+    });
+
+    it("ends with its last Tab, not before", () => {
+        const covered = toggleMaximized(arranged(), "a");
+        const left = closeTabs(covered, ["a"]);
+        expect([left.focused, isShown(left, "tree")]).toEqual(["home", false]);
+        expect(isShown(closeTabs(left, ["home"]), "tree")).toBe(true);
+        expect(isShown(closeTabs(toggleMaximized(arranged(), "tree"), ["tree"]), "a")).toBe(true);
+    });
+
+    it("ends when an edge is asked for, which is open then", () => {
+        const result = toggleEdge(toggleMaximized(arranged(), "a"), "left");
+        expect([isShown(result, "tree"), isShown(result, "details")]).toEqual([true, true]);
+    });
+
+    it("is not brought back by undoing an earlier step", () => {
+        const before = toggleMaximized(arranged(), "a");
+        const now = closeTabs(toggleMaximized(before, "a"), ["home"]);
+        expect(isShown(restoreInto(now, before, ["home"]), "tree")).toBe(true);
     });
 });

@@ -16,6 +16,7 @@ import {
     restoreInto,
     settleFocus,
     toggleEdge,
+    toggleMaximized,
 } from "src/workspace/arrangement";
 import type { Arrangement, Container, Destination, Side, Tab } from "src/workspace/arrangement";
 import { hrefOf, resolveHref } from "src/workspace/places";
@@ -519,6 +520,16 @@ export class WorkspaceStore {
     }
 
     /**
+     * Lets the edge or group of a Tab fill the whole Workspace, or ends that. Working in a Tab
+     * outside of it ends it as well.
+     *
+     * @param id the Tab
+     */
+    toggleMaximized(id: string) {
+        this.commit({ arrangement: toggleMaximized(this.state.arrangement, id) });
+    }
+
+    /**
      * Collapses an edge or opens it again
      *
      * @param side the edge
@@ -907,9 +918,6 @@ export class WorkspaceStore {
         const subject = this.subjectOf(id);
         return Object.values(arrangement.tabs).some((tab) => {
             if (tab.block !== block || !isShown(arrangement, tab.id)) return false;
-            const at = this.containerOf(tab.id);
-            const { maximized } = arrangement;
-            if (maximized !== null && at !== null && "group" in at && at.group !== maximized) return false;
             const own = this.subjectOf(tab.id);
             return own === null || sameSubject(subject, own) || (subject === null && this.follows(tab.id));
         });

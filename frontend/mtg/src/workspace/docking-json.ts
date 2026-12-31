@@ -1,8 +1,8 @@
 /** Translates an arrangement into FlexLayout's JSON and back */
 
 import type { IGlobalAttributes, IJsonModel, IJsonRowNode, IJsonTabNode, IJsonTabSetNode } from "flexlayout-react";
-import { groupsOf, SIDES } from "src/workspace/arrangement";
-import type { Arrangement, Edge, Group, Side, Split, Tab } from "src/workspace/arrangement";
+import { groupsOf, sameContainer, SIDES } from "src/workspace/arrangement";
+import type { Arrangement, Container, Edge, Group, Side, Split, Tab } from "src/workspace/arrangement";
 
 /** How FlexLayout behaves in the Workspace: nothing floats, nothing is renamed, a hidden Tab stays mounted */
 const GLOBAL: IGlobalAttributes = {
@@ -12,7 +12,7 @@ const GLOBAL: IGlobalAttributes = {
     tabEnableRenderOnDemand: true,
     tabEnableScrollbars: false,
     tabSetEnableDeleteWhenEmpty: true,
-    tabSetEnableMaximize: true,
+    tabSetEnableMaximize: false,
     tabSetMinWidth: 160,
     tabSetMinHeight: 100,
     borderMinSize: 160,
@@ -20,8 +20,24 @@ const GLOBAL: IGlobalAttributes = {
     borderEnableAutoHide: false,
 };
 
+/** What the group standing in for a maximized edge is called, in front of the edge */
+const EDGE_GROUP = "edge:";
+
 /**
- * Writes an arrangement as FlexLayout's JSON
+ * The edge or group a Tab group of FlexLayout stands for
+ *
+ * @param id the id of its Tab group
+ *
+ * @returns the group, or the edge that is maximized
+ */
+export function containerOfTabSet(id: string): Container {
+    const side = SIDES.find((entry) => id === `${EDGE_GROUP}${entry}`);
+    return side === undefined ? { group: id } : { side };
+}
+
+/**
+ * Writes an arrangement as FlexLayout's JSON. FlexLayout can only maximize a group of the middle, so
+ * a maximized edge becomes one, and the edges are hidden meanwhile.
  *
  * @param arrangement the arrangement
  * @param nameOf what a Tab is called on its drag image and in the overflow menu
@@ -29,6 +45,8 @@ const GLOBAL: IGlobalAttributes = {
  * @returns the JSON for `Model.fromJson`
  */
 export function toDocking(arrangement: Arrangement, nameOf: (tab: Tab) => string): IJsonModel {
+    const { maximized } = arrangement;
+    const covering = maximized !== null && "side" in maximized ? maximized.side : null;
     const node = (id: string): IJsonTabNode => ({
         type: "tab",
         id,
@@ -41,7 +59,7 @@ export function toDocking(arrangement: Arrangement, nameOf: (tab: Tab) => string
         weight: entry.weight,
         selected: entry.selected === null ? -1 : entry.tabs.indexOf(entry.selected),
         active: entry.id === arrangement.recentGroup,
-        maximized: entry.id === arrangement.maximized,
+        maximized: maximized !== null && sameContainer(maximized, containerOfTabSet(entry.id)),
         children: entry.tabs.map(node),
     });
     const row = (split: Split): IJsonRowNode => ({
@@ -50,6 +68,12 @@ export function toDocking(arrangement: Arrangement, nameOf: (tab: Tab) => string
         weight: split.weight,
         children: split.children.map((child) => (child.kind === "group" ? group(child) : row(child))),
     });
+    const { middle } = arrangement;
+    const children = [...middle.children];
+    if (covering !== null) {
+        const { tabs, selected } = arrangement.edges[covering];
+        children.push({ kind: "group", id: `${EDGE_GROUP}${covering}`, weight: 1, tabs, selected });
+    }
     return {
         global: GLOBAL,
         borders: SIDES.map((side) => {
@@ -58,11 +82,12 @@ export function toDocking(arrangement: Arrangement, nameOf: (tab: Tab) => string
                 type: "border",
                 location: side,
                 size: edge.size,
-                selected: edge.selected === null ? -1 : edge.tabs.indexOf(edge.selected),
-                children: edge.tabs.map(node),
+                show: maximized === null,
+                selected: edge.selected === null || maximized !== null ? -1 : edge.tabs.indexOf(edge.selected),
+                children: side === covering ? [] : edge.tabs.map(node),
             };
         }),
-        layout: row(arrangement.middle),
+        layout: row({ ...middle, children }),
     };
 }
 
@@ -79,7 +104,7 @@ export function fromDocking(json: IJsonModel, previous: Arrangement): Arrangemen
         ((children ?? []) as Array<IJsonTabNode>).flatMap((child) => (child.id === undefined ? [] : [child.id]));
 
     const edges = { ...previous.edges };
-    for (const border of json.borders ?? []) {
+    for (const border of previous.maximized === null ? (json.borders ?? []) : []) {
         const side = SIDES.find((entry) => entry === border.location) as Side | undefined;
         if (side === undefined) continue;
         const before = previous.edges[side];
@@ -96,12 +121,10 @@ export function fromDocking(json: IJsonModel, previous: Arrangement): Arrangemen
     }
 
     let recentGroup: string | null = null;
-    let maximized: string | null = null;
     const readGroup = (entry: IJsonTabSetNode): Group => {
         const id = entry.id ?? "main";
         const tabs = idsOf(entry.children);
         if (entry.active === true) recentGroup = id;
-        if (entry.maximized === true) maximized = id;
         return {
             kind: "group",
             id,
@@ -118,7 +141,15 @@ export function fromDocking(json: IJsonModel, previous: Arrangement): Arrangemen
             child.type === "row" ? readSplit(child as IJsonRowNode) : readGroup(child as IJsonTabSetNode),
         ),
     });
-    const middle = readSplit(json.layout);
+    const outer = readSplit(json.layout);
+    const middle: Split = { ...outer, children: [] };
+    for (const child of outer.children) {
+        const container = child.kind === "group" ? containerOfTabSet(child.id) : null;
+        if (child.kind === "group" && container !== null && "side" in container) {
+            const { tabs, selected } = child;
+            edges[container.side] = { ...edges[container.side], tabs, selected, recent: selected };
+        } else middle.children.push(child);
+    }
     const groups = groupsOf({ ...previous, middle }).map((group) => group.id);
     const recent = previous.recentGroup;
     return {
@@ -126,6 +157,5 @@ export function fromDocking(json: IJsonModel, previous: Arrangement): Arrangemen
         edges,
         middle,
         recentGroup: recent !== null && groups.includes(recent) ? recent : (recentGroup ?? recent),
-        maximized,
     };
 }

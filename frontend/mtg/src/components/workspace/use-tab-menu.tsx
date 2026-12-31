@@ -4,6 +4,8 @@ import {
     ArrowRightIcon,
     ArrowTopRightOnSquareIcon,
     ArrowUpIcon,
+    ArrowsPointingInIcon,
+    ArrowsPointingOutIcon,
     BookmarkIcon,
     DocumentDuplicateIcon,
     LinkIcon,
@@ -15,7 +17,7 @@ import { useTranslation } from "react-i18next";
 import type { ContextMenuItem, ContextMenuSection } from "src/components/context-menu";
 import { useTabTitle } from "src/components/workspace/use-tab-title";
 import { useWorkspace, useWorkspaceState } from "src/context/workspace-context";
-import { middleGroup, tabsIn } from "src/workspace/arrangement";
+import { middleGroup, sameContainer, tabsIn } from "src/workspace/arrangement";
 import type { Side } from "src/workspace/arrangement";
 import { blockById } from "src/workspace/blocks";
 
@@ -47,6 +49,7 @@ export function useTabMenu(id: string | null): TabMenu {
     const block = blockById(tab.block);
     const binding = block?.subject?.binding;
     const siblings = at === null ? [] : tabsIn(arrangement, at).filter((other) => other !== tab.id);
+    const maximized = sameContainer(arrangement.maximized, at);
     const group = at !== null && "group" in at ? at.group : middleGroup(arrangement).id;
     const classic = store.hrefOf(tab.id) ?? block?.classic ?? null;
 
@@ -101,6 +104,12 @@ export function useTabMenu(id: string | null): TabMenu {
     ];
 
     const move: Array<ContextMenuItem> = [
+        {
+            key: "maximize",
+            label: maximized ? t("button.restore-group") : t("button.maximize-group"),
+            icon: maximized ? <ArrowsPointingInIcon /> : <ArrowsPointingOutIcon />,
+            onSelect: () => store.toggleMaximized(tab.id),
+        },
         ...dock("left", t("button.move-left"), <ArrowLeftIcon />),
         ...dock("right", t("button.move-right"), <ArrowRightIcon />),
         ...dock("bottom", t("button.move-bottom"), <ArrowDownIcon />),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addTab, emptyArrangement, groupsOf } from "src/workspace/arrangement";
+import { addTab, emptyArrangement, groupsOf, toggleMaximized } from "src/workspace/arrangement";
 import { firstArrangement, parseWorkspace, storageKey } from "src/workspace/saved-workspace";
 import type { SavedWorkspace } from "src/workspace/saved-workspace";
 
@@ -51,6 +51,20 @@ describe("the stored Workspace", () => {
     it("comes back as it was", () => {
         expect(parseWorkspace(JSON.stringify(saved()), BLOCKS)).toEqual(saved());
     });
+
+    it.each(["home", "tree"])("comes back with the group of %s maximized", (id) => {
+        const old = { ...saved(), arrangement: toggleMaximized(saved().arrangement, id) };
+        expect(parseWorkspace(JSON.stringify(old), BLOCKS)).toEqual(old);
+    });
+
+    it.each([{ side: "top" }, { side: "right" }, { group: "ghost" }, "main"])(
+        "drops a maximized group that is not there: %j",
+        (maximized) => {
+            const old = saved();
+            const raw = JSON.stringify({ ...old, arrangement: { ...old.arrangement, maximized } });
+            expect(parseWorkspace(raw, BLOCKS)?.arrangement.maximized).toBeNull();
+        },
+    );
 
     it("is dropped when it cannot be read", () => {
         const broken = saved() as unknown as { arrangement: { edges: unknown } };

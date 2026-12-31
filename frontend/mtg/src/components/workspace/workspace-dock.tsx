@@ -20,9 +20,10 @@ import { useAddMenu } from "src/components/workspace/use-add-menu";
 import { useTabMenu } from "src/components/workspace/use-tab-menu";
 import { useTitleOf } from "src/components/workspace/use-tab-title";
 import { useWorkspace, useWorkspaceState } from "src/context/workspace-context";
-import { SIDES } from "src/workspace/arrangement";
+import { sameContainer, SIDES } from "src/workspace/arrangement";
 import type { Container } from "src/workspace/arrangement";
 import { DockModel } from "src/workspace/dock-model";
+import { containerOfTabSet } from "src/workspace/docking-json";
 
 /** The docking library's colours and sizes in the app's own, which follow light and dark */
 const THEME = [
@@ -62,8 +63,6 @@ const ICON = "size-4";
 
 const ICONS: IIcons = {
     close: <XMarkIcon className={ICON} />,
-    maximize: <ArrowsPointingOutIcon className={ICON} />,
-    restore: <ArrowsPointingInIcon className={ICON} />,
     more: <EllipsisHorizontalIcon className={ICON} />,
 };
 
@@ -78,7 +77,7 @@ const BUTTON =
  * @returns the edge or group, `null` for any other node
  */
 function containerFor(node: Node): Container | null {
-    if (node instanceof TabSetNode) return { group: node.getId() };
+    if (node instanceof TabSetNode) return containerOfTabSet(node.getId());
     if (!(node instanceof BorderNode)) return null;
     const side = SIDES.find((entry) => entry === node.getLocation().getName());
     return side === undefined ? null : { side };
@@ -102,8 +101,6 @@ export function WorkspaceDock() {
 
     const labels: Record<string, string> = {
         [I18nLabel.Close_Tab]: t("button.close-tab"),
-        [I18nLabel.Maximize]: t("button.maximize-group"),
-        [I18nLabel.Restore]: t("button.restore-group"),
         [I18nLabel.Overflow_Menu_Tooltip]: t("button.more-tabs"),
         [I18nLabel.Error_rendering_component]: t("error.tab-failed"),
     };
@@ -140,7 +137,8 @@ export function WorkspaceDock() {
     /**
      * Makes a Tab the active one when its button or the strip beside it is clicked, also where it
      * was on show already, which is no change to the docking library. After a click with the mouse
-     * the button lets go of the keyboard, so that the Tab's shortcuts work right away.
+     * the button lets go of the keyboard, so that the Tab's shortcuts work right away. A double
+     * click beside the Tabs maximizes their group or ends that.
      *
      * @param event the click
      */
@@ -150,7 +148,12 @@ export function WorkspaceDock() {
         const strip = target.closest(".flexlayout__tabset_tabbar_outer");
         const tab = target.closest("[role=tab]") ?? strip?.querySelector("[role=tab][aria-selected=true]");
         const shown = strip === null ? undefined : tab?.querySelector<HTMLElement>("[data-tab-label]");
-        if (shown?.dataset.tabLabel !== undefined) store.focus(shown.dataset.tabLabel);
+        if (shown?.dataset.tabLabel !== undefined) {
+            store.focus(shown.dataset.tabLabel);
+            if (event.detail === 2 && target.closest("[role=tab]") === null) {
+                store.toggleMaximized(shown.dataset.tabLabel);
+            }
+        }
         const button = document.activeElement;
         if (event.detail > 0 && button instanceof HTMLElement && button.role === "tab") button.blur();
     }
@@ -203,6 +206,8 @@ export function WorkspaceDock() {
                         </button>,
                     );
                     if (selected === undefined) return;
+                    const maximized = sameContainer(arrangement.maximized, container);
+                    const sizing = maximized ? t("button.restore-group") : t("button.maximize-group");
                     buttons.push(
                         <button
                             key={"menu"}
@@ -215,6 +220,20 @@ export function WorkspaceDock() {
                             onClick={(event) => touching.openAt(selected, below(event))}
                         >
                             <EllipsisVerticalIcon className={ICON} />
+                        </button>,
+                        <button
+                            key={"maximize"}
+                            type={"button"}
+                            className={BUTTON}
+                            title={sizing}
+                            aria-label={sizing}
+                            onClick={() => store.toggleMaximized(selected)}
+                        >
+                            {maximized ? (
+                                <ArrowsPointingInIcon className={ICON} />
+                            ) : (
+                                <ArrowsPointingOutIcon className={ICON} />
+                            )}
                         </button>,
                     );
                 }}

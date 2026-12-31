@@ -72,8 +72,8 @@ export type Arrangement = {
     middle: Split;
     /** The group of the middle that was used last */
     recentGroup: string | null;
-    /** The group that covers the others, if any */
-    maximized: string | null;
+    /** The edge or group that fills the whole Workspace, if any; everything else keeps its place behind it */
+    maximized: Container | null;
     /** The Tab the user works in: the active Tab */
     focused: string | null;
 };
@@ -154,6 +154,32 @@ export function tabsIn(arrangement: Arrangement, container: Container): Array<st
 }
 
 /**
+ * The Tab an edge or group has in front
+ *
+ * @param arrangement the arrangement
+ * @param container the edge or group
+ *
+ * @returns the Tab, `null` for a collapsed edge, an empty group and one that is not there
+ */
+export function selectedIn(arrangement: Arrangement, container: Container): string | null {
+    if ("side" in container) return arrangement.edges[container.side].selected;
+    return groupsOf(arrangement).find((group) => group.id === container.group)?.selected ?? null;
+}
+
+/**
+ * Whether two places are the same edge or group
+ *
+ * @param a the one
+ * @param b the other
+ *
+ * @returns whether they are
+ */
+export function sameContainer(a: Container | null, b: Container | null): boolean {
+    if (a === null || b === null) return a === b;
+    return "side" in a ? "side" in b && a.side === b.side : "group" in b && a.group === b.group;
+}
+
+/**
  * The group new Tabs of the middle go to
  *
  * @param arrangement the arrangement
@@ -179,7 +205,7 @@ function existing(arrangement: Arrangement, at: Container | "middle"): Container
 }
 
 /**
- * Whether a Tab is on show, i.e. neither behind another one nor on a collapsed edge
+ * Whether a Tab is on show, i.e. neither behind another one or a maximized group nor on a collapsed edge
  *
  * @param arrangement the arrangement
  * @param id the Tab
@@ -187,6 +213,7 @@ function existing(arrangement: Arrangement, at: Container | "middle"): Container
  * @returns whether it can be seen
  */
 export function isShown(arrangement: Arrangement, id: string): boolean {
+    if (arrangement.maximized !== null) return selectedIn(arrangement, arrangement.maximized) === id;
     return (
         SIDES.some((side) => arrangement.edges[side].selected === id) ||
         groupsOf(arrangement).some((group) => group.selected === id)
@@ -279,11 +306,11 @@ function tidy(arrangement: Arrangement): Arrangement {
             ? arrangement
             : { ...arrangement, middle: { ...arrangement.middle, children: kept } };
     const groups = groupsOf(tidied);
-    const has = (id: string | null) => groups.some((group) => group.id === id && group.tabs.length > 0);
+    const { maximized } = tidied;
     return {
         ...tidied,
         recentGroup: groups.some((group) => group.id === tidied.recentGroup) ? tidied.recentGroup : groups[0].id,
-        maximized: has(tidied.maximized) ? tidied.maximized : null,
+        maximized: maximized !== null && selectedIn(tidied, maximized) !== null ? maximized : null,
     };
 }
 
@@ -309,6 +336,7 @@ function isEmptyMain(arrangement: Arrangement): boolean {
 export function settleFocus(arrangement: Arrangement): Arrangement {
     if (arrangement.focused !== null && isShown(arrangement, arrangement.focused)) return arrangement;
     const focused =
+        (arrangement.maximized === null ? null : selectedIn(arrangement, arrangement.maximized)) ??
         middleGroup(arrangement).selected ??
         SIDES.map((side) => arrangement.edges[side].selected).find((id) => id !== null) ??
         null;
@@ -333,10 +361,7 @@ function takeOut(arrangement: Arrangement, ids: Array<string>): Arrangement {
         const tabs = tabsIn(result, container);
         const left = tabs.filter((id) => !ids.includes(id));
         if (left.length === tabs.length) continue;
-        const selected =
-            "side" in container
-                ? result.edges[container.side].selected
-                : (groupsOf(result).find((group) => group.id === container.group)?.selected ?? null);
+        const selected = selectedIn(result, container);
         const next =
             selected === null || left.includes(selected)
                 ? selected
@@ -352,7 +377,8 @@ function takeOut(arrangement: Arrangement, ids: Array<string>): Arrangement {
 }
 
 /**
- * Shows a Tab and works in it, opening its edge where that is collapsed
+ * Shows a Tab and works in it, opening its edge where that is collapsed and ending what is
+ * maximized where the Tab lies elsewhere
  *
  * @param arrangement the arrangement
  * @param id the Tab
@@ -362,12 +388,15 @@ function takeOut(arrangement: Arrangement, ids: Array<string>): Arrangement {
 export function focusTab(arrangement: Arrangement, id: string): Arrangement {
     const container = containerOf(arrangement, id);
     if (container === null) return arrangement;
-    let result = isShown(arrangement, id)
-        ? arrangement
-        : withTabs(arrangement, container, tabsIn(arrangement, container), id);
-    if ("group" in container) {
-        if (result.recentGroup !== container.group) result = { ...result, recentGroup: container.group };
-        if (result.maximized !== null && result.maximized !== container.group) result = { ...result, maximized: null };
+    let result =
+        selectedIn(arrangement, container) === id
+            ? arrangement
+            : withTabs(arrangement, container, tabsIn(arrangement, container), id);
+    if ("group" in container && result.recentGroup !== container.group) {
+        result = { ...result, recentGroup: container.group };
+    }
+    if (result.maximized !== null && !sameContainer(result.maximized, container)) {
+        result = { ...result, maximized: null };
     }
     return result.focused === id ? result : { ...result, focused: id };
 }
@@ -458,11 +487,7 @@ export function moveTab(arrangement: Arrangement, id: string, to: Destination, n
     const kept = keepTab(arrangement, id);
     if ("side" in to || to.split === undefined) {
         const target = existing(arrangement, to);
-        const same =
-            "side" in target
-                ? "side" in from && from.side === target.side
-                : "group" in from && from.group === target.group;
-        if (same) return focusTab(kept, id);
+        if (sameContainer(from, target)) return focusTab(kept, id);
         const out = takeOut(kept, [id]);
         return focusTab(tidy(withTabs(out, target, [...tabsIn(out, target), id], id)), id);
     }
@@ -506,7 +531,23 @@ export function duplicateTab(arrangement: Arrangement, id: string, newId: string
 }
 
 /**
- * Collapses an edge, or opens it with the Tab shown last
+ * Lets the edge or group of a Tab fill the whole Workspace, or ends that. Nothing else changes, so
+ * that everything lies where it did afterwards.
+ *
+ * @param arrangement the arrangement
+ * @param id the Tab
+ *
+ * @returns the arrangement, working in the Tab; the same one for a Tab that is not open
+ */
+export function toggleMaximized(arrangement: Arrangement, id: string): Arrangement {
+    const container = containerOf(arrangement, id);
+    if (container === null) return arrangement;
+    const maximized = sameContainer(arrangement.maximized, container) ? null : container;
+    return { ...focusTab(arrangement, id), maximized };
+}
+
+/**
+ * Collapses an edge, or opens it with the Tab shown last; an edge behind something maximized shows again
  *
  * @param arrangement the arrangement
  * @param side the edge
@@ -515,6 +556,10 @@ export function duplicateTab(arrangement: Arrangement, id: string, newId: string
  */
 export function toggleEdge(arrangement: Arrangement, side: Side): Arrangement {
     const edge = arrangement.edges[side];
+    if (arrangement.maximized !== null) {
+        const uncovered = { ...arrangement, maximized: null };
+        return edge.selected === null ? toggleEdge(uncovered, side) : uncovered;
+    }
     const selected = edge.selected === null ? (edge.recent ?? edge.tabs[0] ?? null) : null;
     if (selected === edge.selected) return arrangement;
     return settleFocus(withTabs(arrangement, { side }, edge.tabs, selected));
@@ -538,18 +583,14 @@ export function restoreInto(current: Arrangement, before: Arrangement, closed: A
     const tabs: Record<string, Tab> = {};
     for (const id of Object.keys(before.tabs)) if (!lost.includes(id)) tabs[id] = current.tabs[id] ?? before.tabs[id];
 
-    let result: Arrangement = { ...takeOut(before, lost), tabs };
+    let result: Arrangement = { ...takeOut(before, lost), tabs, maximized: current.maximized };
     for (const id of opened) {
         const lay = containerOf(current, id)!;
         const there =
             "side" in lay || groupsOf(result).some((group) => group.id === lay.group)
                 ? lay
                 : { group: middleGroup(result).id };
-        const shown =
-            "side" in there
-                ? result.edges[there.side].selected
-                : (groupsOf(result).find((group) => group.id === there.group)?.selected ?? null);
-        result = withTabs(result, there, [...tabsIn(result, there), id], shown);
+        result = withTabs(result, there, [...tabsIn(result, there), id], selectedIn(result, there));
         result = { ...result, tabs: { ...result.tabs, [id]: current.tabs[id] } };
     }
     const edges = { ...result.edges };
