@@ -10,7 +10,7 @@ import { Actions, BorderNode, I18nLabel, Layout, TabNode, TabSetNode } from "fle
 import type { Action, IIcons, Model, Node } from "flexlayout-react";
 import "flexlayout-react/style/light.css";
 import { EmptyState } from "components";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ContextMenu, useContextMenu } from "src/components/context-menu";
@@ -18,12 +18,14 @@ import { TabFrame } from "src/components/workspace/tab-frame";
 import { TabLabel } from "src/components/workspace/tab-label";
 import { useAddMenu } from "src/components/workspace/use-add-menu";
 import { useTabMenu } from "src/components/workspace/use-tab-menu";
+import { usePlacesMenu } from "src/components/workspace/use-places-menu";
 import { useTitleOf } from "src/components/workspace/use-tab-title";
 import { useWorkspace, useWorkspaceState } from "src/context/workspace-context";
 import { sameContainer, SIDES } from "src/workspace/arrangement";
 import type { Container } from "src/workspace/arrangement";
 import { DockModel } from "src/workspace/dock-model";
 import { containerOfTabSet } from "src/workspace/docking-json";
+import { connectTouchDrag } from "src/workspace/touch-drag";
 
 /** The docking library's colours and sizes in the app's own, which follow light and dark */
 const THEME = [
@@ -56,6 +58,7 @@ const THEME = [
     "[--flexlayout-color-popup-border:var(--color-zinc-300)] dark:[--flexlayout-color-popup-border:var(--color-zinc-700)]",
     "[--flexlayout-font-size:0.8125rem] [--flexlayout-font-family:var(--font-sans)]",
     "[--flexlayout-splitter-size:1px] [--flexlayout-splitter-active-size:9px]",
+    String.raw`[&_[role=tab]]:select-none [&_[role=tab]]:[-webkit-touch-callout:none]`,
     String.raw`[@media_not_((hover:hover)_and_(pointer:fine))]:[&_.flexlayout\_\_tab\_toolbar]:pr-4!`,
 ].join(" ");
 
@@ -97,7 +100,26 @@ export function WorkspaceDock() {
     const adding = useContextMenu<Container>();
     const addMenu = useAddMenu(adding.open?.item ?? null);
     const touching = useContextMenu<string>();
-    const tabMenu = useTabMenu(touching.open?.item ?? null);
+    const placing = useContextMenu<string>();
+    const places = usePlacesMenu(placing.open?.item ?? null);
+    const tabMenu = useTabMenu(touching.open?.item ?? null, (id) =>
+        placing.openAt(id, touching.open?.at ?? { x: 0, y: 0 }),
+    );
+    const area = useRef<HTMLDivElement>(null);
+    const { openAt } = touching;
+
+    useEffect(() => {
+        const element = area.current;
+        if (element === null) return;
+        return connectTouchDrag(element, {
+            layout: () => element.querySelector<HTMLElement>(".flexlayout__layout"),
+            tabAt: (target) => (target.closest("button") === null ? target.closest<HTMLElement>("[role=tab]") : null),
+            onHold: (tab, at) => {
+                const id = tab.querySelector<HTMLElement>("[data-tab-label]")?.dataset.tabLabel;
+                if (id !== undefined) openAt(id, at);
+            },
+        });
+    }, [openAt]);
 
     const labels: Record<string, string> = {
         [I18nLabel.Close_Tab]: t("button.close-tab"),
@@ -159,7 +181,7 @@ export function WorkspaceDock() {
     }
 
     return (
-        <div className={`relative min-w-0 flex-1 ${THEME}`} onClick={focusStrip}>
+        <div ref={area} className={`relative min-w-0 flex-1 ${THEME}`} onClick={focusStrip}>
             <Layout
                 model={dock.modelFor(arrangement, titleOf)}
                 factory={(node) => <TabFrame key={node.getId()} id={node.getId()} />}
@@ -258,6 +280,12 @@ export function WorkspaceDock() {
                 at={touching.open?.at ?? null}
                 sections={tabMenu.sections}
                 onClose={touching.close}
+            />
+            <ContextMenu
+                title={t("heading.more-places")}
+                at={placing.open?.at ?? null}
+                sections={places}
+                onClose={placing.close}
             />
         </div>
     );

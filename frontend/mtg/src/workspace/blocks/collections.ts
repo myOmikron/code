@@ -13,6 +13,6 @@ export default defineBlock({
     path: "/collections",
     dock: "left",
     start: "left",
-    navigation: { order: 30 },
+    navigation: { order: 30, bar: true },
     browses: true,
 });

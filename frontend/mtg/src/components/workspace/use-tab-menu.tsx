@@ -8,6 +8,7 @@ import {
     ArrowsPointingOutIcon,
     BookmarkIcon,
     DocumentDuplicateIcon,
+    EllipsisHorizontalIcon,
     LinkIcon,
     LinkSlashIcon,
     XCircleIcon,
@@ -33,10 +34,11 @@ export type TabMenu = {
  * What the menu of a Tab offers
  *
  * @param id the Tab, `null` while no menu is open
+ * @param onPlaces opens the menu with the places that do not fit in here
  *
  * @returns the menu
  */
-export function useTabMenu(id: string | null): TabMenu {
+export function useTabMenu(id: string | null, onPlaces?: (id: string) => void): TabMenu {
     const [t] = useTranslation("workspace");
     const { store, url } = useWorkspace();
     const tab = useWorkspaceState((state) => (id === null ? undefined : state.arrangement.tabs[id]));
@@ -103,6 +105,37 @@ export function useTabMenu(id: string | null): TabMenu {
               ]),
     ];
 
+    const onPhone: Array<ContextMenuItem> =
+        side === null
+            ? [
+                  {
+                      key: "fill-screen",
+                      label: maximized ? t("button.show-bars") : t("button.fill-screen"),
+                      icon: maximized ? <ArrowsPointingInIcon /> : <ArrowsPointingOutIcon />,
+                      onSelect: () => store.toggleMaximized(tab.id),
+                  },
+                  {
+                      key: "sheet",
+                      label: t("button.to-sheet"),
+                      icon: <ArrowDownIcon />,
+                      onSelect: () => store.move(tab.id, { side: "bottom" }),
+                  },
+              ]
+            : [
+                  {
+                      key: "sheet-height",
+                      label: maximized ? t("button.sheet-half") : t("button.sheet-full"),
+                      icon: maximized ? <ArrowsPointingInIcon /> : <ArrowsPointingOutIcon />,
+                      onSelect: () => store.toggleMaximized(tab.id),
+                  },
+                  {
+                      key: "full-view",
+                      label: t("button.to-full-view"),
+                      icon: <ArrowUpIcon />,
+                      onSelect: () => store.move(tab.id, { group }),
+                  },
+              ];
+
     const move: Array<ContextMenuItem> = [
         {
             key: "maximize",
@@ -137,6 +170,16 @@ export function useTabMenu(id: string | null): TabMenu {
             disabled: side === null && siblings.length === 0,
             onSelect: () => store.move(tab.id, { group, split: "bottom" }),
         },
+        ...(onPlaces === undefined
+            ? []
+            : [
+                  {
+                      key: "places",
+                      label: t("button.more-places"),
+                      icon: <EllipsisHorizontalIcon />,
+                      onSelect: () => onPlaces(tab.id),
+                  },
+              ]),
     ];
 
     const close: Array<ContextMenuItem> = [
@@ -159,7 +202,7 @@ export function useTabMenu(id: string | null): TabMenu {
         title,
         sections: [
             { key: "view", items: view },
-            { key: "move", items: move },
+            { key: "move", items: store.phone ? onPhone : move },
             { key: "close", items: close },
         ],
     };

@@ -15,12 +15,10 @@ import {
 import { Avatar, Dropdown, DropdownButton, DropdownItem, DropdownLabel, DropdownMenu } from "components";
 import { useTranslation } from "react-i18next";
 import { Role } from "src/api/generated";
-import { UnreadDot } from "src/components/unread-dot";
 import { NavEntry } from "src/components/workspace/nav-entry";
+import { useNavBadges } from "src/components/workspace/use-nav-badges";
 import { useNavWidth } from "src/components/workspace/use-nav-width";
 import { useWorkspace, useWorkspaceState } from "src/context/workspace-context";
-import { useUnreadReleaseNotes } from "src/utils/use-release-notes";
-import { useWatchListAlarms } from "src/utils/use-watch-list-alarms";
 import { BLOCKS } from "src/workspace/blocks";
 import type { BuildingBlock } from "src/workspace/building-block";
 
@@ -51,31 +49,10 @@ export function WorkspaceNav({ onSearch, onHelp, onReport }: WorkspaceNavProps) 
     const tabs = useWorkspaceState((state) => state.arrangement.tabs);
     const focused = useWorkspaceState((state) => state.arrangement.focused);
     const canUndo = useWorkspaceState((state) => state.canUndo);
-    const cover = useWorkspaceState((state) => state.cover);
     const { width, labelled, handle } = useNavWidth();
-    const alarms = useWatchListAlarms(true, cover ?? "/");
-    const unread = useUnreadReleaseNotes();
+    const badges = useNavBadges();
 
     const openBlocks = new Set(Object.values(tabs).map((tab) => tab.block));
-    const badges: Record<string, { shown: boolean; badge: () => React.ReactNode } | undefined> = {
-        "watch-lists": {
-            shown: alarms > 0,
-            badge: () => (
-                <span
-                    className={
-                        "min-w-4 rounded-full bg-amber-500 px-1 text-center text-[0.625rem]/4 font-medium text-amber-950"
-                    }
-                >
-                    {alarms}
-                </span>
-            ),
-        },
-        "whats-new": {
-            shown: unread,
-            badge: () => <UnreadDot label={t("accessibility.unread-release-notes")} />,
-        },
-    };
-
     const entry = (block: BuildingBlock) => (
         <NavEntry
             key={block.id}
@@ -84,7 +61,7 @@ export function WorkspaceNav({ onSearch, onHelp, onReport }: WorkspaceNavProps) 
             labelled={labelled}
             open={openBlocks.has(block.id)}
             current={focused !== null && tabs[focused].block === block.id}
-            badge={badges[block.id]?.shown === true ? badges[block.id]?.badge() : undefined}
+            badge={badges[block.id]}
             onClick={() => store.openBlock(block.id)}
         />
     );

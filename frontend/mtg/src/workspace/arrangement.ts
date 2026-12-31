@@ -81,8 +81,14 @@ export type Arrangement = {
 /** What holds a Tab */
 export type Container = { side: Side } | { group: string };
 
-/** Where a Tab can go: an edge, a group, or a new group beside or below one */
-export type Destination = { side: Side } | { group: string; split?: "right" | "bottom" };
+/** On which side of something a new group opens */
+export type SplitSide = "left" | "right" | "top" | "bottom";
+
+/**
+ * Where a Tab can go: an edge, a group, a new group on one side of a group, or a new group on one
+ * side of the whole middle
+ */
+export type Destination = { side: Side } | { group: string; split?: SplitSide } | { outer: SplitSide };
 
 /** The width or height an edge opens with at first, in pixels */
 const EDGE_SIZES: Record<Side, number> = { left: 280, right: 320, bottom: 260 };
@@ -485,33 +491,91 @@ export function moveTab(arrangement: Arrangement, id: string, to: Destination, n
     const from = containerOf(arrangement, id);
     if (from === null) return arrangement;
     const kept = keepTab(arrangement, id);
-    if ("side" in to || to.split === undefined) {
+    if ("side" in to || ("group" in to && to.split === undefined)) {
         const target = existing(arrangement, to);
         if (sameContainer(from, target)) return focusTab(kept, id);
         const out = takeOut(kept, [id]);
         return focusTab(tidy(withTabs(out, target, [...tabsIn(out, target), id], id)), id);
     }
 
+    const created: Group = { kind: "group", id: newId, weight: FULL_WEIGHT, tabs: [id], selected: id };
+    if ("outer" in to) {
+        const groups = groupsOf(arrangement);
+        if (groups.length === 1 && groups[0].tabs.length === 1 && groups[0].tabs[0] === id) return arrangement;
+        const out = takeOut(kept, [id]);
+        return focusTab(tidy({ ...out, middle: besideAll(out.middle, created, to.outer) }), id);
+    }
+
     const target = groupsOf(arrangement).find((group) => group.id === to.group);
     if (target === undefined || (target.tabs.length === 1 && target.tabs[0] === id)) return arrangement;
-    const beside = to.split === "right";
-    const created: Group = { kind: "group", id: newId, weight: 0, tabs: [id], selected: id };
+    const beside = to.split === "left" || to.split === "right";
+    const first = to.split === "left" || to.split === "top";
     const walk = (split: Split, sideBySide: boolean): Split => ({
         ...split,
         children: split.children.flatMap((child): Array<Group | Split> => {
             if (child.kind === "split") return [walk(child, !sideBySide)];
             if (child.id !== target.id) return [child];
             const half = child.weight / 2;
-            const parts = [
-                { ...child, weight: half },
-                { ...created, weight: half },
-            ];
+            const old = { ...child, weight: half };
+            const added = { ...created, weight: half };
+            const parts = first ? [added, old] : [old, added];
             if (beside === sideBySide) return parts;
             return [{ kind: "split", id: `${newId}-split`, weight: child.weight, children: parts }];
         }),
     });
     const out = takeOut(kept, [id]);
     return focusTab(tidy({ ...out, middle: walk(out.middle, true) }), id);
+}
+
+/**
+ * Lays a new group on one side of everything in the middle
+ *
+ * @param middle the middle
+ * @param created the group
+ * @param side the side
+ *
+ * @returns the middle with the group
+ */
+function besideAll(middle: Split, created: Group, side: SplitSide): Split {
+    const first = side === "left" || side === "top";
+    if (side === "left" || side === "right") {
+        const weight = middle.children.reduce((sum, child) => sum + child.weight, 0) / middle.children.length;
+        const added = { ...created, weight };
+        return { ...middle, children: first ? [added, ...middle.children] : [...middle.children, added] };
+    }
+    const before: Split = { ...middle, id: `${created.id}-row`, weight: FULL_WEIGHT };
+    return {
+        ...middle,
+        children: [
+            {
+                kind: "split",
+                id: `${created.id}-split`,
+                weight: FULL_WEIGHT,
+                children: first ? [created, before] : [before, created],
+            },
+        ],
+    };
+}
+
+/**
+ * Changes the place of a Tab among those lying with it
+ *
+ * @param arrangement the arrangement
+ * @param id the Tab
+ * @param step how many places it goes, negative towards the beginning
+ *
+ * @returns the arrangement, the same one where the Tab is at that end already
+ */
+export function shiftTab(arrangement: Arrangement, id: string, step: number): Arrangement {
+    const container = containerOf(arrangement, id);
+    if (container === null) return arrangement;
+    const tabs = tabsIn(arrangement, container);
+    const from = tabs.indexOf(id);
+    const to = Math.max(0, Math.min(tabs.length - 1, from + step));
+    if (to === from) return arrangement;
+    const next = tabs.filter((other) => other !== id);
+    next.splice(to, 0, id);
+    return withTabs(keepTab(arrangement, id), container, next, selectedIn(arrangement, container));
 }
 
 /**
@@ -563,6 +627,37 @@ export function toggleEdge(arrangement: Arrangement, side: Side): Arrangement {
     const selected = edge.selected === null ? (edge.recent ?? edge.tabs[0] ?? null) : null;
     if (selected === edge.selected) return arrangement;
     return settleFocus(withTabs(arrangement, { side }, edge.tabs, selected));
+}
+
+/**
+ * Collapses an edge, whether or not it is maximized
+ *
+ * @param arrangement the arrangement
+ * @param side the edge
+ *
+ * @returns the arrangement, the same one where the edge was collapsed
+ */
+export function collapseEdge(arrangement: Arrangement, side: Side): Arrangement {
+    const { tabs, selected } = arrangement.edges[side];
+    if (selected === null) return arrangement;
+    const maximized = sameContainer(arrangement.maximized, { side }) ? null : arrangement.maximized;
+    return settleFocus({ ...withTabs(arrangement, { side }, tabs, null), maximized });
+}
+
+/**
+ * Leaves only one of the left and right edges open, where there is no room for both beside the middle:
+ * the one opened last, or the one with the active Tab
+ *
+ * @param before the arrangement so far
+ * @param after the arrangement that follows
+ *
+ * @returns the arrangement that follows, with one of them collapsed where both were open
+ */
+export function keepOneSide(before: Arrangement, after: Arrangement): Arrangement {
+    if (after.edges.left.selected === null || after.edges.right.selected === null) return after;
+    const opened = SIDES.find((side) => side !== "bottom" && before.edges[side].selected === null);
+    const kept = opened ?? (after.edges.right.tabs.includes(after.focused ?? "") ? "right" : "left");
+    return collapseEdge(after, kept === "left" ? "right" : "left");
 }
 
 /**

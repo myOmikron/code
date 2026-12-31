@@ -8,6 +8,8 @@ import { VersionWarning } from "src/components/version-warning";
 import { CommandPalette } from "src/components/workspace/command-palette";
 import { DiscardDialog } from "src/components/workspace/discard-dialog";
 import { SubjectKeeper } from "src/components/workspace/subject-keeper";
+import { WorkspacePhone } from "src/components/workspace/phone/workspace-phone";
+import { useKeyboardRoom } from "src/components/workspace/use-keyboard-room";
 import { WorkspaceDock } from "src/components/workspace/workspace-dock";
 import { WorkspaceNav } from "src/components/workspace/workspace-nav";
 import { ERROR_STORE } from "src/context/error-context";
@@ -20,7 +22,8 @@ import { useShortcuts } from "src/utils/use-shortcuts";
 const MENU_START: ReportStart = { kind: "menu" };
 
 /**
- * The Workspace on the whole window: the navigation bar at the outer edge and the Tabs beside it.
+ * The Workspace on the whole window: the navigation bar at the outer edge and the Tabs beside it, on a
+ * phone the Tabs with a bar under them. It keeps clear of notches and of the on-screen keyboard.
  *
  * It stays mounted under a Classic page, out of sight and out of reach.
  *
@@ -31,7 +34,9 @@ export function WorkspaceFrame() {
     const { store, shortcuts } = useWorkspace();
     const covered = useWorkspaceState((state) => state.cover !== null);
     const active = useWorkspaceState((state) => state.arrangement.focused);
-    const [searching, setSearching] = useState(false);
+    const searching = useWorkspaceState((state) => state.overlay === "search");
+    const setSearching = (open: boolean) => store.setOverlay(open ? "search" : null);
+    const room = useKeyboardRoom();
     const [helping, setHelping] = useState(false);
     const [reporting, setReporting] = useState(false);
 
@@ -39,7 +44,7 @@ export function WorkspaceFrame() {
 
     useShortcuts(
         {
-            "mod+k": () => setSearching((open) => !open),
+            "mod+k": () => setSearching(!searching),
             "mod+b": () => store.toggle("left"),
             "?": () => setHelping((open) => !open),
         },
@@ -60,18 +65,27 @@ export function WorkspaceFrame() {
             <div
                 data-workspace={covered ? "covered" : "shown"}
                 inert={covered}
-                className={`fixed inset-0 flex flex-col bg-(--surface-page) text-zinc-950 dark:text-white ${covered ? "invisible [clip-path:inset(100%)]" : ""}`}
+                style={room}
+                className={`fixed inset-0 flex flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] ${store.phone ? "" : "pb-[env(safe-area-inset-bottom)]"} bg-(--surface-page) text-zinc-950 dark:text-white ${covered ? "invisible [clip-path:inset(100%)]" : ""}`}
             >
                 <ImpersonationBanner />
                 <VersionWarning />
-                <div className={"flex min-h-0 flex-1"}>
-                    <WorkspaceNav
-                        onSearch={() => setSearching(true)}
+                {store.phone ? (
+                    <WorkspacePhone
+                        typing={room !== undefined}
                         onHelp={() => setHelping(true)}
                         onReport={() => setReporting(true)}
                     />
-                    <WorkspaceDock />
-                </div>
+                ) : (
+                    <div className={"flex min-h-0 flex-1"}>
+                        <WorkspaceNav
+                            onSearch={() => setSearching(true)}
+                            onHelp={() => setHelping(true)}
+                            onReport={() => setReporting(true)}
+                        />
+                        <WorkspaceDock />
+                    </div>
+                )}
             </div>
             <SubjectKeeper />
             <Suspense>

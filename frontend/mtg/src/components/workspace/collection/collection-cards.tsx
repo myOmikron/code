@@ -168,6 +168,7 @@ export function CollectionCards({ open }: CollectionCardsProps) {
     const openBlock = useCollectionTabs(ref, quiet);
     const addCards = () => {
         const adding = openBlock("add-cards");
+        if (workspace.phone) return;
         requestAnimationFrame(() => {
             document.querySelector<HTMLInputElement>(`[data-tab="${adding}"] input[type="search"]`)?.focus();
         });

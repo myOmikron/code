@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CardSearchPanel } from "src/components/card-search-panel";
 import type { CardSearchPanelProps } from "src/components/card-search-panel";
@@ -10,7 +9,7 @@ import { useSearchConstraints } from "src/components/workspace/deck/use-search-c
 import { HitActions } from "src/components/workspace/hit-actions";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { TabSubjectLine } from "src/components/workspace/tab-subject-line";
-import { useTabActive, useTabId, useTabView, useWorkspace } from "src/context/workspace-context";
+import { useTabAutoFocus, useTabId, useTabView, useWorkspace } from "src/context/workspace-context";
 import { copiesOf } from "src/utils/deck-entry";
 import { preferOf } from "src/utils/default-printing";
 import type { Printing } from "src/utils/scryfall";
@@ -72,8 +71,7 @@ function CardSearch(held: Pick<CardSearchPanelProps, "constraints" | "countOf">)
     const { order } = useDefaultPrintingOrder();
     const [query, setQuery] = useTabView("query", "");
     const [off, setOff] = useTabView<Array<string>>("off", []);
-    const active = useTabActive();
-    const [autoFocus] = useState(active);
+    const autoFocus = useTabAutoFocus();
 
     const show = (printing: Printing) => {
         store.pick(id, { printing: printing.id, name: printing.name, entry: null });

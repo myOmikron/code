@@ -88,7 +88,7 @@ export function BarDistribution({
                         tick={pips.size > 0 ? <PipTick pipOf={pipOf} /> : { fill: "currentColor", fontSize: 12 }}
                     />
                     <YAxis
-                        width={36}
+                        width={data.some((datum) => datum.value >= 1000) ? 44 : 36}
                         tickLine={false}
                         axisLine={false}
                         tick={{ fill: "currentColor", fontSize: 12 }}

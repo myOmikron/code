@@ -11,5 +11,5 @@ export default defineBlock({
     component: lazy(async () => ({ default: (await import("src/components/workspace/blocks/home-tab")).HomeTab })),
     dock: "middle",
     start: "middle",
-    navigation: { order: 10 },
+    navigation: { order: 10, bar: true },
 });

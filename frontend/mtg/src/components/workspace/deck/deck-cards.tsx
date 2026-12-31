@@ -185,6 +185,7 @@ export function DeckCards({ open }: DeckCardsProps) {
     const addCards = () => {
         const adding = openBlock("add-cards");
         if (view.zone !== undefined || view.zones?.length === 1) store.setView(adding, addZoneKey(ref.id), zone);
+        if (store.phone) return;
         requestAnimationFrame(() => {
             document.querySelector<HTMLInputElement>(`[data-tab="${adding}"] input[type="search"]`)?.focus();
         });
