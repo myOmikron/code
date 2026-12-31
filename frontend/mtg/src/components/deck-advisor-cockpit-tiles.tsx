@@ -71,7 +71,7 @@ export function DeckAdvisorCockpitTiles({ selected, issues, available, onSelect 
         <div
             role={"tablist"}
             aria-label={t("accessibility.cockpit-panels")}
-            className={"grid grid-cols-2 gap-2 sm:grid-cols-4"}
+            className={"grid grid-cols-2 gap-2 sm:not-in-data-tab:grid-cols-4 @xl:grid-cols-4"}
         >
             {shown.map((panel, index) => {
                 const Icon = ICONS[panel];

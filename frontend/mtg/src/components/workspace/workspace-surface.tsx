@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { notify } from "components";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
+import { Api } from "src/api/api";
 import type { MeResponse } from "src/api/generated";
 import { ClassicCover } from "src/components/workspace/classic-cover";
 import { WorkspaceFrame } from "src/components/workspace/workspace-frame";
@@ -11,8 +12,10 @@ import { useAccount } from "src/context/account";
 import type { ShortcutRow } from "src/context/shortcut-help-context";
 import { WorkspaceProvider } from "src/context/workspace-context";
 import type { AppRouter } from "src/router";
+import { toRequest } from "src/utils/advisor-settings";
 import { searchPrintings, resolvePrintings } from "src/utils/scryfall";
 import { blockById, BLOCKS } from "src/workspace/blocks";
+import { AdvisorSession, AdvisorSessions } from "src/workspace/deck/advisor-session";
 import { deckKey } from "src/workspace/deck/deck-key";
 import { deckSource } from "src/workspace/deck/deck-source";
 import { DeckStore, DeckStores } from "src/workspace/deck/deck-store";
@@ -105,6 +108,17 @@ export function WorkspaceSurface({ account, formFactor, suspended, router }: Wor
                     }),
             ),
     );
+    const [advisors] = useState(
+        () =>
+            new AdvisorSessions(
+                (deck) =>
+                    new AdvisorSession({
+                        deck,
+                        client,
+                        save: (settings) => Api.decks.advisorSettings.save(deck, toRequest(settings)),
+                    }),
+            ),
+    );
     const cover = useSyncExternalStore(store.subscribe, () => store.getState().cover);
 
     useLayoutEffect(() => {
@@ -163,6 +177,7 @@ export function WorkspaceSurface({ account, formFactor, suspended, router }: Wor
                       store,
                       url: connection.url,
                       decks,
+                      advisors,
                       account,
                       shortcuts,
                       listShortcuts,
@@ -172,7 +187,7 @@ export function WorkspaceSurface({ account, formFactor, suspended, router }: Wor
                               await router.navigate({ to: "/" });
                           }),
                   },
-        [store, connection, decks, account, shortcuts, listShortcuts, logout, router],
+        [store, connection, decks, advisors, account, shortcuts, listShortcuts, logout, router],
     );
 
     if (connection === null || workspace === null) return null;

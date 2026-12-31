@@ -65,6 +65,8 @@ export type EditActions = {
     add: (printing: Printing, options: { zone: DeckZone; anyPrinting?: boolean }) => Promise<AddOutcome>;
     /** Puts copies in as they are, e.g. from another deck, without the rules of `add` */
     putCopies: (copies: NewCopies) => Promise<boolean>;
+    /** Puts several cards in as one Deck change, which one undo takes back, e.g. what the advisor fills in */
+    fill: (copies: Array<NewCopies>) => Promise<boolean>;
     /** Puts a removed Deck entry back, with its finish and tags */
     restore: (entry: DeckCardResponse) => Promise<boolean>;
     /** Sets the number of copies, none removes the Deck entry */
@@ -223,6 +225,7 @@ export class DeckStore {
         this.editing = {
             add: (printing, { zone, anyPrinting }) => this.add(printing, zone, anyPrinting ?? false),
             putCopies: (copies) => this.putCopies(copies),
+            fill: (copies) => this.fill(copies),
             restore: ({ printing, quantity, zone, foil, card, tags }) =>
                 this.putCopies({ printing, quantity, zone, foil, card, tags }),
             setQuantity: (entry, quantity) => this.change(entry, { quantity }),
@@ -511,6 +514,25 @@ export class DeckStore {
                 this.filed.set(uuid, answer.uuid);
                 for (const tag of tags) await writes.assignTag(answer.uuid, tag, true);
                 return (content: DeckContent) => recordChange(putEntry(content, { ...answer, card, tags }));
+            },
+        );
+    }
+
+    /**
+     * Puts several cards in with one request
+     *
+     * @param copies the copies of each
+     *
+     * @returns whether it was written
+     */
+    private fill(copies: Array<NewCopies>): Promise<boolean> {
+        const coming = copies.map((one) => ({ ...one, uuid: `new:${++this.temporary}` }));
+        return this.enqueue(
+            (content) => recordChange(coming.reduce(addCopies, content)),
+            async (writes) => {
+                await writes.fill(
+                    copies.map(({ printing, quantity, zone, foil }) => ({ printing, quantity, zone, foil })),
+                );
             },
         );
     }

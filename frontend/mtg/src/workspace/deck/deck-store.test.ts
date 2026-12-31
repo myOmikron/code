@@ -162,6 +162,8 @@ class Server {
             );
             return answer;
         },
+        fill: (requests) =>
+            this.call("import", () => this.record(() => requests.forEach((request) => this.put(request)))),
         assignTag: (uuid, tag, on) =>
             this.call(on ? "tag" : "untag", () => {
                 this.cards = this.cards.map((slot) =>
@@ -491,6 +493,28 @@ describe("the ways to edit a Deck entry", () => {
         expect(await edit().moveTo("entry-Opt", "Maybe")).toBe("moved");
         expect(await edit().moveTo("entry-Krenko", "Commander")).toBe("moved");
         expect(shown()).toEqual(["1 Krenko Commander", "1 Opt Maybe"]);
+    });
+
+    it("fills in several cards at once, as one Deck change", async () => {
+        const server = new Server("Owner", "commander");
+        server.cards = [entry("Mountain", { quantity: 3 })];
+        const { edit, own, shown, saved } = await open(server);
+        const release = server.hold();
+        const copies = (name: string, quantity = 1): NewCopies => ({
+            printing: name,
+            quantity,
+            zone: "Main",
+            foil: false,
+            card: { name } as NewCopies["card"],
+        });
+        const filled = edit().fill([copies("Opt"), copies("Mountain", 2)]);
+        expect(shown()).toEqual(["5 Mountain Main", "1 Opt Main"]);
+        release();
+        expect(await filled).toBe(true);
+        await saved();
+        expect(server.calls.filter((call) => call !== "read")).toEqual(["import"]);
+        await own().undo();
+        await vi.waitFor(() => expect(shown()).toEqual(["3 Mountain Main"]));
     });
 
     it("swaps copies for another card", async () => {

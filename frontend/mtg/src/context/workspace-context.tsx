@@ -6,6 +6,7 @@ import type { Shortcuts } from "src/utils/use-shortcuts";
 import type { Tab } from "src/workspace/arrangement";
 import { blockById } from "src/workspace/blocks";
 import type { BlockContext, BuildingBlock } from "src/workspace/building-block";
+import type { AdvisorSessions } from "src/workspace/deck/advisor-session";
 import type { DeckStores } from "src/workspace/deck/deck-store";
 import type { Place } from "src/workspace/places";
 import type { SubjectInfo } from "src/workspace/saved-workspace";
@@ -22,6 +23,8 @@ export type Workspace = {
     url: UrlConnection;
     /** The decks its Tabs show, each open once */
     decks: DeckStores;
+    /** What the advisor Tabs of each deck share */
+    advisors: AdvisorSessions;
     /** The Account it belongs to */
     account: MeResponse;
     /** The shortcuts each Tab lists, by Tab */

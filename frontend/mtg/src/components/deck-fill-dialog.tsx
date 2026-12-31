@@ -19,6 +19,7 @@ import { BracketCounts } from "src/utils/deck-rules";
 import { DeckTargets, bucketRanges, curvePoints, typeRanges } from "src/utils/deck-targets";
 import { ThemePrefs, themeTargets } from "src/utils/deck-theme-prefs";
 import { useBracketFillMarks } from "src/utils/use-bracket-marks";
+import type { Printing } from "src/utils/scryfall";
 import { useSuggestionCards } from "src/utils/use-suggestion-cards";
 import { defaultFoil } from "src/utils/default-finish";
 
@@ -44,6 +45,8 @@ export type DeckFillDialogProps = {
     poolQuery: string | null;
     /** The corridors and curve the builder moved, which the solve fills to */
     targets: DeckTargets;
+    /** Files one copy of each card, answers whether that worked; left out to import them */
+    onFile?: (printings: Array<Printing>) => Promise<boolean>;
     /** Called after the fill landed in the deck */
     onFilled: () => void;
     /** What the deck holds, as the bracket rules count it */
@@ -77,6 +80,7 @@ export function DeckFillDialog({
     themes,
     poolQuery,
     targets,
+    onFile,
     onFilled,
     counts,
     claim,
@@ -181,15 +185,19 @@ export function DeckFillDialog({
         if (printings.length === 0) return;
         setAccepting(true);
         try {
-            await Api.decks.cards.import(deckUuid, {
-                cards: printings.map((printing) => ({
-                    printing: printing.id,
-                    quantity: 1,
-                    zone: "Main",
-                    foil: defaultFoil(printing.finishes),
-                })),
-                mode: "Fill",
-            });
+            if (onFile !== undefined) {
+                if (!(await onFile(printings))) return;
+            } else {
+                await Api.decks.cards.import(deckUuid, {
+                    cards: printings.map((printing) => ({
+                        printing: printing.id,
+                        quantity: 1,
+                        zone: "Main",
+                        foil: defaultFoil(printing.finishes),
+                    })),
+                    mode: "Fill",
+                });
+            }
 
             // Read before `onClose()`: the dialog's exit animation moves these
             // rows, so their rects have to be taken while they still hold the

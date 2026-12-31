@@ -49,6 +49,8 @@ export type DeckAdvisorMovesProps = {
     marks?: BracketMarks;
     /** The bracket the deck claims, `null` when it claims none */
     bracket?: number | null;
+    /** Whether `A` takes the move under the pointer, by default it does */
+    shortcuts?: boolean;
     /** Shown in place of the gallery when there is no move */
     empty: ReactNode;
 };
@@ -76,6 +78,7 @@ export function DeckAdvisorMoves({
     highlight,
     marks,
     bracket,
+    shortcuts = true,
     empty,
 }: DeckAdvisorMovesProps) {
     const [t] = useTranslation("advisor");
@@ -93,7 +96,7 @@ export function DeckAdvisorMoves({
                 if (move !== undefined && busyOracle !== move.oracle_id) onPrimary(move);
             },
         },
-        opened === null,
+        shortcuts && opened === null,
     );
 
     const { headline, shaping } = splitNotes(notes);
@@ -130,7 +133,7 @@ export function DeckAdvisorMoves({
                 <LayoutGroup>
                     <ul
                         className={
-                            "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
+                            "grid grid-cols-2 gap-3 sm:not-in-data-tab:grid-cols-3 lg:not-in-data-tab:grid-cols-4 xl:not-in-data-tab:grid-cols-5 2xl:not-in-data-tab:grid-cols-6 @xl:grid-cols-3 @3xl:grid-cols-4 @5xl:grid-cols-5 @7xl:grid-cols-6"
                         }
                     >
                         <AnimatePresence mode={"popLayout"}>

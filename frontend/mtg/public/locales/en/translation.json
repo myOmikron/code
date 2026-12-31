@@ -175,6 +175,9 @@
         "tab-card-search": "Card search",
         "tab-card-details": "Card details",
         "tab-deck-cards": "Cards",
+        "tab-deck-cockpit": "Cockpit and goals",
+        "tab-deck-combos": "Combos and lines",
+        "tab-deck-suggestions": "Suggestions",
         "tab-whats-new": "What's new"
     },
     "toast": {

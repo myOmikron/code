@@ -30,7 +30,7 @@ export function DeckAdvisorSetupBanner({ onSetup, onNotNow }: DeckAdvisorSetupBa
     return (
         <div
             className={
-                "flex flex-col gap-3 rounded-(--radius-card) bg-(--surface-card) p-4 shadow-(--shadow-card-sm) ring-1 ring-zinc-950/5 sm:flex-row sm:items-center dark:ring-white/10"
+                "flex flex-col gap-3 rounded-(--radius-card) bg-(--surface-card) p-4 shadow-(--shadow-card-sm) ring-1 ring-zinc-950/5 sm:not-in-data-tab:flex-row sm:not-in-data-tab:items-center @lg:flex-row @lg:items-center dark:ring-white/10"
             }
         >
             <InformationCircleIcon

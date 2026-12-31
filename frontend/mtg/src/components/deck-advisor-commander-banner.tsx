@@ -28,7 +28,7 @@ export function DeckAdvisorCommanderBanner({ guess, choices, onMake, onChoose }:
     return (
         <div
             className={
-                "flex flex-col gap-3 rounded-(--radius-card) bg-(--surface-card) p-4 shadow-(--shadow-card-sm) ring-1 ring-amber-500/30 sm:flex-row sm:items-center dark:ring-amber-400/30"
+                "flex flex-col gap-3 rounded-(--radius-card) bg-(--surface-card) p-4 shadow-(--shadow-card-sm) ring-1 ring-amber-500/30 sm:not-in-data-tab:flex-row sm:not-in-data-tab:items-center @lg:flex-row @lg:items-center dark:ring-amber-400/30"
             }
         >
             <ExclamationTriangleIcon

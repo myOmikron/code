@@ -79,7 +79,8 @@ function matchPath(pattern: string, pathname: string): Record<string, string> | 
 }
 
 /**
- * The place a URL stands for
+ * The place a URL stands for. Where the view of one block lies below that of another, as in
+ * `advisor` and `advisor/combos`, the deeper one has it.
  *
  * @param blocks the building blocks there are
  * @param href the URL below the origin
@@ -88,7 +89,8 @@ function matchPath(pattern: string, pathname: string): Record<string, string> | 
  */
 export function resolveHref(blocks: Array<BlockAddress>, href: string): Place | null {
     const { pathname, search } = split(href);
-    for (const block of blocks) {
+    const deepestFirst = [...blocks].sort((a, b) => (b.subject?.view?.length ?? 0) - (a.subject?.view?.length ?? 0));
+    for (const block of deepestFirst) {
         if (block.path !== undefined) {
             const params = matchPath(block.path, pathname);
             if (params !== null) return { block: block.id, subject: null, params, tail: search };

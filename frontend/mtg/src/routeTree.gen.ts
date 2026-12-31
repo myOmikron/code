@@ -90,6 +90,8 @@ import { Route as MenuTournamentsTournamentUuidTournamentParticipantsRouteImport
 import { Route as MenuTournamentsTournamentUuidTournamentRoundsRouteImport } from './routes/_menu/tournaments/$tournamentUuid/_tournament/rounds'
 import { Route as MenuTournamentsTournamentUuidTournamentStandingsRouteImport } from './routes/_menu/tournaments/$tournamentUuid/_tournament/standings'
 import { Route as MenuTournamentsTournamentUuidTournamentTopCutRouteImport } from './routes/_menu/tournaments/$tournamentUuid/_tournament/top-cut'
+import { Route as MenuDecksDeckUuidDeckAdvisorCockpitRouteImport } from './routes/_menu/decks/$deckUuid/_deck/advisor_.cockpit'
+import { Route as MenuDecksDeckUuidDeckAdvisorCombosRouteImport } from './routes/_menu/decks/$deckUuid/_deck/advisor_.combos'
 import { Route as MenuDecksDeckUuidDeckHistoryIndexRouteImport } from './routes/_menu/decks/$deckUuid/_deck/history/index'
 import { Route as MenuDecksDeckUuidDeckHistoryChangeUuidRouteImport } from './routes/_menu/decks/$deckUuid/_deck/history/$changeUuid'
 import { Route as MenuGlobalCollectionsCollectionUuidCollectionIndexRouteImport } from './routes/_menu/global/collections/$collectionUuid/_collection/index'
@@ -556,6 +558,18 @@ const MenuTournamentsTournamentUuidTournamentTopCutRoute =
     path: '/top-cut',
     getParentRoute: () => MenuTournamentsTournamentUuidTournamentRoute,
   } as any)
+const MenuDecksDeckUuidDeckAdvisorCockpitRoute =
+  MenuDecksDeckUuidDeckAdvisorCockpitRouteImport.update({
+    id: '/advisor_/cockpit',
+    path: '/advisor/cockpit',
+    getParentRoute: () => MenuDecksDeckUuidDeckRoute,
+  } as any)
+const MenuDecksDeckUuidDeckAdvisorCombosRoute =
+  MenuDecksDeckUuidDeckAdvisorCombosRouteImport.update({
+    id: '/advisor_/combos',
+    path: '/advisor/combos',
+    getParentRoute: () => MenuDecksDeckUuidDeckRoute,
+  } as any)
 const MenuDecksDeckUuidDeckHistoryIndexRoute =
   MenuDecksDeckUuidDeckHistoryIndexRouteImport.update({
     id: '/history/',
@@ -756,6 +770,8 @@ export interface FileRoutesByFullPath {
   '/collections/$collectionUuid/': typeof MenuCollectionsCollectionUuidCollectionIndexRoute
   '/decks/$deckUuid/': typeof MenuDecksDeckUuidDeckIndexRoute
   '/tournaments/$tournamentUuid/': typeof MenuTournamentsTournamentUuidTournamentIndexRoute
+  '/decks/$deckUuid/advisor/cockpit': typeof MenuDecksDeckUuidDeckAdvisorCockpitRoute
+  '/decks/$deckUuid/advisor/combos': typeof MenuDecksDeckUuidDeckAdvisorCombosRoute
   '/decks/$deckUuid/history/$changeUuid': typeof MenuDecksDeckUuidDeckHistoryChangeUuidRoute
   '/global/collections/$collectionUuid/cards': typeof MenuGlobalCollectionsCollectionUuidCollectionCardsRoute
   '/global/collections/$collectionUuid/statistics': typeof MenuGlobalCollectionsCollectionUuidCollectionStatisticsRoute
@@ -843,6 +859,8 @@ export interface FileRoutesByTo {
   '/collections/$collectionUuid': typeof MenuCollectionsCollectionUuidCollectionIndexRoute
   '/decks/$deckUuid': typeof MenuDecksDeckUuidDeckIndexRoute
   '/tournaments/$tournamentUuid': typeof MenuTournamentsTournamentUuidTournamentIndexRoute
+  '/decks/$deckUuid/advisor/cockpit': typeof MenuDecksDeckUuidDeckAdvisorCockpitRoute
+  '/decks/$deckUuid/advisor/combos': typeof MenuDecksDeckUuidDeckAdvisorCombosRoute
   '/decks/$deckUuid/history/$changeUuid': typeof MenuDecksDeckUuidDeckHistoryChangeUuidRoute
   '/global/collections/$collectionUuid/cards': typeof MenuGlobalCollectionsCollectionUuidCollectionCardsRoute
   '/global/collections/$collectionUuid/statistics': typeof MenuGlobalCollectionsCollectionUuidCollectionStatisticsRoute
@@ -947,6 +965,8 @@ export interface FileRoutesById {
   '/_menu/collections/$collectionUuid/_collection/': typeof MenuCollectionsCollectionUuidCollectionIndexRoute
   '/_menu/decks/$deckUuid/_deck/': typeof MenuDecksDeckUuidDeckIndexRoute
   '/_menu/tournaments/$tournamentUuid/_tournament/': typeof MenuTournamentsTournamentUuidTournamentIndexRoute
+  '/_menu/decks/$deckUuid/_deck/advisor_/cockpit': typeof MenuDecksDeckUuidDeckAdvisorCockpitRoute
+  '/_menu/decks/$deckUuid/_deck/advisor_/combos': typeof MenuDecksDeckUuidDeckAdvisorCombosRoute
   '/_menu/decks/$deckUuid/_deck/history/$changeUuid': typeof MenuDecksDeckUuidDeckHistoryChangeUuidRoute
   '/_menu/global/collections/$collectionUuid/_collection/cards': typeof MenuGlobalCollectionsCollectionUuidCollectionCardsRoute
   '/_menu/global/collections/$collectionUuid/_collection/statistics': typeof MenuGlobalCollectionsCollectionUuidCollectionStatisticsRoute
@@ -1049,6 +1069,8 @@ export interface FileRouteTypes {
     | '/collections/$collectionUuid/'
     | '/decks/$deckUuid/'
     | '/tournaments/$tournamentUuid/'
+    | '/decks/$deckUuid/advisor/cockpit'
+    | '/decks/$deckUuid/advisor/combos'
     | '/decks/$deckUuid/history/$changeUuid'
     | '/global/collections/$collectionUuid/cards'
     | '/global/collections/$collectionUuid/statistics'
@@ -1136,6 +1158,8 @@ export interface FileRouteTypes {
     | '/collections/$collectionUuid'
     | '/decks/$deckUuid'
     | '/tournaments/$tournamentUuid'
+    | '/decks/$deckUuid/advisor/cockpit'
+    | '/decks/$deckUuid/advisor/combos'
     | '/decks/$deckUuid/history/$changeUuid'
     | '/global/collections/$collectionUuid/cards'
     | '/global/collections/$collectionUuid/statistics'
@@ -1239,6 +1263,8 @@ export interface FileRouteTypes {
     | '/_menu/collections/$collectionUuid/_collection/'
     | '/_menu/decks/$deckUuid/_deck/'
     | '/_menu/tournaments/$tournamentUuid/_tournament/'
+    | '/_menu/decks/$deckUuid/_deck/advisor_/cockpit'
+    | '/_menu/decks/$deckUuid/_deck/advisor_/combos'
     | '/_menu/decks/$deckUuid/_deck/history/$changeUuid'
     | '/_menu/global/collections/$collectionUuid/_collection/cards'
     | '/_menu/global/collections/$collectionUuid/_collection/statistics'
@@ -1835,6 +1861,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MenuTournamentsTournamentUuidTournamentTopCutRouteImport
       parentRoute: typeof MenuTournamentsTournamentUuidTournamentRoute
     }
+    '/_menu/decks/$deckUuid/_deck/advisor_/cockpit': {
+      id: '/_menu/decks/$deckUuid/_deck/advisor_/cockpit'
+      path: '/advisor/cockpit'
+      fullPath: '/decks/$deckUuid/advisor/cockpit'
+      preLoaderRoute: typeof MenuDecksDeckUuidDeckAdvisorCockpitRouteImport
+      parentRoute: typeof MenuDecksDeckUuidDeckRoute
+    }
+    '/_menu/decks/$deckUuid/_deck/advisor_/combos': {
+      id: '/_menu/decks/$deckUuid/_deck/advisor_/combos'
+      path: '/advisor/combos'
+      fullPath: '/decks/$deckUuid/advisor/combos'
+      preLoaderRoute: typeof MenuDecksDeckUuidDeckAdvisorCombosRouteImport
+      parentRoute: typeof MenuDecksDeckUuidDeckRoute
+    }
     '/_menu/decks/$deckUuid/_deck/history/': {
       id: '/_menu/decks/$deckUuid/_deck/history/'
       path: '/history'
@@ -2149,6 +2189,8 @@ interface MenuDecksDeckUuidDeckRouteChildren {
   MenuDecksDeckUuidDeckSourcingRoute: typeof MenuDecksDeckUuidDeckSourcingRoute
   MenuDecksDeckUuidDeckStatisticsRoute: typeof MenuDecksDeckUuidDeckStatisticsRoute
   MenuDecksDeckUuidDeckIndexRoute: typeof MenuDecksDeckUuidDeckIndexRoute
+  MenuDecksDeckUuidDeckAdvisorCockpitRoute: typeof MenuDecksDeckUuidDeckAdvisorCockpitRoute
+  MenuDecksDeckUuidDeckAdvisorCombosRoute: typeof MenuDecksDeckUuidDeckAdvisorCombosRoute
   MenuDecksDeckUuidDeckHistoryChangeUuidRoute: typeof MenuDecksDeckUuidDeckHistoryChangeUuidRoute
   MenuDecksDeckUuidDeckHistoryIndexRoute: typeof MenuDecksDeckUuidDeckHistoryIndexRoute
 }
@@ -2162,6 +2204,10 @@ const MenuDecksDeckUuidDeckRouteChildren: MenuDecksDeckUuidDeckRouteChildren = {
   MenuDecksDeckUuidDeckSourcingRoute: MenuDecksDeckUuidDeckSourcingRoute,
   MenuDecksDeckUuidDeckStatisticsRoute: MenuDecksDeckUuidDeckStatisticsRoute,
   MenuDecksDeckUuidDeckIndexRoute: MenuDecksDeckUuidDeckIndexRoute,
+  MenuDecksDeckUuidDeckAdvisorCockpitRoute:
+    MenuDecksDeckUuidDeckAdvisorCockpitRoute,
+  MenuDecksDeckUuidDeckAdvisorCombosRoute:
+    MenuDecksDeckUuidDeckAdvisorCombosRoute,
   MenuDecksDeckUuidDeckHistoryChangeUuidRoute:
     MenuDecksDeckUuidDeckHistoryChangeUuidRoute,
   MenuDecksDeckUuidDeckHistoryIndexRoute:

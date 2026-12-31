@@ -36,6 +36,7 @@
         "undo-layout": "Undo closing or moving"
     },
     "description": {
+        "advisor-no-deck": "Open a deck and the advisor reads it here.",
         "card-details-empty": "Pick a card in a deck or a collection. It then shows up here.",
         "deck-unreadable": "Try again in a moment. Your Tabs stay open.",
         "missing-area": "This area is not in the Workspace yet. In the Classic layout you find it as usual.",
@@ -49,6 +50,7 @@
     },
     "heading": {
         "actions": "Actions",
+        "advisor-no-deck": "No active deck",
         "blocks": "Building blocks",
         "classic-pages": "In the Classic layout",
         "commands": "Search and open",
