@@ -20,6 +20,8 @@ export type PriceHistoryPanelProps = {
     finish?: CardFinish;
     /** Additional CSS classes */
     className?: string;
+    /** Sizes itself by the Workspace Tab around it instead of the window */
+    inTab?: boolean;
 };
 
 /**
@@ -72,7 +74,7 @@ function Figure({ label, value, note, direction }: FigureProps) {
  *
  * @returns the panel, or nothing
  */
-export function PriceHistoryPanel({ printing, finish = "Nonfoil", className }: PriceHistoryPanelProps) {
+export function PriceHistoryPanel({ printing, finish = "Nonfoil", className, inTab = false }: PriceHistoryPanelProps) {
     const [t] = useTranslation("collection");
     const [days, setDays] = useState<Array<PriceDayResponse> | null>(null);
     const [failed, setFailed] = useState(false);
@@ -145,7 +147,7 @@ export function PriceHistoryPanel({ printing, finish = "Nonfoil", className }: P
                 </ResponsiveContainer>
             </div>
 
-            <dl className={"grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4"}>
+            <dl className={`grid grid-cols-2 gap-x-4 gap-y-3 ${inTab ? "@4xl:grid-cols-4" : "sm:grid-cols-4"}`}>
                 <Figure
                     label={t("label.price-current")}
                     value={formatCurrency(stats.current)}

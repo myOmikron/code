@@ -58,3 +58,22 @@ export function useDeckCombos(
         ),
     );
 }
+
+/**
+ * Asks the graph once which combos a deck holds complete
+ *
+ * @param deck the advisor's projection of the deck
+ * @param names the played cards' names
+ *
+ * @returns each combo as its card names
+ */
+export async function deckCombos(deck: AdvisorDeck, names: Array<string>): Promise<Array<Array<string>>> {
+    const { complete } = await GraphApi.combos({
+        cards: deck.entries,
+        card_names: names,
+        excluded: [],
+        commander_oracle_ids: deck.commanders,
+        identity: deck.identity,
+    });
+    return complete.map((combo) => combo.card_names);
+}

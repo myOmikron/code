@@ -1,9 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
-import { useTranslation } from "react-i18next";
 import { Api } from "src/api/api";
 import type { Diagnostics } from "src/api/graph-generated";
-import { useDeckActions } from "src/components/workspace/deck/use-deck-actions";
 import { useDeckReading } from "src/components/workspace/deck/use-deck-reading";
 import type { DeckReading } from "src/components/workspace/deck/use-deck-reading";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
@@ -15,7 +13,6 @@ import type { AdvisorDeck } from "src/utils/deck-advisor";
 import { commanderColors } from "src/utils/deck-rules";
 import type { DeckTargets } from "src/utils/deck-targets";
 import type { ThemePrefs } from "src/utils/deck-theme-prefs";
-import { useBracketClaim } from "src/utils/use-bracket-claim";
 import { useDeckAnalysis } from "src/utils/use-deck-analysis";
 import { cedhCockpitApplies } from "src/utils/use-deck-lines";
 import type { GraphQuery } from "src/utils/use-graph-query";
@@ -98,10 +95,8 @@ function useHeld<T>(value: T, live: boolean): T | null {
  */
 export function useAdvisor(open: ReadyDeck): Advisor {
     const { deck, cards } = open;
-    const [tg] = useTranslation();
     const { advisors } = useWorkspace();
     const reading = useDeckReading(open);
-    const actions = useDeckActions(open);
     const session = advisors.of(open.ref.id);
     const { accepted } = useSyncExternalStore(session.subscribe, session.getState);
     const read = useQuery({
@@ -132,15 +127,6 @@ export function useAdvisor(open: ReadyDeck): Advisor {
     const shown = useHeld(query, visible && known);
     const asked = shown ?? query;
     const analysis = useDeckAnalysis(asked.deck, asked.speed, shown !== null, asked.targets);
-
-    useBracketClaim(
-        open.ref.id,
-        deck.bracket ?? null,
-        legality.cards,
-        target,
-        legality.combos === null || actions === null ? null : reading.detected,
-        (bracket) => actions?.setBracket(bracket, tg("toast.bracket-detected", { number: bracket })),
-    );
 
     const colors = useMemo(
         () => (advisor.identity ?? commanderColors(cards.filter((entry) => entry.zone === "Commander"))).length,

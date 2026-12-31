@@ -1,0 +1,31 @@
+{
+    "accessibility": {
+        "show-card": "{{name}} in den Kartendetails zeigen"
+    },
+    "button": {
+        "open-collection": "Sammlung im klassischen Layout öffnen",
+        "show-printings": "Printings ansehen"
+    },
+    "description": {
+        "add-read-only": "Du darfst dieses Deck ansehen, aber keine Karten hinzufügen. Klicke in ein anderes Deck, um dort Karten hinzuzufügen.",
+        "collection-in-classic": "Karten in eine Sammlung legst du vorerst im klassischen Layout.",
+        "deck-count-of": "{{count}} von {{target}} Karten",
+        "deck-count_one": "1 Karte",
+        "deck-count_other": "{{count}} Karten",
+        "deck-without-tags": "Dieses Deck hat noch keine Tags.",
+        "no-add-target": "Öffne ein Deck oder eine Sammlung. Die Karten gehen immer dorthin, wo du zuletzt gearbeitet hast.",
+        "search-syntax": "Versteht die volle Scryfall-Syntax, zum Beispiel „bolt set:2ed“ oder „t:goblin cmc<=2“.",
+        "tags-no-deck": "Öffne ein Deck. Seine Tags erscheinen dann hier.",
+        "unknown-card": "Diese Karte lässt sich gerade nicht nachschlagen. Versuche es später noch einmal."
+    },
+    "heading": {
+        "collection-in-classic": "Sammlungen kommen noch",
+        "deck-read-only": "Nur zum Ansehen",
+        "no-add-target": "Noch kein Ziel für die Karten",
+        "no-deck": "Kein Deck aktiv",
+        "unknown-card": "Karte nicht gefunden"
+    },
+    "label": {
+        "cards-go-to": "Karten gehen in"
+    }
+}

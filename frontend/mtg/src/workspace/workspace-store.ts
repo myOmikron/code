@@ -775,6 +775,27 @@ export class WorkspaceStore {
     }
 
     /**
+     * Whether the user can see what a pick in a Tab changes
+     *
+     * @param id the Tab the card is picked in
+     * @param block the building block that shows picked cards
+     *
+     * @returns whether one of its Tabs is on show and shows the picks of this Tab
+     */
+    showsPick(id: string, block: string): boolean {
+        const { arrangement } = this.state;
+        const subject = this.subjectOf(id);
+        return Object.values(arrangement.tabs).some((tab) => {
+            if (tab.block !== block || !isShown(arrangement, tab.id)) return false;
+            const at = this.containerOf(tab.id);
+            const { maximized } = arrangement;
+            if (maximized !== null && at !== null && "group" in at && at.group !== maximized) return false;
+            const own = this.subjectOf(tab.id);
+            return own === null || sameSubject(subject, own) || (subject === null && this.follows(tab.id));
+        });
+    }
+
+    /**
      * Moves the Tabs of a deck or collection to where the reader reads it from now on, e.g. after
      * their role on a deck changed
      *

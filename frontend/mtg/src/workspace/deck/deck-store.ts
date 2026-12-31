@@ -191,6 +191,7 @@ export class DeckStore {
     private readonly observer: QueryObserver<DeckContent | null>;
     private readonly queryKey: Array<string>;
     private readonly listeners = new Set<() => void>();
+    private readonly watchers = new Set<(open: OpenDeck) => void>();
     private readonly filed = new Map<string, string>();
     private readonly editing: EditActions;
     private readonly owning: OwnerActions;
@@ -305,6 +306,25 @@ export class DeckStore {
         };
     };
 
+    /**
+     * Watches what the server has: told once the deck is read and nothing is on its way, now and
+     * after every change. Unlike a listener it never has the deck read.
+     *
+     * @param watcher called with the deck
+     *
+     * @returns the way to stop watching
+     */
+    watch = (watcher: (open: OpenDeck) => void): (() => void) => {
+        this.watchers.add(watcher);
+        if (this.state.status === "ready" && this.settled()) watcher(this.state);
+        return () => void this.watchers.delete(watcher);
+    };
+
+    /** @returns whether what shows is what the server answered last */
+    private settled(): boolean {
+        return this.pending === 0 && this.changes.length === 0;
+    }
+
     /** Reads the deck and everything derived from it again, e.g. after reading it failed */
     reload = async (): Promise<void> => {
         await this.readBack();
@@ -379,6 +399,7 @@ export class DeckStore {
         if (same) return;
         this.state = next;
         for (const listener of [...this.listeners]) listener();
+        if (next.status === "ready" && this.settled()) for (const watcher of [...this.watchers]) watcher(next);
     }
 
     /**

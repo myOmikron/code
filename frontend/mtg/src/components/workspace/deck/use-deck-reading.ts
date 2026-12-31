@@ -4,7 +4,7 @@ import type { BracketRulesResponse, DeckZone, FormatRulesResponse } from "src/ap
 import { ZONE_ORDER } from "src/components/deck-labels";
 import { advisorDeck, playedNames } from "src/utils/deck-advisor";
 import type { AdvisorDeck } from "src/utils/deck-advisor";
-import { checkDeck, deckRuleZero, detectedBracket } from "src/utils/deck-rules";
+import { checkDeck, deckTarget, detectedBracket } from "src/utils/deck-rules";
 import type { DeckLegality } from "src/utils/deck-rules";
 import { useDeckCombos } from "src/utils/use-deck-combos";
 import type { OpenDeck } from "src/workspace/deck/deck-store";
@@ -35,6 +35,17 @@ export type DeckReading = {
 };
 
 /**
+ * The zones a deck of a format has
+ *
+ * @param format the format
+ *
+ * @returns the zones, in their order
+ */
+export function zonesOf(format: string): Array<DeckZone> {
+    return ZONE_ORDER.filter((zone) => format !== "commander" || zone !== "Side");
+}
+
+/**
  * Reads an open deck against its format and its bracket
  *
  * @param open the deck
@@ -49,7 +60,7 @@ export function useDeckReading(open: OpenDeck): DeckReading {
     const rules = formats.find((format) => format.slug === deck.format);
     const brackets = useMemo(() => (rules?.has_brackets === true ? (offered?.brackets ?? []) : []), [rules, offered]);
     const claimed = brackets.find((entry) => entry.number === deck.bracket);
-    const target = deckRuleZero(deck).deckSize ?? rules?.deck_size.cards ?? null;
+    const target = deckTarget(deck, rules);
 
     const advisor = useMemo(
         () => advisorDeck(cards, { allowedColorIdentity: deck.allowed_color_identity, targetSize: target }),
@@ -65,7 +76,7 @@ export function useDeckReading(open: OpenDeck): DeckReading {
         () => checkDeck(deck, cards, rules, claimed, complete),
         [deck, cards, rules, claimed, complete],
     );
-    const zones = useMemo(() => ZONE_ORDER.filter((zone) => !commander || zone !== "Side"), [commander]);
+    const zones = useMemo(() => zonesOf(deck.format), [deck.format]);
     const led = deck.allowed_color_identity != null || cards.some((entry) => entry.zone === "Commander");
     const identity = rules?.color_identity_locked === true && led ? legality.allowedColors : null;
 

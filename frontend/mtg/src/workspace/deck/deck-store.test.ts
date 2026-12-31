@@ -235,6 +235,44 @@ beforeEach(() => {
     known = [];
 });
 
+describe("watching a deck", () => {
+    it("tells what the server has, never what is only on its way", async () => {
+        const server = new Server("Owner", "commander");
+        server.cards = [entry("Sol Ring")];
+        const { store, edit, saved } = await open(server);
+        const seen: Array<string> = [];
+        const stop = store.watch(({ cards }) => seen.push(cards.map((slot) => `${slot.quantity} ${slot.uuid}`).join()));
+        expect(seen).toEqual(["1 entry-Sol Ring"]);
+
+        const release = server.hold();
+        void edit().add(printing("Opt"), { zone: "Main" });
+        expect(seen).toHaveLength(1);
+        release();
+        await vi.waitFor(() => expect(seen.at(-1)).toBe("1 entry-Sol Ring,1 real-1"));
+
+        server.refuse = "update entry-Sol Ring";
+        await edit().setQuantity("entry-Sol Ring", 9);
+        await saved();
+        expect(seen.some((cards) => cards.includes("9"))).toBe(false);
+
+        stop();
+        const count = seen.length;
+        await edit().remove("entry-Sol Ring");
+        await saved();
+        expect(seen).toHaveLength(count);
+    });
+
+    it("does not have it read by itself", async () => {
+        const server = new Server("Owner", "commander");
+        const { store, close } = await open(server);
+        close();
+        const reads = server.calls.length;
+        store.watch(() => undefined);
+        await new Promise((done) => setTimeout(done, 20));
+        expect(server.calls).toHaveLength(reads);
+    });
+});
+
 describe("opening a deck", () => {
     it("reads it once for everybody who shows it", async () => {
         const server = new Server("Owner", "commander");
