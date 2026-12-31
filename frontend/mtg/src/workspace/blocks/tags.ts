@@ -3,13 +3,13 @@ import { lazy } from "react";
 import { defineBlock } from "src/workspace/building-block";
 
 export default defineBlock({
-    id: "deck-tags",
+    id: "tags",
     order: 120,
-    subject: { kinds: ["deck"], areas: ["own", "collaborating"], binding: "following" },
+    subject: { kinds: ["deck", "collection"], areas: ["own", "collaborating"], binding: "following" },
     icon: TagIcon,
-    title: (tg) => tg("label.tab-deck-tags"),
+    title: (tg) => tg("label.tab-tags"),
     component: lazy(async () => ({
-        default: (await import("src/components/workspace/blocks/deck-tags-tab")).DeckTagsTab,
+        default: (await import("src/components/workspace/blocks/tags-tab")).TagsTab,
     })),
     dock: "right",
 });

@@ -183,7 +183,7 @@ export function DeckCards({ open }: DeckCardsProps) {
         pickCard({ printing: card.printing, name: card.card?.name ?? null, entry: card.uuid });
         if (!store.showsPick(id, "card-details")) go({ card: card.uuid });
     };
-    const manageTags = () => void openBlock("deck-tags");
+    const manageTags = () => void openBlock("tags");
     const addCards = () => {
         const adding = openAddCards();
         if (view.zone !== undefined || view.zones?.length === 1) store.setView(adding, addZoneKey(ref.id), zone);

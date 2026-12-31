@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { DeckRole, MeResponse } from "src/api/generated";
 import { blockById, BLOCKS } from "src/workspace/blocks";
 import { isOffered } from "src/workspace/building-block";
-import { firstArrangement } from "src/workspace/saved-workspace";
+import { addTab, emptyArrangement } from "src/workspace/arrangement";
+import { firstArrangement, parseWorkspace } from "src/workspace/saved-workspace";
 import { resolveHref } from "src/workspace/places";
 import type { SubjectRef } from "src/workspace/subjects";
 
@@ -52,8 +53,8 @@ describe("the building blocks", () => {
             const place = resolveHref(BLOCKS, href);
             return place && [place.block, place.subject?.area, place.tail];
         };
-        expect(at("/decks/d1/statistics")).toEqual(["deck-statistics", "own", ""]);
-        expect(at("/collaborating/d1/statistics")).toEqual(["deck-statistics", "collaborating", ""]);
+        expect(at("/decks/d1/statistics")).toEqual(["statistics", "own", ""]);
+        expect(at("/collaborating/d1/statistics")).toEqual(["statistics", "collaborating", ""]);
         expect(at("/decks/d1/goldfish")).toEqual(["deck-goldfish", "own", ""]);
         expect(at("/decks/d1/history")).toEqual(["deck-history", "own", ""]);
         expect(at("/decks/d1/history/c7")).toEqual(["deck-history", "own", "/c7"]);
@@ -73,18 +74,18 @@ describe("the building blocks", () => {
             "c1",
             "?page=2&card=e1",
         ]);
-        expect(at("/collections/c1/statistics")).toEqual(["collection-statistics", "collection", "c1", ""]);
+        expect(at("/collections/c1/statistics")).toEqual(["statistics", "collection", "c1", ""]);
         expect(at("/collections/c1/on-loan")).toEqual(["collection-on-loan", "collection", "c1", ""]);
     });
 
     it("bind the cards of a collection, while its statistics and loans follow the active one", () => {
-        const blocks = ["collection-cards", "collection-statistics", "collection-on-loan"].map((id) => blockById(id)!);
+        const blocks = ["collection-cards", "statistics", "collection-on-loan"].map((id) => blockById(id)!);
         expect(blocks.map((block) => block.subject?.binding)).toEqual(["bound", "following", "following"]);
         const account = {} as MeResponse;
         const offered = (subject: SubjectRef | null) =>
             blocks.filter((block) => isOffered(block, { account, subject, role: null })).map((block) => block.id);
         expect(offered({ kind: "collection", area: "own", id: "c1" })).toHaveLength(3);
-        expect(offered(null)).toEqual(["collection-statistics", "collection-on-loan"]);
+        expect(offered(null)).toEqual(["statistics", "collection-on-loan"]);
     });
 
     it("leave the areas that cover the Workspace to the Classic layout", () => {
@@ -101,6 +102,17 @@ describe("the building blocks", () => {
         expect(edges.bottom.selected).toBeNull();
     });
 
+    it("have no place for the Tabs of blocks that were merged, which leave a saved arrangement", () => {
+        const tab = (block: string) => ({ id: block, block, subject: null, params: {}, tail: "", preview: false });
+        const arrangement = ["deck-tags", "deck-statistics", "collection-statistics", "tags", "statistics"].reduce(
+            (before, block) => addTab(before, tab(block), { side: "right" }),
+            emptyArrangement(),
+        );
+        const actives = { deck: null, collection: null, last: null };
+        const raw = JSON.stringify({ version: 1, arrangement, actives, subjects: {}, views: {} });
+        expect(parseWorkspace(raw, BLOCKS)?.arrangement.edges.right.tabs).toEqual(["tags", "statistics"]);
+    });
+
     it("offer adding cards where the reader may, and the tags to every reader", () => {
         const account = {} as MeResponse;
         const deck: SubjectRef = { kind: "deck", area: "collaborating", id: "d1" };
@@ -115,12 +127,13 @@ describe("the building blocks", () => {
         expect(offers("add-cards", collection, null)).toBe(true);
         expect(offers("add-cards", { ...collection, area: "public" }, null)).toBe(false);
         expect(offers("add-cards", null, null)).toBe(true);
-        expect(offers("deck-tags", deck, "Viewer")).toBe(true);
+        expect(offers("tags", deck, "Viewer")).toBe(true);
+        expect(offers("tags", collection, null)).toBe(true);
     });
 
-    it("let the Tabs about a deck follow the Active deck", () => {
-        for (const id of ["add-cards", "card-details", "deck-tags", "card-search"]) {
-            expect(BLOCKS.find((block) => block.id === id)?.subject?.binding).toBe("following");
+    it("let the Tabs for decks and collections alike follow whichever was active last", () => {
+        for (const id of ["add-cards", "card-details", "tags", "statistics", "card-search"]) {
+            expect(blockById(id)?.subject).toMatchObject({ kinds: ["deck", "collection"], binding: "following" });
         }
     });
 });

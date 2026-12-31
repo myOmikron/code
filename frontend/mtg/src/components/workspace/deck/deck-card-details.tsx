@@ -127,7 +127,7 @@ function CardTags({ open, card, onToggle }: CardTagsProps) {
                             tags={tags}
                             assigned={card.tags}
                             onToggle={(tag, on) => onToggle(card, tag, on)}
-                            onManage={() => openBlock("deck-tags")}
+                            onManage={() => openBlock("tags")}
                         />
                     </DeckTagWritableContext>
                 )}

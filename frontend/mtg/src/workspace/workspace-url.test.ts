@@ -22,7 +22,13 @@ const BLOCKS = [
         ...deckBlock("tags", "", "following"),
         subject: { ...deckBlock("tags", "", "following").subject, view: undefined },
     },
-    deckBlock("statistics", "statistics", "following"),
+    {
+        ...deckBlock("statistics", "statistics", "following"),
+        subject: {
+            ...deckBlock("statistics", "statistics", "following").subject,
+            kinds: ["deck" as const, "collection" as const],
+        },
+    },
 ];
 
 /**
@@ -135,6 +141,20 @@ describe("opening a link", () => {
         history.push("/decks/a/cards");
         expect(active().id).toBe(id);
         expect(Object.keys(store.getState().arrangement.tabs)).toHaveLength(4);
+    });
+
+    it("shows the statistics of a deck and of a collection in one Tab, and goes back between them", () => {
+        const { store, history, active, href } = start("/decks/a/statistics");
+        const { id } = active();
+        store.open(cards("b"));
+        history.push("/collections/c/statistics");
+        expect([active().id, href()]).toEqual([id, "/collections/c/statistics"]);
+        expect(store.subjectOf(id)).toMatchObject({ kind: "collection", id: "c" });
+        history.back();
+        history.back();
+        expect([active().id, href()]).toEqual([id, "/decks/a/statistics"]);
+        history.go(2);
+        expect([active().id, href()]).toEqual([id, "/collections/c/statistics"]);
     });
 });
 

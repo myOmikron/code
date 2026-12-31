@@ -13,7 +13,7 @@
         "deck-without-tags": "Dieses Deck hat noch keine Tags.",
         "no-add-target": "Öffne ein Deck oder eine Sammlung. Die Karten gehen immer dorthin, wo du zuletzt gearbeitet hast.",
         "search-syntax": "Versteht die volle Scryfall-Syntax, zum Beispiel „bolt set:2ed“ oder „t:goblin cmc<=2“.",
-        "tags-tab-held": "Ein Tag wird gerade geändert, deshalb bleibt dieser Tab bei {{name}}. Danach folgt er wieder dem aktiven Deck.",
+        "tags-tab-held": "Ein Tag wird gerade geändert, deshalb bleibt dieser Tab bei {{name}}. Danach folgt er wieder dem aktiven Deck oder der aktiven Sammlung.",
         "unknown-card": "Diese Karte lässt sich gerade nicht nachschlagen. Versuche es später noch einmal."
     },
     "heading": {
