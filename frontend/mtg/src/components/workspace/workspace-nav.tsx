@@ -1,6 +1,7 @@
 import {
     ArrowLeftStartOnRectangleIcon,
     ArrowPathIcon,
+    ArrowsRightLeftIcon,
     ArrowUturnLeftIcon,
     BugAntIcon,
     CameraIcon,
@@ -8,7 +9,9 @@ import {
     FireIcon,
     GlobeAltIcon,
     HeartIcon,
+    LockClosedIcon,
     QuestionMarkCircleIcon,
+    ScaleIcon,
     ShieldCheckIcon,
     UserIcon,
 } from "@heroicons/react/20/solid";
@@ -19,6 +22,7 @@ import { NavEntry } from "src/components/workspace/nav-entry";
 import { useNavBadges } from "src/components/workspace/use-nav-badges";
 import { useNavWidth } from "src/components/workspace/use-nav-width";
 import { useWorkspace, useWorkspaceState } from "src/context/workspace-context";
+import { chooseSurface } from "src/utils/surface";
 import { BLOCKS } from "src/workspace/blocks";
 import type { BuildingBlock } from "src/workspace/building-block";
 
@@ -114,6 +118,10 @@ export function WorkspaceNav({ onSearch, onHelp, onReport }: WorkspaceNavProps) 
                         <UserIcon />
                         <DropdownLabel>{t("label.profile-settings")}</DropdownLabel>
                     </DropdownItem>
+                    <DropdownItem onClick={() => chooseSurface("classic")}>
+                        <ArrowsRightLeftIcon />
+                        <DropdownLabel>{t("button.to-classic-layout")}</DropdownLabel>
+                    </DropdownItem>
                     <DropdownItem onClick={onHelp}>
                         <QuestionMarkCircleIcon />
                         <DropdownLabel>{t("description.shortcut-help")}</DropdownLabel>
@@ -125,6 +133,14 @@ export function WorkspaceNav({ onSearch, onHelp, onReport }: WorkspaceNavProps) 
                     <DropdownItem onClick={onReport}>
                         <BugAntIcon />
                         <DropdownLabel>{tg("button.report-bug")}</DropdownLabel>
+                    </DropdownItem>
+                    <DropdownItem href={"/legal"}>
+                        <ScaleIcon />
+                        <DropdownLabel>{tg("button.imprint")}</DropdownLabel>
+                    </DropdownItem>
+                    <DropdownItem href={"/privacy"}>
+                        <LockClosedIcon />
+                        <DropdownLabel>{tg("button.privacy")}</DropdownLabel>
                     </DropdownItem>
                     <DropdownItem onClick={logout}>
                         <ArrowLeftStartOnRectangleIcon />

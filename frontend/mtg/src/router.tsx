@@ -1,16 +1,17 @@
 import { createRouter } from "@tanstack/react-router";
 import type { RouterHistory } from "@tanstack/react-router";
 import { Skeleton } from "components";
+import { RouteNotFound } from "src/components/route-not-found";
 import { routeTree } from "./routeTree.gen";
 
 /**
  * Creates the router of the Classic pages
  *
- * @param history the history it works on, the browser's own by default
+ * @param history the history it works on
  *
  * @returns the router
  */
-export function createAppRouter(history?: RouterHistory) {
+export function createAppRouter(history: RouterHistory) {
     return createRouter({
         routeTree,
         history,
@@ -30,6 +31,7 @@ export function createAppRouter(history?: RouterHistory) {
         defaultPendingMs: 250,
         defaultPendingMinMs: 300,
         defaultPendingComponent: RoutePending,
+        defaultNotFoundComponent: RouteNotFound,
         // Scroll positions are remembered per location, and not only for the back
         // button: since 1.170.45 the router reports a render after every load, a
         // `router.invalidate()` after a deck edit included, and its scroll handler

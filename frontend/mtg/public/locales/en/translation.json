@@ -46,7 +46,8 @@
         "next": "Next",
         "replace": "Replace",
         "submit": "Submit",
-        "end-impersonation": "End"
+        "end-impersonation": "End",
+        "to-home": "Go to home"
     },
     "description": {
         "access-ends-link": "The current link stops working for good.",
@@ -62,6 +63,7 @@
         "delete-session": "“{{name}}” and everything still staged in it will be deleted. Cards already filed stay in their collection.",
         "install-ios-add": "Choose “Add to Home Screen”.",
         "install-ios-share": "Tap “Share” in the bar below.",
+        "page-not-found": "It may have moved, or the link is incomplete.",
         "report-bug": "Describe what didn't work. What the app noticed goes along, so we can find the bug.",
         "username": "Shown publicly. 3 to 32 characters; letters, digits, underscore, hyphen and dot are allowed, and the first character has to be a letter or a digit.",
         "wizard-invalid": "The assistant \"{{wizard}}\" is broken and can't be shown. Please report it to us."
@@ -104,7 +106,8 @@
         "share": "Share",
         "something-went-wrong": "Something went wrong",
         "review": "Review your entries",
-        "wizard-invalid": "Broken assistant"
+        "wizard-invalid": "Broken assistant",
+        "page-not-found": "This page does not exist"
     },
     "label": {
         "access-private": "Private",

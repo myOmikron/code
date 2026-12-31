@@ -36,7 +36,7 @@
         "rename-passkey": "Den Namen siehst nur du. Er hilft dir, deine Geräte in dieser Liste auseinanderzuhalten.",
         "theme": "„Wie das System“ folgt der Einstellung deines Geräts und wechselt mit ihr mit.",
         "tournament-pushes": "Zum Beispiel, wenn eine Runde gepaart ist, mit deinem Tisch und Sitz. Gilt für alle deine Geräte.",
-        "surface": "Eine Seite nach der anderen, oder Tabs, die du dir auf diesem Gerät selbst anordnest."
+        "surface": "Eine Seite nach der anderen, oder Tabs, die du dir selbst anordnest. Gilt nur auf diesem Gerät."
     },
     "error": {
         "aborted": "Abgebrochen. Tippe erneut auf \"Dieses Gerät hinzufügen\" und bestätige die Abfrage deines Geräts.",

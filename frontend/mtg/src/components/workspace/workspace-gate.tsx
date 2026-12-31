@@ -1,15 +1,15 @@
-import { RouterProvider } from "@tanstack/react-router";
+import type { RouterHistory } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 import type { MeResponse } from "src/api/generated";
+import { ClassicLayout } from "src/components/classic-layout";
 import { WorkspaceSurface } from "src/components/workspace/workspace-surface";
 import { AccountProvider, useAccount } from "src/context/account";
-import type { AppRouter } from "src/router";
 import { useFormFactor } from "src/workspace/form-factor";
 
 /** The properties for {@link WorkspaceGate} */
 export type WorkspaceGateProps = {
-    /** The router of the Classic pages, for whoever is not logged in */
-    router: AppRouter;
+    /** The browser's history */
+    history: RouterHistory;
 };
 
 /**
@@ -17,10 +17,10 @@ export type WorkspaceGateProps = {
  *
  * @returns the surface for the current session
  */
-export function WorkspaceGate({ router }: WorkspaceGateProps) {
+export function WorkspaceGate({ history }: WorkspaceGateProps) {
     return (
         <AccountProvider>
-            <SessionGate router={router} />
+            <SessionGate history={history} />
         </AccountProvider>
     );
 }
@@ -32,7 +32,7 @@ export function WorkspaceGate({ router }: WorkspaceGateProps) {
  *
  * @returns the surface for the current session
  */
-function SessionGate({ router }: WorkspaceGateProps) {
+function SessionGate({ history }: WorkspaceGateProps) {
     const { account, loading, interrupted } = useAccount();
     const wanted = useFormFactor();
     const [formFactor, setFormFactor] = useState(wanted);
@@ -41,7 +41,7 @@ function SessionGate({ router }: WorkspaceGateProps) {
     if (account !== null && account !== held) setHeld(account);
     const present = account ?? (interrupted ? held : null);
 
-    if (present === null) return loading ? null : <RouterProvider router={router} />;
+    if (present === null) return loading ? null : <ClassicLayout history={history} />;
     return (
         <WorkspaceSurface
             key={`${present.uuid}.${formFactor}`}
@@ -49,7 +49,7 @@ function SessionGate({ router }: WorkspaceGateProps) {
             formFactor={formFactor}
             onReady={wanted === formFactor ? null : changeOver}
             suspended={account === null}
-            router={router}
+            history={history}
         />
     );
 }

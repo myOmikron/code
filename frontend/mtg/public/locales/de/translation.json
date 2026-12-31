@@ -46,7 +46,8 @@
         "next": "Weiter",
         "replace": "Ersetzen",
         "submit": "Absenden",
-        "end-impersonation": "Beenden"
+        "end-impersonation": "Beenden",
+        "to-home": "Zum Start"
     },
     "description": {
         "access-ends-link": "Der aktuelle Link funktioniert dann endgültig nicht mehr.",
@@ -62,6 +63,7 @@
         "delete-session": "„{{name}}“ und alles, was darin noch nicht einsortiert ist, wird gelöscht. Bereits einsortierte Karten bleiben in ihrer Sammlung.",
         "install-ios-add": "Wähle „Zum Home-Bildschirm“.",
         "install-ios-share": "Tippe unten in der Leiste auf „Teilen“.",
+        "page-not-found": "Vielleicht wurde sie verschoben, oder der Link ist unvollständig.",
         "report-bug": "Beschreib, was nicht funktioniert hat. Was die App dabei mitbekommen hat, geht mit, damit wir den Fehler finden.",
         "username": "Wird öffentlich angezeigt. 3 bis 32 Zeichen; erlaubt sind Buchstaben, Ziffern, Unterstrich, Bindestrich und Punkt, das erste Zeichen muss ein Buchstabe oder eine Ziffer sein.",
         "wizard-invalid": "Der Assistent „{{wizard}}“ ist fehlerhaft und kann nicht angezeigt werden. Bitte melde ihn uns."
@@ -104,7 +106,8 @@
         "share": "Teilen",
         "something-went-wrong": "Da ging etwas schief",
         "review": "Eingaben überprüfen",
-        "wizard-invalid": "Fehlerhafter Assistent"
+        "wizard-invalid": "Fehlerhafter Assistent",
+        "page-not-found": "Diese Seite gibt es nicht"
     },
     "label": {
         "access-private": "Privat",

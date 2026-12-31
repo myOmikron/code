@@ -12,6 +12,7 @@ import { useAccount } from "src/context/account";
 import type { ShortcutRow } from "src/context/shortcut-help-context";
 import { WorkspaceProvider } from "src/context/workspace-context";
 import type { AppRouter } from "src/router";
+import { guardSurface } from "src/utils/surface";
 import { deckCombos } from "src/utils/use-deck-combos";
 import { searchPrintings, resolvePrintings } from "src/utils/scryfall";
 import { blockById, BLOCKS } from "src/workspace/blocks";
@@ -66,8 +67,8 @@ export type WorkspaceSurfaceProps = {
     onReady: (() => void) | null;
     /** Whether the session ran out, so that only the login is shown */
     suspended: boolean;
-    /** The router of the Classic layout, which takes over after logging out */
-    router: AppRouter;
+    /** The browser's history */
+    history: RouterHistory;
 };
 
 /**
@@ -75,7 +76,7 @@ export type WorkspaceSurfaceProps = {
  *
  * @returns the surface
  */
-export function WorkspaceSurface({ account, formFactor, onReady, suspended, router }: WorkspaceSurfaceProps) {
+export function WorkspaceSurface({ account, formFactor, onReady, suspended, history }: WorkspaceSurfaceProps) {
     const [t] = useTranslation("workspace");
     const [tg] = useTranslation();
     const client = useQueryClient();
@@ -150,14 +151,14 @@ export function WorkspaceSurface({ account, formFactor, onReady, suspended, rout
     useLayoutEffect(() => goldfish.connect(), [goldfish]);
 
     useLayoutEffect(() => {
-        const url = connectUrl(store, router.history, (block) => !store.phone && (blockById(block)?.browses ?? false));
-        const frame = createFrameRouter(router.history) as unknown as AppRouter;
+        const url = connectUrl(store, history, (block) => !store.phone && (blockById(block)?.browses ?? false));
+        const frame = createFrameRouter(history) as unknown as AppRouter;
         setConnection({ url, frame });
         return () => {
             url.disconnect();
             store.flush();
         };
-    }, [store, router]);
+    }, [store, history]);
 
     useLayoutEffect(() => {
         store.fit();
@@ -172,6 +173,17 @@ export function WorkspaceSurface({ account, formFactor, onReady, suspended, rout
         check();
         return store.subscribe(check);
     }, [store, onReady]);
+
+    useEffect(
+        () =>
+            guardSurface((leave) =>
+                store.leave(async () => {
+                    await collections.flush();
+                    leave();
+                }),
+            ),
+        [store, collections],
+    );
 
     useLayoutEffect(() => connection?.url.suspend(suspended), [connection, suspended]);
 
@@ -238,10 +250,10 @@ export function WorkspaceSurface({ account, formFactor, onReady, suspended, rout
                           store.leave(async () => {
                               await collections.flush();
                               await logout();
-                              await router.navigate({ to: "/" });
+                              history.push("/");
                           }),
                   },
-        [store, connection, decks, collections, advisors, goldfish, account, shortcuts, listShortcuts, logout, router],
+        [store, connection, decks, collections, advisors, goldfish, account, shortcuts, listShortcuts, logout, history],
     );
 
     if (connection === null || workspace === null) return null;
