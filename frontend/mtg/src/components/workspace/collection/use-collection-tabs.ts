@@ -3,7 +3,7 @@ import { useTabShortcuts } from "src/context/workspace-context";
 import type { SubjectRef } from "src/workspace/subjects";
 
 /** The Tabs of a collection, in the order of their keys */
-const KEYED = ["collection-cards", "collection-on-loan", "collection-statistics"];
+const KEYED = ["collection-cards", "collection-on-loan", "statistics"];
 
 /**
  * Opens the other Tabs of a collection, also with the keys 1 to 3

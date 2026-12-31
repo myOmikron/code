@@ -1,6 +1,6 @@
 import {
     CameraIcon,
-    ChartPieIcon,
+    ChartBarIcon,
     PencilSquareIcon,
     RectangleGroupIcon,
     RectangleStackIcon,
@@ -73,9 +73,9 @@ export function CollectionHead({ open, onDialog, onOpenBlock }: CollectionHeadPr
                     onClick={() => onOpenBlock("collection-on-loan")}
                 />
                 <HeadButton
-                    icon={ChartPieIcon}
+                    icon={ChartBarIcon}
                     name={t("heading.statistics")}
-                    onClick={() => onOpenBlock("collection-statistics")}
+                    onClick={() => onOpenBlock("statistics")}
                 />
                 <HeadButton icon={CameraIcon} name={t("button.scan-into")} onClick={() => void scan()} />
                 {deck !== null ? (

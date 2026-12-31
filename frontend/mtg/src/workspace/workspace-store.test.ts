@@ -19,7 +19,7 @@ const BLOCKS = [
         order: 4,
         dock: "bottom" as const,
         subject: {
-            kinds: ["deck" as const],
+            kinds: ["deck" as const, "collection" as const],
             areas: ["own" as const],
             binding: "following" as const,
             view: "statistics",
@@ -42,10 +42,22 @@ const BLOCKS = [
         parallel: true,
         subject: { kinds: ["deck" as const], areas: ["own" as const], binding: "following" as const, view: "goldfish" },
     },
+    {
+        id: "stacks",
+        order: 7,
+        dock: "middle" as const,
+        subject: { kinds: ["collection" as const], areas: ["own" as const], binding: "bound" as const, view: "cards" },
+    },
 ];
 
 const deck = (id: string) => ({ kind: "deck" as const, area: "own" as const, id });
 const cards = (id: string) => ({ block: "cards", subject: deck(id), params: {}, tail: "" });
+const stacks = (id: string) => ({
+    block: "stacks",
+    subject: { kind: "collection" as const, area: "own" as const, id },
+    params: {},
+    tail: "",
+});
 const statistics = (id: string) => ({ block: "statistics", subject: deck(id), params: {}, tail: "" });
 
 let written: Array<SavedWorkspace>;
@@ -177,12 +189,40 @@ describe("the Active deck", () => {
         expect(store.hrefOf(id)).toBe("/decks/b/statistics");
     });
 
-    it("yields to the collection for a block that follows both", () => {
+    it("yields to a collection and comes back in a Tab for both kinds", () => {
         const store = makeStore();
-        const id = store.openBlock("add");
-        expect(store.subjectOf(id)).toBeNull();
+        const [showing, adding] = [store.openBlock("statistics"), store.openBlock("add")];
+        expect([store.hrefOf(showing), store.subjectOf(adding)]).toEqual([null, null]);
+        const a = store.open(cards("a"));
+        expect([store.hrefOf(showing), store.subjectOf(adding)]).toEqual(["/decks/a/statistics", deck("a")]);
+        store.open(stacks("c"));
+        expect(store.hrefOf(showing)).toBe("/collections/c/statistics");
+        expect(store.subjectOf(adding)).toEqual(stacks("c").subject);
+        store.focus(a);
+        expect([store.hrefOf(showing), store.subjectOf(adding)]).toEqual(["/decks/a/statistics", deck("a")]);
+    });
+
+    it("leaves a Tab for both kinds with the collection it is bound to, next to one that follows", () => {
+        const store = makeStore();
         store.open(cards("a"));
-        expect(store.subjectOf(id)).toEqual(deck("a"));
+        store.open(stacks("c"));
+        const bound = store.openBlock("statistics");
+        store.bind(bound);
+        store.open(cards("a"));
+        const following = store.openBlock("statistics");
+        expect(store.hrefOf(bound)).toBe("/collections/c/statistics");
+        expect(store.hrefOf(following)).toBe("/decks/a/statistics");
+        store.follow(bound);
+        expect(store.hrefOf(bound)).toBe("/decks/a/statistics");
+    });
+
+    it("goes back to the deck in a Tab for both kinds once the collection is gone", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        store.open(stacks("c"));
+        const id = store.openBlock("statistics");
+        store.dropSubjects([stacks("c").subject]);
+        expect(store.hrefOf(id)).toBe("/decks/a/statistics");
     });
 });
 
@@ -204,6 +244,14 @@ describe("a following Tab with something running in it", () => {
         store.endRun(id);
         expect(store.hrefOf(id)).toBe("/decks/b/statistics");
         expect(store.keepsSubject(id)).toBe(false);
+    });
+
+    it("stays with its deck when a collection becomes active, until it is done", () => {
+        const { store, id } = running();
+        store.open(stacks("c"));
+        expect(store.hrefOf(id)).toBe("/decks/a/statistics");
+        store.endRun(id);
+        expect(store.hrefOf(id)).toBe("/collections/c/statistics");
     });
 
     it("goes on following while nothing changes", () => {

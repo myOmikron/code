@@ -5,6 +5,7 @@
     "heading": {
         "collection-unreadable": "The collection cannot be loaded right now",
         "collections-unreadable": "Your collections cannot be loaded right now",
-        "no-active-collection": "No active collection"
+        "no-active-collection": "No active collection",
+        "tags-unreadable": "The tags cannot be loaded right now"
     }
 }

@@ -2,9 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { CollectionStatistics } from "src/components/collection-statistics";
-import { TabCollectionView } from "src/components/workspace/collection/tab-collection-view";
 import { useCollectionTabs } from "src/components/workspace/collection/use-collection-tabs";
-import { useTabCollection } from "src/components/workspace/collection/use-open-collection";
 import type { ReadyCollection } from "src/components/workspace/collection/use-open-collection";
 import { TabLoading } from "src/components/workspace/tab-loading";
 import { TabScroll } from "src/components/workspace/tab-scroll";
@@ -14,27 +12,18 @@ import { useTabShown } from "src/context/workspace-context";
 import { statsFromResponse } from "src/utils/collection-stats";
 import { collectionStatisticsQuery } from "src/workspace/collection/collection-queries";
 
-/**
- * What the active collection is made of, in numbers, or the one the Tab is bound to
- *
- * @returns the view
- */
-export function CollectionStatisticsTab() {
-    return <TabCollectionView tab={useTabCollection()}>{(open) => <Statistics open={open} />}</TabCollectionView>;
-}
-
-/** The properties for {@link Statistics} */
-type StatisticsProps = {
+/** The properties for {@link CollectionStatisticsView} */
+export type CollectionStatisticsViewProps = {
     /** The collection */
     open: ReadyCollection;
 };
 
 /**
- * The statistics of a collection
+ * What a collection is made of, in numbers
  *
- * @returns the statistics
+ * @returns the view
  */
-function Statistics({ open }: StatisticsProps) {
+export function CollectionStatisticsView({ open }: CollectionStatisticsViewProps) {
     const [t] = useTranslation("workspace-collections");
     useCollectionTabs(open.ref);
     const shown = useTabShown();
