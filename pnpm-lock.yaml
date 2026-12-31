@@ -240,6 +240,9 @@ catalogs:
     country-flag-icons:
       specifier: ^1.6.20
       version: 1.6.20
+    flexlayout-react:
+      specifier: 0.11.2
+      version: 0.11.2
     i18next:
       specifier: ^27.0.0
       version: 27.2.16
@@ -959,6 +962,9 @@ importers:
       components:
         specifier: link:../../components
         version: link:../../components
+      flexlayout-react:
+        specifier: catalog:dependencies
+        version: 0.11.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       i18next:
         specifier: catalog:dependencies
         version: 27.2.16(typescript@6.0.3)
@@ -4166,6 +4172,13 @@ packages:
 
   flatted@3.6.1:
     resolution: {integrity: sha512-y+dSAAo8rcx1/R6Z3XbZkNN2bou7nx+EhemVqSpklBZdLCxJbtCG4WnuGXrDanpFht8umbN0+4BLlf8wtDoLhg==}
+
+  flexlayout-react@0.11.2:
+    resolution: {integrity: sha512-cInJOtoOaBrg1siFGGcEB41W1RIrO41oYL26l2mMmacpMzEz6elysRzljql819BAlb7oEjk/AxuUvoJUo5+U1Q==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      react: ^18.0.0 || ^19.0.0
+      react-dom: ^18.0.0 || ^19.0.0
 
   follow-redirects@1.16.3:
     resolution: {integrity: sha512-toOSoqN6d51Wjf1aOFJYcoVv1aND9rj/CwjLU0Vz40oDuSpWDayCeKe4JpL5NL0WdFvoOOCI3BRo69HahjbR1A==}
@@ -9309,6 +9322,11 @@ snapshots:
   flatbuffers@25.9.23: {}
 
   flatted@3.6.1: {}
+
+  flexlayout-react@0.11.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   follow-redirects@1.16.3(debug@4.4.3(supports-color@11.0.0)):
     optionalDependencies:

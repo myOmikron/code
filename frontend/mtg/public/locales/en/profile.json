@@ -35,7 +35,8 @@
         "rename-account": "Your old name is free for others right away, and links to your old profile stop working. Links to your decks and your passkeys keep working. From then on, log in with the new name.",
         "rename-passkey": "Only you see this name. It tells your devices apart in this list.",
         "theme": "“Match system” follows your device's setting and changes along with it.",
-        "tournament-pushes": "For example when a round is paired, with your table and seat. Applies to all your devices."
+        "tournament-pushes": "For example when a round is paired, with your table and seat. Applies to all your devices.",
+        "surface": "One page at a time, or tabs you arrange yourself on this device."
     },
     "error": {
         "aborted": "Cancelled. Press \"Add this device\" again and confirm your device's prompt.",
@@ -92,7 +93,10 @@
         "theme-dark": "Dark",
         "theme-light": "Light",
         "theme-system": "Match system",
-        "tournament-pushes": "Tournaments"
+        "tournament-pushes": "Tournaments",
+        "surface": "Layout",
+        "surface-classic": "Classic layout",
+        "surface-workspace": "Workspace"
     },
     "toast": {
         "account-deleted": "Account deleted",

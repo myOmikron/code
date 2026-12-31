@@ -166,7 +166,16 @@
         "secret-set": "Set",
         "step-x-of-y": "Step {{current}} of {{total}}",
         "yes": "Yes",
-        "impersonation": "You are acting as {{username}}, at the latest until {{time}}."
+        "impersonation": "You are acting as {{username}}, at the latest until {{time}}.",
+        "tab-home": "Home",
+        "tab-decks": "Decks",
+        "tab-collections": "Collections",
+        "tab-watch-lists": "Watch lists",
+        "tab-tournaments": "Tournaments",
+        "tab-card-search": "Card search",
+        "tab-card-details": "Card details",
+        "tab-deck-cards": "Cards",
+        "tab-whats-new": "What's new"
     },
     "toast": {
         "account-locked": "Your account is locked.",

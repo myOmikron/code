@@ -20,6 +20,8 @@ export type AccountContextValue = {
     loading: boolean;
     /** The session could not be checked because transport is unavailable. */
     unavailable: boolean;
+    /** The session ended by itself while somebody was logged in, and nobody has logged in since */
+    interrupted: boolean;
     /**
      * Re-read the session from the server — call after a successful login
      *
@@ -54,13 +56,27 @@ export type AccountProviderProps = {
 /**
  * Reads the session once at startup and shares it with the whole app
  *
+ * Inside another provider it hands on that one's session: the Workspace reads it for the
+ * Classic pages lying over it.
+ *
  * @returns the provider
  */
 export function AccountProvider({ children }: AccountProviderProps) {
+    const outer = useContext(ACCOUNT_CONTEXT);
+    return outer === null ? <SessionProvider>{children}</SessionProvider> : children;
+}
+
+/**
+ * The properties for {@link SessionProvider}
+ */
+type SessionProviderProps = AccountProviderProps;
+
+function SessionProvider({ children }: SessionProviderProps) {
     const [tg] = useTranslation();
     const [account, setAccount] = useState<MeResponse | null>(null);
     const [loading, setLoading] = useState(true);
     const [unavailable, setUnavailable] = useState(false);
+    const [interrupted, setInterrupted] = useState(false);
 
     const refresh = useCallback(async () => {
         let current: MeResponse | null;
@@ -78,6 +94,7 @@ export function AccountProvider({ children }: AccountProviderProps) {
             if (!isMatchTransportFailure(error)) setOfflineMatchAccount(null);
         }
         setAccount(current);
+        if (current !== null) setInterrupted(false);
         setLoading(false);
         return current;
     }, []);
@@ -86,6 +103,7 @@ export function AccountProvider({ children }: AccountProviderProps) {
     const logout = useCallback(async () => {
         setOfflineMatchAccount(null);
         setAccount(null);
+        setInterrupted(false);
         setUnavailable(false);
         await Api.auth.logout();
         setAccount(null);
@@ -105,6 +123,7 @@ export function AccountProvider({ children }: AccountProviderProps) {
             setOfflineMatchAccount(null);
             setUnavailable(false);
             setAccount(null);
+            setInterrupted((before) => end === "expired" && (before || wasLoggedIn));
             setLoading(false);
             if (end === "locked") {
                 notify.error(tg("toast.account-locked"));
@@ -115,8 +134,8 @@ export function AccountProvider({ children }: AccountProviderProps) {
     }, [tg]);
 
     const value = useMemo(
-        () => ({ account, loading, unavailable, refresh, logout }),
-        [account, loading, unavailable, refresh, logout],
+        () => ({ account, loading, unavailable, interrupted, refresh, logout }),
+        [account, loading, unavailable, interrupted, refresh, logout],
     );
     return <ACCOUNT_CONTEXT value={value}>{children}</ACCOUNT_CONTEXT>;
 }

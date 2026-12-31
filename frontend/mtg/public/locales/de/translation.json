@@ -166,7 +166,16 @@
         "secret-set": "Gesetzt",
         "step-x-of-y": "Schritt {{current}} von {{total}}",
         "yes": "Ja",
-        "impersonation": "Du handelst als {{username}}, längstens bis {{time}}."
+        "impersonation": "Du handelst als {{username}}, längstens bis {{time}}.",
+        "tab-home": "Start",
+        "tab-decks": "Decks",
+        "tab-collections": "Sammlungen",
+        "tab-watch-lists": "Merklisten",
+        "tab-tournaments": "Turniere",
+        "tab-card-search": "Kartensuche",
+        "tab-card-details": "Kartendetails",
+        "tab-deck-cards": "Karten",
+        "tab-whats-new": "Neuigkeiten"
     },
     "toast": {
         "account-locked": "Dein Konto ist gesperrt.",

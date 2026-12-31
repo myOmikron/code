@@ -1,0 +1,309 @@
+/** The Workspace as it is kept in `localStorage`, and what a first start looks like */
+
+import type { DeckRole } from "src/api/generated";
+import { addTab, closeTabs, emptyArrangement, focusTab, groupsOf, settleFocus, SIDES } from "src/workspace/arrangement";
+import type { Arrangement, Edge, Group, Side, Split, Tab } from "src/workspace/arrangement";
+import type { BlockAddress } from "src/workspace/places";
+import type { SubjectKind, SubjectRef } from "src/workspace/subjects";
+
+/** The kind of window an arrangement is made for; each has its own */
+export type FormFactor = "desktop" | "phone";
+
+/** The Active deck, the active collection, and which of the two came last */
+export type Actives = {
+    /** The Active deck */
+    deck: SubjectRef | null;
+    /** The active collection */
+    collection: SubjectRef | null;
+    /** The kind that was active last */
+    last: SubjectKind | null;
+};
+
+/** What is known about a deck or collection without loading it */
+export type SubjectInfo = {
+    /** What it is called */
+    name: string;
+    /** The reader's role on a deck */
+    role?: DeckRole;
+};
+
+/** The view state of one Tab: its filters, its scroll position and whatever else it keeps */
+export type TabView = Record<string, unknown>;
+
+/** Everything that is stored */
+export type SavedWorkspace = {
+    /** The version of this shape */
+    version: 1;
+    /** Where the Tabs lie */
+    arrangement: Arrangement;
+    /** The Active deck and the active collection */
+    actives: Actives;
+    /** What is known about the decks and collections of the Tabs, by {@link "src/workspace/subjects".subjectKey} */
+    subjects: Record<string, SubjectInfo>;
+    /** The view state of the Tabs, by Tab */
+    views: Record<string, TabView>;
+};
+
+/** The part of a building block the first arrangement is made of */
+export type StartingBlock = BlockAddress & {
+    /** Its rank among the blocks */
+    order: number;
+    /** Where it lies on the first start, left out for a block that is not open then */
+    start?: Side | "middle";
+};
+
+const STORAGE_PREFIX = "mtg.workspace.v1";
+
+/**
+ * Where the Workspace of one Account is stored on this device
+ *
+ * @param accountUuid the Account
+ * @param formFactor the kind of window
+ *
+ * @returns the key
+ */
+export function storageKey(accountUuid: string, formFactor: FormFactor): string {
+    return `${STORAGE_PREFIX}.${formFactor}.${accountUuid}`;
+}
+
+/**
+ * The arrangement of a first start, and of "Reset layout"
+ *
+ * @param blocks the building blocks there are
+ * @param newId names the Tab of a block
+ *
+ * @returns the arrangement, working in the middle
+ */
+export function firstArrangement(
+    blocks: Array<StartingBlock>,
+    newId: (block: string) => string = (block) => `start-${block}`,
+): Arrangement {
+    let result = emptyArrangement();
+    const starting = blocks.filter((block) => block.start !== undefined).sort((a, b) => a.order - b.order);
+    for (const block of starting) {
+        const tab: Tab = {
+            id: newId(block.id),
+            block: block.id,
+            subject: null,
+            params: {},
+            tail: "",
+            preview: false,
+            name: null,
+        };
+        result = addTab(result, tab, block.start === "middle" ? "middle" : { side: block.start! });
+    }
+    for (const side of SIDES) {
+        const [first] = result.edges[side].tabs;
+        if (first !== undefined) result = focusTab(result, first);
+    }
+    const [middle] = groupsOf(result)[0].tabs;
+    return middle === undefined ? result : focusTab(result, middle);
+}
+
+/**
+ * Whether a parsed value is an object one can look into
+ *
+ * @param value the value
+ *
+ * @returns whether it is one
+ */
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Reads a stored value or gives up on the whole
+ *
+ * @param value the value
+ *
+ * @returns it as an object
+ */
+function record(value: unknown): Record<string, unknown> {
+    if (!isRecord(value)) throw new TypeError("not an object");
+    return value;
+}
+
+/**
+ * Reads a string or gives up on the whole
+ *
+ * @param value the value
+ *
+ * @returns the string
+ */
+function text(value: unknown): string {
+    if (typeof value !== "string") throw new TypeError("not a string");
+    return value;
+}
+
+/**
+ * Reads a positive number
+ *
+ * @param value the value
+ * @param fallback what it is where it is none
+ *
+ * @returns the number
+ */
+function positive(value: unknown, fallback: number): number {
+    return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+/**
+ * Reads a deck or collection
+ *
+ * @param value the value
+ *
+ * @returns the reference, `null` for none
+ */
+function readSubject(value: unknown): SubjectRef | null {
+    if (value === null || value === undefined) return null;
+    const { kind, area, id } = record(value);
+    const areas = ["own", "collaborating", "public", "shared"];
+    if ((kind !== "deck" && kind !== "collection") || !areas.includes(text(area))) throw new TypeError("no subject");
+    return { kind, area: area as SubjectRef["area"], id: text(id) };
+}
+
+/**
+ * Reads the arrangement, dropping references to Tabs that are not there
+ *
+ * @param value the stored arrangement
+ *
+ * @returns the arrangement
+ */
+function readArrangement(value: unknown): Arrangement {
+    const stored = record(value);
+    const tabs: Record<string, Tab> = {};
+    for (const [id, entry] of Object.entries(record(stored.tabs))) {
+        const tab = record(entry);
+        const params = record(tab.params);
+        tabs[id] = {
+            id,
+            block: text(tab.block),
+            subject: readSubject(tab.subject),
+            params: Object.fromEntries(Object.entries(params).map(([name, param]) => [name, text(param)])),
+            tail: text(tab.tail),
+            preview: tab.preview === true,
+            name: typeof tab.name === "string" ? tab.name : null,
+        };
+    }
+
+    const placed = new Set<string>();
+    const readTabs = (list: unknown): Array<string> => {
+        if (!Array.isArray(list)) throw new TypeError("not a list");
+        return list.filter((id): id is string => {
+            if (typeof id !== "string" || !(id in tabs) || placed.has(id)) return false;
+            placed.add(id);
+            return true;
+        });
+    };
+    const oneOf = (id: unknown, list: Array<string>) => list.find((entry) => entry === id) ?? null;
+
+    const empty = emptyArrangement();
+    const storedEdges = record(stored.edges);
+    const readEdge = (side: Side): Edge => {
+        const edge = record(storedEdges[side]);
+        const list = readTabs(edge.tabs);
+        return {
+            tabs: list,
+            selected: oneOf(edge.selected, list),
+            recent: oneOf(edge.recent, list),
+            size: positive(edge.size, empty.edges[side].size),
+        };
+    };
+    const edges = { left: readEdge("left"), right: readEdge("right"), bottom: readEdge("bottom") };
+
+    const readNode = (entry: unknown): Group | Split => {
+        const node = record(entry);
+        const id = text(node.id);
+        const weight = positive(node.weight, 100);
+        if (node.kind === "group") {
+            const list = readTabs(node.tabs);
+            return { kind: "group", id, weight, tabs: list, selected: oneOf(node.selected, list) ?? list[0] ?? null };
+        }
+        if (!Array.isArray(node.children)) throw new TypeError("not a split");
+        return { kind: "split", id, weight, children: node.children.map(readNode) };
+    };
+    const middle = readNode(stored.middle);
+    if (middle.kind !== "split") throw new TypeError("not a split");
+    const result: Arrangement = {
+        tabs: Object.fromEntries(Object.entries(tabs).filter(([id]) => placed.has(id))),
+        edges,
+        middle,
+        recentGroup: typeof stored.recentGroup === "string" ? stored.recentGroup : null,
+        maximized: typeof stored.maximized === "string" ? stored.maximized : null,
+        focused: typeof stored.focused === "string" ? stored.focused : null,
+    };
+    if (groupsOf(result).length === 0) throw new TypeError("no group");
+    return settleFocus(result);
+}
+
+/**
+ * Reads what was stored
+ *
+ * @param raw the stored text, `null` where there is none
+ * @param blocks the building blocks there are
+ *
+ * @returns the Workspace without Tabs of unknown building blocks, `null` where nothing usable is stored
+ */
+export function parseWorkspace(raw: string | null, blocks: Array<BlockAddress>): SavedWorkspace | null {
+    if (raw === null) return null;
+    try {
+        const stored = record(JSON.parse(raw));
+        if (stored.version !== 1) return null;
+        const arrangement = readArrangement(stored.arrangement);
+        const unknown = Object.values(arrangement.tabs)
+            .filter((tab) => !blocks.some((block) => block.id === tab.block))
+            .map((tab) => tab.id);
+        const actives = record(stored.actives);
+        const subjects: Record<string, SubjectInfo> = {};
+        for (const [key, value] of Object.entries(record(stored.subjects))) {
+            const info = record(value);
+            subjects[key] = { name: text(info.name) };
+            if (typeof info.role === "string") subjects[key].role = info.role as DeckRole;
+        }
+        const views: Record<string, TabView> = {};
+        for (const [id, view] of Object.entries(record(stored.views))) if (isRecord(view)) views[id] = view;
+        return {
+            version: 1,
+            arrangement: closeTabs(arrangement, unknown),
+            actives: {
+                deck: readSubject(actives.deck),
+                collection: readSubject(actives.collection),
+                last: actives.last === "deck" || actives.last === "collection" ? actives.last : null,
+            },
+            subjects,
+            views,
+        };
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Loads the Workspace of one Account from this device
+ *
+ * @param key where it is stored
+ * @param blocks the building blocks there are
+ *
+ * @returns the Workspace, `null` on a first start
+ */
+export function loadWorkspace(key: string, blocks: Array<BlockAddress>): SavedWorkspace | null {
+    try {
+        return parseWorkspace(localStorage.getItem(key), blocks);
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Stores the Workspace of one Account on this device, or nothing where storage is blocked
+ *
+ * @param key where it is stored
+ * @param saved the Workspace
+ */
+export function saveWorkspace(key: string, saved: SavedWorkspace): void {
+    try {
+        localStorage.setItem(key, JSON.stringify(saved));
+    } catch {
+        return;
+    }
+}
