@@ -12,13 +12,12 @@ import { DeckPhysicalDialog } from "src/components/deck-physical-dialog";
 import { DeckReplaceDialog } from "src/components/deck-replace-dialog";
 import { DeckRuleZeroDialog } from "src/components/deck-rule-zero-dialog";
 import { useDeckSourcingMenu } from "src/components/deck-sourcing-menu";
-import { DeckTagsDialog } from "src/components/deck-tags-dialog";
 import { DeckViewDialog } from "src/components/deck-view-dialog";
-import { DeckAddDialog } from "src/components/workspace/deck/deck-add-dialog";
 import { CardSize } from "src/components/workspace/deck/deck-arrange";
 import type { Arrange } from "src/components/workspace/deck/deck-arrange";
+import { addZoneKey } from "src/components/workspace/deck/deck-add-cards";
 import { DeckBar } from "src/components/workspace/deck/deck-bar";
-import { DeckEntryDialog, useEntryPrinting } from "src/components/workspace/deck/deck-entry-dialog";
+import { DeckEntryDialog } from "src/components/workspace/deck/deck-entry-dialog";
 import { DeckGroups } from "src/components/workspace/deck/deck-groups";
 import type { CardContext } from "src/components/workspace/deck/deck-groups";
 import { DeckHead } from "src/components/workspace/deck/deck-head";
@@ -28,12 +27,22 @@ import { useDeckActions } from "src/components/workspace/deck/use-deck-actions";
 import { useDeckReading } from "src/components/workspace/deck/use-deck-reading";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { usePhysicalDeck } from "src/components/workspace/deck/use-physical-deck";
+import { useOpenDeckBlock } from "src/components/workspace/deck/use-open-deck-block";
 import { TabScroll } from "src/components/workspace/tab-scroll";
+import { usePrinting } from "src/components/workspace/use-printing";
 import { useAccount } from "src/context/account";
 import { DeckDeviationProvider } from "src/context/deck-deviation-context";
 import { DeckTagWritableContext } from "src/context/deck-tag-writable-context";
 import { usePageShortcuts, useShortcutHelpOpen } from "src/context/shortcut-help-context";
-import { usePickCard, useTabActive, useTabShortcuts, useTabTail, useTabView } from "src/context/workspace-context";
+import {
+    usePickCard,
+    useTabActive,
+    useTabId,
+    useTabShortcuts,
+    useTabTail,
+    useTabView,
+    useWorkspace,
+} from "src/context/workspace-context";
 import type { CardFocus } from "src/utils/card-focus";
 import { canBeCommander } from "src/utils/commander";
 import { bracketSpeed } from "src/utils/deck-advisor";
@@ -41,7 +50,6 @@ import { DECK_GROUPINGS, groupDeck } from "src/utils/deck-grouping";
 import { tagWritable } from "src/utils/deck-rights";
 import { DECK_VIEWS, useDeckViewSettings } from "src/utils/deck-view-settings";
 import { parseCardUrl, resolveCardUrl } from "src/utils/scryfall";
-import { useBracketClaim } from "src/utils/use-bracket-claim";
 import { useCollapsedGroups } from "src/utils/use-collapsed-groups";
 import { useDeckSourcing } from "src/utils/use-deck-sourcing";
 import { useFlippedCards } from "src/utils/use-flipped-cards";
@@ -51,7 +59,7 @@ import { deckTail, parseDeckTail, shownCards } from "src/workspace/deck/deck-tab
 import type { DeckTabView } from "src/workspace/deck/deck-tab-view";
 
 /** What lies over the cards besides the dialogs the URL names */
-type Overlay = "add" | "tags" | "rule-zero" | "view" | "group";
+type Overlay = "rule-zero" | "view" | "group";
 
 /** The search within the deck, as the Tab keeps it */
 type Finding = {
@@ -96,6 +104,9 @@ export function DeckCards({ open }: DeckCardsProps) {
     const collapsed = useCollapsedGroups(ref.id);
     const pickCard = usePickCard();
     const tabActive = useTabActive();
+    const { store } = useWorkspace();
+    const id = useTabId();
+    const openBlock = useOpenDeckBlock(ref);
     const helpOpen = useShortcutHelpOpen();
 
     const [tail, setTail] = useTabTail();
@@ -121,7 +132,7 @@ export function DeckCards({ open }: DeckCardsProps) {
         grouping: view.group ?? "type",
         zones: view.zones,
     };
-    const { zones, legality, claimed, target } = reading;
+    const { zones, legality, claimed } = reading;
     const only = view.zones?.length === 1 ? view.zones[0] : "Main";
     const zone: DeckZone = view.zone !== undefined && zones.includes(view.zone) ? view.zone : only;
 
@@ -140,7 +151,7 @@ export function DeckCards({ open }: DeckCardsProps) {
     const menued = entryOf(menu?.card);
     const inspected = entryOf(view.card);
     const leader = cards.find((entry) => entry.zone === "Commander") ?? null;
-    const menuPrinting = useEntryPrinting(menued);
+    const menuPrinting = usePrinting(menued?.printing ?? null, menued?.card) ?? null;
     const quiet =
         overlay === null &&
         !helpOpen &&
@@ -158,18 +169,18 @@ export function DeckCards({ open }: DeckCardsProps) {
     };
     const inspect = (card: DeckCardResponse) => {
         pickCard({ printing: card.printing, name: card.card?.name ?? null, entry: card.uuid });
-        go({ card: card.uuid });
+        if (!store.showsPick(id, "card-details")) go({ card: card.uuid });
+    };
+    const manageTags = () => void openBlock("deck-tags");
+    const addCards = () => {
+        const adding = openBlock("add-cards");
+        if (view.zone !== undefined || view.zones?.length === 1) store.setView(adding, addZoneKey(ref.id), zone);
+        requestAnimationFrame(() => {
+            document.querySelector<HTMLInputElement>(`[data-tab="${adding}"] input[type="search"]`)?.focus();
+        });
     };
 
     usePointerCard(setActive, root);
-    useBracketClaim(
-        ref.id,
-        deck.bracket ?? null,
-        legality.cards,
-        target,
-        legality.combos === null || actions === null ? null : reading.detected,
-        (bracket) => actions?.setBracket(bracket, tg("toast.bracket-detected", { number: bracket })),
-    );
 
     useLayoutEffect(() => {
         const element = bar.current;
@@ -203,8 +214,8 @@ export function DeckCards({ open }: DeckCardsProps) {
                       ...Object.fromEntries(
                           tags.slice(0, KEYED_TAGS).map((tag, index) => [String(index + 1), () => quickTag(tag)]),
                       ),
-                      t: () => setOverlay("tags"),
-                      a: () => setOverlay("add"),
+                      t: manageTags,
+                      a: addCards,
                       p: () => hovered !== null && setPrintingOf(hovered.uuid),
                       f: () => hovered !== null && actions.setFoil(hovered, !hovered.foil),
                   }
@@ -272,7 +283,7 @@ export function DeckCards({ open }: DeckCardsProps) {
         onChangeQuantity: actions?.setQuantity,
         onDelete: actions?.remove,
         onToggleTag: actions?.toggleTag,
-        onManageTags: actions === null ? undefined : () => setOverlay("tags"),
+        onManageTags: actions === null ? undefined : manageTags,
         onActivate: (card) => setActive(card?.uuid ?? null),
         isFlipped: (card) => flipped.isFlipped(card.uuid),
         onFlip: (card) => flipped.toggle(card.uuid),
@@ -322,9 +333,9 @@ export function DeckCards({ open }: DeckCardsProps) {
                             }}
                             focus={focus}
                             onFocus={setFocus}
-                            onAdd={() => setOverlay("add")}
+                            onAdd={addCards}
                             onEditRuleZero={() => setOverlay("rule-zero")}
-                            onManageTags={() => setOverlay("tags")}
+                            onManageTags={manageTags}
                         />
 
                         <div
@@ -383,7 +394,7 @@ export function DeckCards({ open }: DeckCardsProps) {
                             </div>
                         </div>
                     </TabScroll>
-                    {actions !== null && <DeckTagStrip tags={tags} onManage={() => setOverlay("tags")} />}
+                    {actions !== null && <DeckTagStrip tags={tags} onManage={manageTags} />}
                 </div>
 
                 <DeckViewDialog
@@ -405,24 +416,6 @@ export function DeckCards({ open }: DeckCardsProps) {
                 />
                 {actions !== null && (
                     <>
-                        <DeckAddDialog
-                            shown={overlay === "add"}
-                            onClose={() => setOverlay(null)}
-                            open={open}
-                            reading={reading}
-                            actions={actions}
-                            zone={zone}
-                            onChangeZone={(next) => go({ zone: next })}
-                        />
-                        <DeckTagsDialog
-                            open={overlay === "tags"}
-                            tags={tags}
-                            scope={rights.globalTags ? "both" : "local"}
-                            onCreate={actions.createTags}
-                            onUpdate={actions.updateTag}
-                            onDelete={actions.deleteTag}
-                            onClose={() => setOverlay(null)}
-                        />
                         <DeckCardMenu
                             card={menued}
                             at={menu?.at ?? null}

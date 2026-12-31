@@ -402,6 +402,31 @@ export function countBracket(
 }
 
 /**
+ * How many cards a deck holds, commanders included
+ *
+ * @param cards its slots
+ *
+ * @returns the copies in the main deck and the command zone
+ */
+export function deckCount(cards: Array<DeckCardResponse>): number {
+    return cards
+        .filter((card) => card.zone === "Main" || card.zone === "Commander")
+        .reduce((sum, card) => sum + card.quantity, 0);
+}
+
+/**
+ * How many cards a deck is built to
+ *
+ * @param deck the deck
+ * @param rules what its format asks, `undefined` for a format without rules
+ *
+ * @returns the number, commanders included, `null` for a format without a fixed one
+ */
+export function deckTarget(deck: CheckedDeck, rules: FormatRulesResponse | undefined): number | null {
+    return deckRuleZero(deck).deckSize ?? rules?.deck_size.cards ?? null;
+}
+
+/**
  * Check a deck against its format
  *
  * @param deck the deck
@@ -423,7 +448,7 @@ export function checkDeck(
     const commanders = cards.filter((card) => card.zone === "Commander");
     const sideboard = cards.filter((card) => card.zone === "Side");
 
-    const cardCount = counted.reduce((sum, card) => sum + card.quantity, 0);
+    const cardCount = deckCount(cards);
     const counts = countBracket(cards, combos);
     const overruled = deck.allowed_color_identity != null;
     const allowedColors = overruled ? letters(deck.allowed_color_identity ?? "") : commanderColors(commanders);

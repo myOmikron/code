@@ -24,6 +24,10 @@ export type DeckPrintingPickerProps = {
     startOpen?: boolean;
     /** The printings of this card that lie in one of the account's collections */
     owned?: ReadonlySet<string>;
+    /** Sizes itself by the Workspace Tab around it, with smaller prints */
+    inTab?: boolean;
+    /** What the button says that shows the prints */
+    openLabel?: string;
 };
 
 /**
@@ -43,7 +47,15 @@ export type DeckPrintingPickerProps = {
  *
  * @returns the picker
  */
-export function DeckPrintingPicker({ name, current, onPick, startOpen = false, owned }: DeckPrintingPickerProps) {
+export function DeckPrintingPicker({
+    name,
+    current,
+    onPick,
+    startOpen = false,
+    owned,
+    inTab = false,
+    openLabel,
+}: DeckPrintingPickerProps) {
     const [t] = useTranslation("deck");
     const [open, setOpen] = useState(startOpen);
     const [prints, setPrints] = useState<Array<Printing>>([]);
@@ -94,7 +106,7 @@ export function DeckPrintingPicker({ name, current, onPick, startOpen = false, o
                 <Strong className={"text-xs"}>{t("heading.printing")}</Strong>
                 <div>
                     <Button outline onClick={() => setOpen(true)}>
-                        {t("button.change-printing")}
+                        {openLabel ?? t("button.change-printing")}
                     </Button>
                 </div>
             </div>
@@ -136,7 +148,13 @@ export function DeckPrintingPicker({ name, current, onPick, startOpen = false, o
             )}
 
             {shown.length > 0 && (
-                <ul className={"grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4"}>
+                <ul
+                    className={
+                        inTab
+                            ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,7rem),1fr))] gap-3"
+                            : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4"
+                    }
+                >
                     {shown.map((printing) => {
                         const held = printing.id === current;
                         const have = owned?.has(printing.id) === true;

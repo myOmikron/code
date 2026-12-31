@@ -22,9 +22,7 @@ export function MissingAreaTab() {
                 variant={"bare"}
                 icon={<block.icon />}
                 title={block.title(tg)}
-                description={
-                    block.id === "card-search" ? t("description.missing-card-search") : t("description.missing-area")
-                }
+                description={t("description.missing-area")}
                 action={
                     classic !== undefined && (
                         <Button outline={true} onClick={() => url.openClassic(classic)}>

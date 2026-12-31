@@ -27,6 +27,25 @@ export function zoneEntryOf(
 }
 
 /**
+ * How many copies of a card a zone holds, in whatever printing
+ *
+ * @param entries the deck's entries
+ * @param zone the zone, `null` for the whole deck
+ * @param printing the card as the search found it
+ *
+ * @returns the number of copies
+ */
+export function copiesOf(
+    entries: Array<DeckCardResponse>,
+    zone: DeckZone | null,
+    printing: Pick<Printing, "name">,
+): number {
+    return entries
+        .filter((entry) => (zone === null || entry.zone === zone) && entry.card?.name === printing.name)
+        .reduce((sum, entry) => sum + entry.quantity, 0);
+}
+
+/**
  * The first plain entry, else the first one
  *
  * @param entries the candidates

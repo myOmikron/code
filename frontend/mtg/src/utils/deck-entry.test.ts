@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DeckCardResponse, DeckZone } from "src/api/generated";
-import { zoneEntryOf } from "src/utils/deck-entry";
+import { copiesOf, zoneEntryOf } from "src/utils/deck-entry";
 import type { Printing } from "src/utils/scryfall";
 
 /**
@@ -81,5 +81,22 @@ describe("zoneEntryOf", () => {
         const entries = [entry("bolt-side", "Side", "m10", "Lightning Bolt")];
 
         expect(zoneEntryOf(entries, "Main", hit("2xm", "Lightning Bolt"))).toBeUndefined();
+    });
+});
+
+describe("copiesOf", () => {
+    const entries = [
+        entry("a", "Main", "m10", "Lightning Bolt"),
+        entry("b", "Main", "lea", "Lightning Bolt", { foil: true }),
+        entry("c", "Maybe", "m10", "Lightning Bolt"),
+        entry("d", "Main", "c21", "Sol Ring"),
+    ];
+
+    it("counts a card in one zone over all its printings", () => {
+        expect(copiesOf(entries, "Main", { name: "Lightning Bolt" })).toBe(2);
+    });
+
+    it("counts it in the whole deck", () => {
+        expect(copiesOf(entries, null, { name: "Lightning Bolt" })).toBe(3);
     });
 });

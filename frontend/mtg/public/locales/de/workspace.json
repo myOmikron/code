@@ -37,10 +37,9 @@
     },
     "description": {
         "advisor-no-deck": "Öffne ein Deck, dann liest der Berater es hier.",
-        "card-details-empty": "Wähle in einem Deck oder einer Sammlung eine Karte aus. Sie erscheint dann hier.",
+        "card-details-empty": "Wähle in einem Deck, einer Sammlung oder der Kartensuche eine Karte aus. Sie erscheint dann hier.",
         "deck-unreadable": "Versuche es gleich noch einmal. Deine Tabs bleiben offen.",
         "missing-area": "Diesen Bereich gibt es im Workspace noch nicht. Im klassischen Layout findest du ihn wie gewohnt.",
-        "missing-card-search": "Die Kartensuche gibt es im Workspace noch nicht. Bis dahin suchst du Karten in einem Deck im klassischen Layout.",
         "no-tabs": "Öffne einen Tab über das Plus, die Navigation oder die Suche.",
         "shortcut-help": "Tastaturkürzel zeigen",
         "unsaved-input": "Was du hier eingegeben hast, ist noch nicht gespeichert und geht sonst verloren: {{names}}"

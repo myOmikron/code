@@ -411,6 +411,54 @@ describe("the picked card", () => {
     });
 });
 
+describe("whether a picked card can be seen", () => {
+    const add = { block: "add", subject: null, params: {}, tail: "" };
+
+    it("asks for a Tab on show", () => {
+        const store = makeStore();
+        const a = store.open(cards("a"));
+        expect(store.showsPick(a, "add")).toBe(false);
+        store.open(add);
+        store.focus(a);
+        expect(store.showsPick(a, "add")).toBe(true);
+        store.toggle("right");
+        expect(store.showsPick(a, "add")).toBe(false);
+    });
+
+    it("does not count a Tab that is bound to another deck", () => {
+        const store = makeStore();
+        const a = store.open(cards("a"));
+        const details = store.open(add);
+        store.bind(details);
+        const b = store.open(cards("b"));
+        expect(store.showsPick(b, "add")).toBe(false);
+        expect(store.showsPick(a, "add")).toBe(true);
+    });
+
+    it("counts a following Tab for a pick without a deck, but not a bound one", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const details = store.open(add);
+        const home = store.open({ block: "home", subject: null, params: {}, tail: "" });
+        expect(store.showsPick(home, "add")).toBe(true);
+        store.bind(details);
+        expect(store.showsPick(home, "add")).toBe(false);
+    });
+
+    it("does not count a Tab behind the maximized group", () => {
+        const store = makeStore();
+        const a = store.open(cards("a"));
+        const details = store.open(add);
+        store.move(details, { group: (store.containerOf(a) as { group: string }).group, split: "right" });
+        store.focus(a);
+        expect(store.showsPick(a, "add")).toBe(true);
+        const { arrangement } = store.getState();
+        const { group } = store.containerOf(a) as { group: string };
+        store.adopt({ ...arrangement, maximized: group }, { focus: a, moved: false });
+        expect(store.showsPick(a, "add")).toBe(false);
+    });
+});
+
 describe("a deck that is read through another door", () => {
     it("moves its Tabs there, with what is known about it", () => {
         const store = makeStore();

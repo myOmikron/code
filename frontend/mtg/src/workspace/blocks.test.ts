@@ -4,6 +4,7 @@ import { blockById, BLOCKS } from "src/workspace/blocks";
 import { isOffered } from "src/workspace/building-block";
 import { firstArrangement } from "src/workspace/saved-workspace";
 import { resolveHref } from "src/workspace/places";
+import type { SubjectRef } from "src/workspace/subjects";
 
 describe("the building blocks", () => {
     it("have ids of their own", () => {
@@ -51,5 +52,28 @@ describe("the building blocks", () => {
         expect(tabs[edges.right.selected!].block).toBe("card-details");
         expect(tabs[focused!].block).toBe("home");
         expect(edges.bottom.selected).toBeNull();
+    });
+
+    it("offer adding cards where the reader may, and the tags to every reader", () => {
+        const account = {} as MeResponse;
+        const deck: SubjectRef = { kind: "deck", area: "collaborating", id: "d1" };
+        const collection: SubjectRef = { kind: "collection", area: "own", id: "c1" };
+        const offers = (id: string, subject: SubjectRef | null, role: "Editor" | "Viewer" | null) =>
+            isOffered(
+                BLOCKS.find((block) => block.id === id)!,
+                { account, subject, role },
+            );
+        expect(offers("add-cards", { ...deck, area: "own" }, "Editor")).toBe(true);
+        expect(offers("add-cards", deck, "Viewer")).toBe(false);
+        expect(offers("add-cards", collection, null)).toBe(true);
+        expect(offers("add-cards", { ...collection, area: "public" }, null)).toBe(false);
+        expect(offers("add-cards", null, null)).toBe(true);
+        expect(offers("deck-tags", deck, "Viewer")).toBe(true);
+    });
+
+    it("let the Tabs about a deck follow the Active deck", () => {
+        for (const id of ["add-cards", "card-details", "deck-tags", "card-search"]) {
+            expect(BLOCKS.find((block) => block.id === id)?.subject?.binding).toBe("following");
+        }
     });
 });

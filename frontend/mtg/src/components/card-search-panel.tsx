@@ -98,6 +98,8 @@ export type CardSearchPanelProps = {
     hideInfoOnMobile?: boolean;
     /** Hides the explanatory copy everywhere */
     hideInfo?: boolean;
+    /** What stands below the label instead of the usual explanation */
+    info?: string;
     /** Told whenever the search field changes */
     onQueryChange?: (query: string) => void;
     /**
@@ -124,6 +126,16 @@ export type CardSearchPanelProps = {
      * up copies of what is already on screen.
      */
     clearNameSearches?: boolean;
+    /** Sizes itself by the Workspace Tab around it instead of the window, with smaller hits */
+    inTab?: boolean;
+    /** What the search field starts with */
+    initialQuery?: string;
+    /** The constraints that are switched off at first, by their keys */
+    initialOff?: Array<string>;
+    /** Told which constraints are switched off whenever that changes */
+    onChangeOff?: (keys: Array<string>) => void;
+    /** What picking a hit does, for a screen reader; adding it unless said otherwise */
+    pickLabel?: (printing: Printing) => string;
 };
 
 /**
@@ -161,16 +173,22 @@ export function CardSearchPanel({
     stickySearch = false,
     hideInfoOnMobile = false,
     hideInfo = false,
+    info,
     onQueryChange,
     autoFocus = true,
     graph = false,
     graphIdentity,
     clearNameSearches = false,
+    inTab = false,
+    initialQuery = "",
+    initialOff = [],
+    onChangeOff,
+    pickLabel,
 }: CardSearchPanelProps) {
     const [t] = useTranslation("collection");
     const { isFlipped, toggle } = useFlippedCards();
-    const [query, setQuery] = useState("");
-    const [off, setOff] = useState<Array<string>>([]);
+    const [query, setQuery] = useState(initialQuery);
+    const [off, setOff] = useState<Array<string>>(initialOff);
     const [filters, setFilters] = useState<GraphFilters>(EMPTY_GRAPH_FILTERS);
     const [filtering, setFiltering] = useState(false);
     const [results, setResults] = useState<Printing[]>([]);
@@ -454,12 +472,17 @@ export function CardSearchPanel({
         <div className={"flex flex-col gap-3"}>
             {/* Above the card tiles' own overlays — the flip button floats at
                 z-10, and a sticky bar level with it loses by document order. */}
-            <div className={clsx(stickySearch && "sticky top-0 z-20 bg-white pb-1 dark:bg-zinc-900")}>
+            <div
+                className={clsx(
+                    stickySearch && "sticky top-0 z-20 pb-1",
+                    stickySearch && (inTab ? "bg-(--surface-card) pt-3" : "bg-white dark:bg-zinc-900"),
+                )}
+            >
                 <Field>
                     <Label>{t("label.card-search")}</Label>
                     {!hideInfo && (
-                        <Description className={hideInfoOnMobile ? "max-sm:hidden" : undefined}>
-                            {t("description.card-search")}
+                        <Description className={clsx(hideInfoOnMobile && (inTab ? "@max-xl:hidden" : "max-sm:hidden"))}>
+                            {info ?? t("description.card-search")}
                         </Description>
                     )}
                     <Input
@@ -520,13 +543,13 @@ export function CardSearchPanel({
                                 aria-pressed={on}
                                 disabled={constraint.fixed}
                                 title={constraint.query ?? constraint.label}
-                                onClick={() =>
-                                    setOff((previous) =>
-                                        on
-                                            ? [...previous, constraint.key]
-                                            : previous.filter((key) => key !== constraint.key),
-                                    )
-                                }
+                                onClick={() => {
+                                    const next = on
+                                        ? [...off, constraint.key]
+                                        : off.filter((key) => key !== constraint.key);
+                                    setOff(next);
+                                    onChangeOff?.(next);
+                                }}
                                 className={clsx(
                                     "rounded-(--radius-pill) px-2.5 py-1 text-xs font-medium transition",
                                     on
@@ -538,7 +561,7 @@ export function CardSearchPanel({
                             </button>
                         );
                     })}
-                    <Text className={clsx("text-xs", hideInfoOnMobile && "max-sm:hidden")}>
+                    <Text className={clsx("text-xs", hideInfoOnMobile && (inTab ? "@max-xl:hidden" : "max-sm:hidden"))}>
                         {t("description.search-constraints")}
                     </Text>
                 </div>
@@ -570,7 +593,9 @@ export function CardSearchPanel({
                     className={
                         twoColumns
                             ? "grid grid-cols-2 gap-3"
-                            : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3"
+                            : inTab
+                              ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,7.5rem),1fr))] gap-3 @xl:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]"
+                              : "grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3"
                     }
                 >
                     {shown.map((printing, index) => {
@@ -590,10 +615,13 @@ export function CardSearchPanel({
                                         type={"button"}
                                         draggable={true}
                                         title={`${printing.name} · ${printing.setCode} #${printing.collectorNumber}`}
-                                        aria-label={t("accessibility.add-printing", {
-                                            name: printing.name,
-                                            set: printing.setCode,
-                                        })}
+                                        aria-label={
+                                            pickLabel?.(printing) ??
+                                            t("accessibility.add-printing", {
+                                                name: printing.name,
+                                                set: printing.setCode,
+                                            })
+                                        }
                                         onDragStart={(event) => {
                                             const url = `https://scryfall.com/card/${printing.setCode.toLowerCase()}/${printing.collectorNumber}`;
                                             event.dataTransfer.setData("text/uri-list", url);

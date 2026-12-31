@@ -12,14 +12,16 @@ import { useAccount } from "src/context/account";
 import type { ShortcutRow } from "src/context/shortcut-help-context";
 import { WorkspaceProvider } from "src/context/workspace-context";
 import type { AppRouter } from "src/router";
-import { toRequest } from "src/utils/advisor-settings";
+import { deckCombos } from "src/utils/use-deck-combos";
 import { searchPrintings, resolvePrintings } from "src/utils/scryfall";
 import { blockById, BLOCKS } from "src/workspace/blocks";
+import { claimBrackets } from "src/workspace/deck/bracket-claim";
+import { toRequest } from "src/utils/advisor-settings";
 import { AdvisorSession, AdvisorSessions } from "src/workspace/deck/advisor-session";
 import { deckKey } from "src/workspace/deck/deck-key";
 import { deckSource } from "src/workspace/deck/deck-source";
 import { DeckStore, DeckStores } from "src/workspace/deck/deck-store";
-import { refreshWorkspace } from "src/workspace/queries";
+import { deckRulesQuery, refreshWorkspace } from "src/workspace/queries";
 import { loadWorkspace, saveWorkspace, storageKey } from "src/workspace/saved-workspace";
 import type { FormFactor } from "src/workspace/saved-workspace";
 import { WorkspaceStore } from "src/workspace/workspace-store";
@@ -68,6 +70,7 @@ export type WorkspaceSurfaceProps = {
  */
 export function WorkspaceSurface({ account, formFactor, suspended, router }: WorkspaceSurfaceProps) {
     const [t] = useTranslation("workspace");
+    const [tg] = useTranslation();
     const client = useQueryClient();
     const { logout } = useAccount();
     const [shortcuts, setShortcuts] = useState<Record<string, Array<ShortcutRow>>>({});
@@ -83,6 +86,10 @@ export function WorkspaceSurface({ account, formFactor, suspended, router }: Wor
                 }),
             );
     }, [t]);
+    const tellClaim = useRef<(bracket: number) => void>(undefined);
+    useEffect(() => {
+        tellClaim.current = (number) => notify.success(tg("toast.bracket-detected", { number }));
+    }, [tg]);
 
     const [store] = useState(() => {
         const key = storageKey(account.uuid, formFactor);
@@ -95,18 +102,23 @@ export function WorkspaceSurface({ account, formFactor, suspended, router }: Wor
     });
     const [decks] = useState(
         () =>
-            new DeckStores(
-                (ref) =>
-                    new DeckStore({
-                        key: deckKey(ref),
-                        source: deckSource(ref),
-                        client,
-                        catalog: {
-                            resolve: (ids) => resolvePrintings(ids),
-                            search: (name) => searchPrintings(`!"${name}"`, undefined, "cards"),
-                        },
-                    }),
-            ),
+            new DeckStores((ref) => {
+                const deck = new DeckStore({
+                    key: deckKey(ref),
+                    source: deckSource(ref),
+                    client,
+                    catalog: {
+                        resolve: (ids) => resolvePrintings(ids),
+                        search: (name) => searchPrintings(`!"${name}"`, undefined, "cards"),
+                    },
+                });
+                claimBrackets(deck, {
+                    rules: () => client.ensureQueryData(deckRulesQuery),
+                    combos: deckCombos,
+                    onClaim: (bracket) => tellClaim.current?.(bracket),
+                });
+                return deck;
+            }),
     );
     const [advisors] = useState(
         () =>
