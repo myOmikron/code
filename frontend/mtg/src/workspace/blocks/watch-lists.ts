@@ -11,7 +11,6 @@ export default defineBlock({
         default: (await import("src/components/workspace/blocks/missing-area-tab")).MissingAreaTab,
     })),
     dock: "left",
-    start: "left",
     navigation: { order: 40 },
     browses: true,
     classic: "/watch-lists",

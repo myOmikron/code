@@ -12,4 +12,6 @@ export default defineBlock({
         default: (await import("src/components/workspace/blocks/tags-tab")).TagsTab,
     })),
     dock: "right",
+    start: "right",
+    startOrder: 10,
 });

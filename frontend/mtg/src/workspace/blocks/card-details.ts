@@ -17,4 +17,5 @@ export default defineBlock({
     })),
     dock: "right",
     start: "right",
+    startOrder: 20,
 });

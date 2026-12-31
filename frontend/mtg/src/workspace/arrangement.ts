@@ -624,9 +624,22 @@ export function toggleEdge(arrangement: Arrangement, side: Side): Arrangement {
         const uncovered = { ...arrangement, maximized: null };
         return edge.selected === null ? toggleEdge(uncovered, side) : uncovered;
     }
-    const selected = edge.selected === null ? (edge.recent ?? edge.tabs[0] ?? null) : null;
-    if (selected === edge.selected) return arrangement;
-    return settleFocus(withTabs(arrangement, { side }, edge.tabs, selected));
+    if (edge.selected === null) return settleFocus(openEdge(arrangement, side));
+    return settleFocus(withTabs(arrangement, { side }, edge.tabs, null));
+}
+
+/**
+ * Opens an edge with the Tab shown last, or the first one, without working in it
+ *
+ * @param arrangement the arrangement
+ * @param side the edge
+ *
+ * @returns the arrangement, the same one where the edge is open or has no Tabs
+ */
+export function openEdge(arrangement: Arrangement, side: Side): Arrangement {
+    const { tabs, selected, recent } = arrangement.edges[side];
+    const next = selected ?? recent ?? tabs[0] ?? null;
+    return next === selected ? arrangement : withTabs(arrangement, { side }, tabs, next);
 }
 
 /**
