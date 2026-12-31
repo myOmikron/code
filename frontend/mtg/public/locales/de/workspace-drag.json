@@ -36,6 +36,7 @@
         "not-a-card-link": "Das war kein Scryfall-Kartenlink.",
         "put-into-collection": "{{name}} in „{{place}}“ eingeräumt",
         "put-into-deck": "{{copies}}× {{name}} zu „{{place}}“ hinzugefügt",
+        "tag-added": "{{name}} hat jetzt den Tag „{{tag}}“",
         "unknown-card-link": "Diese Karte kennt Scryfall nicht.",
         "zone-refused": "{{name}} passt nicht in diese Zone: {{zone}}"
     }

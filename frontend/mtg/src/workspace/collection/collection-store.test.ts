@@ -334,6 +334,20 @@ describe("tagging a card", () => {
     });
 });
 
+describe("adding a tag to a card that has one", () => {
+    it("keeps the other one, and tells every Tab before the server has answered", async () => {
+        const server = new Server([stack("Opt", { tags: ["cantrip"] })]);
+        const { store, tab, saved } = open(server);
+        const [one, other] = [await tab(), await tab({ search: "Opt" })];
+        void store.toggleTag("entry-Opt", "blue", true);
+        for (const shown of [one, other]) expect(shown.page().entries[0]?.tags).toEqual(["cantrip", "blue"]);
+        expect(server.writes()).toEqual([]);
+        await saved();
+        expect(server.writes()).toEqual(["tag entry-Opt blue"]);
+        for (const shown of [one, other]) expect(shown.page().entries[0]?.tags).toEqual(["cantrip", "blue"]);
+    });
+});
+
 describe("tagging a card while the cards are narrowed to tags", () => {
     const tagged = (name: string, tags: Array<string>) => stack(name, { tags, quantity: 2 });
 
