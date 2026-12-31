@@ -53,10 +53,12 @@ export type Workspace = {
 
 const WorkspaceContext = createContext<Workspace | null>(null);
 
+/** Hands the Workspace to everything inside it, see {@link useWorkspace} */
 export const WorkspaceProvider = WorkspaceContext.Provider;
 
 const TabIdContext = createContext<string | null>(null);
 
+/** Tells everything inside a Tab which one it is in, see {@link useTabId} */
 export const TabIdProvider = TabIdContext.Provider;
 
 /** @returns the Workspace around the component */
@@ -195,15 +197,15 @@ export function useUnsavedInput(unsaved: boolean): void {
  *
  * @returns whether the Tab stayed with its deck because of that
  */
-export function useHoldSubject(running: boolean): boolean {
+export function useKeepSubject(running: boolean): boolean {
     const { store } = useWorkspace();
     const id = useTabId();
     const subject = useTabSubject()?.id;
     useEffect(() => {
-        if (running) store.hold(id);
-        else store.release(id);
+        if (running) store.startRun(id);
+        else store.endRun(id);
     }, [store, id, running, subject]);
-    return useSyncExternalStore(store.subscribe, () => store.isHeld(id));
+    return useSyncExternalStore(store.subscribe, () => store.keepsSubject(id));
 }
 
 /**
@@ -214,20 +216,6 @@ export function useHoldSubject(running: boolean): boolean {
  */
 export function useTabShortcuts(shortcuts: Shortcuts, enabled = true): void {
     useShortcuts(shortcuts, useTabActive() && enabled);
-}
-
-/**
- * Names the Tab around the component after what it shows; a deck's Tabs are named by
- * {@link useDescribeSubject} instead
- *
- * @param name the name, `null` while it is not known
- */
-export function useTabName(name: string | null): void {
-    const { store } = useWorkspace();
-    const id = useTabId();
-    useEffect(() => {
-        if (name !== null) store.rename(id, name);
-    }, [store, id, name]);
 }
 
 /** @returns turns the Tab around the component from a preview into an ordinary one, for edits */

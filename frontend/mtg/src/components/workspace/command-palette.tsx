@@ -1,8 +1,4 @@
 import {
-    ArrowLeftStartOnRectangleIcon,
-    ArrowPathIcon,
-    ArrowsRightLeftIcon,
-    ArrowUturnLeftIcon,
     DocumentDuplicateIcon,
     MagnifyingGlassIcon,
     RectangleStackIcon,
@@ -11,16 +7,15 @@ import {
     XMarkIcon,
 } from "@heroicons/react/20/solid";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import clsx from "clsx";
 import { Dialog } from "components";
 import { useId, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Role } from "src/api/generated";
+import { useFrameActions } from "src/components/workspace/use-frame-actions";
+import type { FrameAction, FrameDialogs } from "src/components/workspace/use-frame-actions";
 import { useKnownDecks } from "src/components/workspace/use-known-decks";
 import { useBlockContext, useOpenPlace, useWorkspace, useWorkspaceState } from "src/context/workspace-context";
-import { chooseSurface } from "src/utils/surface";
 import { BLOCKS } from "src/workspace/blocks";
 import { isOffered } from "src/workspace/building-block";
 import { matchCommands } from "src/workspace/commands";
@@ -36,7 +31,7 @@ const SHOWN = 60;
 const SHOWN_AT_FIRST = 8;
 
 /** The properties for {@link CommandPalette} */
-export type CommandPaletteProps = {
+export type CommandPaletteProps = FrameDialogs & {
     /** Whether it is on screen */
     open: boolean;
     /** Closes it */
@@ -48,26 +43,31 @@ export type CommandPaletteProps = {
  *
  * @returns the dialog
  */
-export function CommandPalette({ open, onClose }: CommandPaletteProps) {
+export function CommandPalette({ open, onClose, ...dialogs }: CommandPaletteProps) {
     return (
         <Dialog open={open} onClose={onClose} size={"xl"}>
-            <PaletteContent onClose={onClose} />
+            <PaletteContent onClose={onClose} {...dialogs} />
         </Dialog>
     );
 }
 
-/** @returns everything the palette can do, decks first */
-function useCommands(): Array<Command> {
+/**
+ * Everything the palette can do, decks first
+ *
+ * @param dialogs what the frame opens by itself
+ *
+ * @returns the entries
+ */
+function useCommands(dialogs: FrameDialogs): Array<Command> {
     const [t] = useTranslation("workspace");
     const [tg] = useTranslation();
-    const { store, account, logout } = useWorkspace();
-    const navigate = useNavigate();
+    const { store } = useWorkspace();
+    const { areas, undo, reset, classic, help, report, logout, profile, legal } = useFrameActions(dialogs);
     const openPlace = useOpenPlace();
     const context = useBlockContext();
     const decks = useKnownDecks() ?? [];
     const collections = useQuery(collectionsQuery).data ?? [];
     const active = useWorkspaceState((state) => state.arrangement.focused);
-    const canUndo = useWorkspaceState((state) => state.canUndo);
 
     const inTab: Array<Command> =
         active === null
@@ -88,16 +88,14 @@ function useCommands(): Array<Command> {
                       run: () => store.close([active]),
                   },
               ];
-    const classic = [
-        { label: t("label.public-decks"), to: "/global/decks" as const },
-        { label: t("label.game-tools"), to: "/game-utils" as const },
-        { label: tg("button.scan"), to: "/scan" as const },
-        { label: t("label.dating"), to: "/dating" as const },
-        { label: t("label.profile-settings"), to: "/profile" as const },
-        ...(account.role === Role.Admin ? [{ label: t("label.admin"), to: "/admin" as const }] : []),
-        { label: tg("button.imprint"), to: "/legal" as const },
-        { label: tg("button.privacy"), to: "/privacy" as const },
-    ];
+    const action = ({ id, label, icon, keys, run }: FrameAction): Command => ({
+        id,
+        group: t("heading.actions"),
+        label,
+        icon,
+        keys,
+        run,
+    });
 
     return [
         ...decks.map(({ uuid, name, role, owner }): Command => ({
@@ -123,32 +121,26 @@ function useCommands(): Array<Command> {
             run: () => void store.openBlock(block.id),
         })),
         ...inTab,
-        ...(canUndo
-            ? [
+        ...(undo.disabled === true ? [] : [action(undo)]),
+        ...(store.phone
+            ? []
+            : [
                   {
-                      id: "undo",
+                      id: "left",
                       group: t("heading.actions"),
-                      label: t("button.undo-layout"),
-                      icon: ArrowUturnLeftIcon,
-                      run: () => store.undo(),
+                      label: t("button.toggle-left"),
+                      keys: "Ctrl/⌘ B",
+                      icon: ViewColumnsIcon,
+                      run: () => store.toggle("left"),
                   },
-              ]
-            : []),
-        {
-            id: "left",
-            group: t("heading.actions"),
-            label: t("button.toggle-left"),
-            keys: "Ctrl B",
-            icon: ViewColumnsIcon,
-            run: () => store.toggle("left"),
-        },
-        {
-            id: "right",
-            group: t("heading.actions"),
-            label: t("button.toggle-right"),
-            icon: ViewColumnsIcon,
-            run: () => store.toggle("right"),
-        },
+                  {
+                      id: "right",
+                      group: t("heading.actions"),
+                      label: t("button.toggle-right"),
+                      icon: ViewColumnsIcon,
+                      run: () => store.toggle("right"),
+                  },
+              ]),
         {
             id: "bottom",
             group: t("heading.actions"),
@@ -156,38 +148,16 @@ function useCommands(): Array<Command> {
             icon: ViewColumnsIcon,
             run: () => store.toggle("bottom"),
         },
-        {
-            id: "reset",
-            group: t("heading.actions"),
-            label: t("button.reset-layout"),
-            icon: ArrowPathIcon,
-            run: () => store.reset(),
-        },
-        {
-            id: "surface",
-            group: t("heading.actions"),
-            label: t("button.to-classic-layout"),
-            icon: ArrowsRightLeftIcon,
-            run: () => chooseSurface("classic"),
-        },
-        {
-            id: "logout",
-            group: t("heading.actions"),
-            label: t("button.logout"),
-            icon: ArrowLeftStartOnRectangleIcon,
-            run: logout,
-        },
-        ...classic.map(({ label, to }): Command => ({
-            id: `classic:${to}`,
+        ...[reset, classic, help, report, logout].map(action),
+        ...[...areas, profile, ...legal].map((page): Command => ({
+            ...action(page),
             group: t("heading.classic-pages"),
-            label,
-            run: () => void navigate({ to }),
         })),
     ];
 }
 
 /** The properties for {@link PaletteContent} */
-type PaletteContentProps = {
+type PaletteContentProps = FrameDialogs & {
     /** Closes the palette */
     onClose: () => void;
 };
@@ -197,9 +167,9 @@ type PaletteContentProps = {
  *
  * @returns the content of the dialog
  */
-function PaletteContent({ onClose }: PaletteContentProps) {
+function PaletteContent({ onClose, ...dialogs }: PaletteContentProps) {
     const [t] = useTranslation("workspace");
-    const commands = useCommands();
+    const commands = useCommands(dialogs);
     const [query, setQuery] = useState("");
     const [marked, setMarked] = useState(0);
     const list = useId();

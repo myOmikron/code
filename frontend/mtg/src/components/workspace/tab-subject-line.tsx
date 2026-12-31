@@ -1,5 +1,4 @@
 import { RectangleStackIcon, Square3Stack3DIcon } from "@heroicons/react/20/solid";
-import type { ReactNode } from "react";
 import { useTabSubject, useWorkspaceState } from "src/context/workspace-context";
 import { subjectKey } from "src/workspace/subjects";
 
@@ -11,18 +10,12 @@ export function useTabSubjectName(): string | null {
     );
 }
 
-/** The properties for {@link TabSubjectLine} */
-export type TabSubjectLineProps = {
-    /** What stands at the end of the line */
-    children?: ReactNode;
-};
-
 /**
  * Names the deck or collection a Tab shows, which a following Tab's title does not
  *
  * @returns the line, nothing while there is no deck or collection
  */
-export function TabSubjectLine({ children }: TabSubjectLineProps) {
+export function TabSubjectLine() {
     const kind = useTabSubject()?.kind;
     const name = useTabSubjectName();
     if (name === null) return null;
@@ -36,7 +29,6 @@ export function TabSubjectLine({ children }: TabSubjectLineProps) {
         >
             <Icon className={"size-4 shrink-0"} />
             <p className={"min-w-0 flex-1 truncate"}>{name}</p>
-            {children}
         </div>
     );
 }

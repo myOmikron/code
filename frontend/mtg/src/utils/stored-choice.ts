@@ -1,5 +1,5 @@
 /**
- * One of a few values, remembered on this device.
+ * Small values remembered on this device, most of them one of a few.
  */
 
 /**

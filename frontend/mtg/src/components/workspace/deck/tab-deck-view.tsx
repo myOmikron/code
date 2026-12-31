@@ -1,42 +1,29 @@
-import { Button, EmptyState, Skeleton } from "components";
+import { Fragment } from "react";
 import type { ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+import { NoActiveDeck } from "src/components/workspace/deck/no-active-deck";
 import type { ReadyDeck, TabDeck } from "src/components/workspace/deck/use-open-deck";
+import { TabLoading } from "src/components/workspace/tab-loading";
+import { TabUnreadable } from "src/components/workspace/tab-unreadable";
+import { deckKey } from "src/workspace/deck/deck-key";
 
 /** The properties for {@link TabDeckView} */
 export type TabDeckViewProps = {
-    /** The deck, `null` while the Tab closes */
+    /** The deck of the Tab, `null` for none */
     deck: TabDeck | null;
-    /** Shows the deck once it is read */
+    /** Shows the deck once it is read; the view starts afresh with another one */
     children: (open: ReadyDeck) => ReactNode;
 };
 
 /**
- * What a Tab shows of a deck, or what stands in while the deck is read or cannot be
+ * What a Tab shows of a deck, or what stands in while there is none, while it is read or where it
+ * cannot be
  *
  * @returns the view
  */
 export function TabDeckView({ deck, children }: TabDeckViewProps) {
-    const [t] = useTranslation("workspace");
-    const [tg] = useTranslation();
-    if (deck?.state.status === "ready") return children({ ...deck.state, ref: deck.ref });
-    if (deck?.state.status === "failed") {
-        return (
-            <EmptyState
-                title={t("heading.deck-unreadable")}
-                description={t("description.deck-unreadable")}
-                action={
-                    <Button outline={true} onClick={() => void deck.reload()}>
-                        {tg("button.try-again")}
-                    </Button>
-                }
-            />
-        );
-    }
-    return (
-        <div className={"flex flex-col gap-3 p-4"} aria-busy={true}>
-            <Skeleton variant={"text"} width={"40%"} />
-            <Skeleton variant={"card"} />
-        </div>
-    );
+    if (deck === null) return <NoActiveDeck />;
+    const { ref, state, reload } = deck;
+    if (state.status === "ready") return <Fragment key={deckKey(ref)}>{children({ ...state, ref })}</Fragment>;
+    if (state.status === "failed") return <TabUnreadable onRetry={() => void reload()} />;
+    return <TabLoading />;
 }

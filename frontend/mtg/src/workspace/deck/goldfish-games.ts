@@ -6,6 +6,7 @@
 import { parseGame, storableGame } from "src/utils/goldfish";
 import { parseTabGameKey, storedKeys, tabGameKey } from "src/utils/goldfish-tab-games";
 import type { TabGame } from "src/utils/goldfish-tab-games";
+import { saveChoice } from "src/utils/stored-choice";
 import { storedSurface } from "src/utils/surface";
 import { GoldfishTable } from "src/workspace/deck/goldfish-table";
 import type { GameShelf } from "src/workspace/deck/goldfish-table";
@@ -60,7 +61,7 @@ export class GoldfishGames {
             this.store.subscribe(() => this.settle()),
             this.store.subscribeGone((refs) => {
                 this.drop(({ deck }) => refs.some((ref) => ref.kind === "deck" && ref.id === deck));
-                this.release();
+                this.endRuns();
             }),
         ];
         const { target, listener } = { target: window, listener: (event: StorageEvent) => this.follow(event.key) };
@@ -91,11 +92,7 @@ export class GoldfishGames {
             },
             save: (game) => {
                 if (!used() || storedSurface() === "classic") return;
-                try {
-                    window.localStorage.setItem(key, storableGame(game));
-                } catch {
-                    return;
-                }
+                saveChoice(key, storableGame(game));
             },
         };
     }
@@ -108,15 +105,15 @@ export class GoldfishGames {
         this.seen = { arrangement, actives };
         const left = Object.keys(before?.arrangement.tabs ?? {}).filter((tab) => !(tab in arrangement.tabs));
         if (left.length > 0) this.drop(({ tab }) => left.includes(tab));
-        this.release();
+        this.endRuns();
     }
 
     /** Notes that nothing runs in the goldfish Tabs without a game, such as a duplicate */
-    private release() {
+    private endRuns() {
         for (const { id, block } of Object.values(this.store.getState().arrangement.tabs)) {
             if (block !== BLOCK || !this.store.isRunning(id)) continue;
             const deck = this.store.subjectOf(id)?.id;
-            if (deck === undefined || this.table(id, deck).getState().game === null) this.store.release(id);
+            if (deck === undefined || this.table(id, deck).getState().game === null) this.store.endRun(id);
         }
     }
 

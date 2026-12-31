@@ -13,13 +13,12 @@
         "deck-without-tags": "This deck has no tags yet.",
         "no-add-target": "Open a deck or a collection. Cards always go where you worked last.",
         "search-syntax": "Understands the full Scryfall syntax, for example “bolt set:2ed” or “t:goblin cmc<=2”.",
-        "tags-no-deck": "Open a deck. Its tags then show here.",
+        "tags-tab-held": "A tag is being changed, so this Tab stays with {{name}}. After that, it follows the active deck again.",
         "unknown-card": "This card cannot be looked up right now. Try again later."
     },
     "heading": {
         "deck-read-only": "Only to look at",
         "no-add-target": "Nowhere to put cards yet",
-        "no-deck": "No active deck",
         "unknown-card": "Card not found"
     },
     "label": {

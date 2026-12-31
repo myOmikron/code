@@ -1,4 +1,4 @@
-import { useOpenDeckBlock } from "src/components/workspace/deck/use-open-deck-block";
+import { useOpenBlockFor } from "src/components/workspace/use-open-block-for";
 import { useTabShortcuts } from "src/context/workspace-context";
 import type { SubjectRef } from "src/workspace/subjects";
 
@@ -14,7 +14,7 @@ const KEYED = ["collection-cards", "collection-on-loan", "collection-statistics"
  * @returns opens a building block for the collection and answers with its Tab
  */
 export function useCollectionTabs(ref: SubjectRef, enabled = true): (block: string) => string {
-    const openBlock = useOpenDeckBlock(ref);
+    const openBlock = useOpenBlockFor(ref);
     useTabShortcuts(
         Object.fromEntries(KEYED.map((block, index) => [String(index + 1), () => void openBlock(block)])),
         enabled,

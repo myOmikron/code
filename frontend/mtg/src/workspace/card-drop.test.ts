@@ -40,21 +40,27 @@ const fromDeck = (extra: Partial<DeckCardResponse> = {}): HeldCard => ({
     entry: entry(extra),
     tab: "t1",
 });
-const fromShelf = (shelf = true): HeldCard => ({
+const fromCollection = (physicalDeck = false): HeldCard => ({
     from: "collection",
     collection: "binder",
-    shelf,
+    physicalDeck,
     entry: stack(),
     tab: "t2",
 });
-const deck = (id: string, zone: DeckZone = "Main", writable = true): DropPlace => ({
+const deck = (id: string, zone: DeckZone = "Main", writable = true, aimed = true): DropPlace => ({
     to: "deck",
     deck: deckRef(id),
     name: id,
     zone,
+    aimed,
     writable,
 });
-const collection = (id: string, shelf = true): DropPlace => ({ to: "collection", collection: id, name: id, shelf });
+const collection = (id: string, physicalDeck = false): DropPlace => ({
+    to: "collection",
+    collection: id,
+    name: id,
+    physicalDeck,
+});
 
 /** Decks and collections that note what they are told */
 class Shelves {
@@ -139,6 +145,13 @@ describe("effectOf", () => {
         expect(effectOf(fromDeck(), deck("elves"))).toBe("copy");
     });
 
+    it("moves a card within its deck only where the reader aims at a zone", () => {
+        const whole = (id: string) => deck(id, "Main", true, false);
+        expect(effectOf(fromDeck({ zone: "Commander" }), whole("goblins"))).toBeNull();
+        expect(effectOf(fromDeck({ zone: "Commander" }), whole("elves"))).toBe("copy");
+        expect(effectOf(fromSearch, whole("goblins"))).toBe("add");
+    });
+
     it("knows a deck by any of its doors", () => {
         const shared: DropPlace = {
             ...deck("goblins"),
@@ -149,20 +162,20 @@ describe("effectOf", () => {
     });
 
     it("lists a real card in a deck and moves it to another collection", () => {
-        expect(effectOf(fromShelf(), deck("elves"))).toBe("copy");
-        expect(effectOf(fromShelf(), collection("trades"))).toBe("move");
-        expect(effectOf(fromShelf(), collection("binder"))).toBeNull();
+        expect(effectOf(fromCollection(), deck("elves"))).toBe("copy");
+        expect(effectOf(fromCollection(), collection("trades"))).toBe("move");
+        expect(effectOf(fromCollection(), collection("binder"))).toBeNull();
     });
 
     it("leaves the cards of a Physical deck where they are", () => {
-        expect(effectOf(fromShelf(false), collection("trades"))).toBeNull();
-        expect(effectOf(fromShelf(), collection("goblins", false))).toBeNull();
-        expect(effectOf(fromShelf(false), deck("elves"))).toBe("copy");
-        expect(effectOf(fromSearch, collection("goblins", false))).toBeNull();
+        expect(effectOf(fromCollection(true), collection("trades"))).toBeNull();
+        expect(effectOf(fromCollection(), collection("goblins", true))).toBeNull();
+        expect(effectOf(fromCollection(true), deck("elves"))).toBe("copy");
+        expect(effectOf(fromSearch, collection("goblins", true))).toBeNull();
     });
 
     it("offers nothing without write access, nor for a card of a deck over a collection", () => {
-        for (const card of [fromSearch, fromDeck(), fromShelf()])
+        for (const card of [fromSearch, fromDeck(), fromCollection()])
             expect(effectOf(card, deck("elves", "Main", false))).toBeNull();
         expect(effectOf(fromDeck(), collection("binder"))).toBeNull();
     });
@@ -203,7 +216,7 @@ describe("dropCard", () => {
 
     it("lists a real card with its printing and finish, and leaves the collection alone", async () => {
         const shelves = new Shelves();
-        await dropCard(shelves, fromShelf(), deck("elves", "Side"), true);
+        await dropCard(shelves, fromCollection(), deck("elves", "Side"), true);
         expect(shelves.told).toHaveLength(1);
         expect(JSON.parse(shelves.told[0].replace("elves: put ", ""))).toMatchObject({
             printing: "bolt",
@@ -216,8 +229,8 @@ describe("dropCard", () => {
 
     it("moves a real card, one copy or the whole stack", async () => {
         const shelves = new Shelves();
-        await dropCard(shelves, fromShelf(), collection("trades"), false);
-        await dropCard(shelves, fromShelf(), collection("trades"), true);
+        await dropCard(shelves, fromCollection(), collection("trades"), false);
+        await dropCard(shelves, fromCollection(), collection("trades"), true);
         expect(shelves.told).toEqual(["binder: move 1 s1 to trades", "binder: move 5 s1 to trades"]);
     });
 

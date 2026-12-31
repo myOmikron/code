@@ -11533,7 +11533,7 @@ No authorization required
 
 Move copies of a Deck entry to another zone
 
-Move copies of a Deck entry to another zone  One Deck change, also where only some of the copies move: they leave the entry and join an alike one in the zone or open their own, which gets the entry\&#39;s tags. The answer is the Deck entry the copies sit in.
+Move copies of a Deck entry to another zone  One Deck change, also where only some of the copies move: they leave the entry and join an alike one in the zone or open their own. Either gets the entry\&#39;s tags. The answer is the Deck entry the copies sit in.
 
 ### Example
 

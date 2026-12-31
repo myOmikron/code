@@ -2,6 +2,7 @@ import type { DragEvent, PointerEvent } from "react";
 import { showLabel } from "src/utils/deck-folder-drag";
 import { pointerCard, pointerCardOf } from "src/utils/use-pointer-card";
 import { cardDrag } from "src/workspace/card-drag";
+import { heldCopies, heldName } from "src/workspace/card-drop";
 import type { HeldCard } from "src/workspace/card-drop";
 
 /** What marks a drag as a card of the Workspace */
@@ -40,8 +41,8 @@ export function pickUpCard(event: DragEvent<HTMLElement>, card: HeldCard | null)
         return;
     }
     if (card.from !== "search") event.dataTransfer.clearData();
-    const name = card.from === "search" ? card.printing.name : (card.entry.card?.name ?? "");
-    const copies = card.from === "search" ? 1 : card.entry.quantity;
+    const name = heldName(card) ?? "";
+    const copies = heldCopies(card);
     event.dataTransfer.setData(CARD_TYPE, name);
     event.dataTransfer.effectAllowed = "copyMove";
     showLabel(event, copies > 1 ? `${name} (${copies})` : name);

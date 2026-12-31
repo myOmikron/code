@@ -10,6 +10,7 @@ import { suggestionAddQuantity } from "src/utils/deck-advisor";
 import type { Printing } from "src/utils/scryfall";
 import { adviceMoves } from "src/workspace/deck/advice-moves";
 import type { AdvisedCard, AdviceMoves } from "src/workspace/deck/advice-moves";
+import type { AdvisorList } from "src/workspace/deck/advisor-session";
 
 /** A suggested card with its name */
 export type NamedCard = AdvisedCard & Pick<Suggestion, "name">;
@@ -57,19 +58,9 @@ export function useAdviceMoves(advisor: Advisor, printings: ReadonlyMap<string, 
             keepTab();
             if (await written) notify.success(message, undo === undefined ? undefined : { onClick: undo });
         };
-        const forget = (list: "ignored" | "kept", card: IgnoredCard) =>
-            session.change((held) => ({
-                ...held,
-                [list]: held[list].filter((one) => one.oracle_id !== card.oracle_id),
-            }));
-        const note = (list: "ignored" | "kept", card: IgnoredCard, message: string) => {
-            const { settings } = latest.current.advisor;
-            if (settings[list].some((one) => one.oracle_id === card.oracle_id)) return;
-            session.change((held) => ({
-                ...held,
-                [list]: [...held[list], { oracle_id: card.oracle_id, name: card.name }],
-            }));
-            notify.success(message, { onClick: () => forget(list, card) });
+        const leaveAlone = (list: AdvisorList, card: IgnoredCard, message: string) => {
+            if (session.addTo(list, [card]))
+                notify.success(message, { onClick: () => session.removeFrom(list, [card]) });
         };
 
         return {
@@ -103,8 +94,8 @@ export function useAdviceMoves(advisor: Advisor, printings: ReadonlyMap<string, 
                     void told(silent.restore(done.copy), t("toast.card-added", { name: going.name, count: 1 }));
                 });
             },
-            ignore: (card) => note("ignored", card, t("toast.card-ignored", { name: card.name })),
-            keep: (card) => note("kept", card, t("toast.card-kept", { name: card.name })),
+            ignore: (card) => leaveAlone("ignored", card, t("toast.card-ignored", { name: card.name })),
+            keep: (card) => leaveAlone("kept", card, t("toast.card-kept", { name: card.name })),
             lead: async (choice) => {
                 keepTab();
                 const outcome = await latest.current.advisor.open.edit?.moveTo(choice.uuid, "Commander");

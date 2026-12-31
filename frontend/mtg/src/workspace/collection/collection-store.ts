@@ -9,7 +9,7 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import type { CardFinish, ListCardsResponse, ListedEntryResponse, NewCollectionEntry } from "src/api/generated";
 import { foldPriceCents } from "src/utils/prices";
 import type { EntryEdit } from "src/utils/use-entry-mutations";
-import { COLLECTIONS_KEY, collectionKey } from "src/workspace/collection/collection-key";
+import { cardsQueryOf, COLLECTIONS_KEY, collectionKey } from "src/workspace/collection/collection-key";
 import {
     dropEntry,
     editEntry,
@@ -19,7 +19,7 @@ import {
     twinOf,
 } from "src/workspace/collection/collection-page";
 import type { CardsQuery, CollectionSource } from "src/workspace/collection/collection-source";
-import { WORKSPACE_KEY } from "src/workspace/workspace-key";
+import { outdateSourcing, outdateTags } from "src/workspace/outdated";
 
 /** What a {@link CollectionStore} is made from */
 export type CollectionStoreOptions = {
@@ -92,9 +92,6 @@ const STACKS_OF_PRINTING = 200;
 export function stacksOf(printing: string): CardsQuery {
     return { printing, limit: STACKS_OF_PRINTING };
 }
-
-/** What a deck knows about the collections, which changes with them */
-const ABOUT_COLLECTIONS = ["sourcing", "deviation", "values"];
 
 /** Holds the cards of one collection and changes them */
 export class CollectionStore {
@@ -176,7 +173,7 @@ export class CollectionStore {
         const cards = collectionKey(this.options.uuid, "cards");
         for (const [key, page] of this.options.client.getQueriesData<ListCardsResponse | null>({ queryKey: cards })) {
             if (page?.entries.some((one) => one.uuid === entry) !== true) continue;
-            return this.shown(page, key.at(-1) as CardsQuery).entries.find((one) => one.uuid === entry) ?? null;
+            return this.shown(page, cardsQueryOf(key)!).entries.find((one) => one.uuid === entry) ?? null;
         }
         return null;
     }
@@ -551,7 +548,7 @@ export class CollectionStore {
         const { touched } = this;
         this.touched = new Set();
         const isOutdated = ({ queryKey }: { queryKey: QueryKey }) => {
-            const about = queryKey[3] === "cards" ? (queryKey[4] as CardsQuery).printing : undefined;
+            const about = cardsQueryOf(queryKey)?.printing;
             return about == null || touched === null || touched.has(about);
         };
         const cards = { queryKey: collectionKey(uuid, "cards"), predicate: isOutdated };
@@ -559,20 +556,17 @@ export class CollectionStore {
         const written = this.changes.filter((change) => change.written);
         for (const [key, page] of client.getQueriesData<ListCardsResponse | null>(cards)) {
             if (page == null) continue;
-            const query = key.at(-1) as CardsQuery;
+            const query = cardsQueryOf(key)!;
             client.setQueryData(
                 key,
                 written.reduce((result, change) => change.step(result, query), page),
             );
         }
         this.changes = this.changes.filter((change) => !written.includes(change));
-        const outdated = this.tagged ? [...ABOUT_COLLECTIONS, "content"] : ABOUT_COLLECTIONS;
-        this.tagged = false;
         void client.invalidateQueries({ queryKey: collectionKey(uuid), predicate: isOutdated });
-        void client.invalidateQueries({
-            queryKey: [WORKSPACE_KEY, "deck"],
-            predicate: (query) => outdated.includes(String(query.queryKey[3])),
-        });
+        void outdateSourcing(client);
+        if (this.tagged) void outdateTags(client);
+        this.tagged = false;
         this.outdateLists();
     }
 

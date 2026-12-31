@@ -20,6 +20,7 @@ import type { AdvisorSettings } from "src/utils/advisor-settings";
 import { filterCuts, filterReport } from "src/utils/deck-advisor";
 import { curveCounts } from "src/utils/deck-targets";
 import { themeListing } from "src/utils/deck-theme-read";
+import type { TakenCard } from "src/workspace/deck/advisor-session";
 
 /** The cut reasons that argue for letting a card go, worded as its one fact */
 const ARGUES_OUT = new Set(["bucket-crowded", "excluded-theme", "improves-shape", "rarely-played", "stranded"]);
@@ -32,7 +33,7 @@ export type AdviceInput = {
     answer: SwapsResponse | null;
     /** The reader's settings */
     settings: AdvisorSettings;
-    /** The oracle ids of the cards taken from the advisor, see `AdvisorSession` */
+    /** The oracle ids of the cards taken from the advisor, see {@link stillTaken} */
     accepted: Array<string>;
     /** The deck as it is right now */
     cards: Array<DeckCardResponse>;
@@ -184,6 +185,44 @@ export function protectedCards(settings: AdvisorSettings, accepted: Array<string
 }
 
 /**
+ * The Deck entries that are played, without sideboard and maybeboard
+ *
+ * @param cards the deck as it is right now
+ *
+ * @returns the entries
+ */
+function played(cards: Array<DeckCardResponse>): Array<DeckCardResponse> {
+    return cards.filter((entry) => entry.zone !== "Maybe" && entry.zone !== "Side");
+}
+
+/**
+ * How many copies of a card a deck plays, whatever their printing
+ *
+ * @param cards the deck as it is right now
+ * @param oracleId the card
+ *
+ * @returns the number of copies
+ */
+export function playedCopies(cards: Array<DeckCardResponse>, oracleId: string): number {
+    return played(cards)
+        .filter((entry) => entry.card?.oracle_id === oracleId)
+        .reduce((sum, entry) => sum + entry.quantity, 0);
+}
+
+/**
+ * The cards taken from the advisor that the deck still plays, so that one taken out again is
+ * suggested once more
+ *
+ * @param taken the cards that were taken, see `AdvisorSession`
+ * @param cards the deck as it is right now
+ *
+ * @returns their oracle ids
+ */
+export function stillTaken(taken: Array<TakenCard>, cards: Array<DeckCardResponse>): Array<string> {
+    return taken.filter(({ card, before }) => playedCopies(cards, card) > before).map(({ card }) => card);
+}
+
+/**
  * The combos of a deck without those that lacked a card it holds by now
  *
  * @param combos the combos as they were answered
@@ -192,9 +231,7 @@ export function protectedCards(settings: AdvisorSettings, accepted: Array<string
  * @returns the combos still worth showing
  */
 export function openCombos(combos: CombosResponse, cards: Array<DeckCardResponse>): CombosResponse {
-    const held = new Set(
-        cards.filter((entry) => entry.zone !== "Maybe" && entry.zone !== "Side").map((entry) => entry.card?.oracle_id),
-    );
+    const held = new Set(played(cards).map((entry) => entry.card?.oracle_id));
     const open = combos.one_short.filter((combo) => !held.has(combo.missing_oracle_id ?? undefined));
     return open.length === combos.one_short.length ? combos : { ...combos, one_short: open };
 }

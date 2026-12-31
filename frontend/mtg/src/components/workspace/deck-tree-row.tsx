@@ -36,6 +36,7 @@ export function DeckTreeRow({ deck, depth }: DeckTreeRowProps) {
         deck: place.subject!,
         name: deck.name,
         zone: "Main",
+        aimed: true,
         writable,
     }));
 

@@ -4,6 +4,7 @@ import {
     useTab,
     useTabGone,
     useTabId,
+    useTabShown,
     useTabSubject,
     useWorkspace,
 } from "src/context/workspace-context";
@@ -51,7 +52,7 @@ export function useDeck(ref: SubjectRef | null): TabDeck | null {
  * @returns the deck, `null` while a following Tab has none, or while a collection is active
  */
 export function useTabDeck(): TabDeck | null {
-    const { store, url } = useWorkspace();
+    const { store, url, decks } = useWorkspace();
     const id = useTabId();
     const bound = (useTab()?.subject ?? null) !== null;
     const subject = useTabSubject();
@@ -59,6 +60,10 @@ export function useTabDeck(): TabDeck | null {
     const deck = useDeck(subject?.kind === "deck" ? subject : null);
 
     const ref = deck?.ref ?? null;
+    const shown = useTabShown();
+    const opened = ref === null ? null : decks.of(ref);
+    useEffect(() => (shown ? undefined : opened?.hide()), [shown, opened]);
+
     const state = deck?.state;
     const open = state?.status === "ready" ? state : null;
     useDescribeSubject(ref, open?.deck.name ?? null, open?.role ?? undefined);

@@ -16,7 +16,7 @@ import type { ThemePrefs } from "src/utils/deck-theme-prefs";
 import { useDeckAnalysis } from "src/utils/use-deck-analysis";
 import { cedhCockpitApplies } from "src/utils/use-deck-lines";
 import type { GraphQuery } from "src/utils/use-graph-query";
-import { protectedCards } from "src/workspace/deck/advice";
+import { protectedCards, stillTaken } from "src/workspace/deck/advice";
 import { advisorSettingsKey } from "src/workspace/deck/advisor-session";
 import type { AdvisorSession } from "src/workspace/deck/advisor-session";
 
@@ -97,7 +97,8 @@ export function useAdvisor(open: ReadyDeck): Advisor {
     const { advisors } = useWorkspace();
     const reading = useDeckReading(open);
     const session = advisors.of(open.ref.id);
-    const { accepted } = useSyncExternalStore(session.subscribe, session.getState);
+    const { taken } = useSyncExternalStore(session.subscribe, session.getState);
+    const accepted = useMemo(() => stillTaken(taken, cards), [taken, cards]);
     const read = useQuery({
         queryKey: advisorSettingsKey(open.ref.id),
         queryFn: async () => fromResponse(await Api.decks.advisorSettings.get(open.ref.id)),

@@ -27,7 +27,6 @@ const tab = (id: string, extra: Partial<Tab> = {}): Tab => ({
     params: {},
     tail: "",
     preview: false,
-    name: null,
     ...extra,
 });
 

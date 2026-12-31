@@ -14,7 +14,14 @@ const BLOCKS = [
     { id: "home", path: "/home", order: 0, dock: "middle" as const, start: "middle" as const },
     { id: "tree", path: "/decks", order: 1, dock: "left" as const, start: "left" as const, browses: true },
     { id: "details", order: 2, dock: "right" as const, start: "right" as const },
-    deckBlock("cards", "cards", "bound"),
+    {
+        ...deckBlock("cards", "cards", "bound"),
+        subject: { ...deckBlock("cards", "cards", "bound").subject, index: true },
+    },
+    {
+        ...deckBlock("tags", "", "following"),
+        subject: { ...deckBlock("tags", "", "following").subject, view: undefined },
+    },
     deckBlock("statistics", "statistics", "following"),
 ];
 
@@ -59,6 +66,43 @@ describe("the URL", () => {
         const { store, href, idOf } = start();
         store.focus(idOf("details"));
         expect(href()).toBe("/home");
+    });
+
+    it("stays with the deck of a Tab without one", () => {
+        const { store, href } = start();
+        store.open({ ...cards("a"), tail: "?q=elf" });
+        store.openBlock("tags");
+        expect(href()).toBe("/decks/a/cards?q=elf");
+    });
+
+    it("never names another deck than the one the Tab shows", () => {
+        const { store, history, href, idOf, active } = start();
+        store.open(cards("a"));
+        const tags = store.openBlock("tags");
+        store.bind(tags);
+        store.open(cards("b"));
+        store.focus(tags);
+        expect(href()).toBe("/decks/a/cards");
+        store.open(cards("b"));
+        store.focus(idOf("details"));
+        expect(href()).toBe("/");
+        history.back();
+        expect([active().block, href()]).toEqual(["cards", "/decks/b/cards"]);
+        history.back();
+        expect([active().block, href()]).toEqual(["tags", "/decks/a/cards"]);
+        history.forward();
+        history.forward();
+        expect([active().block, href()]).toEqual(["details", "/"]);
+    });
+
+    it("of a Tab without one leads back to it after a Classic page", () => {
+        const { store, history, connection, active, href, idOf } = start();
+        store.open(cards("a"));
+        store.focus(idOf("details"));
+        history.push("/dating");
+        connection.uncover();
+        expect([active().block, href()]).toEqual(["details", "/"]);
+        expect(store.getState().cover).toBeNull();
     });
 
     it("follows the filters of the active Tab without adding history", () => {

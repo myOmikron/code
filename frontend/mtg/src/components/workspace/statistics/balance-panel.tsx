@@ -6,7 +6,7 @@ import { BalanceCardCount, balanceCount } from "src/components/deck-resource-bal
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { StatPanel } from "src/components/workspace/statistics/stat-panel";
 import { advisorDeck, bracketSpeed } from "src/utils/deck-advisor";
-import { deckRuleZero } from "src/utils/deck-rules";
+import { deckTarget } from "src/utils/deck-rules";
 import { resourceLabel } from "src/utils/graph-vocabulary";
 import { useAdvisorSettings } from "src/utils/use-advisor-settings";
 import { useDeckAnalysis } from "src/utils/use-deck-analysis";
@@ -29,7 +29,7 @@ export function BalancePanel({ open }: BalancePanelProps) {
     const [t] = useTranslation("deck");
     const formats = useQuery(deckRulesQuery).data?.formats;
     const rules = formats?.find((format) => format.slug === deck.format);
-    const target = deckRuleZero(deck).deckSize ?? rules?.deck_size.cards ?? null;
+    const target = deckTarget(deck, rules);
     const advisor = useMemo(
         () => advisorDeck(cards, { allowedColorIdentity: deck.allowed_color_identity, targetSize: target }),
         [cards, deck.allowed_color_identity, target],

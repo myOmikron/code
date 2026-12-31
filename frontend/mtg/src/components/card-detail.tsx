@@ -21,8 +21,8 @@ import { usePreloadImage } from "src/utils/use-preload-image";
  *
  * The shop link needs the product id, and the price needs the rest: Scryfall
  * quotes a euro price for the English printing alone, so a German card comes
- * out of the card object unpriced and out of the catalog priced — see
- * `Printing::inherit_from_english`.
+ * out of the card object unpriced and out of the catalog priced (see
+ * `Printing::inherit_from_english`).
  */
 export type MarketPrinting = CardmarketCard & {
     /** Market price in euro cents, absent when the catalog has none */

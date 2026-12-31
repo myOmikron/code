@@ -7,7 +7,7 @@ import type { DeckTagsManagerProps } from "src/components/deck-tags-manager";
 import { useTabShown } from "src/context/workspace-context";
 import { COLLECTION_KEY, TAGS_KEY } from "src/workspace/collection/collection-key";
 import { tagsQuery } from "src/workspace/collection/collection-queries";
-import { WORKSPACE_KEY } from "src/workspace/workspace-key";
+import { DECK_KEY } from "src/workspace/deck/deck-key";
 
 /** The card-wide tags and the ways to change them */
 export type CardTags = {
@@ -33,9 +33,7 @@ export function useCardTags(): CardTags {
     const tags = useQuery({ ...tagsQuery, enabled: shown }).data ?? [];
     const refresh = async () => {
         await Promise.all(
-            [TAGS_KEY, COLLECTION_KEY, [WORKSPACE_KEY, "deck"]].map((queryKey) =>
-                client.invalidateQueries({ queryKey }),
-            ),
+            [TAGS_KEY, COLLECTION_KEY, DECK_KEY].map((queryKey) => client.invalidateQueries({ queryKey })),
         );
     };
     return {

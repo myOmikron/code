@@ -1,5 +1,7 @@
 /** How wide the navigation bar of the Workspace is, remembered on this device */
 
+import { saveChoice } from "src/utils/stored-choice";
+
 const STORAGE_KEY = "mtg.workspace.nav-width";
 
 /** The width that fits the icons, in pixels */
@@ -51,9 +53,5 @@ export function loadNavWidth(): number {
  * @param width the width
  */
 export function saveNavWidth(width: number): void {
-    try {
-        localStorage.setItem(STORAGE_KEY, String(width));
-    } catch {
-        return;
-    }
+    saveChoice(STORAGE_KEY, String(width));
 }

@@ -94,6 +94,20 @@ describe("opening", () => {
         expect(store.open(place("1"))).not.toBe(store.open(place("2")));
     });
 
+    it("reveals the Tab of a block that is bound to the active deck, but not one of another deck", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const bound = store.openBlock("statistics");
+        store.bind(bound);
+        store.open(cards("a"));
+        expect(store.openBlock("statistics")).toBe(bound);
+        store.open(cards("b"));
+        const following = store.openBlock("statistics");
+        expect(following).not.toBe(bound);
+        store.open(cards("a"));
+        expect(store.openBlock("statistics")).toBe(following);
+    });
+
     it("docks a block where it belongs, or where it was asked for", () => {
         const store = makeStore();
         store.open(statistics("a"));
@@ -177,7 +191,7 @@ describe("a following Tab with something running in it", () => {
         const store = makeStore();
         store.open(cards("a"));
         const id = store.open(statistics("a"));
-        store.hold(id);
+        store.startRun(id);
         return { store, id };
     };
 
@@ -185,18 +199,18 @@ describe("a following Tab with something running in it", () => {
         const { store, id } = running();
         store.open(cards("b"));
         expect(store.hrefOf(id)).toBe("/decks/a/statistics");
-        expect(store.isHeld(id)).toBe(true);
+        expect(store.keepsSubject(id)).toBe(true);
         expect(store.getState().actives.deck).toEqual(deck("b"));
-        store.release(id);
+        store.endRun(id);
         expect(store.hrefOf(id)).toBe("/decks/b/statistics");
-        expect(store.isHeld(id)).toBe(false);
+        expect(store.keepsSubject(id)).toBe(false);
     });
 
     it("goes on following while nothing changes", () => {
         const { store, id } = running();
         store.open({ block: "home", subject: null, params: {}, tail: "" });
         expect(store.follows(id)).toBe(true);
-        store.release(id);
+        store.endRun(id);
         store.open(cards("b"));
         expect(store.hrefOf(id)).toBe("/decks/b/statistics");
     });
@@ -205,7 +219,7 @@ describe("a following Tab with something running in it", () => {
         const { store, id } = running();
         store.bind(id);
         store.open(cards("b"));
-        store.release(id);
+        store.endRun(id);
         expect(store.hrefOf(id)).toBe("/decks/a/statistics");
     });
 
@@ -241,7 +255,7 @@ describe("a following Tab with something running in it", () => {
         store.open(cards("a"));
         expect(store.hrefOf(id)).toBe("/decks/b/statistics");
         store.focus(b);
-        expect(store.isHeld(id)).toBe(true);
+        expect(store.keepsSubject(id)).toBe(true);
     });
 });
 
@@ -255,13 +269,13 @@ describe("a block that runs once per Tab", () => {
         store.open(cards("a"));
         const first = store.openBlock("goldfish");
         expect(store.openBlock("goldfish")).toBe(first);
-        store.hold(first);
+        store.startRun(first);
         const second = store.openBlock("goldfish");
         expect(second).not.toBe(first);
         store.focus(first);
         expect(store.openBlock("goldfish")).toBe(second);
-        store.release(first);
-        store.hold(second);
+        store.endRun(first);
+        store.startRun(second);
         expect(store.openBlock("goldfish")).toBe(first);
     });
 
@@ -269,7 +283,7 @@ describe("a block that runs once per Tab", () => {
         const store = makeStore();
         store.open(cards("a"));
         const id = store.openBlock("goldfish");
-        store.hold(id);
+        store.startRun(id);
         expect(store.open({ ...place, subject: deck("a") })).toBe(id);
     });
 
@@ -277,7 +291,7 @@ describe("a block that runs once per Tab", () => {
         const store = makeStore();
         store.open(cards("a"));
         const id = store.openBlock("statistics");
-        store.hold(id);
+        store.startRun(id);
         expect(store.openBlock("statistics")).toBe(id);
         expect(numbers(store, [id])).toEqual([undefined]);
     });
@@ -287,20 +301,20 @@ describe("a block that runs once per Tab", () => {
         store.open(cards("a"));
         const ids = [1, 2, 3].map(() => {
             const id = store.openBlock("goldfish");
-            store.hold(id);
+            store.startRun(id);
             return id;
         });
         expect(numbers(store, ids)).toEqual([1, 2, 3]);
-        store.release(ids[1]);
+        store.endRun(ids[1]);
         expect(numbers(store, ids)).toEqual([1, undefined, 3]);
-        store.hold(ids[1]);
+        store.startRun(ids[1]);
         expect(numbers(store, ids)).toEqual([1, 2, 3]);
         store.close([ids[0]]);
         expect(numbers(store, ids.slice(1))).toEqual([2, 3]);
 
         store.open(cards("b"));
         const other = store.openBlock("goldfish");
-        store.hold(other);
+        store.startRun(other);
         expect(numbers(store, [other])).toEqual([1]);
         store.flush();
         expect(numbers(makeStore(written.at(-1)), [other, ids[2]])).toEqual([1, 3]);
@@ -374,6 +388,46 @@ describe("undo", () => {
         store.undo();
         expect(groupsOf(store.getState().arrangement)[0].tabs).toContain(id);
         expect(store.getState().canUndo).toBe(false);
+    });
+
+    it("takes back a reset without the starting Tabs it opened", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        const before = store.getState().arrangement;
+        store.reset();
+        store.undo();
+        expect(store.getState().arrangement).toEqual(before);
+    });
+
+    it("keeps what was opened after a reset, and starting Tabs that were worked with", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        store.reset();
+        store.navigate(focused(store), "?q=x");
+        store.open(cards("b"));
+        store.undo();
+        const blocks = openTabs(store);
+        expect(blocks.filter((block) => block === "cards")).toHaveLength(2);
+        expect(blocks.filter((block) => block === "home")).toHaveLength(2);
+        expect(blocks.filter((block) => block === "tree")).toHaveLength(1);
+    });
+
+    it("keeps a starting Tab with unsaved input", () => {
+        const store = makeStore();
+        store.reset();
+        store.setUnsaved(focused(store), "name", true);
+        store.undo();
+        expect(openTabs(store).filter((block) => block === "home")).toHaveLength(2);
+    });
+
+    it("has at most one preview, and keeps the one that comes back", () => {
+        const store = makeStore();
+        const first = store.open(cards("a"), { preview: true });
+        store.close([first]);
+        const second = store.open(cards("b"), { preview: true });
+        store.undo();
+        const { tabs } = store.getState().arrangement;
+        expect([tabs[first].preview, tabs[second].preview]).toEqual([false, true]);
     });
 
     it("takes back resetting the layout", () => {

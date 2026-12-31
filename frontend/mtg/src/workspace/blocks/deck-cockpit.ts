@@ -5,7 +5,7 @@ import { offeredTo } from "src/workspace/deck/deck-offer";
 
 export default defineBlock({
     id: "deck-cockpit",
-    order: 140,
+    order: 170,
     subject: { kinds: ["deck"], areas: ["own"], binding: "following", view: "advisor/cockpit" },
     icon: AdjustmentsHorizontalIcon,
     title: (tg) => tg("label.tab-deck-cockpit"),

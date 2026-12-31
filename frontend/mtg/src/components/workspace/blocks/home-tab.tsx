@@ -22,7 +22,8 @@ import { useWorkspace } from "src/context/workspace-context";
 import { letters } from "src/utils/deck-rules";
 import { formatCurrency } from "src/utils/format";
 import { ALARM_ROWS, FRESH_DECKS, homeDecks, progress, readPersonal, targetOf } from "src/utils/home-decks";
-import { formatsQuery, WORKSPACE_KEY } from "src/workspace/queries";
+import { formatsQuery } from "src/workspace/queries";
+import { WORKSPACE_KEY } from "src/workspace/workspace-key";
 
 const LIST =
     "flex flex-col gap-px overflow-hidden rounded-(--radius-card) bg-zinc-950/5 ring-1 ring-zinc-950/5 dark:bg-white/10 dark:ring-white/10";

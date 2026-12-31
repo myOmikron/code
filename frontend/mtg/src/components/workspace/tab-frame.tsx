@@ -1,5 +1,5 @@
-import { Skeleton } from "components";
 import { Suspense, useMemo } from "react";
+import { TabLoading } from "src/components/workspace/tab-loading";
 import { ShortcutHelpProvider, useShortcutHelpOpen, useShowShortcutHelp } from "src/context/shortcut-help-context";
 import { TabIdProvider, useWorkspace, useWorkspaceState } from "src/context/workspace-context";
 import { blockById } from "src/workspace/blocks";
@@ -38,14 +38,7 @@ export function TabFrame({ id }: TabFrameProps) {
         >
             <TabIdProvider value={id}>
                 <ShortcutHelpProvider value={help}>
-                    <Suspense
-                        fallback={
-                            <div className={"flex flex-col gap-3 p-4"} aria-busy={"true"}>
-                                <Skeleton variant={"text"} width={"40%"} />
-                                <Skeleton variant={"card"} />
-                            </div>
-                        }
-                    >
+                    <Suspense fallback={<TabLoading />}>
                         <View />
                     </Suspense>
                 </ShortcutHelpProvider>

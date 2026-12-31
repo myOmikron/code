@@ -40,7 +40,7 @@ export function useSendMenu(): SendMenu {
                 icon: <ArchiveBoxArrowDownIcon />,
                 onSelect: () => setSending({ card, to: "collection" }),
             };
-            const files = card.from === "search" || (card.from === "collection" && card.shelf);
+            const files = card.from === "search" || (card.from === "collection" && !card.physicalDeck);
             return { key: "send", items: files ? [deck, collection] : [deck] };
         },
         open: sending !== null,

@@ -22,7 +22,7 @@ import { CollectionDialogs } from "src/components/workspace/collection/collectio
 import type { CollectionDialogKind } from "src/components/workspace/collection/collection-dialogs";
 import { CollectionRow } from "src/components/workspace/collection/collection-row";
 import { CollectionUnreadable } from "src/components/workspace/collection/collection-unreadable";
-import { TabLoading } from "src/components/workspace/collection/tab-collection-view";
+import { TabLoading } from "src/components/workspace/tab-loading";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { useCollectionTarget } from "src/components/workspace/use-card-drop";
 import { usePageShortcuts, useShortcutHelpOpen } from "src/context/shortcut-help-context";

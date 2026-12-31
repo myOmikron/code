@@ -3,10 +3,11 @@ import { useTranslation } from "react-i18next";
 import type { DeckCardResponse, DeckZone } from "src/api/generated";
 import { CardDetailDialog } from "src/components/card-detail-dialog";
 import { useDeckLabels } from "src/components/deck-labels";
+import { useEntryRows } from "src/components/workspace/deck/use-entry-rows";
 import { usePrinting } from "src/components/workspace/use-printing";
-import { canBeCommander } from "src/utils/commander";
-import { formatCurrency } from "src/utils/format";
+import { finishOf } from "src/utils/deck-foil";
 import type { Printing } from "src/utils/scryfall";
+import { entryZones } from "src/workspace/deck/entry-zones";
 
 /** The properties for {@link MoveToButtons} */
 export type MoveToButtonsProps = {
@@ -28,10 +29,8 @@ export type MoveToButtonsProps = {
 export function MoveToButtons({ card, printing, zones, onMoveTo }: MoveToButtonsProps) {
     const [t] = useTranslation("deck");
     const labels = useDeckLabels();
-    return zones
-        .filter(
-            (zone) => zone !== card.zone && (zone !== "Commander" || (printing !== null && canBeCommander(printing))),
-        )
+    return entryZones(zones, card.zone, printing)
+        .filter((zone) => zone !== card.zone)
         .map((zone) => (
             <Button key={zone} outline={true} onClick={() => onMoveTo(card, zone)}>
                 {t("button.move-to", { zone: labels.zone(zone) })}
@@ -57,27 +56,16 @@ export type DeckEntryDialogProps = {
  * @returns the dialog
  */
 export function DeckEntryDialog({ card, zones, onMoveTo, onClose }: DeckEntryDialogProps) {
-    const [t] = useTranslation("deck");
     const [tg] = useTranslation();
-    const labels = useDeckLabels();
+    const rowsOf = useEntryRows();
     const printing = usePrinting(card?.printing ?? null, card?.card) ?? null;
-    const price = card?.card?.price_eur_cents ?? null;
 
     return (
         <CardDetailDialog
             printing={printing}
             market={card?.card ?? null}
-            details={
-                card === null
-                    ? []
-                    : [
-                          { label: t("label.quantity"), value: card.quantity },
-                          { label: t("label.zone"), value: labels.zone(card.zone) },
-                          ...(price === null
-                              ? []
-                              : [{ label: t("label.value"), value: formatCurrency((price * card.quantity) / 100) }]),
-                      ]
-            }
+            finish={card === null ? undefined : finishOf(card)}
+            details={card === null ? [] : rowsOf(card)}
             onClose={onClose}
             actions={
                 card !== null &&

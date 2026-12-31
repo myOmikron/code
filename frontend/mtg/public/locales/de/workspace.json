@@ -11,15 +11,21 @@
     },
     "button": {
         "add-tab": "Tab öffnen",
+        "admin": "Verwaltung",
         "all-commands": "Suchen und öffnen",
         "back-to-workspace": "Zurück zum Workspace",
+        "bar-more": "Mehr",
+        "bar-search": "Karten",
+        "bar-tabs": "Tabs",
         "bind-tab": "Deck oder Sammlung festhalten",
         "close-others": "Andere Tabs schließen",
         "close-tab": "Tab schließen",
+        "dating": "Command Zone Dating",
         "discard": "Verwerfen und schließen",
         "duplicate-tab": "Duplizieren",
         "fill-screen": "Ganzen Bildschirm nutzen",
         "follow-active": "Dem aktiven Deck folgen",
+        "game-tools": "Game-Tools",
         "keep-input": "Zurück zur Eingabe",
         "keep-tab": "Geöffnet lassen",
         "logout": "Abmelden",
@@ -38,11 +44,14 @@
         "outer-left": "Links neben alle Gruppen",
         "outer-right": "Rechts neben alle Gruppen",
         "outer-top": "Über alle Gruppen",
+        "profile-settings": "Profil & Einstellungen",
+        "public-decks": "Decks entdecken",
         "reset-layout": "Layout zurücksetzen",
         "restore-group": "Maximieren beenden",
         "sheet-close": "Einklappen",
         "sheet-full": "Ganze Höhe",
         "sheet-half": "Halbe Höhe",
+        "shortcut-help": "Tastaturkürzel zeigen",
         "show-bars": "Leisten wieder zeigen",
         "split-above": "Darüber teilen",
         "split-below": "Darunter teilen",
@@ -57,7 +66,6 @@
         "undo-layout": "Schließen oder Verschieben rückgängig machen"
     },
     "description": {
-        "advisor-no-deck": "Öffne ein Deck, dann liest der Berater es hier.",
         "card-details-empty": "Wähle in einem Deck, einer Sammlung oder der Kartensuche eine Karte aus. Sie erscheint dann hier.",
         "deck-editor-only": "Das sieht nur, wer das Deck bearbeiten darf.",
         "deck-owner-only": "Das sieht nur, wem das Deck gehört.",
@@ -66,7 +74,6 @@
         "no-active-deck": "Öffne ein Deck, dann zeigt dieser Tab, was dazu gehört.",
         "no-tabs": "Öffne einen Tab über das Plus, die Navigation oder die Suche.",
         "no-tabs-phone": "Öffne einen Bereich über die Leiste unten oder einen Tab über die Tab-Übersicht.",
-        "shortcut-help": "Tastaturkürzel zeigen",
         "unsaved-input": "Was du hier eingegeben hast, ist noch nicht gespeichert und geht sonst verloren: {{names}}"
     },
     "error": {
@@ -74,7 +81,6 @@
     },
     "heading": {
         "actions": "Aktionen",
-        "advisor-no-deck": "Kein aktives Deck",
         "areas": "Mehr",
         "blocks": "Bausteine",
         "classic-pages": "Im klassischen Layout",
@@ -94,19 +100,11 @@
         "unsaved-input": "Ungespeicherte Eingabe verwerfen?"
     },
     "label": {
-        "admin": "Verwaltung",
         "archive": "Archiv",
-        "bar-more": "Mehr",
-        "bar-search": "Karten",
-        "bar-tabs": "Tabs",
         "command-query": "Decks, Bausteine und Aktionen suchen",
-        "dating": "Command Zone Dating",
-        "game-tools": "Game-Tools",
         "nameless": "Ein Tab",
         "no-commands": "Nichts gefunden",
         "no-decks": "Noch kein Deck",
-        "profile-settings": "Profil & Einstellungen",
-        "public-decks": "Decks entdecken",
         "search-decks": "Deck suchen"
     },
     "toast": {

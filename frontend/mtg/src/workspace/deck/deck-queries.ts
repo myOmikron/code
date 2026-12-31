@@ -1,9 +1,11 @@
-/** What is known about a deck beside its content; read again after every change of the deck */
+/**
+ * What is known about a deck beside its content: read when a Tab that shows it opens, and again after
+ * every change of the deck
+ */
 
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { Api } from "src/api/api";
-import { deckKey } from "src/workspace/deck/deck-key";
-import { deckQueryKey } from "src/workspace/deck/deck-store";
+import { deckKey, deckQueryKey } from "src/workspace/deck/deck-key";
 import type { SubjectRef } from "src/workspace/subjects";
 
 /**
@@ -17,6 +19,7 @@ export function deckDeviationQuery(ref: SubjectRef) {
     return queryOptions({
         queryKey: deckQueryKey(deckKey(ref), "deviation"),
         queryFn: async () => Api.decks.deviation(ref.id),
+        refetchOnMount: "always",
     });
 }
 
@@ -31,6 +34,7 @@ export function deckValuesQuery(ref: SubjectRef) {
     return queryOptions({
         queryKey: deckQueryKey(deckKey(ref), "values"),
         queryFn: async () => Api.decks.valuesIfShown(ref.id),
+        refetchOnMount: "always",
     });
 }
 
@@ -45,6 +49,7 @@ export function deckSourcingQuery(ref: SubjectRef) {
     return queryOptions({
         queryKey: deckQueryKey(deckKey(ref), "sourcing"),
         queryFn: async () => Api.decks.sourcing.read(ref.id),
+        refetchOnMount: "always",
     });
 }
 
@@ -59,6 +64,7 @@ export function deckCollaboratorsQuery(ref: SubjectRef) {
     return queryOptions({
         queryKey: deckQueryKey(deckKey(ref), "collaborators"),
         queryFn: async () => (await Api.decks.collaborators.list(ref.id)).collaborators,
+        refetchOnMount: "always",
     });
 }
 
@@ -75,6 +81,7 @@ export function deckHistoryQuery(ref: SubjectRef) {
         queryFn: async ({ pageParam }) => Api.decks.history(ref.id, pageParam),
         initialPageParam: null as string | null,
         getNextPageParam: (page) => page.next_cursor ?? null,
+        refetchOnMount: "always",
     });
 }
 

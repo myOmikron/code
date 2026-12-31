@@ -1017,6 +1017,43 @@ fn moving_every_copy_joins_the_alike_entry_of_the_zone() {
 }
 
 #[test]
+fn moving_some_copies_onto_an_alike_entry_gives_it_their_tags() {
+    run(async {
+        let mut fixture = Fixture::new().await;
+        let printing = Uuid::new_v4();
+        let main = fixture
+            .add(json!({ "printing": printing, "quantity": 3, "zone": "Main" }))
+            .await;
+        let side = fixture
+            .add(json!({ "printing": printing, "quantity": 1, "zone": "Side" }))
+            .await;
+        let ramp = fixture.tag(&main, "Ramp").await;
+        let hate = fixture.tag(&side, "Hate").await;
+
+        let moved = fixture
+            .move_to(&main, json!({ "quantity": 2, "zone": "Side" }))
+            .await
+            .ok_json();
+
+        assert_eq!(moved["uuid"], side.as_str());
+        assert_eq!(moved["quantity"], 3);
+        let entries = fixture.entries().await;
+        assert_eq!(entries.len(), 2, "{entries:?}");
+        let of = |uuid: &str| {
+            entries
+                .iter()
+                .find(|entry| entry["uuid"] == uuid)
+                .expect("the entry")
+        };
+        assert_eq!(of(&main)["quantity"], 1);
+        assert_eq!(tags(of(&main)), vec![ramp.clone()]);
+        let mut expected = vec![ramp, hate];
+        expected.sort();
+        assert_eq!(tags(of(&side)), expected);
+    });
+}
+
+#[test]
 fn a_move_that_cannot_happen_as_a_whole_changes_nothing() {
     run(async {
         let mut fixture = Fixture::new().await;

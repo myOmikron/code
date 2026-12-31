@@ -1,13 +1,13 @@
 import { Square3Stack3DIcon } from "@heroicons/react/20/solid";
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { AddCardsView } from "src/components/workspace/add-cards-view";
 import { useCollectionActions } from "src/components/workspace/collection/use-collection-actions";
-import { useCollectionPage } from "src/components/workspace/collection/use-open-collection";
 import type { ReadyCollection } from "src/components/workspace/collection/use-open-collection";
 import { useTabShown } from "src/context/workspace-context";
 import type { Printing } from "src/utils/scryfall";
+import { collectionsQuery } from "src/workspace/collection/collection-queries";
 import { stacksOf } from "src/workspace/collection/collection-store";
 
 /** The properties for {@link CollectionAddCards} */
@@ -27,7 +27,8 @@ export function CollectionAddCards({ open }: CollectionAddCardsProps) {
     const { store, collection } = open;
     const actions = useCollectionActions(open);
     const shown = useTabShown();
-    const copies = useCollectionPage(store, { limit: 1 }).page?.total_copies;
+    const lists = useQuery({ ...collectionsQuery, enabled: shown }).data;
+    const copies = lists?.find((one) => one.collection.uuid === collection.uuid)?.cards;
     const [asked, setAsked] = useState<Array<string>>([]);
     const changes = useSyncExternalStore(store.subscribe, store.getChanges);
     const counts = useQueries({

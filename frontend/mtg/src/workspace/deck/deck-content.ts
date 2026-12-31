@@ -38,6 +38,9 @@ export type EntryPatch = {
     card?: DeckCardResponse["card"];
 };
 
+/** What the server tells Deck entries apart by */
+export type EntryKey = Pick<DeckCardResponse, "printing" | "zone" | "foil">;
+
 /**
  * Whether two Deck entries are alike, so that the server keeps them as one
  *
@@ -46,10 +49,7 @@ export type EntryPatch = {
  *
  * @returns whether printing, zone and finish agree
  */
-function alike(
-    left: Pick<DeckCardResponse, "printing" | "zone" | "foil">,
-    right: Pick<DeckCardResponse, "printing" | "zone" | "foil">,
-): boolean {
+export function alike(left: EntryKey, right: EntryKey): boolean {
     return left.printing === right.printing && left.zone === right.zone && left.foil === right.foil;
 }
 

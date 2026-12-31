@@ -18,7 +18,6 @@ const tab = (id: string, block = id) => ({
     params: {},
     tail: "",
     preview: false,
-    name: null,
 });
 
 const saved = (): SavedWorkspace => ({
@@ -50,6 +49,15 @@ describe("the stored Workspace", () => {
 
     it("comes back as it was", () => {
         expect(parseWorkspace(JSON.stringify(saved()), BLOCKS)).toEqual(saved());
+    });
+
+    it("comes back from before Tabs lost their own name", () => {
+        const old = saved();
+        const tabs = Object.fromEntries(
+            Object.entries(old.arrangement.tabs).map(([id, tab]) => [id, { ...tab, name: "Wants" }]),
+        );
+        const raw = JSON.stringify({ ...old, arrangement: { ...old.arrangement, tabs } });
+        expect(parseWorkspace(raw, BLOCKS)).toEqual(old);
     });
 
     it.each(["home", "tree"])("comes back with the group of %s maximized", (id) => {

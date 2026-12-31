@@ -15,7 +15,6 @@ import { preferOf } from "src/utils/default-printing";
 import type { Printing } from "src/utils/scryfall";
 import { useDefaultPrintingOrder } from "src/utils/use-default-printing-order";
 import { isShown } from "src/workspace/arrangement";
-import { deckKey } from "src/workspace/deck/deck-key";
 
 /**
  * Searches all cards. With a deck active the search keeps to what the deck may play, which each of
@@ -33,9 +32,7 @@ export function CardSearchTab() {
                     {deck === null || deck.state.status === "gone" || deck.state.status === "failed" ? (
                         <CardSearch />
                     ) : (
-                        <TabDeckView deck={deck}>
-                            {(open) => <DeckCardSearch key={deckKey(open.ref)} open={open} />}
-                        </TabDeckView>
+                        <TabDeckView deck={deck}>{(open) => <DeckCardSearch open={open} />}</TabDeckView>
                     )}
                 </div>
             </TabScroll>

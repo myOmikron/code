@@ -48,7 +48,7 @@ import type { DeckActions } from "src/components/workspace/deck/use-deck-actions
 import type { DeckReading } from "src/components/workspace/deck/use-deck-reading";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { ACTION_RING, HeadButton } from "src/components/workspace/head-button";
-import { useWorkspace } from "src/context/workspace-context";
+import { useTabShown, useWorkspace } from "src/context/workspace-context";
 import { deviationCount } from "src/utils/deck-deviation";
 import { folderOptions } from "src/utils/deck-folders";
 import { ruleZeroCount } from "src/utils/deck-rules";
@@ -113,7 +113,9 @@ export function DeckHead({ open, reading, actions, physical, onEditRuleZero, onO
     const [dialog, setDialog] = useState<DeckHeadDialog | null>(null);
     const [unfolded, setUnfolded] = useState(false);
     const folders = useQuery({ ...deckFoldersQuery, enabled: rights.edit }).data ?? [];
-    const collaborators = useQuery({ ...deckCollaboratorsQuery(ref), enabled: rights.owner }).data?.length ?? 0;
+    const shown = useTabShown();
+    const collaborators =
+        useQuery({ ...deckCollaboratorsQuery(ref), enabled: rights.owner && shown }).data?.length ?? 0;
 
     const { deviation, values } = physical;
     const deviated = deviation === null ? 0 : deviationCount(deviation);

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { DeckChangeResponse } from "src/api/generated";
 import { CheckpointBadge, DeckChangeBody } from "src/components/deck-history-list";
 import { TabUnreadable } from "src/components/workspace/tab-unreadable";
+import { useTabShown } from "src/context/workspace-context";
 import { formatDateTime } from "src/utils/format";
 import { deckHistoryQuery } from "src/workspace/deck/deck-queries";
 import type { SubjectRef } from "src/workspace/subjects";
@@ -28,7 +29,7 @@ export type HistoryListProps = {
  */
 export function HistoryList({ deck, shown, drafts, onShow }: HistoryListProps) {
     const [t] = useTranslation("deck");
-    const history = useInfiniteQuery(deckHistoryQuery(deck));
+    const history = useInfiniteQuery({ ...deckHistoryQuery(deck), enabled: useTabShown() });
 
     if (history.data === undefined) {
         if (history.isError) return <TabUnreadable onRetry={() => void history.refetch()} />;

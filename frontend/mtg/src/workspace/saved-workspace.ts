@@ -1,6 +1,7 @@
 /** The Workspace as it is kept in `localStorage`, and what a first start looks like */
 
 import type { DeckRole } from "src/api/generated";
+import { saveChoice } from "src/utils/stored-choice";
 import {
     addTab,
     closeTabs,
@@ -97,7 +98,6 @@ export function firstArrangement(
             params: {},
             tail: "",
             preview: false,
-            name: null,
         };
         result = addTab(result, tab, block.start === "middle" ? "middle" : { side: block.start! });
     }
@@ -205,7 +205,6 @@ function readArrangement(value: unknown): Arrangement {
             params: Object.fromEntries(Object.entries(params).map(([name, param]) => [name, text(param)])),
             tail: text(tab.tail),
             preview: tab.preview === true,
-            name: typeof tab.name === "string" ? tab.name : null,
         };
         if (Number.isInteger(tab.number)) tabs[id].number = tab.number as number;
     }
@@ -327,9 +326,5 @@ export function loadWorkspace(key: string, blocks: Array<BlockAddress>): SavedWo
  * @param saved the Workspace
  */
 export function saveWorkspace(key: string, saved: SavedWorkspace): void {
-    try {
-        localStorage.setItem(key, JSON.stringify(saved));
-    } catch {
-        return;
-    }
+    saveChoice(key, JSON.stringify(saved));
 }

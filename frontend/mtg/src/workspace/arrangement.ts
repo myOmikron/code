@@ -14,8 +14,6 @@ export type Tab = Place & {
     id: string;
     /** Whether the next preview replaces it */
     preview: boolean;
-    /** What the Tab called itself, e.g. the name of a watch list; `null` for the block's title */
-    name: string | null;
     /** Tells it apart from the other Tabs in which the same runs for the same deck; left out while nothing runs */
     number?: number;
 };
@@ -663,10 +661,29 @@ export function keepOneSide(before: Arrangement, after: Arrangement): Arrangemen
 }
 
 /**
+ * Takes the Tabs of an arrangement that replaced another one away again, as far as nobody changed them
+ *
+ * @param current the arrangement now
+ * @param made the arrangement as it was put in
+ * @param sizes what the edges get back where they still have the sizes that were put in
+ *
+ * @returns the arrangement without them
+ */
+export function withoutUntouched(current: Arrangement, made: Arrangement, sizes: Arrangement): Arrangement {
+    const untouched = Object.keys(made.tabs).filter((id) => current.tabs[id] === made.tabs[id]);
+    const left = closeTabs(current, untouched);
+    const edges = { ...left.edges };
+    for (const side of SIDES) {
+        if (edges[side].size === made.edges[side].size) edges[side] = { ...edges[side], size: sizes.edges[side].size };
+    }
+    return { ...left, edges };
+}
+
+/**
  * Undoes a close or a move: goes back to how the Tabs lay before it.
  *
  * Tabs opened since stay open, and Tabs that disappeared for another reason, such as a
- * replaced preview, do not come back.
+ * replaced preview, do not come back. A preview that comes back beside a newer one is kept.
  *
  * @param current the arrangement now
  * @param before the arrangement before the step
@@ -678,7 +695,11 @@ export function restoreInto(current: Arrangement, before: Arrangement, closed: A
     const lost = Object.keys(before.tabs).filter((id) => !(id in current.tabs) && !closed.includes(id));
     const opened = Object.keys(current.tabs).filter((id) => !(id in before.tabs));
     const tabs: Record<string, Tab> = {};
-    for (const id of Object.keys(before.tabs)) if (!lost.includes(id)) tabs[id] = current.tabs[id] ?? before.tabs[id];
+    const previewing = Object.values(current.tabs).some((tab) => tab.preview);
+    for (const [id, tab] of Object.entries(before.tabs)) {
+        if (lost.includes(id)) continue;
+        tabs[id] = current.tabs[id] ?? (previewing && tab.preview ? { ...tab, preview: false } : tab);
+    }
 
     let result: Arrangement = { ...takeOut(before, lost), tabs, maximized: current.maximized };
     for (const id of opened) {
@@ -693,6 +714,7 @@ export function restoreInto(current: Arrangement, before: Arrangement, closed: A
     const edges = { ...result.edges };
     for (const side of SIDES) edges[side] = { ...edges[side], size: current.edges[side].size };
     result = tidy({ ...result, edges });
-    const focus = closed.find((id) => id in result.tabs) ?? current.focused;
+    const back = closed.filter((id) => id in result.tabs);
+    const focus = back.find((id) => id === before.focused) ?? back[0] ?? current.focused;
     return settleFocus(focus === null ? result : focusTab(result, focus));
 }

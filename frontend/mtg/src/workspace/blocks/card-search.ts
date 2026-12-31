@@ -18,5 +18,4 @@ export default defineBlock({
     dock: "left",
     start: "left",
     navigation: { order: 60, bar: true },
-    browses: true,
 });

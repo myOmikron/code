@@ -30,9 +30,11 @@ import { useDeckReading } from "src/components/workspace/deck/use-deck-reading";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { useDeckSendMenu } from "src/components/workspace/deck/use-deck-send-menu";
 import { usePhysicalDeck } from "src/components/workspace/deck/use-physical-deck";
-import { useOpenDeckBlock } from "src/components/workspace/deck/use-open-deck-block";
+import { useOpenAddCards } from "src/components/workspace/use-open-add-cards";
+import { useOpenBlockFor } from "src/components/workspace/use-open-block-for";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { useCardTarget } from "src/components/workspace/use-card-drop";
+import { usePointedCard } from "src/components/workspace/use-pointed-card";
 import { usePrinting } from "src/components/workspace/use-printing";
 import { useAccount } from "src/context/account";
 import { DeckDeviationProvider } from "src/context/deck-deviation-context";
@@ -49,7 +51,6 @@ import {
     useWorkspace,
 } from "src/context/workspace-context";
 import type { CardFocus } from "src/utils/card-focus";
-import { canBeCommander } from "src/utils/commander";
 import { bracketSpeed } from "src/utils/deck-advisor";
 import { DECK_GROUPINGS, groupDeck, zoneOfGroup } from "src/utils/deck-grouping";
 import { tagWritable } from "src/utils/deck-rights";
@@ -61,6 +62,7 @@ import { usePointerCard } from "src/utils/use-pointer-card";
 import { useShortcuts } from "src/utils/use-shortcuts";
 import { deckTail, parseDeckTail, shownCards } from "src/workspace/deck/deck-tab-view";
 import type { DeckTabView } from "src/workspace/deck/deck-tab-view";
+import { entryZones } from "src/workspace/deck/entry-zones";
 
 /** What lies over the cards besides the dialogs the URL names */
 type Overlay = "rule-zero" | "view" | "group";
@@ -111,7 +113,8 @@ export function DeckCards({ open }: DeckCardsProps) {
     const { store } = useWorkspace();
     const id = useTabId();
     const keep = useKeepTab();
-    const openBlock = useOpenDeckBlock(ref);
+    const openBlock = useOpenBlockFor(ref);
+    const openAddCards = useOpenAddCards(ref);
     const helpOpen = useShortcutHelpOpen();
 
     const [tail, setTail] = useTabTail();
@@ -120,7 +123,7 @@ export function DeckCards({ open }: DeckCardsProps) {
     const [focus, setFocus] = useTabView<CardFocus | null>(`focus:${ref.id}`, null);
 
     const [overlay, setOverlay] = useState<Overlay | null>(null);
-    const [active, setActive] = useState<string | null>(null);
+    const pointer = usePointedCard();
     const [menu, setMenu] = useState<{ card: string; at: MenuAt } | null>(null);
     const [printingOf, setPrintingOf] = useState<string | null>(null);
     const [replacing, setReplacing] = useState<DeckCardResponse | null>(null);
@@ -151,17 +154,16 @@ export function DeckCards({ open }: DeckCardsProps) {
 
     const entryOf = (uuid: string | null | undefined) =>
         uuid == null ? null : (cards.find((entry) => entry.uuid === uuid) ?? null);
-    const hovered = entryOf(active);
+    const hovered = entryOf(pointer.shown);
+    const atPointer = (act: (card: DeckCardResponse) => void) => () => {
+        const card = entryOf(pointer.read());
+        if (card !== null) act(card);
+    };
     const menued = entryOf(menu?.card);
     const inspected = entryOf(view.card);
     const leader = cards.find((entry) => entry.zone === "Commander") ?? null;
     const menuPrinting = usePrinting(menued?.printing ?? null, menued?.card) ?? null;
-    const menuZones = zones.filter(
-        (option) =>
-            option !== "Commander" ||
-            menued?.zone === "Commander" ||
-            (menuPrinting !== null && canBeCommander(menuPrinting)),
-    );
+    const menuZones = entryZones(zones, menued?.zone, menuPrinting);
     const send = useDeckSendMenu(open, menuZones);
     const quiet =
         overlay === null && !helpOpen && printingOf === null && replacing === null && inspected === null && !send.open;
@@ -183,15 +185,11 @@ export function DeckCards({ open }: DeckCardsProps) {
     };
     const manageTags = () => void openBlock("deck-tags");
     const addCards = () => {
-        const adding = openBlock("add-cards");
+        const adding = openAddCards();
         if (view.zone !== undefined || view.zones?.length === 1) store.setView(adding, addZoneKey(ref.id), zone);
-        if (store.phone) return;
-        requestAnimationFrame(() => {
-            document.querySelector<HTMLInputElement>(`[data-tab="${adding}"] input[type="search"]`)?.focus();
-        });
     };
 
-    usePointerCard(setActive, root);
+    usePointerCard(pointer.point, root);
 
     useLayoutEffect(() => {
         const element = bar.current;
@@ -210,8 +208,9 @@ export function DeckCards({ open }: DeckCardsProps) {
     };
     const quickTag = (tag: DeckTagResponse) => {
         if (!tagWritable(rights, tag)) return;
-        if (hovered === null) notify.error(t("toast.no-card-under-pointer"));
-        else actions?.toggleTag(hovered, tag, !hovered.tags.includes(tag.uuid));
+        const card = entryOf(pointer.read());
+        if (card === null) notify.error(t("toast.no-card-under-pointer"));
+        else actions?.toggleTag(card, tag, !card.tags.includes(tag.uuid));
     };
 
     useTabShortcuts(
@@ -227,13 +226,13 @@ export function DeckCards({ open }: DeckCardsProps) {
                       ),
                       t: manageTags,
                       a: addCards,
-                      p: () => hovered !== null && setPrintingOf(hovered.uuid),
-                      f: () => hovered !== null && actions.setFoil(hovered, !hovered.foil),
+                      p: atPointer((card) => setPrintingOf(card.uuid)),
+                      f: atPointer((card) => actions.setFoil(card, !card.foil)),
                   }
                 : {}),
             ...(actions?.undo !== undefined ? { "mod+z": actions.undo } : {}),
             ...(actions?.redo !== undefined ? { "mod+y": actions.redo, "mod+shift+z": actions.redo } : {}),
-            ...(sourcing !== undefined ? { x: () => hovered !== null && sourcing.toggleProxy(hovered) } : {}),
+            ...(sourcing !== undefined ? { x: atPointer((card) => sourcing.toggleProxy(card)) } : {}),
         },
         quiet,
     );
@@ -272,11 +271,13 @@ export function DeckCards({ open }: DeckCardsProps) {
         const over = event.target instanceof Element ? event.target : null;
         const picked = over?.closest<HTMLElement>("[data-drop-zone]")?.dataset.dropZone as DeckZone | undefined;
         const group = over?.closest<HTMLElement>("[data-group]")?.dataset.group;
+        const aimed = picked ?? (group === undefined ? null : zoneOfGroup(group, arrange.grouping));
         return {
             to: "deck",
             deck: ref,
             name: deck.name,
-            zone: picked ?? (group === undefined ? null : zoneOfGroup(group, arrange.grouping)) ?? zone,
+            zone: aimed ?? zone,
+            aimed: aimed !== null,
             writable: actions !== null,
         };
     }, keep);
@@ -293,7 +294,7 @@ export function DeckCards({ open }: DeckCardsProps) {
         onDelete: actions?.remove,
         onToggleTag: actions?.toggleTag,
         onManageTags: actions === null ? undefined : manageTags,
-        onActivate: (card) => setActive(card?.uuid ?? null),
+        onActivate: (card) => pointer.point(card?.uuid ?? null),
         isFlipped: (card) => flipped.isFlipped(card.uuid),
         onFlip: (card) => flipped.toggle(card.uuid),
         onMenu: (card, at) => setMenu({ card: card.uuid, at }),
@@ -343,7 +344,7 @@ export function DeckCards({ open }: DeckCardsProps) {
                                 onOpen: openSearch,
                                 onChange: (query) => {
                                     setFinding({ open: true, query });
-                                    setActive(null);
+                                    pointer.point(null);
                                 },
                                 onClose: () => setFinding({ open: false, query: "" }),
                             }}

@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
+import { useTabShown } from "src/context/workspace-context";
 import { linesByEntry } from "src/utils/deck-deviation";
 import type { DeckPhysical } from "src/utils/use-deck-physical";
 import { deckDeviationQuery, deckSourcingQuery, deckValuesQuery } from "src/workspace/deck/deck-queries";
@@ -18,9 +19,10 @@ export function usePhysicalDeck(open: ReadyDeck, on: boolean, onChange?: (on: bo
     const { ref, rights } = open;
     const client = useQueryClient();
     const allowed = rights.edit;
-    const deviation = useQuery({ ...deckDeviationQuery(ref), enabled: allowed }).data ?? null;
-    const values = useQuery({ ...deckValuesQuery(ref), enabled: allowed }).data ?? null;
-    const sourcing = useQuery({ ...deckSourcingQuery(ref), enabled: rights.owner }).data ?? null;
+    const inSight = useTabShown();
+    const deviation = useQuery({ ...deckDeviationQuery(ref), enabled: allowed && inSight }).data ?? null;
+    const values = useQuery({ ...deckValuesQuery(ref), enabled: allowed && inSight }).data ?? null;
+    const sourcing = useQuery({ ...deckSourcingQuery(ref), enabled: rights.owner && inSight }).data ?? null;
     const readSourcing = useCallback(
         async () => (rights.owner ? client.fetchQuery({ ...deckSourcingQuery(ref), staleTime: 0 }) : null),
         [client, ref.id, rights.owner],

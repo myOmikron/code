@@ -40,7 +40,7 @@ export type BuildingBlock = StoreBlock & {
     /** Whether it is there to open other Tabs from, so that going back passes over it */
     browses?: boolean;
     /** The Classic page that stands in while the area is missing in the Workspace */
-    classic?: "/collections" | "/watch-lists" | "/tournaments";
+    classic?: "/watch-lists" | "/tournaments";
     /** Whether the Account may use it, asked before it is offered in a menu */
     offered?: (context: BlockContext) => boolean;
 };
@@ -87,11 +87,11 @@ export function isOffered(block: BuildingBlock, context: BlockContext): boolean 
  */
 export function titleOf(
     block: BuildingBlock,
-    tab: Pick<Tab, "name" | "number">,
+    tab: Pick<Tab, "number">,
     subjectName: string | null,
     tg: Translate,
 ): string {
-    const { name, number = 1 } = tab;
-    const title = `${name ?? block.title(tg)}${number > 1 ? ` ${number}` : ""}`;
+    const { number = 1 } = tab;
+    const title = `${block.title(tg)}${number > 1 ? ` ${number}` : ""}`;
     return subjectName === null ? title : `${subjectName}: ${title}`;
 }

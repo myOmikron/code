@@ -80,6 +80,22 @@ describe("the advisor's settings of a deck", () => {
         await vi.waitFor(() => expect(shown()).toEqual([]));
     });
 
+    it("list the cards the advisor leaves alone, each once, and only with their name", async () => {
+        const { session, server, shown, read } = setUp();
+        await read();
+        const opt = { ...card("Opt"), type_line: "Instant" };
+        expect(session.addTo("ignored", [opt, card("Ponder")])).toBe(true);
+        expect(session.addTo("ignored", [opt])).toBe(false);
+        expect(session.addTo("kept", [opt])).toBe(true);
+        expect(server.saves).toHaveLength(1);
+        expect(server.saves[0].ignored).toEqual([card("Opt"), card("Ponder")]);
+
+        session.removeFrom("ignored", [{ oracle_id: "Opt" }]);
+        expect(shown()).toEqual(["Ponder"]);
+        session.removeFrom("ignored", [{ oracle_id: "Opt" }]);
+        expect(shown()).toEqual(["Ponder"]);
+    });
+
     it("cannot be changed before they were read", () => {
         const { session, server, shown } = setUp();
         session.change(ignoring("Opt"));
@@ -89,28 +105,31 @@ describe("the advisor's settings of a deck", () => {
 });
 
 describe("what the reader took from the advisor", () => {
+    const opt = { card: "Opt", before: 0 };
+    const consider = { card: "Consider", before: 0 };
+
     it("is known to every Tab at once, until the server refuses it or it is taken back", async () => {
         const { session } = setUp();
         const heard = vi.fn();
         session.subscribe(heard);
-        void session.accept(["Opt"], Promise.resolve(true));
-        expect(session.getState().accepted).toEqual(["Opt"]);
+        void session.accept([opt], Promise.resolve(true));
+        expect(session.getState().taken).toEqual([opt]);
         expect(heard).toHaveBeenCalledTimes(1);
 
-        const refused = session.accept(["Consider"], Promise.resolve(false));
-        expect(session.getState().accepted).toEqual(["Opt", "Consider"]);
+        const refused = session.accept([consider], Promise.resolve(false));
+        expect(session.getState().taken).toEqual([opt, consider]);
         expect(await refused).toBe(false);
-        expect(session.getState().accepted).toEqual(["Opt"]);
+        expect(session.getState().taken).toEqual([opt]);
 
         session.takeBack(["Opt"]);
-        expect(session.getState().accepted).toEqual([]);
+        expect(session.getState().taken).toEqual([]);
     });
 
     it("stays the same object while nothing changes", () => {
         const { session } = setUp();
-        void session.accept(["Opt"], Promise.resolve(true));
+        void session.accept([opt], Promise.resolve(true));
         const before = session.getState();
-        void session.accept(["Opt"], Promise.resolve(true));
+        void session.accept([opt], Promise.resolve(true));
         session.takeBack(["Consider"]);
         expect(session.getState()).toBe(before);
     });

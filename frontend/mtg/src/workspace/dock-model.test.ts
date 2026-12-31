@@ -11,7 +11,6 @@ const tab = (id: string) => ({
     params: {},
     tail: "",
     preview: false,
-    name: null,
 });
 const nameOf = (entry: { id: string }) => entry.id;
 

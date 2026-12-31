@@ -5,7 +5,7 @@ import { offeredTo } from "src/workspace/deck/deck-offer";
 
 export default defineBlock({
     id: "deck-goldfish",
-    order: 120,
+    order: 140,
     subject: { kinds: ["deck"], areas: ["own"], binding: "following", view: "goldfish" },
     icon: PlayIcon,
     title: (tg) => tg("label.tab-deck-goldfish"),

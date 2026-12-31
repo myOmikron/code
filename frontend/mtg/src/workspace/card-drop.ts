@@ -18,15 +18,40 @@ export type HeldCard =
     | { from: "search"; printing: Printing }
     /** A Deck entry, from the Tab it was picked up in */
     | { from: "deck"; deck: SubjectRef; entry: DeckCardResponse; tab: string }
-    /** A stack of a collection; `shelf` is `false` for the cards that lie in a Physical deck */
-    | { from: "collection"; collection: string; shelf: boolean; entry: ListedEntryResponse; tab: string };
+    /** A stack of a collection; `physicalDeck` where the collection is what lies in a Physical deck */
+    | { from: "collection"; collection: string; physicalDeck: boolean; entry: ListedEntryResponse; tab: string };
+
+/**
+ * What a card on its way is called
+ *
+ * @param card the card
+ *
+ * @returns the name, `undefined` where the catalog does not know it
+ */
+export function heldName(card: HeldCard): string | undefined {
+    return card.from === "search" ? card.printing.name : card.entry.card?.name;
+}
+
+/**
+ * How many copies of a card were there when it was picked up; a hit is always one
+ *
+ * @param card the card
+ *
+ * @returns the number
+ */
+export function heldCopies(card: HeldCard): number {
+    return card.from === "search" ? 1 : card.entry.quantity;
+}
 
 /** Where a card can go */
 export type DropPlace =
-    /** A zone of a deck, `writable` where the reader may edit it */
-    | { to: "deck"; deck: SubjectRef; name: string; zone: DeckZone; writable: boolean }
-    /** A collection; `shelf` is `false` for the cards that lie in a Physical deck */
-    | { to: "collection"; collection: string; name: string; shelf: boolean };
+    /**
+     * A zone of a deck, `writable` where the reader may edit it; `aimed` is `false` where nobody
+     * named the zone and it only is where the deck files new cards
+     */
+    | { to: "deck"; deck: SubjectRef; name: string; zone: DeckZone; aimed: boolean; writable: boolean }
+    /** A collection; `physicalDeck` where it is what lies in a Physical deck */
+    | { to: "collection"; collection: string; name: string; physicalDeck: boolean };
 
 /** What a drop does: add a hit, file it, list the card there as well, or move it there */
 export type DropEffect = "add" | "file" | "copy" | "move";
@@ -67,11 +92,11 @@ export function effectOf(card: HeldCard, place: DropPlace): DropEffect | null {
         if (!place.writable) return null;
         if (card.from === "search") return "add";
         if (card.from === "collection" || deckKey(card.deck) !== deckKey(place.deck)) return "copy";
-        return card.entry.zone === place.zone ? null : "move";
+        return !place.aimed || card.entry.zone === place.zone ? null : "move";
     }
-    if (!place.shelf || card.from === "deck") return null;
+    if (place.physicalDeck || card.from === "deck") return null;
     if (card.from === "search") return "file";
-    if (!card.shelf) return null;
+    if (card.physicalDeck) return null;
     return card.collection === place.collection ? null : "move";
 }
 
@@ -83,7 +108,7 @@ export function effectOf(card: HeldCard, place: DropPlace): DropEffect | null {
  *
  * @returns the number
  */
-function held(shelves: Shelves, card: HeldCard): number {
+function copiesNow(shelves: Shelves, card: HeldCard): number {
     switch (card.from) {
         case "search":
             return 1;
@@ -184,7 +209,7 @@ async function moveWithin(
 export async function dropCard(shelves: Shelves, card: HeldCard, place: DropPlace, all: boolean): Promise<DropResult> {
     const effect = effectOf(card, place);
     if (effect === null) return { kind: "refused" };
-    const copies = all ? held(shelves, card) : 1;
+    const copies = all ? copiesNow(shelves, card) : 1;
 
     if (place.to === "deck") {
         const store = shelves.decks.of(place.deck);

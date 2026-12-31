@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { loadChoice, saveChoice } from "src/utils/stored-choice";
 
 /** The sizes cards can be drawn at, smallest first */
 export const GOLDFISH_SIZES = ["s", "m", "l"] as const;
@@ -33,12 +34,7 @@ const COMPACT_WIDTHS: Record<GoldfishSize, GoldfishWidths> = {
 
 /** @returns the size cards were last drawn at, medium when none was chosen */
 function loadSize(): GoldfishSize {
-    try {
-        const stored = window.localStorage.getItem(SIZE_KEY);
-        return GOLDFISH_SIZES.find((size) => size === stored) ?? "m";
-    } catch {
-        return "m";
-    }
+    return loadChoice(SIZE_KEY, GOLDFISH_SIZES, "m");
 }
 
 /**
@@ -52,11 +48,7 @@ export function useGoldfishSize(compact: boolean): [GoldfishSize, (size: Goldfis
     const [size, setSize] = useState(loadSize);
     const choose = (next: GoldfishSize) => {
         setSize(next);
-        try {
-            window.localStorage.setItem(SIZE_KEY, next);
-        } catch {
-            return;
-        }
+        saveChoice(SIZE_KEY, next);
     };
     return [size, choose, (compact ? COMPACT_WIDTHS : WIDTHS)[size]];
 }
