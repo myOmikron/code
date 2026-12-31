@@ -11,7 +11,6 @@ import { useTabDeck } from "src/components/workspace/deck/use-open-deck";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { TabSubjectLine } from "src/components/workspace/tab-subject-line";
 import { useTabSubject } from "src/context/workspace-context";
-import { deckKey } from "src/workspace/deck/deck-key";
 
 /**
  * Adds cards to the deck or collection that was active last, or to the one the Tab is bound to
@@ -36,7 +35,7 @@ export function AddCardsTab() {
     if (subject.kind === "collection") {
         return <TabCollectionView tab={collection}>{(open) => <CollectionAddCards open={open} />}</TabCollectionView>;
     }
-    return <TabDeckView deck={deck}>{(open) => <DeckTarget key={deckKey(open.ref)} open={open} />}</TabDeckView>;
+    return <TabDeckView deck={deck}>{(open) => <DeckTarget open={open} />}</TabDeckView>;
 }
 
 /** The properties for {@link DeckTarget} */

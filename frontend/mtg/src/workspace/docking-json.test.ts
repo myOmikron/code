@@ -11,7 +11,6 @@ const tab = (id: string) => ({
     params: {},
     tail: "",
     preview: false,
-    name: null,
 });
 
 /** @returns the tree on the left, the details on the right and three groups in the middle */

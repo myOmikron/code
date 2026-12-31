@@ -5,7 +5,8 @@ import type { CutCandidate, Suggestion } from "src/api/graph-generated";
 import { suggestionAddQuantity } from "src/utils/deck-advisor";
 import { defaultFoil } from "src/utils/default-finish";
 import type { Printing } from "src/utils/scryfall";
-import type { AdvisorSession } from "src/workspace/deck/advisor-session";
+import { playedCopies } from "src/workspace/deck/advice";
+import type { AdvisorSession, TakenCard } from "src/workspace/deck/advisor-session";
 import { catalogCard } from "src/workspace/deck/catalog-card";
 import type { NewCopies } from "src/workspace/deck/deck-content";
 import type { OpenDeck } from "src/workspace/deck/deck-store";
@@ -25,8 +26,8 @@ export type PackageCard = {
 export type AdviceMoves = {
     /** Adds a card to the main deck, a basic land as a handful in a deck of so many colours */
     add: (card: AdvisedCard, printing: Printing, colors: number) => Promise<boolean>;
-    /** Takes the copies of an added card out again */
-    takeBack: (card: AdvisedCard, colors: number) => Promise<boolean>;
+    /** Takes the copies of added cards out again and nothing else, `null` once some have left the main deck */
+    takeBack: (cards: Array<AdvisedCard>, colors: number) => Promise<boolean> | null;
     /** Puts a card into the maybeboard, unless it is there already */
     park: (card: AdvisedCard, printing: Printing) => Promise<boolean>;
     /** Trades one copy for another card */
@@ -37,8 +38,6 @@ export type AdviceMoves = {
     restore: (copy: DeckCardResponse) => Promise<boolean>;
     /** Adds several cards as one Deck change */
     addPackage: (cards: Array<PackageCard>, colors: number) => Promise<boolean>;
-    /** Takes the package that was added last out again */
-    takeBackPackage: (cards: Array<PackageCard>, colors: number) => Promise<boolean>;
 };
 
 /**
@@ -53,15 +52,11 @@ export function adviceMoves(deck: () => OpenDeck, session: AdvisorSession): Advi
     const entryOf = (oracleId: string, zone: DeckCardResponse["zone"] = "Main") =>
         deck().cards.find((entry) => entry.zone === zone && entry.card?.oracle_id === oracleId);
     const refused = Promise.resolve(false);
+    const taking = ({ oracle_id: card }: AdvisedCard): TakenCard => ({
+        card,
+        before: playedCopies(deck().cards, card),
+    });
 
-    const takeOut = (card: AdvisedCard, colors: number): Promise<boolean> => {
-        const held = entryOf(card.oracle_id);
-        if (held === undefined) return refused;
-        return (
-            deck().edit?.setQuantity(held.uuid, held.quantity - suggestionAddQuantity(card.type_line, colors)) ??
-            refused
-        );
-    };
     const copiesOf = (printing: Printing, quantity: number, zone: DeckCardResponse["zone"]): NewCopies => ({
         printing: printing.id,
         quantity,
@@ -77,15 +72,24 @@ export function adviceMoves(deck: () => OpenDeck, session: AdvisorSession): Advi
             const quantity = suggestionAddQuantity(card.type_line, colors);
             const held = entryOf(card.oracle_id);
             return session.accept(
-                [card.oracle_id],
+                [taking(card)],
                 held === undefined
                     ? edit.putCopies(copiesOf(printing, quantity, "Main"))
                     : edit.setQuantity(held.uuid, held.quantity + quantity),
             );
         },
-        takeBack: (card, colors) => {
-            session.takeBack([card.oracle_id]);
-            return takeOut(card, colors);
+        takeBack: (cards, colors) => {
+            const { edit } = deck();
+            if (edit === null) return refused;
+            const going = cards.flatMap((card) => {
+                const held = entryOf(card.oracle_id);
+                const left = (held?.quantity ?? 0) - suggestionAddQuantity(card.type_line, colors);
+                return held === undefined || left < 0 ? [] : [{ entry: held.uuid, left }];
+            });
+            if (going.length < cards.length) return null;
+            session.takeBack(cards.map((card) => card.oracle_id));
+            const written = going.map(({ entry, left }) => edit.setQuantity(entry, left));
+            return Promise.all(written).then((all) => all.every(Boolean));
         },
         park: (card, printing) => {
             if (entryOf(card.oracle_id, "Maybe") !== undefined) return refused;
@@ -94,8 +98,9 @@ export function adviceMoves(deck: () => OpenDeck, session: AdvisorSession): Advi
         swap: (going, card, printing) => {
             const held = entryOf(going.oracle_id);
             if (held === undefined) return null;
+            const taken = taking(card);
             const written = deck().edit?.swap(held.uuid, { printing, quantity: 1 }) ?? refused;
-            return session.accept([card.oracle_id], written);
+            return session.accept([taken], written);
         },
         cut: (going) => {
             const held = entryOf(going.oracle_id);
@@ -114,16 +119,9 @@ export function adviceMoves(deck: () => OpenDeck, session: AdvisorSession): Advi
                 return { printing: held.printing, quantity, zone: "Main", foil: held.foil, card: held.card };
             });
             return session.accept(
-                cards.map(({ suggestion }) => suggestion.oracle_id),
+                cards.map(({ suggestion }) => taking(suggestion)),
                 edit.fill(copies),
             );
-        },
-        takeBackPackage: async (cards, colors) => {
-            session.takeBack(cards.map(({ suggestion }) => suggestion.oracle_id));
-            const { own } = deck();
-            if (own !== null) return own.undo();
-            const written = await Promise.all(cards.map(({ suggestion }) => takeOut(suggestion, colors)));
-            return written.every(Boolean);
         },
     };
 }

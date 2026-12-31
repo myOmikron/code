@@ -12,7 +12,7 @@ import { ImportDeckDialog } from "src/components/import-deck-dialog";
 import { ShareDialog } from "src/components/share-dialog";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { useWorkspace } from "src/context/workspace-context";
-import { WORKSPACE_KEY } from "src/workspace/queries";
+import { outdateCollections, outdateDeckLists } from "src/workspace/outdated";
 import type { SubjectRef } from "src/workspace/subjects";
 
 /** The dialogs that act on a deck as a whole */
@@ -59,8 +59,8 @@ export function DeckHeadDialogs({ open, formats, folders, dialog, onChangeDialog
     const close = () => onChangeDialog(null);
     const named = (which: DeckHeadDialog) => (dialog === which ? { uuid: ref.id, name: open.deck.name } : null);
     const drop = () => {
-        store.dropSubjects([ref]);
-        void client.invalidateQueries({ queryKey: [WORKSPACE_KEY, "decks"] });
+        store.dropSubjects([ref], true);
+        void outdateDeckLists(client);
     };
 
     return (
@@ -116,7 +116,12 @@ export function DeckHeadDialogs({ open, formats, folders, dialog, onChangeDialog
             {open.own !== null && (
                 <>
                     <DeckDissolveDialog deck={named("dissolve")} onClose={close} onDissolved={onChanged} />
-                    <DeckDeleteDialog deck={named("delete")} onClose={close} onDeleted={drop} />
+                    <DeckDeleteDialog
+                        deck={named("delete")}
+                        onClose={close}
+                        onReturned={() => void outdateCollections(client)}
+                        onDeleted={drop}
+                    />
                 </>
             )}
         </>

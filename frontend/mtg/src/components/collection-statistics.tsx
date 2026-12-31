@@ -31,10 +31,8 @@ export type CollectionStatisticsProps = {
 /**
  * What the collection is made of, in numbers.
  *
- * Everything arrives pre-counted from the backend — the tab costs one request,
- * and switching back and forth only re-fetches that. Prices are Scryfall's
- * current euro market price from the server's catalog, so the totals move on
- * their own even when nothing was filed.
+ * The numbers arrive counted from the backend, valued at Scryfall's current euro market price. The
+ * charts are drawn in a second pass, because they cost far more than the numbers above them.
  *
  * @returns the statistics
  */
@@ -42,10 +40,6 @@ export function CollectionStatistics({ stats }: CollectionStatisticsProps) {
     const [t] = useTranslation("collection");
     const [tg] = useTranslation();
 
-    // The charts are by far the most expensive thing on the page — fourteen of
-    // them laid out in one commit. Handing them a deferred copy lets React put
-    // the numbers on screen first and draw the charts in a second, lower
-    // priority pass, rather than blocking on the whole page at once.
     const deferredStats = useDeferredValue(stats);
 
     if (stats.totalCards === 0) {

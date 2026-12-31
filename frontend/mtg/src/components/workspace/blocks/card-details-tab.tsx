@@ -13,7 +13,6 @@ import { PrintingDetails } from "src/components/workspace/printing-details";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { TabSubjectLine } from "src/components/workspace/tab-subject-line";
 import { usePickedCard, useTabSubject } from "src/context/workspace-context";
-import { deckKey } from "src/workspace/deck/deck-key";
 import { pickedEntry } from "src/workspace/deck/picked-entry";
 import type { PickedCard } from "src/workspace/workspace-store";
 
@@ -95,7 +94,7 @@ function PickedDeckCard({ deck, picked }: PickedDeckCardProps) {
                 return card === null ? (
                     <PrintingDetails key={picked.printing} printing={picked.printing} />
                 ) : (
-                    <DeckCardDetails key={`${deckKey(open.ref)}:${picked.entry}`} open={open} card={card} />
+                    <DeckCardDetails key={picked.entry} open={open} card={card} />
                 );
             }}
         </TabDeckView>

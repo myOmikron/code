@@ -16,13 +16,14 @@ import type {
 } from "src/api/generated";
 import { canBeCommander, canPair, partnerWith } from "src/utils/commander";
 import { zoneEntryOf } from "src/utils/deck-entry";
-import { deckRights } from "src/utils/deck-rights";
+import { deckRights, tagWritable } from "src/utils/deck-rights";
 import type { DeckRights } from "src/utils/deck-rights";
 import { defaultFoil } from "src/utils/default-finish";
 import type { Printing } from "src/utils/scryfall";
 import { catalogCard } from "src/workspace/deck/catalog-card";
 import {
     addCopies,
+    alike,
     assignTag,
     changeEntry,
     dropTag,
@@ -32,12 +33,11 @@ import {
     setSettings,
     updateTag,
 } from "src/workspace/deck/deck-content";
-import type { DeckContent, DeckHead, EntryPatch, NewCopies } from "src/workspace/deck/deck-content";
+import type { DeckContent, DeckHead, EntryKey, EntryPatch, NewCopies } from "src/workspace/deck/deck-content";
 import type { DeckSource, DeckWrites } from "src/workspace/deck/deck-source";
-import { deckKey } from "src/workspace/deck/deck-key";
-import { COLLECTIONS_KEY, COLLECTION_KEY, TAGS_KEY } from "src/workspace/collection/collection-key";
+import { deckKey, deckQueryKey, readDeckQueryKey } from "src/workspace/deck/deck-key";
+import { outdateCollections, outdateDeckLists, outdateTags } from "src/workspace/outdated";
 import type { SubjectRef } from "src/workspace/subjects";
-import { WORKSPACE_KEY } from "src/workspace/workspace-key";
 
 /** Looks printings up, where a rule needs the card's text */
 export type PrintingLookup = {
@@ -168,6 +168,9 @@ type Change = {
     written: boolean;
 };
 
+/** What a write changes beyond the deck: the card-wide tags, or where cards lie */
+type Reach = "tags" | "cards";
+
 /** Which deck lists a write makes outdated: at once, in a moment, or none */
 type Lists = "now" | "soon" | "none";
 
@@ -177,18 +180,6 @@ const LISTS_DELAY = 1000;
 /** Stands for a write to a Deck entry the server never got */
 class NeverFiled extends Error {}
 
-/**
- * Where the queries about one deck are kept. What starts with it is read again after every change.
- *
- * @param key the deck, see `deckKey`
- * @param rest what is known about the deck
- *
- * @returns the query key
- */
-export function deckQueryKey(key: string, ...rest: Array<string>): Array<string> {
-    return [WORKSPACE_KEY, "deck", key, ...rest];
-}
-
 /** Holds one open deck and changes it */
 export class DeckStore {
     private readonly options: DeckStoreOptions;
@@ -197,6 +188,7 @@ export class DeckStore {
     private readonly listeners = new Set<() => void>();
     private readonly watchers = new Set<(open: OpenDeck) => void>();
     private readonly filed = new Map<string, string>();
+    private readonly unnamed = new Map<string, EntryKey>();
     private readonly editing: EditActions;
     private readonly owning: OwnerActions;
     private changes: Array<Change> = [];
@@ -204,7 +196,8 @@ export class DeckStore {
     private pending = 0;
     private readings = 0;
     private temporary = 0;
-    private shared = false;
+    private reached = new Set<Reach>();
+    private hidden = 0;
     private lists: Lists = "none";
     private listsTimer: ReturnType<typeof setTimeout> | null = null;
     private unobserve: (() => void) | null = null;
@@ -245,32 +238,45 @@ export class DeckStore {
             toggleTag: (entry, tag, on) =>
                 this.enqueue(
                     (content) => assignTag(content, this.real(entry), tag, on),
-                    (writes) => this.sharing(writes.assignTag(this.filedAs(entry), tag, on)),
+                    async (writes) =>
+                        this.tagging(writes.assignTag(await this.filedAs(entry), tag, on), this.isCardWide(tag)),
                     "none",
                 ),
             createTags: (tags) =>
                 this.enqueue(null, async (writes) => {
-                    for (const tag of tags) await this.sharing(writes.createTag(tag));
+                    for (const tag of tags) await this.tagging(writes.createTag(tag), tag.global === true);
                 }),
-            updateTag: (tag, request) =>
-                this.enqueue(
+            updateTag: (tag, request) => {
+                const cardWide = this.isCardWide(tag) || request.global === true;
+                return this.enqueue(
                     (content) => updateTag(content, tag, request),
-                    (writes) => this.sharing(writes.updateTag(tag, request)),
+                    (writes) => this.tagging(writes.updateTag(tag, request), cardWide),
                     "none",
-                ),
-            deleteTag: (tag) =>
-                this.enqueue(
+                );
+            },
+            deleteTag: (tag) => {
+                const cardWide = this.isCardWide(tag);
+                return this.enqueue(
                     (content) => dropTag(content, tag),
-                    (writes) => this.sharing(writes.deleteTag(tag)),
+                    (writes) => this.tagging(writes.deleteTag(tag), cardWide),
                     "none",
-                ),
+                );
+            },
             setBracket: (bracket) =>
                 this.enqueue(
                     (content) => recordChange(setSettings(content, { bracket })),
                     (writes) => writes.setBracket(bracket),
                     "now",
                 ),
-            write: (work) => this.enqueue(null, () => this.sharing(work()), "now"),
+            write: (work) =>
+                this.enqueue(
+                    null,
+                    () => {
+                        this.reached.add("cards");
+                        return work();
+                    },
+                    "now",
+                ),
         };
         this.owning = {
             undo: () => this.step("can_undo", (writes) => writes.undo()),
@@ -300,17 +306,39 @@ export class DeckStore {
      */
     subscribe = (listener: () => void): (() => void) => {
         this.listeners.add(listener);
+        this.attend();
         if (this.unobserve === null) {
             this.unobserve = this.observer.subscribe(() => this.publish());
             this.publish();
         }
         return () => {
             this.listeners.delete(listener);
+            this.attend();
             if (this.listeners.size > 0) return;
             this.unobserve?.();
             this.unobserve = null;
         };
     };
+
+    /**
+     * Notes that one of the listeners cannot be seen right now. While nobody sees the deck, what
+     * others change about it is read once somebody does.
+     *
+     * @returns the way to say that it can be seen again
+     */
+    hide = (): (() => void) => {
+        this.hidden += 1;
+        this.attend();
+        return () => {
+            this.hidden -= 1;
+            this.attend();
+        };
+    };
+
+    /** Follows readings only while a listener sees the deck, and catches up once one does again */
+    private attend() {
+        this.observer.setOptions({ ...this.observer.options, enabled: this.listeners.size > this.hidden });
+    }
 
     /**
      * Watches what the server has: told once the deck is read and nothing is on its way, now and
@@ -345,6 +373,7 @@ export class DeckStore {
         const reading = ++this.readings;
         const written = this.changes.filter((change) => change.written);
         const content = await this.options.source.read();
+        this.recognize(content);
         if (reading === this.readings) this.changes = this.changes.filter((change) => !written.includes(change));
         return content;
     };
@@ -451,15 +480,27 @@ export class DeckStore {
     }
 
     /**
-     * Notes that a write also changes what the collections show: card-wide tags, or cards that move
-     * between them and the Physical deck
+     * Whether a tag sits on the card in all decks and collections, not in this deck alone
+     *
+     * @param tag the tag
+     *
+     * @returns whether it does, also for one that is not known here
+     */
+    private isCardWide(tag: string): boolean {
+        const tags = this.state.status === "ready" ? this.state.tags : [];
+        return tags.find((one) => one.uuid === tag)?.deck == null;
+    }
+
+    /**
+     * Notes that a write also changes a card-wide tag
      *
      * @param work the write
+     * @param cardWide whether it does
      *
      * @returns the write
      */
-    private sharing(work: Promise<unknown>): Promise<unknown> {
-        this.shared = true;
+    private tagging(work: Promise<unknown>, cardWide: boolean): Promise<unknown> {
+        if (cardWide) this.reached.add("tags");
         return work;
     }
 
@@ -468,14 +509,11 @@ export class DeckStore {
         const { client, key } = this.options;
         void client.invalidateQueries({
             queryKey: deckQueryKey(key),
-            predicate: (query) => query.queryKey[3] !== "content",
+            predicate: ({ queryKey }) => readDeckQueryKey(queryKey).part !== "content",
         });
-        if (this.shared) {
-            this.shared = false;
-            for (const queryKey of [COLLECTION_KEY, COLLECTIONS_KEY, TAGS_KEY]) {
-                void client.invalidateQueries({ queryKey });
-            }
-        }
+        if (this.reached.has("tags")) void outdateTags(client, key);
+        if (this.reached.has("cards")) void outdateCollections(client, key);
+        this.reached.clear();
         this.outdateLists();
         await client.cancelQueries({ queryKey: this.queryKey, exact: true });
         await client
@@ -492,7 +530,7 @@ export class DeckStore {
         if (this.listsTimer !== null) clearTimeout(this.listsTimer);
         this.listsTimer = setTimeout(() => {
             this.listsTimer = null;
-            void this.options.client.invalidateQueries({ queryKey: [WORKSPACE_KEY, "decks"] });
+            void outdateDeckLists(this.options.client);
         }, delay);
     }
 
@@ -508,16 +546,32 @@ export class DeckStore {
     }
 
     /**
-     * The uuid the server knows a Deck entry by
+     * The uuid the server knows a Deck entry by. One that was filled in is told by the cards alone,
+     * which are read for it where that has not happened yet.
      *
      * @param entry the uuid it is known by here
      *
      * @returns its uuid
      */
-    private filedAs(entry: string): string {
+    private async filedAs(entry: string): Promise<string> {
+        if (this.unnamed.has(entry)) this.recognize(await this.options.source.read());
         const real = this.real(entry);
         if (real.startsWith("new:")) throw new NeverFiled();
         return real;
+    }
+
+    /**
+     * Finds the Deck entries that were filled in among the server's cards
+     *
+     * @param content the deck as the server has it
+     */
+    private recognize(content: DeckContent | null) {
+        for (const [uuid, key] of this.unnamed) {
+            const found = content?.cards.find((entry) => alike(entry, key));
+            if (found === undefined) continue;
+            this.filed.set(uuid, found.uuid);
+            this.unnamed.delete(uuid);
+        }
     }
 
     /**
@@ -536,7 +590,7 @@ export class DeckStore {
                 return next === content ? content : recordChange(next);
             },
             async (writes) => {
-                const uuid = this.filedAs(entry);
+                const uuid = await this.filedAs(entry);
                 if (patch.quantity !== undefined && patch.quantity < 1) await writes.remove(uuid);
                 else await writes.update(uuid, request);
             },
@@ -544,7 +598,8 @@ export class DeckStore {
     }
 
     /**
-     * Puts copies in and takes over the Deck entry the server answers
+     * Puts copies in and takes over the Deck entry the server answers. Card-wide tags are not the
+     * reader's to put back on a deck of somebody else, where the card never lost them.
      *
      * @param copies the copies
      *
@@ -552,13 +607,15 @@ export class DeckStore {
      */
     private putCopies(copies: NewCopies): Promise<boolean> {
         const uuid = `new:${++this.temporary}`;
+        const { rights, tags: known } = this.state.status === "ready" ? this.state : { rights: null, tags: [] };
+        const writable = known.filter((tag) => rights !== null && tagWritable(rights, tag)).map((tag) => tag.uuid);
         return this.enqueue(
             (content) => recordChange(addCopies(content, { ...copies, uuid })),
             async (writes) => {
                 const { card, tags = [], ...request } = copies;
                 const answer = await writes.add(request);
                 this.filed.set(uuid, answer.uuid);
-                for (const tag of tags) await writes.assignTag(answer.uuid, tag, true);
+                for (const tag of tags) if (writable.includes(tag)) await writes.assignTag(answer.uuid, tag, true);
                 return (content: DeckContent) => recordChange(putEntry(content, { ...answer, card, tags }));
             },
         );
@@ -574,11 +631,15 @@ export class DeckStore {
     private fill(copies: Array<NewCopies>): Promise<boolean> {
         const coming = copies.map((one) => ({ ...one, uuid: `new:${++this.temporary}` }));
         return this.enqueue(
-            (content) => recordChange(coming.reduce(addCopies, content)),
+            (content) =>
+                recordChange(
+                    coming.reduce((held, one) => addCopies(held, { ...one, uuid: this.real(one.uuid) }), content),
+                ),
             async (writes) => {
                 await writes.fill(
                     copies.map(({ printing, quantity, zone, foil }) => ({ printing, quantity, zone, foil })),
                 );
+                for (const { uuid, printing, zone, foil } of coming) this.unnamed.set(uuid, { printing, zone, foil });
             },
         );
     }
@@ -712,7 +773,7 @@ export class DeckStore {
             },
             async (writes) => {
                 const going = this.written()?.cards.find((candidate) => candidate.uuid === this.real(entry));
-                const answer = await writes.move(this.filedAs(entry), { zone, quantity });
+                const answer = await writes.move(await this.filedAs(entry), { zone, quantity });
                 this.filed.set(uuid, answer.uuid);
                 if (going === undefined) return undefined;
                 const left = going.quantity - quantity;
@@ -755,7 +816,7 @@ export class DeckStore {
             (content) => recordChange(addCopies(giveUp(content), { ...copies, zone: going.zone, uuid })),
             async (writes) => {
                 const { card, ...request } = copies;
-                const answer = await writes.swap(this.filedAs(entry), request);
+                const answer = await writes.swap(await this.filedAs(entry), request);
                 this.filed.set(uuid, answer.uuid);
                 return (content: DeckContent) => recordChange(putEntry(giveUp(content), { ...answer, card }));
             },

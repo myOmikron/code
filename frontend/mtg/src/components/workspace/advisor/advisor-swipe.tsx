@@ -1,5 +1,7 @@
+import { notify } from "components";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslation } from "react-i18next";
 import { DeckAdvisorSwipe } from "src/components/deck-advisor-swipe";
 import { DeckAdvisorSwipeGate } from "src/components/deck-advisor-swipe-gate";
 import type { DeckAdvisorSwipeGateProps } from "src/components/deck-advisor-swipe-gate";
@@ -13,10 +15,12 @@ import type { Advice } from "src/workspace/deck/advice";
 import type { AdvisedCard, PackageCard } from "src/workspace/deck/advice-moves";
 
 /** The last swipe, as it is taken back */
-type Swiped =
-    | { kind: "add"; card: AdvisedCard }
-    | { kind: "never"; card: IgnoredCard }
-    | { kind: "package"; cards: Array<PackageCard>; left: Array<IgnoredCard> };
+type Swiped = {
+    /** The cards it added */
+    added: Array<AdvisedCard>;
+    /** The cards it ruled out */
+    ruledOut: Array<IgnoredCard>;
+};
 
 /** The properties for {@link AdvisorSwipe} */
 export type AdvisorSwipeProps = {
@@ -47,6 +51,7 @@ export function AdvisorSwipe(props: AdvisorSwipeProps) {
     const { advisor, advice, actions, printings, loading, themeLabels, gate, onClose } = props;
     const { reading, session, colors } = advisor;
     const { silent } = actions;
+    const [t] = useTranslation("advisor");
     const keepTab = useKeepTab();
     const [anyway, setAnyway] = useState(false);
     const [last, setLast] = useState<Swiped | null>(null);
@@ -60,25 +65,17 @@ export function AdvisorSwipe(props: AdvisorSwipeProps) {
         };
     }, []);
 
-    const never = (cards: Array<IgnoredCard>) =>
-        session.change((held) => {
-            const fresh = cards.filter((card) => !held.ignored.some((one) => one.oracle_id === card.oracle_id));
-            return fresh.length === 0 ? held : { ...held, ignored: [...held.ignored, ...fresh] };
-        });
-    const again = (cards: Array<IgnoredCard>) => {
-        const ids = new Set(cards.map((card) => card.oracle_id));
-        session.change((held) => ({ ...held, ignored: held.ignored.filter((one) => !ids.has(one.oracle_id)) }));
-    };
     const named = (move: AddMove): IgnoredCard => ({ oracle_id: move.oracle_id, name: move.name });
     const undo = async () => {
         if (last === null) return;
         setLast(null);
-        if (last.kind === "never") again([last.card]);
-        if (last.kind === "add") await silent.takeBack(last.card, colors);
-        if (last.kind === "package") {
-            if (last.left.length > 0) again(last.left);
-            if (last.cards.length > 0) await silent.takeBackPackage(last.cards, colors);
+        const written = last.added.length === 0 ? undefined : silent.takeBack(last.added, colors);
+        if (written === null) {
+            notify.error(t("toast.added-not-in-deck"));
+            return;
         }
+        if (last.ruledOut.length > 0) session.removeFrom("ignored", last.ruledOut);
+        await written;
     };
 
     if (target === null) return null;
@@ -106,23 +103,23 @@ export function AdvisorSwipe(props: AdvisorSwipeProps) {
                     const printing = printings.get(move.name);
                     if (printing === undefined) return;
                     keepTab();
-                    setLast({ kind: "add", card: move.suggestion });
+                    setLast({ added: [move.suggestion], ruledOut: [] });
                     if (!(await silent.add(move.suggestion, printing, colors))) setLast(null);
                 }}
                 onNever={(move) => {
-                    setLast({ kind: "never", card: named(move) });
-                    never([named(move)]);
+                    setLast({ added: [], ruledOut: [named(move)] });
+                    session.addTo("ignored", [named(move)]);
                 }}
                 onAddPackage={async (chosen, left) => {
                     keepTab();
-                    const cards = chosen.flatMap(({ name, suggestion }) => {
+                    const cards = chosen.flatMap(({ name, suggestion }): Array<PackageCard> => {
                         const printing = printings.get(name);
                         return printing === undefined ? [] : [{ suggestion, printing }];
                     });
-                    setLast({ kind: "package", cards, left: left.map(named) });
-                    never(left.map(named));
-                    if (cards.length > 0 && !(await silent.addPackage(cards, colors)))
-                        setLast({ kind: "package", cards: [], left: left.map(named) });
+                    const ruledOut = left.map(named);
+                    setLast({ added: cards.map((card) => card.suggestion), ruledOut });
+                    session.addTo("ignored", ruledOut);
+                    if (cards.length > 0 && !(await silent.addPackage(cards, colors))) setLast({ added: [], ruledOut });
                 }}
                 onUndo={undo}
                 onClose={onClose}

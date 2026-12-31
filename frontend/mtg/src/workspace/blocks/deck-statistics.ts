@@ -4,7 +4,7 @@ import { defineBlock } from "src/workspace/building-block";
 
 export default defineBlock({
     id: "deck-statistics",
-    order: 110,
+    order: 130,
     subject: { kinds: ["deck"], areas: ["own", "collaborating"], binding: "following", view: "statistics" },
     icon: ChartBarIcon,
     title: (tg) => tg("label.tab-deck-statistics"),

@@ -11,7 +11,7 @@ import type { Action, IIcons, Model, Node } from "flexlayout-react";
 import "flexlayout-react/style/light.css";
 import { EmptyState } from "components";
 import { useEffect, useRef, useState } from "react";
-import type { MouseEvent } from "react";
+import type { FocusEvent, MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ContextMenu, useContextMenu } from "src/components/context-menu";
 import { TabFrame } from "src/components/workspace/tab-frame";
@@ -158,9 +158,8 @@ export function WorkspaceDock() {
 
     /**
      * Makes a Tab the active one when its button or the strip beside it is clicked, also where it
-     * was on show already, which is no change to the docking library. After a click with the mouse
-     * the button lets go of the keyboard, so that the Tab's shortcuts work right away. A double
-     * click beside the Tabs maximizes their group or ends that.
+     * was on show already, which is no change to the docking library. A double click beside the
+     * Tabs maximizes their group or ends that.
      *
      * @param event the click
      */
@@ -176,12 +175,26 @@ export function WorkspaceDock() {
                 store.toggleMaximized(shown.dataset.tabLabel);
             }
         }
-        const button = document.activeElement;
-        if (event.detail > 0 && button instanceof HTMLElement && button.role === "tab") button.blur();
+    }
+
+    /**
+     * Leaves the keyboard to the page when the pointer, not a key, put the focus on a Tab's label,
+     * so that its shortcuts work right away. It does so once the pointer is let go, because giving
+     * up the focus while it is held ends a drag.
+     *
+     * @param event the focus that arrived
+     */
+    function leaveKeys(event: FocusEvent<HTMLElement>) {
+        const { target } = event;
+        if (target.role !== "tab" || target.matches(":focus-visible")) return;
+        const released = new AbortController();
+        for (const end of ["mouseup", "dragend"]) {
+            window.addEventListener(end, () => (released.abort(), target.blur()), { signal: released.signal });
+        }
     }
 
     return (
-        <div ref={area} className={`relative min-w-0 flex-1 ${THEME}`} onClick={focusStrip}>
+        <div ref={area} className={`relative min-w-0 flex-1 ${THEME}`} onClick={focusStrip} onFocus={leaveKeys}>
             <Layout
                 model={dock.modelFor(arrangement, titleOf)}
                 factory={(node) => <TabFrame key={node.getId()} id={node.getId()} />}

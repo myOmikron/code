@@ -66,14 +66,9 @@ export function CollectionEntryForm({
     const [t] = useTranslation("collection");
     const [tg, i18n] = useTranslation();
 
-    // The price is held as text, not as a number: a half-typed "12," is not a
-    // number yet, and re-formatting it on every keystroke fights the cursor.
     const [price, setPrice] = useState("");
     const [busy, setBusy] = useState(false);
     const [splitting, setSplitting] = useState("");
-    // The languages the card exists in, asked for once per printing. Only the
-    // catalog knows them: a printing *is* a language, so the list cannot be
-    // derived from the card on screen.
     const [languages, setLanguages] = useState<Array<PrintingLanguageResponse>>([]);
 
     useEffect(() => {
@@ -93,10 +88,6 @@ export function CollectionEntryForm({
         };
     }, [printingId]);
 
-    // Only the finishes this printing was actually produced in. Recording an
-    // etched copy of a card that was never etched is not a state the collection
-    // should be able to reach. The one it already carries stays offered
-    // regardless, so a row that predates this cannot become un-saveable.
     const available = FINISH_ORDER.filter(
         (finish) => finish === entry.finish || (printing?.finishes ?? []).includes(FINISH_ON_SCRYFALL[finish]),
     );
@@ -180,9 +171,6 @@ export function CollectionEntryForm({
 
                 <Field>
                     <Label>{t("label.condition")}</Label>
-                    {/* A listbox rather than a native select: the value is
-                        typed, so the grade needs no cast back out of the
-                        change event. */}
                     <Listbox value={entry.condition} onChange={(condition) => onEdit({ condition })}>
                         {CONDITION_ORDER.map((condition) => (
                             <ListboxOption key={condition} value={condition}>
@@ -206,10 +194,6 @@ export function CollectionEntryForm({
                 {languages.length > 1 && (
                     <Field>
                         <Label>{t("label.language")}</Label>
-                        {/* Changing the language means pointing the stack
-                            at the same card's printing in that language:
-                            Scryfall gives every language its own id, and
-                            that id is what the stack stores. */}
                         <Listbox value={entry.printing} onChange={(printing) => onEdit({ printing })}>
                             {languages.map((language) => (
                                 <ListboxOption key={language.id} value={language.id}>

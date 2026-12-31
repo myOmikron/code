@@ -1417,7 +1417,7 @@ pub async fn swap_deck_card(
 /// Move copies of a Deck entry to another zone
 ///
 /// One Deck change, also where only some of the copies move: they leave the
-/// entry and join an alike one in the zone or open their own, which gets the
+/// entry and join an alike one in the zone or open their own. Either gets the
 /// entry's tags. The answer is the Deck entry the copies sit in.
 #[post("/{deck}/cards/{card}/move")]
 pub async fn move_deck_card(

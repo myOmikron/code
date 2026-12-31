@@ -1,26 +1,13 @@
-import { EmptyState, Skeleton } from "components";
+import { EmptyState } from "components";
 import { MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useAdvisor } from "src/components/workspace/advisor/use-advisor";
 import type { Advisor } from "src/components/workspace/advisor/use-advisor";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
+import { TabLoading } from "src/components/workspace/tab-loading";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { ADVISOR_MAX_CARDS, advisorAccepts } from "src/utils/deck-advisor";
-
-/**
- * Stands in for the view while the deck or its settings are read
- *
- * @returns the placeholder
- */
-export function AdvisorLoading() {
-    return (
-        <div className={"flex flex-col gap-3 p-4"} aria-busy={true}>
-            <Skeleton variant={"text"} width={"40%"} />
-            <Skeleton variant={"card"} />
-        </div>
-    );
-}
 
 /** The properties for {@link OpenAdvisor} */
 export type OpenAdvisorProps = {
@@ -54,7 +41,7 @@ export function OpenAdvisor({ open, children }: OpenAdvisorProps) {
                     }
                   : null;
     if (refusal !== null) return <EmptyState variant={"bare"} {...refusal} />;
-    if (!advisor.ready) return <AdvisorLoading />;
+    if (!advisor.ready) return <TabLoading />;
     return (
         <MotionConfig reducedMotion={"user"} transition={{ type: "spring", duration: 0.3, bounce: 0 }}>
             <TabScroll>

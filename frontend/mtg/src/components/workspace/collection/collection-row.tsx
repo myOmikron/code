@@ -66,12 +66,18 @@ export function CollectionRow({ overview, active, selected, onOpen, onActivate, 
                             {collection.name}
                         </span>
                         {collection.visibility === "Public" && (
-                            <span title={t("label.visibility-public")} className={"shrink-0 text-zinc-500"}>
+                            <span
+                                title={t("label.visibility-public")}
+                                className={"shrink-0 text-zinc-500 dark:text-zinc-400"}
+                            >
                                 <GlobeAltIcon className={"size-3.5"} />
                             </span>
                         )}
                         {collection.visibility === "Unlisted" && (
-                            <span title={t("label.visibility-unlisted")} className={"shrink-0 text-zinc-500"}>
+                            <span
+                                title={t("label.visibility-unlisted")}
+                                className={"shrink-0 text-zinc-500 dark:text-zinc-400"}
+                            >
                                 <LinkIcon className={"size-3.5"} />
                             </span>
                         )}

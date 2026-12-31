@@ -19,15 +19,17 @@ import { CollectionPager } from "src/components/workspace/collection/collection-
 import { CollectionStackDialog } from "src/components/workspace/collection/collection-stack-dialog";
 import { CollectionUnreadable } from "src/components/workspace/collection/collection-unreadable";
 import { StackDeleteAlert } from "src/components/workspace/collection/stack-delete-alert";
-import { TabLoading } from "src/components/workspace/collection/tab-collection-view";
 import { useCardTags } from "src/components/workspace/collection/use-card-tags";
 import { useCollectionActions } from "src/components/workspace/collection/use-collection-actions";
 import { useCollectionTabs } from "src/components/workspace/collection/use-collection-tabs";
 import { useCollectionPage } from "src/components/workspace/collection/use-open-collection";
 import type { ReadyCollection } from "src/components/workspace/collection/use-open-collection";
 import { useStackMenu } from "src/components/workspace/collection/use-stack-menu";
+import { TabLoading } from "src/components/workspace/tab-loading";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { useCardTarget } from "src/components/workspace/use-card-drop";
+import { useOpenAddCards } from "src/components/workspace/use-open-add-cards";
+import { usePointedCard } from "src/components/workspace/use-pointed-card";
 import { useSendMenu } from "src/components/workspace/use-send-menu";
 import { usePageShortcuts, useShortcutHelpOpen } from "src/context/shortcut-help-context";
 import {
@@ -84,7 +86,7 @@ export function CollectionCards({ open }: CollectionCardsProps) {
     const view = useMemo(() => parseCollectionTail(tail), [tail]);
     const [typed, setTyped] = useState<string | null>(null);
     const [overlay, setOverlay] = useState<Overlay | null>(null);
-    const [active, setActive] = useState<string | null>(null);
+    const pointer = usePointedCard();
     const [printingOf, setPrintingOf] = useState<ListedEntryResponse | null>(null);
     const [deleting, setDeleting] = useState<ListedEntryResponse | null>(null);
     const field = useRef<HTMLInputElement>(null);
@@ -123,7 +125,10 @@ export function CollectionCards({ open }: CollectionCardsProps) {
     const rows = page?.entries ?? [];
     const rowOf = (uuid: string | null | undefined) =>
         uuid == null ? null : (rows.find((entry) => entry.uuid === uuid) ?? null);
-    const marked = rowOf(active);
+    const atPointer = (act: (entry: ListedEntryResponse) => void) => () => {
+        const entry = rowOf(pointer.read());
+        if (entry !== null) act(entry);
+    };
     const inspected = view.card === undefined ? null : store.find(view.card);
 
     const inspect = (entry: ListedEntryResponse) => {
@@ -143,12 +148,12 @@ export function CollectionCards({ open }: CollectionCardsProps) {
         onDelete: setDeleting,
     });
 
-    const shelf = collection.deck == null;
+    const physicalDeck = collection.deck != null;
     const send = useSendMenu();
     const heldOf = (entry: ListedEntryResponse): HeldCard => ({
         from: "collection",
         collection: ref.id,
-        shelf,
+        physicalDeck,
         entry,
         tab: id,
     });
@@ -166,18 +171,12 @@ export function CollectionCards({ open }: CollectionCardsProps) {
         !send.open &&
         !helpOpen;
     const openBlock = useCollectionTabs(ref, quiet);
-    const addCards = () => {
-        const adding = openBlock("add-cards");
-        if (workspace.phone) return;
-        requestAnimationFrame(() => {
-            document.querySelector<HTMLInputElement>(`[data-tab="${adding}"] input[type="search"]`)?.focus();
-        });
-    };
+    const addCards = useOpenAddCards(ref);
     useTabShortcuts(
         {
             a: addCards,
             t: () => setOverlay("tags"),
-            p: () => setPrintingOf(marked),
+            p: atPointer(setPrintingOf),
             "mod+f": () => {
                 field.current?.focus();
                 field.current?.select();
@@ -185,10 +184,10 @@ export function CollectionCards({ open }: CollectionCardsProps) {
             v: () => setOverlay("view"),
             g: () => setOverlay("group"),
             o: () => arrange({ descending: !settings.descending }),
-            enter: () => marked !== null && inspect(marked),
-            "+": () => marked !== null && changeQuantity(marked, marked.quantity + 1),
-            "-": () => marked !== null && changeQuantity(marked, marked.quantity - 1),
-            delete: () => setDeleting(marked),
+            enter: atPointer(inspect),
+            "+": atPointer((entry) => changeQuantity(entry, entry.quantity + 1)),
+            "-": atPointer((entry) => changeQuantity(entry, entry.quantity - 1)),
+            delete: atPointer(setDeleting),
             ...(collection.deck == null ? { e: () => setOverlay("edit"), s: () => setOverlay("share") } : {}),
         },
         quiet,
@@ -214,7 +213,10 @@ export function CollectionCards({ open }: CollectionCardsProps) {
         { keys: "3", description: t("heading.statistics") },
     ]);
 
-    const target = useCardTarget(() => ({ to: "collection", collection: ref.id, name: collection.name, shelf }), keep);
+    const target = useCardTarget(
+        () => ({ to: "collection", collection: ref.id, name: collection.name, physicalDeck }),
+        keep,
+    );
     const source = cardDragSource((uuid) => {
         const entry = rowOf(uuid);
         return entry === null ? null : heldOf(entry);
@@ -269,8 +271,8 @@ export function CollectionCards({ open }: CollectionCardsProps) {
                             sort={settings.sort}
                             descending={settings.descending}
                             onSort={(sort, descending) => arrange({ sort, descending })}
-                            selected={active}
-                            onActivate={(entry) => setActive(entry.uuid)}
+                            selected={pointer.shown}
+                            onActivate={(entry) => pointer.point(entry.uuid)}
                             onInspect={inspect}
                             onChangeQuantity={changeQuantity}
                             onDelete={setDeleting}

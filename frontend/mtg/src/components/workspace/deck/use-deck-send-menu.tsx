@@ -51,7 +51,11 @@ export function useDeckSendMenu(open: ReadyDeck, zones: Array<DeckZone>): DeckSe
                 label: labels.zone(zone),
                 icon: <ArrowRightIcon />,
                 onSelect: () =>
-                    void send(heldOf(entry), { to: "deck", deck: ref, name: deck.name, zone, writable: true }, false),
+                    void send(
+                        heldOf(entry),
+                        { to: "deck", deck: ref, name: deck.name, zone, aimed: true, writable: true },
+                        false,
+                    ),
             })),
     });
     return {

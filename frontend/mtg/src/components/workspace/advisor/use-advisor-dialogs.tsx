@@ -99,8 +99,6 @@ export function useAdvisorDialogs(advisor: Advisor, quiet = false): AdvisorDialo
     };
     const setThemeLevel = (theme: string, level: ThemeLevel | null) =>
         session.change((held) => ({ ...held, themes: withThemeLevel(held.themes, theme, level) }));
-    const forget = (list: "ignored" | "kept") => (card: { oracle_id: string }) =>
-        session.change((held) => ({ ...held, [list]: held[list].filter((one) => one.oracle_id !== card.oracle_id) }));
     const askAgainAt = (debrief_at: string | null) => {
         setDebriefing(false);
         session.change((held) => ({ ...held, debrief_at }));
@@ -136,9 +134,9 @@ export function useAdvisorDialogs(advisor: Advisor, quiet = false): AdvisorDialo
                 poolQuery={settings.pool_query}
                 onApplyPool={(pool_query) => session.change((held) => ({ ...held, pool_query }))}
                 ignored={settings.ignored}
-                onUnignore={forget("ignored")}
+                onUnignore={(card) => session.removeFrom("ignored", [card])}
                 kept={settings.kept}
-                onUnkeep={forget("kept")}
+                onUnkeep={(card) => session.removeFrom("kept", [card])}
                 settings={settings}
                 onSaveSettings={save}
                 onSaveBracket={saveBracket}

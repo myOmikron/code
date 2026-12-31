@@ -25,6 +25,8 @@ export type DeckDeleteDialogProps = {
     deck: { uuid: string; name: string } | null;
     /** Called when the dialog should close */
     onClose: () => void;
+    /** Called once its cards went back to the collections, even if deleting it fails then */
+    onReturned?: () => void;
     /** Called after the deck was deleted */
     onDeleted: () => void | Promise<void>;
 };
@@ -38,7 +40,7 @@ export type DeckDeleteDialogProps = {
  *
  * @returns the dialog
  */
-export function DeckDeleteDialog({ deck, onClose, onDeleted }: DeckDeleteDialogProps) {
+export function DeckDeleteDialog({ deck, onClose, onReturned, onDeleted }: DeckDeleteDialogProps) {
     const [t] = useTranslation("deck");
     const [tg] = useTranslation();
     const [copies, setCopies] = useState(0);
@@ -77,6 +79,7 @@ export function DeckDeleteDialog({ deck, onClose, onDeleted }: DeckDeleteDialogP
         try {
             if (copies > 0) {
                 await Api.decks.sourcing.takeApart(uuid, homeless ? target : null);
+                onReturned?.();
             }
             await Api.decks.delete(uuid);
             notify.success(t("toast.deck-deleted"));

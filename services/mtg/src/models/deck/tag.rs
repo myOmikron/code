@@ -365,10 +365,10 @@ impl DeckTag {
 
     /// Put every tag of one Deck entry onto another
     ///
-    /// Used when an entry is split because part of it is sleeved up in a
-    /// different printing, since what the card is for in this deck did not
-    /// change with its artwork, and when two alike entries merge, which keep
-    /// the tags of both. Tags `onto` already wears are not put on twice. Only
+    /// Used when copies are split off an entry, because they are sleeved up in a
+    /// different printing or move to another zone, since what the card is for in
+    /// this deck changes with neither, and when two alike entries merge, which
+    /// keep the tags of both. Tags `onto` already wears are not put on twice. Only
     /// the deck's own assignments are copied; a card-wide tag finds the entry by
     /// itself, through the printing.
     #[instrument(name = "DeckTag::copy_assignments", skip(tx))]

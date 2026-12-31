@@ -4,13 +4,13 @@ import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { GoldfishRotateNotice } from "src/components/goldfish-rotate-notice";
 import { PrimaryButton } from "src/components/primary-button";
-import { useOpenDeckBlock } from "src/components/workspace/deck/use-open-deck-block";
+import { useOpenBlockFor } from "src/components/workspace/use-open-block-for";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { GoldfishGameView } from "src/components/workspace/goldfish/goldfish-game-view";
 import { useGoldfishScreen } from "src/components/workspace/goldfish/use-goldfish-screen";
 import { useGoldfishTable } from "src/components/workspace/goldfish/use-goldfish-table";
 import { TabScroll } from "src/components/workspace/tab-scroll";
-import { useHoldSubject, useKeepTab } from "src/context/workspace-context";
+import { useKeepSubject, useKeepTab } from "src/context/workspace-context";
 import { newGame, startingLifeFor } from "src/utils/goldfish";
 import { resolvePrintings } from "src/utils/scryfall";
 
@@ -31,9 +31,9 @@ export function GoldfishView({ open }: GoldfishViewProps) {
     const [t] = useTranslation("goldfish");
     const [table, state] = useGoldfishTable(ref.id);
     const keep = useKeepTab();
-    const openBlock = useOpenDeckBlock(ref);
+    const openBlock = useOpenBlockFor(ref);
     const screen = useGoldfishScreen();
-    const held = useHoldSubject(state.game !== null);
+    const held = useKeepSubject(state.game !== null);
     const [life, setLife] = useState(() => String(startingLifeFor(deck.format)));
     const [dealing, setDealing] = useState(false);
     const playable = useMemo(() => cards.some((card) => card.zone === "Main"), [cards]);

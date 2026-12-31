@@ -42,6 +42,7 @@ import { endingReducer, endingView } from "src/utils/life-ending";
 import { useTranslation } from "react-i18next";
 import type { TileBooking, TileVerdict } from "src/components/life-tile";
 import { LifeTile } from "src/components/life-tile";
+import { useWorkspaceBelow } from "src/context/workspace-below-context";
 import type { LifeTrackerSettings, Table } from "src/utils/life-tracker";
 import { hapticConfirm } from "src/utils/haptics";
 import { useImmersive } from "src/utils/use-immersive";
@@ -125,7 +126,7 @@ export type CountedMatch = {
 export function LifeCounter({
     match,
     actions,
-    backHref = "/game-utils",
+    backHref,
     initialTotals,
     context,
     storageKey = "cardlens.life-history.v1",
@@ -145,6 +146,7 @@ export function LifeCounter({
     onHistoryChange?: (history: LifeHistory, configured: boolean) => void;
     readOnly?: boolean;
 }) {
+    const below = useWorkspaceBelow();
     const historyChange = useRef(onHistoryChange);
     historyChange.current = onHistoryChange;
     const [t] = useTranslation("game-utils");
@@ -610,9 +612,15 @@ export function LifeCounter({
         >
             <header className={"flex shrink-0 items-center gap-2"}>
                 <Heading className={"sr-only"}>{t("heading.life-counter")}</Heading>
-                <Button plain={true} href={backHref} aria-label={t("button.back-to-tools")}>
-                    <ArrowLeftIcon />
-                </Button>
+                {below !== null && backHref === undefined ? (
+                    <Button plain={true} onClick={below.uncover} aria-label={below.label}>
+                        <ArrowLeftIcon />
+                    </Button>
+                ) : (
+                    <Button plain={true} href={backHref ?? "/game-utils"} aria-label={t("button.back-to-tools")}>
+                        <ArrowLeftIcon />
+                    </Button>
+                )}
                 {view.kind === "picking" ? (
                     <div className={"ml-auto flex items-center gap-2"}>
                         <Button

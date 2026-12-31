@@ -52,11 +52,12 @@ export function WorkspaceFrame() {
         true,
     );
 
+    const dialogs = { onHelp: () => setHelping(true), onReport: () => setReporting(true) };
     const help = useMemo(() => ({ open: helping, show: () => setHelping(true), register: () => undefined }), [helping]);
     const rows = [
-        { keys: "Ctrl K", description: t("button.all-commands") },
-        { keys: "Ctrl B", description: t("button.toggle-left") },
-        { keys: "?", description: t("description.shortcut-help") },
+        { keys: "Ctrl/⌘ K", description: t("button.all-commands") },
+        { keys: "Ctrl/⌘ B", description: t("button.toggle-left") },
+        { keys: "?", description: t("button.shortcut-help") },
         ...(active === null ? [] : (shortcuts[active] ?? [])),
     ];
 
@@ -71,25 +72,17 @@ export function WorkspaceFrame() {
                 <ImpersonationBanner />
                 <VersionWarning />
                 {store.phone ? (
-                    <WorkspacePhone
-                        typing={room !== undefined}
-                        onHelp={() => setHelping(true)}
-                        onReport={() => setReporting(true)}
-                    />
+                    <WorkspacePhone typing={room !== undefined} {...dialogs} />
                 ) : (
                     <div className={"flex min-h-0 flex-1"}>
-                        <WorkspaceNav
-                            onSearch={() => setSearching(true)}
-                            onHelp={() => setHelping(true)}
-                            onReport={() => setReporting(true)}
-                        />
+                        <WorkspaceNav onSearch={() => setSearching(true)} {...dialogs} />
                         <WorkspaceDock />
                     </div>
                 )}
             </div>
             <SubjectKeeper />
             <Suspense>
-                <CommandPalette open={searching && !covered} onClose={() => setSearching(false)} />
+                <CommandPalette open={searching && !covered} onClose={() => setSearching(false)} {...dialogs} />
                 <DiscardDialog />
                 <ShortcutHelpDialog open={helping && !covered} shortcuts={rows} onClose={() => setHelping(false)} />
                 <BugReportDialog open={reporting} onClose={() => setReporting(false)} start={MENU_START} />

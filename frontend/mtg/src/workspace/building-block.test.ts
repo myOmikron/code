@@ -45,7 +45,7 @@ describe("the + menu", () => {
 
 describe("the title of a Tab", () => {
     const tg = (key: string) => key;
-    const tab = { name: null };
+    const tab = {};
 
     it("names the deck", () => {
         expect(titleOf(block({ subject }), tab, "Atraxa", tg)).toBe("Atraxa: Statistics");
@@ -53,11 +53,10 @@ describe("the title of a Tab", () => {
 
     it("is the block's own without a deck", () => {
         expect(titleOf(block({ subject }), tab, null, tg)).toBe("Statistics");
-        expect(titleOf(block({}), { name: "Wants" }, null, tg)).toBe("Wants");
     });
 
     it("counts from the second one on", () => {
-        expect(titleOf(block({ subject }), { name: null, number: 1 }, "Atraxa", tg)).toBe("Atraxa: Statistics");
-        expect(titleOf(block({ subject }), { name: null, number: 2 }, "Atraxa", tg)).toBe("Atraxa: Statistics 2");
+        expect(titleOf(block({ subject }), { number: 1 }, "Atraxa", tg)).toBe("Atraxa: Statistics");
+        expect(titleOf(block({ subject }), { number: 2 }, "Atraxa", tg)).toBe("Atraxa: Statistics 2");
     });
 });

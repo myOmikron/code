@@ -7,6 +7,7 @@ import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { usePhysicalDeck } from "src/components/workspace/deck/use-physical-deck";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { TabUnreadable } from "src/components/workspace/tab-unreadable";
+import { useTabShown } from "src/context/workspace-context";
 import { deviationCount } from "src/utils/deck-deviation";
 import { deckDeviationQuery, deckSourcingQuery } from "src/workspace/deck/deck-queries";
 
@@ -29,8 +30,9 @@ export function DeckPhysicalView({ open }: DeckPhysicalViewProps) {
     const physical = usePhysicalDeck(open, false);
     const deviations = physical.deviation === null ? 0 : deviationCount(physical.deviation);
     const known = physical.deviation !== null && (!rights.owner || physical.sourcing !== null);
-    const deviation = useQuery(deckDeviationQuery(ref));
-    const sourcing = useQuery({ ...deckSourcingQuery(ref), enabled: rights.owner });
+    const shown = useTabShown();
+    const deviation = useQuery({ ...deckDeviationQuery(ref), enabled: shown });
+    const sourcing = useQuery({ ...deckSourcingQuery(ref), enabled: rights.owner && shown });
 
     if (!known && (deviation.isError || sourcing.isError)) {
         const retry = () => {

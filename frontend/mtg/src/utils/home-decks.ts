@@ -8,7 +8,7 @@ import type {
     FormatRulesResponse,
     ListWatchListAlarmsResponse,
 } from "src/api/generated";
-import { deckRuleZero } from "src/utils/deck-rules";
+import { deckTarget } from "src/utils/deck-rules";
 
 /** How many published decks the community strip shows */
 export const FRESH_DECKS = 5;
@@ -32,7 +32,7 @@ export type Personal = {
 };
 
 /**
- * Everything the dashboard counts, in one round of requests
+ * Everything the dashboard counts, in one round of requests; without an answer there are no alarms
  *
  * @returns the reader's decks, collections and alarms
  */
@@ -41,8 +41,6 @@ export async function readPersonal(): Promise<Personal> {
         Api.decks.list(),
         Api.collections.list(),
         Api.collections.totals(),
-        // A badge is not worth the page: without an answer there is simply
-        // nothing to mark.
         Api.watchLists.alarms().catch(() => ({ alarms: [], unread: 0 })),
     ]);
     return { decks, collections, totals, alarms };
@@ -52,7 +50,7 @@ export async function readPersonal(): Promise<Personal> {
  * How far along a deck is, as a share of what it is built to
  *
  * A deck whose format sets no number, or whose format the service has dropped,
- * has no share to compute — it counts as finished so it does not crowd out a
+ * has no share to compute: it counts as finished so it does not crowd out a
  * deck that is genuinely still being built.
  *
  * @param overview the deck
@@ -70,7 +68,7 @@ export function progress(overview: DeckOverviewResponse, formats: Array<FormatRu
  * How many cards a deck is built to, `null` when nothing says
  *
  * A table that agreed to another deck size is building toward that number, so
- * it wins over the format's — the same order the deck tile reads them in.
+ * it wins over the format's, the same order the deck tile reads them in.
  *
  * @param overview the deck
  * @param formats the offered formats
@@ -78,8 +76,10 @@ export function progress(overview: DeckOverviewResponse, formats: Array<FormatRu
  * @returns the number of cards, or `null`
  */
 export function targetOf(overview: DeckOverviewResponse, formats: Array<FormatRulesResponse>): number | null {
-    const rules = formats.find((format) => format.slug === overview.deck.format);
-    return deckRuleZero(overview.deck).deckSize ?? rules?.deck_size.cards ?? null;
+    return deckTarget(
+        overview.deck,
+        formats.find((format) => format.slug === overview.deck.format),
+    );
 }
 
 /**

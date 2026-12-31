@@ -5,15 +5,26 @@
  */
 
 import type { QueryClient } from "@tanstack/react-query";
-import type { AdvisorSettings } from "src/utils/advisor-settings";
+import type { AdvisorSettings, IgnoredCard } from "src/utils/advisor-settings";
 
 /** The questions the advisor asks by itself, each once per deck while the Workspace is open */
 export type AdvisorQuestion = "setup" | "plateau" | "debrief";
 
+/** The cards the advisor leaves alone: `ignored` is never suggested, `kept` never cut */
+export type AdvisorList = "ignored" | "kept";
+
+/** A card the reader took from the advisor */
+export type TakenCard = {
+    /** Its oracle id */
+    card: string;
+    /** How many copies the deck played before */
+    before: number;
+};
+
 /** What was taken from the advisor so far */
 export type AdvisorSessionState = {
-    /** The oracle ids of the cards the reader took, which it no longer suggests nor argues against */
-    accepted: Array<string>;
+    /** The cards the reader took, also those that left the deck since, see `stillTaken` */
+    taken: Array<TakenCard>;
 };
 
 /** What an {@link AdvisorSession} is made from */
@@ -54,7 +65,7 @@ export class AdvisorSession {
     private readonly options: AdvisorSessionOptions;
     private readonly listeners = new Set<() => void>();
     private readonly asked = new Set<AdvisorQuestion>();
-    private state: AdvisorSessionState = { accepted: [] };
+    private state: AdvisorSessionState = { taken: [] };
     private unwritten: AdvisorSettings | null = null;
     private writing = false;
 
@@ -100,6 +111,42 @@ export class AdvisorSession {
         if (!this.writing) void this.write();
     }
 
+    /**
+     * Has the advisor leave cards alone
+     *
+     * @param list how it leaves them alone
+     * @param cards the cards
+     *
+     * @returns whether one of them was not on the list yet
+     */
+    addTo(list: AdvisorList, cards: Array<IgnoredCard>): boolean {
+        let added = false;
+        this.change((settings) => {
+            const fresh = cards.filter((card) => !settings[list].some((one) => one.oracle_id === card.oracle_id));
+            if (fresh.length === 0) return settings;
+            added = true;
+            return {
+                ...settings,
+                [list]: [...settings[list], ...fresh.map(({ oracle_id, name }) => ({ oracle_id, name }))],
+            };
+        });
+        return added;
+    }
+
+    /**
+     * Has the advisor consider cards again
+     *
+     * @param list how it left them alone
+     * @param cards the cards
+     */
+    removeFrom(list: AdvisorList, cards: Array<Pick<IgnoredCard, "oracle_id">>) {
+        const ids = new Set(cards.map((card) => card.oracle_id));
+        this.change((settings) => {
+            const left = settings[list].filter((one) => !ids.has(one.oracle_id));
+            return left.length === settings[list].length ? settings : { ...settings, [list]: left };
+        });
+    }
+
     /** Writes the settings until the server has the latest */
     private async write() {
         const { client, deck, save } = this.options;
@@ -120,16 +167,17 @@ export class AdvisorSession {
     /**
      * Notes cards the reader takes from the advisor
      *
-     * @param cards their oracle ids
+     * @param cards the cards
      * @param written whether they made it into the deck, which takes them back where not
      *
      * @returns the same answer
      */
-    async accept(cards: Array<string>, written: Promise<boolean>): Promise<boolean> {
-        const fresh = cards.filter((card) => !this.state.accepted.includes(card));
-        if (fresh.length > 0) this.publish([...this.state.accepted, ...fresh]);
+    async accept(cards: Array<TakenCard>, written: Promise<boolean>): Promise<boolean> {
+        const { taken } = this.state;
+        const fresh = cards.filter(({ card }) => !taken.some((one) => one.card === card));
+        if (fresh.length > 0) this.publish([...taken, ...fresh]);
         const done = await written;
-        if (!done) this.takeBack(fresh);
+        if (!done) this.takeBack(fresh.map(({ card }) => card));
         return done;
     }
 
@@ -139,8 +187,8 @@ export class AdvisorSession {
      * @param cards their oracle ids
      */
     takeBack(cards: Array<string>) {
-        const left = this.state.accepted.filter((card) => !cards.includes(card));
-        if (left.length < this.state.accepted.length) this.publish(left);
+        const left = this.state.taken.filter(({ card }) => !cards.includes(card));
+        if (left.length < this.state.taken.length) this.publish(left);
     }
 
     /**
@@ -168,10 +216,10 @@ export class AdvisorSession {
     /**
      * Tells every listener what is taken now
      *
-     * @param accepted the oracle ids
+     * @param taken the cards
      */
-    private publish(accepted: Array<string>) {
-        this.state = { accepted };
+    private publish(taken: Array<TakenCard>) {
+        this.state = { taken };
         for (const listener of [...this.listeners]) listener();
     }
 }

@@ -5,7 +5,7 @@ import { offeredTo } from "src/workspace/deck/deck-offer";
 
 export default defineBlock({
     id: "deck-combos",
-    order: 142,
+    order: 190,
     subject: { kinds: ["deck"], areas: ["own"], binding: "following", view: "advisor/combos" },
     icon: LinkIcon,
     title: (tg) => tg("label.tab-deck-combos"),

@@ -56,6 +56,7 @@ import { useUnreadReleaseNotes } from "src/utils/use-release-notes";
 import { useChromeBare } from "src/context/chrome-context";
 import { ShortcutHelpProvider } from "src/context/shortcut-help-context";
 import type { ShortcutHelp, ShortcutRow } from "src/context/shortcut-help-context";
+import { useWorkspaceBelow } from "src/context/workspace-below-context";
 import { useFullscreen } from "src/utils/use-fullscreen";
 import { useShortcuts } from "src/utils/use-shortcuts";
 import { useWatchListAlarms } from "src/utils/use-watch-list-alarms";
@@ -88,6 +89,12 @@ function RouteComponent() {
     const loggedIn = me.account !== null;
     const admin = me.account?.role === Role.Admin;
     const known = !me.loading;
+    const below = useWorkspaceBelow();
+    const logout = async () => {
+        if (below !== null) return below.logout();
+        await me.logout();
+        await navigate({ to: "/" });
+    };
 
     const install = useInstall();
     // A page that has taken the whole screen keeps it: the navbar would be a
@@ -248,12 +255,7 @@ function RouteComponent() {
                                             <BugAntIcon />
                                             <DropdownLabel>{tg("button.report-bug")}</DropdownLabel>
                                         </DropdownItem>
-                                        <DropdownItem
-                                            onClick={async () => {
-                                                await me.logout();
-                                                await navigate({ to: "/" });
-                                            }}
-                                        >
+                                        <DropdownItem onClick={logout}>
                                             <ArrowLeftStartOnRectangleIcon />
                                             <DropdownLabel>{t("label.logout")}</DropdownLabel>
                                         </DropdownItem>
@@ -357,12 +359,7 @@ function RouteComponent() {
                                             <BugAntIcon />
                                             <SidebarLabel>{tg("button.report-bug")}</SidebarLabel>
                                         </SidebarItem>
-                                        <SidebarItem
-                                            onClick={async () => {
-                                                await me.logout();
-                                                await navigate({ to: "/" });
-                                            }}
-                                        >
+                                        <SidebarItem onClick={logout}>
                                             <ArrowLeftStartOnRectangleIcon />
                                             <SidebarLabel>{t("label.logout")}</SidebarLabel>
                                         </SidebarItem>

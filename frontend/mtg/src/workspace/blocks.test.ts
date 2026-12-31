@@ -11,6 +11,13 @@ describe("the building blocks", () => {
         expect(new Set(BLOCKS.map((block) => block.id)).size).toBe(BLOCKS.length);
     });
 
+    it("have a rank of their own, those of the advisor next to each other", () => {
+        expect(new Set(BLOCKS.map((block) => block.order)).size).toBe(BLOCKS.length);
+        const ids = BLOCKS.map((block) => block.id);
+        const first = ids.indexOf("deck-cockpit");
+        expect(ids.slice(first, first + 3)).toEqual(["deck-cockpit", "deck-suggestions", "deck-combos"]);
+    });
+
     it("map today's paths to their Tabs", () => {
         const blockAt = (href: string) => resolveHref(BLOCKS, href)?.block;
         expect(blockAt("/home")).toBe("home");

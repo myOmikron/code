@@ -5,12 +5,10 @@ import { useTranslation } from "react-i18next";
 import { UnreadDot } from "src/components/unread-dot";
 import { useNavBadges } from "src/components/workspace/use-nav-badges";
 import { useWorkspace, useWorkspaceState } from "src/context/workspace-context";
-import { BLOCKS } from "src/workspace/blocks";
+import { navigationBlocks } from "src/workspace/blocks";
 import { layersOf } from "src/workspace/phone";
 
-const ENTRIES = BLOCKS.filter((block) => block.navigation?.bar === true).sort(
-    (a, b) => a.navigation!.order - b.navigation!.order,
-);
+const ENTRIES = navigationBlocks().filter((block) => block.navigation.bar === true);
 
 /**
  * The bar at the bottom of a phone: the areas used most, everything else behind one entry, and the
@@ -56,7 +54,7 @@ export function PhoneBar() {
             {ENTRIES.map((block) =>
                 entry(
                     block.id,
-                    block.id === "card-search" ? t("label.bar-search") : block.title(tg),
+                    block.id === "card-search" ? t("button.bar-search") : block.title(tg),
                     <block.icon className={"size-5"} />,
                     shown === block.id && overlay === null,
                     () => {
@@ -67,7 +65,7 @@ export function PhoneBar() {
             )}
             {entry(
                 "tabs",
-                t("label.bar-tabs"),
+                t("button.bar-tabs"),
                 <span
                     className={
                         "flex size-5 items-center justify-center rounded-md border-2 border-current text-[0.625rem]/3 font-semibold tabular-nums"
@@ -80,7 +78,7 @@ export function PhoneBar() {
             )}
             {entry(
                 "areas",
-                t("label.bar-more"),
+                t("button.bar-more"),
                 <span className={"relative"}>
                     <EllipsisHorizontalIcon className={"size-5"} />
                     {Object.keys(badges).length > 0 && (

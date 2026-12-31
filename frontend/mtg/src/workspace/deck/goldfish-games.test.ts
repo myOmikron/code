@@ -99,7 +99,7 @@ function open(saved: SavedWorkspace | null = null, scope = "desktop.me") {
         play: (tab: string, life = 40) =>
             here(() => {
                 table(tab).reset(newGame(library, new Map(), life));
-                store.hold(tab);
+                store.startRun(tab);
             }),
         saved: () => {
             store.flush();

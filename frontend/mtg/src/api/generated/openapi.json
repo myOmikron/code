@@ -7468,7 +7468,7 @@
         "/api/frontend/v1/decks/{deck}/cards/{card}/move": {
             "post": {
                 "summary": "Move copies of a Deck entry to another zone",
-                "description": "Move copies of a Deck entry to another zone\n\nOne Deck change, also where only some of the copies move: they leave the\nentry and join an alike one in the zone or open their own, which gets the\nentry's tags. The answer is the Deck entry the copies sit in.",
+                "description": "Move copies of a Deck entry to another zone\n\nOne Deck change, also where only some of the copies move: they leave the\nentry and join an alike one in the zone or open their own. Either gets the\nentry's tags. The answer is the Deck entry the copies sit in.",
                 "operationId": "move_deck_card",
                 "parameters": [
                     {

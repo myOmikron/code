@@ -5,7 +5,7 @@ import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { HistoryList } from "src/components/workspace/history/history-list";
 import { HistoryPoint } from "src/components/workspace/history/history-point";
 import { TabScroll } from "src/components/workspace/tab-scroll";
-import { useHoldSubject, useTabTail, useTabView, useUnsavedInput } from "src/context/workspace-context";
+import { useKeepSubject, useTabTail, useTabView, useUnsavedInput } from "src/context/workspace-context";
 import type { OwnerActions } from "src/workspace/deck/deck-store";
 
 /** The properties for {@link DeckHistoryView} */
@@ -30,7 +30,7 @@ export function DeckHistoryView({ open, own }: DeckHistoryViewProps) {
     const [names, setNames] = useTabView<Record<string, string>>(`checkpoints:${ref.id}`, {});
     const unsaved = Object.keys(names).length > 0;
     useUnsavedInput(unsaved);
-    const held = useHoldSubject(unsaved);
+    const held = useKeepSubject(unsaved);
 
     const type = (change: string, name: string | null) => {
         const { [change]: _, ...others } = names;

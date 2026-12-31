@@ -983,6 +983,67 @@ impl DeckCard {
         Ok(DeckCard { quantity, ..onto })
     }
 
+    /// Make a Deck entry `quantity` copies of `key`
+    ///
+    /// The entry keeps its uuid, unless the change makes it alike to another
+    /// one: that one then takes it in, see [`DeckCard::merge_into`].
+    async fn rekey(
+        tx: &mut Transaction,
+        entry: DeckCard,
+        quantity: i32,
+        key: DeckEntryKey,
+    ) -> Result<DeckCard, rorm::Error> {
+        if key != entry.key()
+            && let Some(alike) = Self::find_alike(&mut *tx, entry.deck, key).await?
+        {
+            return Self::merge_into(&mut *tx, entry.uuid, quantity, alike).await;
+        }
+
+        rorm::update(&mut *tx, DeckCardModel)
+            .set(DeckCardModel.printing, key.printing)
+            .set(DeckCardModel.quantity, quantity)
+            .set(DeckCardModel.zone, key.zone)
+            .set(DeckCardModel.foil, key.foil)
+            .condition(DeckCardModel.uuid.equals(entry.uuid.0))
+            .await?;
+        Ok(DeckCard {
+            uuid: entry.uuid,
+            deck: entry.deck,
+            printing: key.printing,
+            quantity,
+            zone: key.zone,
+            foil: key.foil,
+        })
+    }
+
+    /// Split copies off a Deck entry, which keeps the others
+    ///
+    /// The copies are added as `onto` the way [`DeckCard::add`] adds them, and
+    /// the entry they end up in gets the tags of `from`, since they say what the
+    /// card is for in this deck. The caller checks that `from` holds more copies
+    /// than it gives. Returns the entry the copies sit in.
+    async fn split(
+        tx: &mut Transaction,
+        from: DeckCard,
+        quantity: i32,
+        onto: DeckEntryKey,
+    ) -> Result<DeckCard, rorm::Error> {
+        Self::set_quantity(&mut *tx, from.uuid, from.quantity - quantity).await?;
+        let added = Self::add(
+            &mut *tx,
+            from.deck,
+            DeckCardInsert {
+                printing: onto.printing,
+                quantity,
+                zone: onto.zone,
+                foil: onto.foil,
+            },
+        )
+        .await?;
+        DeckTag::copy_assignments(&mut *tx, from.uuid, added.uuid).await?;
+        Ok(added)
+    }
+
     /// Put copies of a card into a deck
     ///
     /// When the deck already holds an alike Deck entry, the copies raise its
@@ -1044,28 +1105,8 @@ impl DeckCard {
             zone: patch.zone.unwrap_or(entry.zone),
             foil: patch.foil.unwrap_or(entry.foil),
         };
-        if key != entry.key()
-            && let Some(alike) = Self::find_alike(&mut *tx, deck, key).await?
-        {
-            let merged = Self::merge_into(&mut *tx, uuid, quantity, alike).await?;
-            return Ok(DeckAccess::Granted(Some(merged)));
-        }
-
-        rorm::update(&mut *tx, DeckCardModel)
-            .set(DeckCardModel.printing, key.printing)
-            .set(DeckCardModel.quantity, quantity)
-            .set(DeckCardModel.zone, key.zone)
-            .set(DeckCardModel.foil, key.foil)
-            .condition(DeckCardModel.uuid.equals(uuid.0))
-            .await?;
-        Ok(DeckAccess::Granted(Some(DeckCard {
-            uuid,
-            deck,
-            printing: key.printing,
-            quantity,
-            zone: key.zone,
-            foil: key.foil,
-        })))
+        let updated = Self::rekey(&mut *tx, entry, quantity, key).await?;
+        Ok(DeckAccess::Granted(Some(updated)))
     }
 
     /// Point a Deck entry at the printing that is really sleeved up in it
@@ -1116,20 +1157,13 @@ impl DeckCard {
             return Ok(DeckAccess::Granted(difference));
         }
 
-        Self::set_quantity(&mut *tx, uuid, slot.quantity - quantity).await?;
         difference.entry(slot.key(), slot.quantity, slot.quantity - quantity);
-        let created = Self::add(
-            &mut *tx,
-            deck,
-            DeckCardInsert {
-                printing,
-                quantity,
-                zone: slot.zone,
-                foil,
-            },
-        )
-        .await?;
-        DeckTag::copy_assignments(&mut *tx, uuid, created.uuid).await?;
+        let onto = DeckEntryKey {
+            printing,
+            foil,
+            ..slot.key()
+        };
+        let created = Self::split(&mut *tx, slot, quantity, onto).await?;
         difference.entry(created.key(), created.quantity - quantity, created.quantity);
 
         Ok(DeckAccess::Granted(difference))
@@ -1176,9 +1210,9 @@ impl DeckCard {
     /// Move copies of a Deck entry to another zone
     ///
     /// All of them move the way [`DeckCard::update`] moves an entry. Some of
-    /// them leave `going` and are added to `zone` the way [`DeckCard::add`]
-    /// adds them, together with the entry's tags, since they say what the card
-    /// is for in this deck. The caller checks that `going` holds enough copies
+    /// them are split off the way [`DeckCard::point_at`] splits an entry. Either
+    /// way they join an alike entry in `zone` where there is one, which gains
+    /// the tags of `going`. The caller checks that `going` holds enough copies
     /// and lies in another zone; run it in one transaction to keep the move whole.
     /// Returns the Deck entry the copies sit in.
     #[instrument(name = "DeckCard::move_copies", skip(tx))]
@@ -1193,30 +1227,10 @@ impl DeckCard {
             ..going.key()
         };
         if quantity >= going.quantity {
-            if let Some(alike) = Self::find_alike(&mut *tx, going.deck, onto).await? {
-                return Self::merge_into(&mut *tx, going.uuid, going.quantity, alike).await;
-            }
-            rorm::update(&mut *tx, DeckCardModel)
-                .set(DeckCardModel.zone, zone)
-                .condition(DeckCardModel.uuid.equals(going.uuid.0))
-                .await?;
-            return Ok(DeckCard { zone, ..going });
+            let quantity = going.quantity;
+            return Self::rekey(&mut *tx, going, quantity, onto).await;
         }
-
-        Self::set_quantity(&mut *tx, going.uuid, going.quantity - quantity).await?;
-        let moved = Self::add(
-            &mut *tx,
-            going.deck,
-            DeckCardInsert {
-                printing: going.printing,
-                quantity,
-                zone,
-                foil: going.foil,
-            },
-        )
-        .await?;
-        DeckTag::copy_assignments(&mut *tx, going.uuid, moved.uuid).await?;
-        Ok(moved)
+        Self::split(&mut *tx, going, quantity, onto).await
     }
 
     /// Replace a deck's card list wholesale

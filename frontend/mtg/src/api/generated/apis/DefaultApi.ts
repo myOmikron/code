@@ -10635,7 +10635,7 @@ export class DefaultApi extends runtime.BaseAPI {
     }
 
     /**
-     * Move copies of a Deck entry to another zone  One Deck change, also where only some of the copies move: they leave the entry and join an alike one in the zone or open their own, which gets the entry\'s tags. The answer is the Deck entry the copies sit in.
+     * Move copies of a Deck entry to another zone  One Deck change, also where only some of the copies move: they leave the entry and join an alike one in the zone or open their own. Either gets the entry\'s tags. The answer is the Deck entry the copies sit in.
      * Move copies of a Deck entry to another zone
      */
     async moveDeckCardRaw(requestParameters: MoveDeckCardOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DeckCardResponse>> {
@@ -10646,7 +10646,7 @@ export class DefaultApi extends runtime.BaseAPI {
     }
 
     /**
-     * Move copies of a Deck entry to another zone  One Deck change, also where only some of the copies move: they leave the entry and join an alike one in the zone or open their own, which gets the entry\'s tags. The answer is the Deck entry the copies sit in.
+     * Move copies of a Deck entry to another zone  One Deck change, also where only some of the copies move: they leave the entry and join an alike one in the zone or open their own. Either gets the entry\'s tags. The answer is the Deck entry the copies sit in.
      * Move copies of a Deck entry to another zone
      */
     async moveDeckCard(requestParameters: MoveDeckCardOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DeckCardResponse> {

@@ -99,7 +99,7 @@ export function connectUrl(
     function write(how: "push" | "replace", id: string, count: number) {
         const { base, sheet } = layers();
         const tab = store.phone && count === 0 && base !== null ? base : id;
-        const href = store.hrefOf(tab) ?? history.location.href;
+        const href = store.addressOf(tab, history.location.href);
         const passing = browses(store.getState().arrangement.tabs[tab].block) ? { passing: true } : {};
         const over = store.phone ? { base, sheet: count === 0 ? null : sheet, layers: count } : {};
         history.flush();
@@ -169,7 +169,7 @@ export function connectUrl(
 
         if (sameView && (depth > count || (above && depth > 0))) return drop();
         if (sameView && !above && depth === count) {
-            if (state.tab !== id || (store.hrefOf(id) ?? current) !== current) write("replace", id, count);
+            if (state.tab !== id || store.addressOf(id, current) !== current) write("replace", id, count);
             return false;
         }
         let reached = depth;
@@ -352,7 +352,7 @@ export function connectUrl(
             const { arrangement } = store.getState();
             const id = arrangement.focused;
             const base = store.phone ? (layers().base ?? id) : id;
-            const href = (base === null ? null : store.hrefOf(base)) ?? "/";
+            const href = base === null ? "/" : store.addressOf(base, history.location.href);
             history.push(href, base === null ? undefined : store.phone ? { tab: base, base } : { tab: base });
         },
         suspend: (next) => {

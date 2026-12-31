@@ -5,7 +5,7 @@ import { offeredTo } from "src/workspace/deck/deck-offer";
 
 export default defineBlock({
     id: "deck-history",
-    order: 130,
+    order: 150,
     subject: { kinds: ["deck"], areas: ["own"], binding: "following", view: "history" },
     icon: ClockIcon,
     title: (tg) => tg("label.tab-deck-history"),

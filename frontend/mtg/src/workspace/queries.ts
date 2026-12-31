@@ -5,8 +5,6 @@ import type { QueryClient } from "@tanstack/react-query";
 import { Api } from "src/api/api";
 import { WORKSPACE_KEY } from "src/workspace/workspace-key";
 
-export { WORKSPACE_KEY };
-
 /** The reader's own decks */
 export const ownDecksQuery = queryOptions({
     queryKey: [WORKSPACE_KEY, "decks", "own"],

@@ -4,6 +4,7 @@ import type { DeckCardResponse, DeckResponse } from "src/api/generated";
 import type { CutCandidate, Suggestion } from "src/api/graph-generated";
 import type { Printing } from "src/utils/scryfall";
 import { adviceMoves } from "src/workspace/deck/advice-moves";
+import { stillTaken } from "src/workspace/deck/advice";
 import { AdvisorSession } from "src/workspace/deck/advisor-session";
 import type { DeckWrites } from "src/workspace/deck/deck-source";
 import { DeckStore } from "src/workspace/deck/deck-store";
@@ -75,8 +76,8 @@ async function setUp(cards: Array<DeckCardResponse>, role = "Owner") {
     const session = new AdvisorSession({ deck: "d1", client, save: async () => undefined });
     const moves = adviceMoves(open, session);
     const shown = () => open().cards.map((one) => `${one.quantity} ${one.card?.name} ${one.zone}`);
-    const accepted = () => session.getState().accepted;
-    return { moves, shown, accepted, calls, answer, refuse };
+    const accepted = () => stillTaken(session.getState().taken, open().cards);
+    return { moves, open, shown, accepted, calls, answer, refuse };
 }
 
 describe("following the advisor", () => {
@@ -134,11 +135,39 @@ describe("following the advisor", () => {
     });
 });
 
+describe("a card that was taken", () => {
+    it("is suggested again once another Tab takes it out, and no longer once it is back", async () => {
+        const { moves, open, accepted } = await setUp([entry("Opt")]);
+        void moves.add(suggestion("Sol Ring"), printing("Sol Ring"), 2);
+        const added = open().cards.find((one) => one.card?.name === "Sol Ring")!;
+        void open().edit!.remove(added.uuid);
+        expect(accepted()).toEqual([]);
+        void open().edit!.restore(added);
+        expect(accepted()).toEqual(["Sol Ring"]);
+    });
+
+    it("is suggested again from the maybeboard", async () => {
+        const { moves, open, accepted } = await setUp([entry("Opt")]);
+        void moves.add(suggestion("Sol Ring"), printing("Sol Ring"), 2);
+        void open().edit!.moveTo(open().cards.find((one) => one.card?.name === "Sol Ring")!.uuid, "Maybe");
+        expect(accepted()).toEqual([]);
+    });
+
+    it("is suggested again when the deck is back to the copies it had", async () => {
+        const { moves, open, accepted } = await setUp([entry("Mountain", 3)]);
+        void moves.add(suggestion("Mountain"), printing("Mountain"), 2);
+        expect(accepted()).toEqual(["Mountain"]);
+        void open().edit!.setQuantity("entry-Mountain", 3);
+        expect(accepted()).toEqual([]);
+    });
+});
+
 describe("a package of cards", () => {
     const pack = [
         { suggestion: suggestion("Sol Ring"), printing: printing("Sol Ring") },
         { suggestion: suggestion("Mountain"), printing: printing("Mountain") },
     ];
+    const taken = pack.map((one) => one.suggestion);
 
     it("goes in at once with one request, onto the printings the deck has", async () => {
         const { moves, shown, accepted, calls } = await setUp([entry("Mountain", 3)]);
@@ -148,20 +177,24 @@ describe("a package of cards", () => {
         await vi.waitFor(() => expect(calls).toEqual(["fill"]));
     });
 
-    it("comes out with the Deck history of its owner", async () => {
-        const { moves, accepted, calls, answer } = await setUp([entry("Mountain", 3)]);
-        answer();
-        await moves.addPackage(pack, 1);
-        await moves.takeBackPackage(pack, 1);
-        expect(calls).toEqual(["fill", "undo"]);
+    it("comes out alone, whatever was changed after it", async () => {
+        const { moves, open, shown, accepted, calls } = await setUp([entry("Mountain", 3), entry("Opt")]);
+        void moves.addPackage(pack, 1);
+        void open().edit!.setBracket(3);
+        void open().edit!.setQuantity("entry-Opt", 4);
+        void moves.takeBack(taken, 1);
+        expect(shown()).toEqual(["3 Mountain Main", "4 Opt Main"]);
+        expect(open().deck.bracket).toBe(3);
         expect(accepted()).toEqual([]);
+        expect(calls).not.toContain("undo");
     });
 
-    it("comes out card by card for an Editor, who has no Deck history", async () => {
-        const { moves, shown } = await setUp([entry("Mountain", 3)], "Editor");
+    it("stays where some of its copies have left the main deck since", async () => {
+        const { moves, open, shown } = await setUp([entry("Mountain", 3)]);
         void moves.addPackage(pack, 1);
-        void moves.takeBackPackage(pack, 1);
-        expect(shown()).toEqual(["3 Mountain Main"]);
+        void open().edit!.setQuantity("entry-Mountain", 2);
+        expect(moves.takeBack(taken, 1)).toBeNull();
+        expect(shown()).toEqual(["2 Mountain Main", "1 Sol Ring Main"]);
     });
 });
 
@@ -169,10 +202,10 @@ describe("taking back an added card", () => {
     it("takes out as many copies as went in", async () => {
         const { moves, shown, accepted } = await setUp([entry("Mountain", 3)]);
         void moves.add(suggestion("Mountain"), printing("Mountain"), 1);
-        void moves.takeBack(suggestion("Mountain"), 1);
+        void moves.takeBack([suggestion("Mountain")], 1);
         expect(shown()).toEqual(["3 Mountain Main"]);
         void moves.add(suggestion("Sol Ring"), printing("Sol Ring"), 1);
-        void moves.takeBack(suggestion("Sol Ring"), 1);
+        void moves.takeBack([suggestion("Sol Ring")], 1);
         expect(shown()).toEqual(["3 Mountain Main"]);
         expect(accepted()).toEqual([]);
     });

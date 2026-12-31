@@ -13,6 +13,7 @@ import { zonesOf } from "src/components/workspace/deck/use-deck-reading";
 import { useKnownDecks } from "src/components/workspace/use-known-decks";
 import { useSendCard } from "src/components/workspace/use-card-drop";
 import { deckRights } from "src/utils/deck-rights";
+import { heldCopies, heldName } from "src/workspace/card-drop";
 import type { DropPlace, HeldCard } from "src/workspace/card-drop";
 import { collectionsQuery } from "src/workspace/collection/collection-queries";
 import { deckPlace } from "src/workspace/deck-place";
@@ -74,8 +75,8 @@ function Places({ card, to, onClose }: PlacesProps) {
     const [t] = useTranslation("workspace-drag");
     const send = useSendCard();
     const [all, setAll] = useState(false);
-    const name = card.from === "search" ? card.printing.name : card.entry.card?.name;
-    const copies = card.from === "search" ? 1 : card.entry.quantity;
+    const name = heldName(card);
+    const copies = heldCopies(card);
     const pick = (place: DropPlace) => {
         onClose();
         void send(card, place, all);
@@ -155,7 +156,9 @@ function Decks({ card, onPick }: ChoiceProps) {
                             <Choice
                                 key={deck.uuid}
                                 disabled={!writable || !fits}
-                                onPick={() => onPick({ to: "deck", deck: subject!, name: deck.name, zone, writable })}
+                                onPick={() =>
+                                    onPick({ to: "deck", deck: subject!, name: deck.name, zone, aimed: true, writable })
+                                }
                             >
                                 <RectangleStackIcon className={"size-4 shrink-0 opacity-60"} />
                                 <span className={"min-w-0 flex-1 truncate"}>{deck.name}</span>
@@ -191,7 +194,7 @@ function Collections({ card, onPick }: ChoiceProps) {
             {others.map(({ collection: { uuid, name, color, icon, deck } }) => (
                 <Choice
                     key={uuid}
-                    onPick={() => onPick({ to: "collection", collection: uuid, name, shelf: deck == null })}
+                    onPick={() => onPick({ to: "collection", collection: uuid, name, physicalDeck: deck != null })}
                 >
                     <CollectionMarker color={color} icon={icon} size={"md"} />
                     <span className={"min-w-0 flex-1 truncate"}>{name}</span>

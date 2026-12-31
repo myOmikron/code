@@ -1,20 +1,11 @@
 import { Square3Stack3DIcon } from "@heroicons/react/20/solid";
-import { EmptyState, Skeleton } from "components";
+import { EmptyState } from "components";
 import { Fragment } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CollectionUnreadable } from "src/components/workspace/collection/collection-unreadable";
 import type { ReadyCollection, TabCollection } from "src/components/workspace/collection/use-open-collection";
-
-/** @returns what stands in while something is read */
-export function TabLoading() {
-    return (
-        <div className={"flex flex-col gap-3 p-4"} aria-busy={true}>
-            <Skeleton variant={"text"} width={"40%"} />
-            <Skeleton variant={"card"} />
-        </div>
-    );
-}
+import { TabLoading } from "src/components/workspace/tab-loading";
 
 /** The properties for {@link TabCollectionView} */
 export type TabCollectionViewProps = {

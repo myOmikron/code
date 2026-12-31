@@ -60,6 +60,7 @@ import type {
 import { usePendingScans } from "src/context/pending-scans-context";
 import { useScannerSessions } from "src/context/scanner-session-context";
 import { useScanScope } from "src/context/scan-scope-context";
+import { useWorkspaceBelow } from "src/context/workspace-below-context";
 import { useCamera } from "src/utils/use-camera";
 import { loadScanLanguage, saveScanLanguage } from "src/utils/scan-language";
 import { toCardRecord } from "src/utils/scanned-card";
@@ -230,6 +231,7 @@ export function LiveScanner({ session }: LiveScannerProps) {
     const [t, { language }] = useTranslation("scan");
     const [tg] = useTranslation();
     const navigate = useNavigate();
+    const below = useWorkspaceBelow();
     const { scans, add: stage } = usePendingScans();
     // What the button over the thumb counts: everything staged, whether the server has it yet or
     // not. A card that was just scanned is staged from the reader's point of view.
@@ -690,8 +692,8 @@ export function LiveScanner({ session }: LiveScannerProps) {
                     <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start gap-2 bg-gradient-to-b from-black/70 to-transparent p-4 pb-12">
                         <button
                             type="button"
-                            aria-label={t("button.back")}
-                            onClick={() => void navigate({ to: "/scan" })}
+                            aria-label={below?.label ?? t("button.back")}
+                            onClick={below?.uncover ?? (() => void navigate({ to: "/scan" }))}
                             className="pointer-events-auto shrink-0 rounded-full bg-black/55 p-2 text-white/70 ring-1 ring-white/10 backdrop-blur hover:text-lime-300"
                         >
                             <ArrowLeftIcon className="size-5" />

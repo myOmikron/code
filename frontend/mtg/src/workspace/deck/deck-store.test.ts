@@ -526,6 +526,7 @@ describe("adding a card", () => {
 describe("the ways to edit a Deck entry", () => {
     it("removes one and restores it with its finish and tags", async () => {
         const server = new Server("Owner", "modern");
+        server.tags = [{ uuid: "ramp", deck: null }] as unknown as Array<DeckTagResponse>;
         server.cards = [entry("Opt", { quantity: 3, foil: true, tags: ["ramp"] })];
         const { edit, deck, shown, saved } = await open(server);
         const [before] = deck().cards;
@@ -535,6 +536,49 @@ describe("the ways to edit a Deck entry", () => {
         await saved();
         expect(server.cards).toMatchObject([{ printing: "Opt", quantity: 3, foil: true, tags: ["ramp"] }]);
         expect(deck().cards).toMatchObject([{ quantity: 3, foil: true, tags: ["ramp"] }]);
+    });
+
+    it("takes a filled card out again before the server's cards were read", async () => {
+        const server = new Server("Owner", "modern");
+        const { edit, deck, shown, saved } = await open(server);
+        const release = server.hold();
+        void edit().fill([{ printing: "Opt", quantity: 2, zone: "Main", foil: false, card: null }]);
+        const removed = edit().remove(deck().cards[0]!.uuid);
+        release();
+        expect(await removed).toBe(true);
+        expect(shown()).toEqual([]);
+        await saved();
+        expect(server.cards).toEqual([]);
+    });
+
+    it("changes a filled card while the server's cards are read", async () => {
+        const server = new Server("Owner", "modern");
+        const { edit, deck, saved } = await open(server);
+        await edit().fill([{ printing: "Opt", quantity: 2, zone: "Main", foil: false, card: null }]);
+        const changed = edit().setQuantity(deck().cards[0]!.uuid, 3);
+        expect(await changed).toBe(true);
+        await saved();
+        expect(server.cards).toMatchObject([{ printing: "Opt", quantity: 3 }]);
+    });
+
+    it("restores one for an Editor, who may only put the tags of the deck itself back", async () => {
+        const server = new Server("Editor", "modern");
+        server.tags = [
+            { uuid: "theirs", deck: null },
+            { uuid: "local", deck: "d1" },
+        ] as unknown as Array<DeckTagResponse>;
+        server.cards = [entry("Opt", { tags: ["theirs", "local", "deleted"] })];
+        const { edit, deck, saved } = await open(server);
+        const assignTag = server.writes.assignTag;
+        server.writes.assignTag = async (uuid, tag, on) => {
+            if (tag !== "local") throw new Error("refused");
+            await assignTag(uuid, tag, on);
+        };
+        const [before] = deck().cards;
+        await edit().remove("entry-Opt");
+        expect(await edit().restore(before!)).toBe(true);
+        await saved();
+        expect(server.cards).toMatchObject([{ printing: "Opt", tags: ["local"] }]);
     });
 
     it("moves one to a zone the format has, the command zone only for a card that can lead", async () => {
@@ -666,6 +710,81 @@ describe("work that writes by itself", () => {
         expect(answer).toBe(true);
         await vi.waitFor(() => expect(shown()).toEqual(["1 Opt Main"]));
         expect(await edit().write(() => Promise.reject(new Error("no")))).toBe(false);
+    });
+});
+
+describe("what other decks share with a deck", () => {
+    const about = ["content", "deviation", "values", "sourcing", "history"];
+
+    /**
+     * Opens a deck beside another one that was read, but shows in no Tab right now
+     *
+     * @param role the reader's role
+     *
+     * @returns the deck, and what about the other one has to be read again
+     */
+    async function besideAnother(role: DeckRole = "Owner") {
+        const server = new Server(role, "commander");
+        server.cards = [entry("Sol Ring")];
+        server.tags = [
+            { uuid: "ramp", name: "Ramp", color: "lime", icon: "ramp", deck: null },
+            { uuid: "local", name: "Local", color: "lime", icon: "ramp", deck: "d1" },
+        ] as unknown as Array<DeckTagResponse>;
+        const opened = await open(server);
+        for (const part of about) opened.client.setQueryData(["workspace", "deck", "member:d2", part], {});
+        const outdated = () =>
+            about.filter(
+                (part) => opened.client.getQueryState(["workspace", "deck", "member:d2", part])?.isInvalidated,
+            );
+        return { ...opened, server, outdated };
+    }
+
+    it.each([
+        ["put on a card", (edit: NonNullable<OpenDeck["edit"]>) => edit.toggleTag("entry-Sol Ring", "ramp", true)],
+        [
+            "renamed",
+            (edit: NonNullable<OpenDeck["edit"]>) =>
+                edit.updateTag("ramp", { name: "Mana", color: "lime", icon: "ramp", global: true }),
+        ],
+        ["deleted", (edit: NonNullable<OpenDeck["edit"]>) => edit.deleteTag("ramp")],
+    ])("is read again after a card-wide tag was %s", async (_, change) => {
+        const { edit, outdated } = await besideAnother();
+        expect(await change(edit())).toBe(true);
+        await vi.waitFor(() => expect(outdated()).toEqual(["content"]));
+    });
+
+    it("stays as it is after a tag of this deck alone or an edit", async () => {
+        const { edit, saved, outdated } = await besideAnother();
+        await edit().toggleTag("entry-Sol Ring", "local", true);
+        await edit().setQuantity("entry-Sol Ring", 2);
+        await saved();
+        await new Promise((done) => setTimeout(done, 20));
+        expect(outdated()).toEqual([]);
+    });
+
+    it("learns where its cards could come from once cards were filed here", async () => {
+        const { edit, outdated } = await besideAnother();
+        await edit().write(async () => undefined);
+        await vi.waitFor(() => expect(outdated()).toEqual(["deviation", "values", "sourcing"]));
+    });
+});
+
+describe("a deck no Tab shows right now", () => {
+    it("is read again once a Tab shows it, not before", async () => {
+        const server = new Server("Owner", "commander");
+        server.cards = [entry("Sol Ring")];
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+        const { store, shown } = await open(server, client);
+        const show = store.hide();
+        server.cards = [entry("Opt")];
+        const reads = server.calls.length;
+        await client.invalidateQueries({ queryKey: ["workspace", "deck"] });
+        expect(server.calls).toHaveLength(reads);
+
+        show();
+        await vi.waitFor(() => expect(shown()).toEqual(["1 Opt Main"]));
+        store.hide()();
+        expect(server.calls).toHaveLength(reads + 1);
     });
 });
 

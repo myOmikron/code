@@ -9,6 +9,16 @@ export const BLOCKS: Array<BuildingBlock> = Object.values(files)
     .map((file) => file.default)
     .sort((a, b) => a.order - b.order);
 
+/** A building block with an entry in the navigation */
+export type NavigationBlock = BuildingBlock & Required<Pick<BuildingBlock, "navigation">>;
+
+/** @returns the building blocks with an entry in the navigation, in its order */
+export function navigationBlocks(): Array<NavigationBlock> {
+    return BLOCKS.filter((block): block is NavigationBlock => block.navigation !== undefined).sort(
+        (a, b) => a.navigation.order - b.navigation.order,
+    );
+}
+
 const byId = new Map(BLOCKS.map((block) => [block.id, block]));
 
 /**

@@ -8,7 +8,7 @@ import { DeckChangeBody, settingsFields, useFieldWords } from "src/components/de
 import { ZONE_ORDER, useDeckLabels } from "src/components/deck-labels";
 import { CheckpointForm } from "src/components/workspace/history/checkpoint-form";
 import { TabUnreadable } from "src/components/workspace/tab-unreadable";
-import { useKeepTab } from "src/context/workspace-context";
+import { useKeepTab, useTabShown } from "src/context/workspace-context";
 import { formatDateTime } from "src/utils/format";
 import { deckPointQuery } from "src/workspace/deck/deck-queries";
 import type { OwnerActions } from "src/workspace/deck/deck-store";
@@ -39,7 +39,7 @@ export function HistoryPoint({ deck, own, change, typed, onType, onLeave }: Hist
     const [t] = useTranslation("deck");
     const keep = useKeepTab();
     const [confirming, setConfirming] = useState(false);
-    const query = useQuery(deckPointQuery(deck, change));
+    const query = useQuery({ ...deckPointQuery(deck, change), enabled: useTabShown() });
 
     const back = (
         <Button plain={true} onClick={onLeave}>

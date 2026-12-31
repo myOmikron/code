@@ -11,15 +11,21 @@
     },
     "button": {
         "add-tab": "Open a Tab",
+        "admin": "Admin",
         "all-commands": "Search and open",
         "back-to-workspace": "Back to the Workspace",
+        "bar-more": "More",
+        "bar-search": "Cards",
+        "bar-tabs": "Tabs",
         "bind-tab": "Hold on to this deck or collection",
         "close-others": "Close other Tabs",
         "close-tab": "Close Tab",
+        "dating": "Command Zone Dating",
         "discard": "Discard and close",
         "duplicate-tab": "Duplicate",
         "fill-screen": "Use the whole screen",
         "follow-active": "Follow the active deck",
+        "game-tools": "Game tools",
         "keep-input": "Back to the input",
         "keep-tab": "Keep open",
         "logout": "Log out",
@@ -38,11 +44,14 @@
         "outer-left": "Left of all groups",
         "outer-right": "Right of all groups",
         "outer-top": "Above all groups",
+        "profile-settings": "Profile & settings",
+        "public-decks": "Browse decks",
         "reset-layout": "Reset layout",
         "restore-group": "Restore group",
         "sheet-close": "Fold away",
         "sheet-full": "Full height",
         "sheet-half": "Half height",
+        "shortcut-help": "Show the shortcuts",
         "show-bars": "Show the bars again",
         "split-above": "Split above",
         "split-below": "Split below",
@@ -57,7 +66,6 @@
         "undo-layout": "Undo closing or moving"
     },
     "description": {
-        "advisor-no-deck": "Open a deck and the advisor reads it here.",
         "card-details-empty": "Pick a card in a deck, a collection or the card search. It then shows here.",
         "deck-editor-only": "Only those who may edit the deck see this.",
         "deck-owner-only": "Only the owner of the deck sees this.",
@@ -66,7 +74,6 @@
         "no-active-deck": "Open a deck, and this Tab shows what belongs to it.",
         "no-tabs": "Open a Tab with the plus, the navigation or the search.",
         "no-tabs-phone": "Open an area from the bar below, or a Tab from the overview of open Tabs.",
-        "shortcut-help": "Show the shortcuts",
         "unsaved-input": "What you entered here is not saved yet and would be lost: {{names}}"
     },
     "error": {
@@ -74,7 +81,6 @@
     },
     "heading": {
         "actions": "Actions",
-        "advisor-no-deck": "No active deck",
         "areas": "More",
         "blocks": "Building blocks",
         "classic-pages": "In the Classic layout",
@@ -94,19 +100,11 @@
         "unsaved-input": "Discard unsaved input?"
     },
     "label": {
-        "admin": "Admin",
         "archive": "Archive",
-        "bar-more": "More",
-        "bar-search": "Cards",
-        "bar-tabs": "Tabs",
         "command-query": "Search decks, building blocks and actions",
-        "dating": "Command Zone Dating",
-        "game-tools": "Game tools",
         "nameless": "A Tab",
         "no-commands": "Nothing found",
         "no-decks": "No deck yet",
-        "profile-settings": "Profile & settings",
-        "public-decks": "Browse decks",
         "search-decks": "Search decks"
     },
     "toast": {

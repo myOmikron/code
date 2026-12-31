@@ -40,7 +40,10 @@ export function CollectionPager({ page, pages, onChange }: CollectionPagerProps)
             <span className={"hidden items-center gap-1 @2xl:flex"}>
                 {pageWindow(page, pages).map((entry, index) =>
                     entry === null ? (
-                        <span key={`gap-${index}`} className={"w-6 text-center text-zinc-500 select-none"}>
+                        <span
+                            key={`gap-${index}`}
+                            className={"w-6 text-center text-zinc-500 select-none dark:text-zinc-400"}
+                        >
                             &hellip;
                         </span>
                     ) : (

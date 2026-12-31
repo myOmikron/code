@@ -1,44 +1,22 @@
-import {
-    ArrowLeftStartOnRectangleIcon,
-    ArrowPathIcon,
-    ArrowsRightLeftIcon,
-    ArrowUturnLeftIcon,
-    BugAntIcon,
-    CameraIcon,
-    CommandLineIcon,
-    FireIcon,
-    GlobeAltIcon,
-    HeartIcon,
-    LockClosedIcon,
-    QuestionMarkCircleIcon,
-    ScaleIcon,
-    ShieldCheckIcon,
-    UserIcon,
-} from "@heroicons/react/20/solid";
+import { CommandLineIcon } from "@heroicons/react/20/solid";
 import { Avatar, Dropdown, DropdownButton, DropdownItem, DropdownLabel, DropdownMenu } from "components";
 import { useTranslation } from "react-i18next";
-import { Role } from "src/api/generated";
 import { NavEntry } from "src/components/workspace/nav-entry";
+import { useFrameActions } from "src/components/workspace/use-frame-actions";
+import type { FrameAction, FrameDialogs, FramePage } from "src/components/workspace/use-frame-actions";
 import { useNavBadges } from "src/components/workspace/use-nav-badges";
 import { useNavWidth } from "src/components/workspace/use-nav-width";
 import { useWorkspace, useWorkspaceState } from "src/context/workspace-context";
-import { chooseSurface } from "src/utils/surface";
-import { BLOCKS } from "src/workspace/blocks";
+import { navigationBlocks } from "src/workspace/blocks";
 import type { BuildingBlock } from "src/workspace/building-block";
 
 /** The properties for {@link WorkspaceNav} */
-export type WorkspaceNavProps = {
+export type WorkspaceNavProps = FrameDialogs & {
     /** Opens the command palette */
     onSearch: () => void;
-    /** Opens the shortcut help */
-    onHelp: () => void;
-    /** Opens the Bug report */
-    onReport: () => void;
 };
 
-const ENTRIES = BLOCKS.filter((block) => block.navigation !== undefined).sort(
-    (a, b) => a.navigation!.order - b.navigation!.order,
-);
+const ENTRIES = navigationBlocks();
 
 /**
  * The navigation bar at the outer edge: the building blocks with an entry, the areas that lie over
@@ -46,13 +24,13 @@ const ENTRIES = BLOCKS.filter((block) => block.navigation !== undefined).sort(
  *
  * @returns the bar
  */
-export function WorkspaceNav({ onSearch, onHelp, onReport }: WorkspaceNavProps) {
+export function WorkspaceNav({ onSearch, ...dialogs }: WorkspaceNavProps) {
     const [t] = useTranslation("workspace");
     const [tg] = useTranslation();
-    const { store, account, logout } = useWorkspace();
+    const { store, account } = useWorkspace();
     const tabs = useWorkspaceState((state) => state.arrangement.tabs);
     const focused = useWorkspaceState((state) => state.arrangement.focused);
-    const canUndo = useWorkspaceState((state) => state.canUndo);
+    const { areas, undo, profile, classic, help, reset, report, legal, logout } = useFrameActions(dialogs);
     const { width, labelled, handle } = useNavWidth();
     const badges = useNavBadges();
 
@@ -68,6 +46,12 @@ export function WorkspaceNav({ onSearch, onHelp, onReport }: WorkspaceNavProps) 
             badge={badges[block.id]}
             onClick={() => store.openBlock(block.id)}
         />
+    );
+    const accountEntry = ({ id, icon: Icon, label, run, ...rest }: FrameAction | FramePage) => (
+        <DropdownItem key={id} {...("to" in rest ? { href: rest.to } : { onClick: run })}>
+            <Icon />
+            <DropdownLabel>{label}</DropdownLabel>
+        </DropdownItem>
     );
 
     return (
@@ -85,67 +69,27 @@ export function WorkspaceNav({ onSearch, onHelp, onReport }: WorkspaceNavProps) 
                     labelled={labelled}
                     onClick={onSearch}
                 />
-                {ENTRIES.filter((block) => block.navigation?.end !== true).map(entry)}
+                {ENTRIES.filter((block) => block.navigation.end !== true).map(entry)}
                 <span className={"my-1 h-px shrink-0 bg-zinc-950/10 dark:bg-white/10"} />
-                <NavEntry
-                    icon={GlobeAltIcon}
-                    label={t("label.public-decks")}
-                    labelled={labelled}
-                    to={"/global/decks"}
-                />
-                <NavEntry icon={HeartIcon} label={t("label.game-tools")} labelled={labelled} to={"/game-utils"} />
-                <NavEntry icon={CameraIcon} label={tg("button.scan")} labelled={labelled} to={"/scan"} />
-                <NavEntry icon={FireIcon} label={t("label.dating")} labelled={labelled} to={"/dating"} />
-                {account.role === Role.Admin && (
-                    <NavEntry icon={ShieldCheckIcon} label={t("label.admin")} labelled={labelled} to={"/admin"} />
-                )}
+                {areas.map(({ id, icon, label, to }) => (
+                    <NavEntry key={id} icon={icon} label={label} labelled={labelled} to={to} />
+                ))}
             </div>
             <NavEntry
-                icon={ArrowUturnLeftIcon}
-                label={t("button.undo-layout")}
+                icon={undo.icon}
+                label={undo.label}
                 labelled={labelled}
-                disabled={!canUndo}
-                onClick={() => store.undo()}
+                disabled={undo.disabled}
+                onClick={undo.run}
             />
-            {ENTRIES.filter((block) => block.navigation?.end === true).map(entry)}
+            {ENTRIES.filter((block) => block.navigation.end === true).map(entry)}
             <Dropdown>
                 <DropdownButton plain={true} aria-label={t("accessibility.account-menu")}>
                     <Avatar className={"size-6"} initials={account.username.substring(0, 2)} alt={""} />
                     {labelled && <span className={"min-w-0 flex-1 truncate text-left"}>{account.username}</span>}
                 </DropdownButton>
                 <DropdownMenu anchor={"right end"}>
-                    <DropdownItem href={"/profile"}>
-                        <UserIcon />
-                        <DropdownLabel>{t("label.profile-settings")}</DropdownLabel>
-                    </DropdownItem>
-                    <DropdownItem onClick={() => chooseSurface("classic")}>
-                        <ArrowsRightLeftIcon />
-                        <DropdownLabel>{t("button.to-classic-layout")}</DropdownLabel>
-                    </DropdownItem>
-                    <DropdownItem onClick={onHelp}>
-                        <QuestionMarkCircleIcon />
-                        <DropdownLabel>{t("description.shortcut-help")}</DropdownLabel>
-                    </DropdownItem>
-                    <DropdownItem onClick={() => store.reset()}>
-                        <ArrowPathIcon />
-                        <DropdownLabel>{t("button.reset-layout")}</DropdownLabel>
-                    </DropdownItem>
-                    <DropdownItem onClick={onReport}>
-                        <BugAntIcon />
-                        <DropdownLabel>{tg("button.report-bug")}</DropdownLabel>
-                    </DropdownItem>
-                    <DropdownItem href={"/legal"}>
-                        <ScaleIcon />
-                        <DropdownLabel>{tg("button.imprint")}</DropdownLabel>
-                    </DropdownItem>
-                    <DropdownItem href={"/privacy"}>
-                        <LockClosedIcon />
-                        <DropdownLabel>{tg("button.privacy")}</DropdownLabel>
-                    </DropdownItem>
-                    <DropdownItem onClick={logout}>
-                        <ArrowLeftStartOnRectangleIcon />
-                        <DropdownLabel>{t("button.logout")}</DropdownLabel>
-                    </DropdownItem>
+                    {[profile, classic, help, reset, report, ...legal, logout].map(accountEntry)}
                 </DropdownMenu>
             </Dropdown>
             <div

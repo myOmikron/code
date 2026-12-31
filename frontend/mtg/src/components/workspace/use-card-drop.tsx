@@ -8,7 +8,7 @@ import { useLedToast } from "src/components/workspace/deck/use-led-toast";
 import { useWorkspace } from "src/context/workspace-context";
 import { parseCardUrl, resolveCardUrl } from "src/utils/scryfall";
 import { cardDrag } from "src/workspace/card-drag";
-import { dropCard, effectOf } from "src/workspace/card-drop";
+import { dropCard, effectOf, heldName } from "src/workspace/card-drop";
 import type { DropEffect, DropPlace, HeldCard } from "src/workspace/card-drop";
 
 /** @returns the card being dragged, `null` while none is */
@@ -34,7 +34,7 @@ export function useSendCard(): (card: HeldCard, place: DropPlace, all: boolean) 
             if (card.from !== "search" && effect === "move") store.keep(card.tab);
             const result = await dropCard({ decks, collections }, card, place, all);
 
-            const name = card.from === "search" ? card.printing.name : (card.entry.card?.name ?? "?");
+            const name = heldName(card) ?? "?";
             const zone = place.to === "deck" ? labels.zone(place.zone) : "";
             const about = { name, zone, place: place.name };
             const refused = () => notify.error(t("toast.zone-refused", about));
@@ -187,5 +187,5 @@ export function useCardTarget(
  */
 export function useCollectionTarget(collection: CollectionResponse): CardTarget {
     const { uuid, name, deck } = collection;
-    return useCardTarget(() => ({ to: "collection", collection: uuid, name, shelf: deck == null }));
+    return useCardTarget(() => ({ to: "collection", collection: uuid, name, physicalDeck: deck != null }));
 }
