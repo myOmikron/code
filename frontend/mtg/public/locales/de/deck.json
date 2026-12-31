@@ -16,6 +16,7 @@
         "physical-marks": "Markierungen des Physischen Decks ein- oder ausblenden",
         "remove-card": "Karte aus dem Deck nehmen",
         "share-deck": "Deck {{name}} teilen",
+        "shown-zones": "Angezeigte Zonen",
         "tag-color": "Farbe {{color}}",
         "tag-icon": "Symbol {{icon}}",
         "toggle-folder": "Unterordner von {{name}}"
@@ -268,6 +269,7 @@
         "added-count": "{{count}} hinzugefügt",
         "added-just-now": "Gerade eingeräumt",
         "all-decks": "Alle Decks",
+        "all-zones": "Alle Zonen",
         "arrange": "Anordnen",
         "average-mana-value": "Ø Manabetrag",
         "bracket": "Bracket",

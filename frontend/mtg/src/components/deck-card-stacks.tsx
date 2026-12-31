@@ -56,7 +56,7 @@ const HEADING = 40;
  *
  * @returns the columns, each with its groups in reading order
  */
-function distribute(groups: Array<DeckGroup>, count: number): Array<Array<DeckGroup>> {
+export function distribute(groups: Array<DeckGroup>, count: number): Array<Array<DeckGroup>> {
     const columns: Array<Array<DeckGroup>> = Array.from({ length: Math.max(1, count) }, () => []);
     const heights = columns.map(() => 0);
     for (const group of groups) {
@@ -71,7 +71,7 @@ function distribute(groups: Array<DeckGroup>, count: number): Array<Array<DeckGr
 }
 
 /** What every stack is handed about the deck around it */
-type StackContext = {
+export type StackContext = {
     /** What is wrong with each slot, by slot uuid */
     violations: Map<string, Array<SlotViolation>>;
     /** The tags that exist */
@@ -227,7 +227,7 @@ type StackProps = StackContext & {
  *
  * @returns the stack
  */
-function Stack({
+export function Stack({
     group,
     violations,
     tags,

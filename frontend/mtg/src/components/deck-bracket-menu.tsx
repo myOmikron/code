@@ -49,6 +49,8 @@ export type DeckBracketMenuProps = {
     onFocus: (focus: CardFocus) => void;
     /** Additional CSS classes for the trigger */
     className?: string;
+    /** Whether the button leaves out the bracket's name whatever the window's width */
+    brief?: boolean;
 };
 
 /**
@@ -71,7 +73,15 @@ export type DeckBracketMenuProps = {
  *
  * @returns the button and its menu
  */
-export function DeckBracketMenu({ brackets, bracket, counts, onChange, onFocus, className }: DeckBracketMenuProps) {
+export function DeckBracketMenu({
+    brackets,
+    bracket,
+    counts,
+    onChange,
+    onFocus,
+    className,
+    brief = false,
+}: DeckBracketMenuProps) {
     const [t] = useTranslation("deck");
     const labels = useDeckLabels();
 
@@ -116,7 +126,9 @@ export function DeckBracketMenu({ brackets, bracket, counts, onChange, onFocus, 
                 <span className={"tabular-nums"}>
                     {claimed === undefined ? t("label.bracket-short-none") : `B${claimed.number}`}
                 </span>
-                {claimed !== undefined && <span className={"max-lg:sr-only"}>{labels.bracket(claimed.slug)}</span>}
+                {claimed !== undefined && (
+                    <span className={brief ? "sr-only" : "max-lg:sr-only"}>{labels.bracket(claimed.slug)}</span>
+                )}
                 {/* What the deck plays into, without a word: a reader who
                     already knows the deck reads the marks and never opens the
                     menu. Divided off, because the claim to their left is a

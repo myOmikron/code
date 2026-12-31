@@ -11,7 +11,11 @@ import { useAccount } from "src/context/account";
 import type { ShortcutRow } from "src/context/shortcut-help-context";
 import { WorkspaceProvider } from "src/context/workspace-context";
 import type { AppRouter } from "src/router";
+import { searchPrintings, resolvePrintings } from "src/utils/scryfall";
 import { blockById, BLOCKS } from "src/workspace/blocks";
+import { deckKey } from "src/workspace/deck/deck-key";
+import { deckSource } from "src/workspace/deck/deck-source";
+import { DeckStore, DeckStores } from "src/workspace/deck/deck-store";
 import { refreshWorkspace } from "src/workspace/queries";
 import { loadWorkspace, saveWorkspace, storageKey } from "src/workspace/saved-workspace";
 import type { FormFactor } from "src/workspace/saved-workspace";
@@ -86,6 +90,21 @@ export function WorkspaceSurface({ account, formFactor, suspended, router }: Wor
             notify: (notice) => tell.current?.(notice),
         });
     });
+    const [decks] = useState(
+        () =>
+            new DeckStores(
+                (ref) =>
+                    new DeckStore({
+                        key: deckKey(ref),
+                        source: deckSource(ref),
+                        client,
+                        catalog: {
+                            resolve: (ids) => resolvePrintings(ids),
+                            search: (name) => searchPrintings(`!"${name}"`, undefined, "cards"),
+                        },
+                    }),
+            ),
+    );
     const cover = useSyncExternalStore(store.subscribe, () => store.getState().cover);
 
     useLayoutEffect(() => {
@@ -143,6 +162,7 @@ export function WorkspaceSurface({ account, formFactor, suspended, router }: Wor
                 : {
                       store,
                       url: connection.url,
+                      decks,
                       account,
                       shortcuts,
                       listShortcuts,
@@ -152,7 +172,7 @@ export function WorkspaceSurface({ account, formFactor, suspended, router }: Wor
                               await router.navigate({ to: "/" });
                           }),
                   },
-        [store, connection, account, shortcuts, listShortcuts, logout, router],
+        [store, connection, decks, account, shortcuts, listShortcuts, logout, router],
     );
 
     if (connection === null || workspace === null) return null;

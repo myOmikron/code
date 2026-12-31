@@ -125,7 +125,7 @@ export function deckRuleZero(deck: CheckedDeck): RuleZero {
  *
  * @returns the count, `0` for a deck played by the book
  */
-export function ruleZeroCount(deck: DeckResponse): number {
+export function ruleZeroCount(deck: CheckedDeck): number {
     const ruleZero = deckRuleZero(deck);
     const set = [
         deck.allowed_color_identity != null,

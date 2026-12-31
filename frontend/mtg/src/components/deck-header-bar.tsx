@@ -466,7 +466,7 @@ export function DeckHeaderBar({
  *
  * @returns the label
  */
-function deckViolationLabel(t: Translate, violation: DeckViolation): string {
+export function deckViolationLabel(t: Translate, violation: DeckViolation): string {
     switch (violation.kind) {
         case "deck-size":
             return violation.exact

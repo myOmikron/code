@@ -3,9 +3,9 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { Api } from "src/api/api";
+import { WORKSPACE_KEY } from "src/workspace/workspace-key";
 
-/** What every query of the Workspace starts its key with, so that all can be read again at once */
-export const WORKSPACE_KEY = "workspace";
+export { WORKSPACE_KEY };
 
 /** The reader's own decks */
 export const ownDecksQuery = queryOptions({
@@ -25,10 +25,16 @@ export const deckFoldersQuery = queryOptions({
     queryFn: async () => (await Api.folders.list()).folders,
 });
 
+/** What every format and every bracket asks of a deck */
+export const deckRulesQuery = queryOptions({
+    queryKey: [WORKSPACE_KEY, "formats"],
+    queryFn: async () => Api.decks.formats(),
+});
+
 /** The offered formats */
 export const formatsQuery = queryOptions({
-    queryKey: [WORKSPACE_KEY, "formats"],
-    queryFn: async () => (await Api.decks.formats()).formats,
+    ...deckRulesQuery,
+    select: ({ formats }) => formats,
 });
 
 /**
