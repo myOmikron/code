@@ -21,18 +21,29 @@ export type StatListProps = {
 };
 
 /**
- * Rows of a section: below each other, and in a flat Tab in as many columns as its height asks for,
- * so that nothing has to scroll up and down there
+ * Rows of a section: below each other, in two columns where the section is wide, and in a flat Tab
+ * in as many columns as its height asks for, so that nothing has to scroll up and down there
  *
  * @returns the list
  */
 export function StatList({ label, rowHeight, columnWidth = 208, count, children }: StatListProps) {
-    const { shape } = useStatPlace();
+    const { shape, size } = useStatPlace();
     if (shape === "flat") {
         return (
             <FlatList label={label} rowHeight={rowHeight} columnWidth={columnWidth} count={count}>
                 {children}
             </FlatList>
+        );
+    }
+    if (shape === "large" && size === "wide") {
+        return (
+            <ul
+                aria-label={label}
+                className={"grid grid-flow-col grid-cols-2 gap-x-6"}
+                style={{ rowGap: GAP, gridTemplateRows: `repeat(${Math.ceil(count / 2)}, auto)` }}
+            >
+                {children}
+            </ul>
         );
     }
     return (
@@ -43,7 +54,7 @@ export function StatList({ label, rowHeight, columnWidth = 208, count, children 
 }
 
 /**
- * The rows in columns, filled one after the other
+ * The rows in columns of the same length, filled one after the other
  *
  * @returns the list
  */
@@ -56,6 +67,7 @@ function FlatList({
 }: Required<Omit<StatListProps, "label">> & Pick<StatListProps, "label">) {
     const area = useRef<HTMLUListElement>(null);
     const fitting = useFittingRows(area, rowHeight + GAP, -GAP);
+    const rows = Math.ceil(count / Math.max(1, Math.ceil(count / fitting)));
     return (
         <ul
             ref={area}
@@ -63,7 +75,7 @@ function FlatList({
             className={"grid min-h-0 flex-1 grid-flow-col content-start gap-x-6"}
             style={{
                 rowGap: GAP,
-                gridTemplateRows: `repeat(${Math.min(fitting, count)}, ${rowHeight}px)`,
+                gridTemplateRows: `repeat(${rows}, ${rowHeight}px)`,
                 gridAutoColumns: columnWidth,
             }}
         >

@@ -11,6 +11,16 @@ export function formatCurrency(value: number): string {
 }
 
 /**
+ * Format a number of cards in German locale.
+ *
+ * @param value
+ * @returns the number with its thousands grouped, e.g. `20.140`
+ */
+export function formatCount(value: number): string {
+    return new Intl.NumberFormat("de-DE").format(value);
+}
+
+/**
  * Format a file size the way a file manager writes it.
  *
  * Megabytes are the unit that matters here: an image worth printing from is a

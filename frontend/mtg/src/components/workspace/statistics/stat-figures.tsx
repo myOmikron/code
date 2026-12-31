@@ -1,3 +1,4 @@
+import { ArrowTrendingDownIcon, ArrowTrendingUpIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +15,12 @@ const LAYOUTS: Record<TabShape, string> = {
     large: "grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-x-6 gap-y-3",
 };
 
+/** How long numbers lie in a large Tab */
+const LONG_NUMBERS = "grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-x-6 gap-y-3";
+
+/** How many characters of a number fit where a large Tab puts as many beside each other as it can */
+const SHORT = 10;
+
 /** The height of a number with its label and the gap below it, in pixels */
 const ROW = 56;
 
@@ -23,6 +30,10 @@ export type StatFigure = {
     label: string;
     /** The number as printed */
     value: string | number;
+    /** What stands small beside the number, e.g. the same as a percentage */
+    aside?: string;
+    /** Whether the number says that something got better or worse */
+    trend?: "up" | "down";
 };
 
 /** The properties for {@link StatFigures} */
@@ -45,23 +56,34 @@ export function StatFigures({ figures, note }: StatFiguresProps) {
     const name = useTabSubjectName();
     const area = useRef<HTMLDListElement>(null);
     const rows = Math.min(2, useFittingRows(area, ROW, -12));
+    const long = figures.some(({ value }) => String(value).length > SHORT);
     return (
         <StatPanel title={tg("heading.key-figures")} caption={shape === "flat" ? name : null}>
             <dl
                 ref={area}
-                className={clsx("grid", LAYOUTS[shape])}
+                className={clsx("grid", shape === "large" && long ? LONG_NUMBERS : LAYOUTS[shape])}
                 style={shape === "flat" ? { gridTemplateRows: `repeat(${rows}, auto)` } : undefined}
             >
-                {figures.map(({ label, value }) => (
+                {figures.map(({ label, value, aside, trend }) => (
                     <div key={label} className={"min-w-0"}>
                         <dt className={"truncate text-xs text-zinc-500 dark:text-zinc-400"}>{label}</dt>
                         <dd
                             className={clsx(
-                                "font-semibold whitespace-nowrap text-zinc-950 dark:text-white",
+                                "flex items-baseline gap-x-2 font-semibold whitespace-nowrap",
                                 shape === "large" ? "text-2xl/8" : "text-lg/7",
+                                shape !== "flat" && "flex-wrap",
+                                trend === undefined && "text-zinc-950 dark:text-white",
+                                trend === "up" && "text-emerald-700 dark:text-emerald-300",
+                                trend === "down" && "text-red-700 dark:text-red-300",
                             )}
                         >
-                            {value}
+                            <span>
+                                {trend !== undefined && <TrendIcon trend={trend} />}
+                                {value}
+                            </span>
+                            {aside !== undefined && (
+                                <span className={"text-xs font-normal text-zinc-500 dark:text-zinc-400"}>{aside}</span>
+                            )}
                         </dd>
                     </div>
                 ))}
@@ -69,4 +91,17 @@ export function StatFigures({ figures, note }: StatFiguresProps) {
             {note !== undefined && <p className={"text-xs text-zinc-500 dark:text-zinc-400"}>{note}</p>}
         </StatPanel>
     );
+}
+
+/** The properties for {@link TrendIcon} */
+type TrendIconProps = Required<Pick<StatFigure, "trend">>;
+
+/**
+ * The arrow in front of a number that rose or fell
+ *
+ * @returns the arrow
+ */
+function TrendIcon({ trend }: TrendIconProps) {
+    const Icon = trend === "up" ? ArrowTrendingUpIcon : ArrowTrendingDownIcon;
+    return <Icon aria-hidden={true} className={"mr-1 inline size-4 align-baseline"} />;
 }
