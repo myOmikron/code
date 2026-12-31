@@ -44,7 +44,7 @@ runs:
     # toolchain (`cargo build`/`clippy`/`test`) while fmt opts into nightly via
     # `cargo +nightly`.
     - name: Install Rust nightly (rustfmt)
-      uses: dtolnay/rust-toolchain@6a52aad76a94a5fbc50d567bb5be24419801c1fb # nightly
+      uses: dtolnay/rust-toolchain@433b34784f5b975f1a98afdfcd8723899f9db394 # nightly
       with:
         toolchain: nightly
         components: rustfmt
