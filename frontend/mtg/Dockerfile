@@ -68,7 +68,7 @@ find /frontend -type f -size +1k \( -name '*.js' -o -name '*.mjs' -o -name '*.cs
 EOF
 
 
-FROM nginx:1.31.10@sha256:a786635fd3c7b9a57ea089ab1c0713e510f3b548b65fe699ce3d59e4a926b37e AS final
+FROM nginx:1.31.11@sha256:b7045cf4e8f06ed868be035be6769cf74868104a44c0f137edb65385c9ebbae1 AS final
 
 COPY frontend/mtg/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build-frontend /frontend /usr/share/nginx/html
