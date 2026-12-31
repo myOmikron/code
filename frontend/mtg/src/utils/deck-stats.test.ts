@@ -101,6 +101,26 @@ describe("deckStats splits", () => {
         expect(blue?.segments.find((segment) => segment.key === "untagged")?.cards).toBe(1);
     });
 
+    it("splits the card types by colour, lands included", () => {
+        const creatures = stats.typesSplit.bars.colors.find((bucket) => bucket.key === "creature");
+        const lands = stats.typesSplit.bars.colors.find((bucket) => bucket.key === "land");
+
+        expect(stats.typesSplit.bars.colors.map((bucket) => bucket.key)).toStrictEqual(
+            stats.types.map((bucket) => bucket.key),
+        );
+        expect(creatures?.segments.find((segment) => segment.key === "U")?.cards).toBe(1);
+        expect(creatures?.segments.find((segment) => segment.key === "multicolor")?.cards).toBe(1);
+        expect(lands?.segments.find((segment) => segment.key === "colorless")?.cards).toBe(1);
+    });
+
+    it("splits the rarities by card type", () => {
+        const common = stats.raritiesSplit.bars.types.find((bucket) => bucket.key === "common");
+
+        expect(stats.rarities).toStrictEqual([{ key: "common", cards: 5 }]);
+        expect(common?.segments.find((segment) => segment.key === "creature")?.cards).toBe(2);
+        expect(common?.segments.find((segment) => segment.key === "land")?.cards).toBe(1);
+    });
+
     it("offers the undivided view as a single layer", () => {
         expect(stats.manaCurveSplit.segments.all).toStrictEqual(["all"]);
     });

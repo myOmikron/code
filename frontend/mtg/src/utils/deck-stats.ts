@@ -100,8 +100,12 @@ export type DeckStats = {
     manaSources: Array<Bucket>;
     /** Copies per card type */
     types: Array<Bucket>;
-    /** Copies per rarity, keyed by Scryfall's lowercase spelling */
+    /** The same types, fullest first, broken up by each split */
+    typesSplit: SplitChart;
+    /** Copies per rarity in the order they climb, keyed by Scryfall's lowercase spelling */
     rarities: Array<Bucket>;
+    /** The same rarities, broken up by each split */
+    raritiesSplit: SplitChart;
     /** What each tag holds, in the order the tags are listed, untagged last */
     tagStats: Array<TagStats>;
     /** The most expensive cards in the deck */
@@ -146,6 +150,9 @@ export const SNOW = "S";
 
 /** What {@link countPips} counts, in the order it answers */
 const PIP_LETTERS = [...COLOR_LETTERS, SNOW];
+
+/** The rarities in the order they climb */
+const RARITY_ORDER = ["common", "uncommon", "rare", "mythic", "special", "bonus"];
 
 /** The colour buckets a card falls into, in the order they are drawn */
 const COLOR_BUCKETS = [...COLOR_LETTERS, "multicolor", "colorless"];
@@ -192,6 +199,8 @@ export function deckStats(
     const rarities = new Map<string, number>();
     const curveSplit = emptySplit();
     const pipSplit = emptySplit();
+    const typeSplit = emptySplit();
+    const raritySplit = emptySplit();
     const perTag = new Map<string, TagTally>();
     const top: DeckStats["topCards"] = [];
 
@@ -214,6 +223,7 @@ export function deckStats(
             types: [type],
             tags: slot.tags.length === 0 ? [UNTAGGED] : slot.tags,
         };
+        stack(typeSplit, parts, type, copies);
 
         const isLand = type === "land";
         const manaValue = casting.of(card);
@@ -243,7 +253,9 @@ export function deckStats(
             stack(pipSplit, parts, color, count * copies);
         });
 
-        add(rarities, String(card.rarity).toLowerCase(), copies);
+        const rarity = String(card.rarity).toLowerCase();
+        add(rarities, rarity, copies);
+        stack(raritySplit, parts, rarity, copies);
 
         const price = unitPrice(slot);
         if (price != null) {
@@ -291,6 +303,12 @@ export function deckStats(
     const tagOrder = [...tags.map((tag) => tag.uuid), UNTAGGED];
     const hasSnowPips = (pips.get(SNOW) ?? 0) > 0;
     const pipKeys = hasSnowPips ? [...shown, SNOW] : shown;
+    const typeBuckets = sorted(types);
+    const typeKeys = typeBuckets.map((bucket) => bucket.key);
+    const rarityKeys = [
+        ...RARITY_ORDER.filter((key) => rarities.has(key)),
+        ...Array.from(rarities.keys()).filter((key) => !RARITY_ORDER.includes(key)),
+    ];
     const sideBySideKeys = hasSnowPips || (manaSources.get(SNOW) ?? 0) > 0 ? [...shown, SNOW] : shown;
 
     return {
@@ -308,8 +326,10 @@ export function deckStats(
         pips: fixed(pips, sideBySideKeys),
         pipsSplit: chartOf(pipSplit, pipKeys, tagOrder),
         manaSources: fixed(manaSources, sideBySideKeys),
-        types: sorted(types),
-        rarities: sorted(rarities),
+        types: typeBuckets,
+        typesSplit: chartOf(typeSplit, typeKeys, tagOrder),
+        rarities: fixed(rarities, rarityKeys),
+        raritiesSplit: chartOf(raritySplit, rarityKeys, tagOrder),
         tagStats: tagOrder
             .filter((key) => perTag.has(key))
             .map((key) => statsOfTally(key, perTag.get(key) as TagTally, pipKeys)),

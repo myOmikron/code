@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import type { DeckTagResponse } from "src/api/generated";
 import { BarDistribution } from "src/components/charts/bar-distribution";
@@ -36,6 +37,14 @@ export type DeckSplitChartProps = {
     countLabel: (count: number) => string;
     /** Whether the bars are colours and carry a pip instead of a name */
     pips?: boolean;
+    /** The cuts to offer, every one by default */
+    splits?: Array<DeckSplit>;
+    /** The undivided chart, columns by default */
+    whole?: ReactElement;
+    /** How a facet lays out its bars; `rows` fits names too long to stand under a column */
+    facetLayout?: "columns" | "rows";
+    /** The colour of a bar that means something on its own, given its key */
+    barColor?: (key: string) => string | undefined;
 };
 
 /**
@@ -58,6 +67,10 @@ export function DeckSplitChart({
     nameOf,
     countLabel,
     pips = false,
+    splits = DECK_SPLITS,
+    whole,
+    facetLayout,
+    barColor = pips ? (key) => MAGIC_COLORS[key] : undefined,
 }: DeckSplitChartProps) {
     const [t] = useTranslation("deck");
     const deckLabels = useDeckLabels();
@@ -65,7 +78,7 @@ export function DeckSplitChart({
 
     // A cut into a single category is the undivided chart drawn a second time
     // under another name, so it is not offered at all.
-    const offered = DECK_SPLITS.filter((option) => option === "all" || chart.segments[option].length > 1);
+    const offered = splits.filter((option) => option === "all" || chart.segments[option].length > 1);
     const chosen = offered.includes(split) ? split : "all";
 
     const action = (
@@ -75,14 +88,16 @@ export function DeckSplitChart({
     if (chosen === "all") {
         return (
             <ChartCard title={title} hint={hint} action={action}>
-                <BarDistribution
-                    data={chart.bars.all.map((bar) => ({
-                        label: labelOf(bar.key),
-                        value: bar.segments.reduce((sum, segment) => sum + segment.cards, 0),
-                        color: pips ? MAGIC_COLORS[bar.key] : undefined,
-                        pip: pips ? colorPip(bar.key) : undefined,
-                    }))}
-                />
+                {whole ?? (
+                    <BarDistribution
+                        data={chart.bars.all.map((bar) => ({
+                            label: labelOf(bar.key),
+                            value: bar.segments.reduce((sum, segment) => sum + segment.cards, 0),
+                            color: barColor?.(bar.key),
+                            pip: pips ? colorPip(bar.key) : undefined,
+                        }))}
+                    />
+                )}
             </ChartCard>
         );
     }
@@ -101,7 +116,8 @@ export function DeckSplitChart({
                 facets={facets}
                 countLabel={countLabel}
                 xName={nameOf ?? labelOf}
-                barColor={pips ? (key) => MAGIC_COLORS[key] : undefined}
+                layout={facetLayout}
+                barColor={barColor}
                 xLabel={(key) => (pips ? <ColorPip bucket={key} label={labelOf(key)} /> : <span>{labelOf(key)}</span>)}
             />
         </ChartPanel>

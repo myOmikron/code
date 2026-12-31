@@ -2,7 +2,6 @@ import { Strong, Text } from "components";
 import { useTranslation } from "react-i18next";
 import type { DeckTagResponse } from "src/api/generated";
 import { BarDistribution } from "src/components/charts/bar-distribution";
-import { ChartCard } from "src/components/charts/chart-card";
 import { RARITY_COLORS, seriesColor } from "src/components/charts/colors";
 import { SharePie } from "src/components/charts/share-pie";
 import { useDeckLabels } from "src/components/deck-labels";
@@ -12,11 +11,11 @@ import { DeckSplitChart } from "src/components/deck-split-chart";
 import { DeckTagStatistics } from "src/components/deck-tag-statistics";
 import type { DeckOdds } from "src/utils/deck-odds";
 import type { DeckStats } from "src/utils/deck-stats";
-import { MANA_CURVE_CAP } from "src/utils/deck-stats";
+import { DECK_SPLITS, MANA_CURVE_CAP } from "src/utils/deck-stats";
 import { formatCurrency } from "src/utils/format";
 
-/** The rarities in the order they climb */
-const RARITY_ORDER = ["common", "uncommon", "rare", "mythic", "special", "bonus"];
+/** The cuts the card types are offered in: split by type, each facet would hold a single bar */
+const TYPE_SPLITS = DECK_SPLITS.filter((split) => split !== "types");
 
 /**
  * The properties for {@link DeckStatistics}
@@ -98,30 +97,46 @@ export function DeckStatistics({ deckId, stats, odds, tags }: DeckStatisticsProp
                     labelOf={(key) => labels.color(key)}
                 />
 
-                <ChartCard title={t("heading.types")}>
-                    <BarDistribution
-                        layout={"rows"}
-                        data={stats.types.map((bucket, index) => ({
-                            label: labels.type(bucket.key),
-                            value: bucket.cards,
-                            color: seriesColor(index),
-                        }))}
-                        showValues={true}
-                    />
-                </ChartCard>
+                <DeckSplitChart
+                    title={t("heading.types")}
+                    chart={stats.typesSplit}
+                    tags={tags}
+                    splits={TYPE_SPLITS}
+                    facetLayout={"rows"}
+                    countLabel={(count) => t("label.cards-count", { count })}
+                    labelOf={(key) => labels.type(key)}
+                    whole={
+                        <BarDistribution
+                            layout={"rows"}
+                            data={stats.types.map((bucket, index) => ({
+                                label: labels.type(bucket.key),
+                                value: bucket.cards,
+                                color: seriesColor(index),
+                            }))}
+                            showValues={true}
+                        />
+                    }
+                />
 
-                <ChartCard title={t("heading.rarity")}>
-                    <SharePie
-                        arc={true}
-                        data={[...stats.rarities]
-                            .sort((left, right) => rank(left.key) - rank(right.key))
-                            .map((bucket) => ({
+                <DeckSplitChart
+                    title={t("heading.rarity")}
+                    chart={stats.raritiesSplit}
+                    tags={tags}
+                    facetLayout={"rows"}
+                    countLabel={(count) => t("label.cards-count", { count })}
+                    labelOf={(key) => key}
+                    barColor={(key) => RARITY_COLORS[key]}
+                    whole={
+                        <SharePie
+                            arc={true}
+                            data={stats.rarities.map((bucket) => ({
                                 label: bucket.key,
                                 value: bucket.cards,
                                 color: RARITY_COLORS[bucket.key],
                             }))}
-                    />
-                </ChartCard>
+                        />
+                    }
+                />
             </div>
 
             <DeckTagStatistics stats={stats.tagStats} tags={tags} totalCards={stats.totalCards} />
@@ -188,16 +203,4 @@ function Cell({ label, value, sub }: CellProps) {
             {sub !== undefined && <p className={"mt-0.5 text-xs text-zinc-500 dark:text-zinc-400"}>{sub}</p>}
         </div>
     );
-}
-
-/**
- * Where a rarity sits on the ladder
- *
- * @param rarity Scryfall's spelling of it
- *
- * @returns its position, anything unknown at the end
- */
-function rank(rarity: string): number {
-    const index = RARITY_ORDER.indexOf(rarity);
-    return index === -1 ? RARITY_ORDER.length : index;
 }
