@@ -109,7 +109,7 @@ export function DeckPointView({ deckUuid, point }: DeckPointViewProps) {
  * `MaxStr_64`, but the generated client carries no schema constraints, so it
  * cannot be read from there.
  */
-const CHECKPOINT_BYTES = 64;
+export const CHECKPOINT_BYTES = 64;
 
 /**
  * The properties for {@link CheckpointForm}

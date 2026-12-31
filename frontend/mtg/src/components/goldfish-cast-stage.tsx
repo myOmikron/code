@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -26,6 +27,8 @@ const SPARKS = Array.from({ length: 10 }, (_, index) => (index / 10) * Math.PI *
 export type GoldfishCastStageProps = {
     /** The card being cast */
     card: GoldfishCard;
+    /** What the stage covers, the whole page by default; it has to be a size container */
+    stage?: HTMLElement | null;
 };
 
 /**
@@ -38,7 +41,7 @@ export type GoldfishCastStageProps = {
  *
  * @returns the stage
  */
-export function GoldfishCastStage({ card }: GoldfishCastStageProps) {
+export function GoldfishCastStage({ card, stage }: GoldfishCastStageProps) {
     const [t] = useTranslation("goldfish");
     const [settled, setSettled] = useState(false);
     const image = card.flipped ? card.backImage : card.image;
@@ -53,9 +56,10 @@ export function GoldfishCastStage({ card }: GoldfishCastStageProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.25 } }}
-            className={
-                "pointer-events-none absolute inset-0 z-30 flex items-center justify-center overflow-hidden rounded-3xl"
-            }
+            className={clsx(
+                "pointer-events-none absolute inset-0 z-30 flex items-center justify-center overflow-hidden",
+                stage == null && "rounded-3xl",
+            )}
         >
             <motion.div
                 initial={{ opacity: 0 }}
@@ -104,7 +108,7 @@ export function GoldfishCastStage({ card }: GoldfishCastStageProps) {
                     initial={{ opacity: 0, scale: 0.55, y: 80 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     transition={{ type: "spring", stiffness: 260, damping: 22 }}
-                    className={"w-[min(16rem,45svh)]"}
+                    className={stage == null ? "w-[min(16rem,45svh)]" : "w-[min(16rem,40cqw,45cqh)]"}
                 >
                     <motion.div
                         animate={{ scale: [1, 1.05, 1], rotate: [0, -1.5, 1.5, 0] }}
@@ -141,6 +145,6 @@ export function GoldfishCastStage({ card }: GoldfishCastStageProps) {
                 </div>
             </div>
         </motion.div>,
-        document.body,
+        stage ?? document.body,
     );
 }

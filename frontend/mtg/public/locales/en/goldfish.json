@@ -81,6 +81,7 @@
         "shortcut-tap": "Tap or untap the card under the pointer",
         "shortcuts": "Press ? for every keyboard shortcut. Right-click or long-press opens a card's menu, dragging moves it between zones.",
         "start": "Play the deck against nobody: draw an opening hand, drop lands, cast spells and see how fast the deck gets going. Nothing is saved beyond this browser.",
+        "tab-held": "The game is still running, so this Tab stays with {{name}}. After it, the Tab follows the active deck again.",
         "token-search": "Name or Scryfall syntax, such as “Treasure” or “t:creature pow=1”",
         "tokens-loading": "Looking up tokens on Scryfall…"
     },

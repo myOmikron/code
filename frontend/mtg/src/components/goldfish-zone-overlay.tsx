@@ -41,6 +41,8 @@ export type GoldfishZoneOverlayProps = {
     onClose: () => void;
     /** Whether the sheet covers the whole screen rather than the table */
     fullscreen?: boolean;
+    /** How many cards lie side by side, by default as the window allows */
+    columns?: string;
 };
 
 /**
@@ -64,6 +66,7 @@ export function GoldfishZoneOverlay({
     onReorder,
     onClose,
     fullscreen = false,
+    columns,
 }: GoldfishZoneOverlayProps) {
     const [t] = useTranslation("goldfish");
     const [tg] = useTranslation();
@@ -120,6 +123,7 @@ export function GoldfishZoneOverlay({
                         hint={hint}
                         onOpenMenu={onOpenMenu}
                         onHover={onHover}
+                        columns={columns}
                     />
                 ) : (
                     <GoldfishTopCards

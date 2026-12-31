@@ -81,6 +81,7 @@
         "shortcut-tap": "Karte unter der Maus tappen oder enttappen",
         "shortcuts": "Drücke ? für alle Tastaturkürzel. Rechtsklick oder langes Drücken öffnet das Menü einer Karte, Ziehen bewegt sie zwischen den Zonen.",
         "start": "Spiele das Deck gegen niemanden: Starthand ziehen, Länder legen, Zauber wirken und sehen, wie schnell das Deck ins Rollen kommt. Nichts davon wird gespeichert, außer für diesen Browser.",
+        "tab-held": "Das Spiel läuft noch, deshalb bleibt dieser Tab bei {{name}}. Danach folgt er wieder dem aktiven Deck.",
         "token-search": "Name oder Scryfall-Syntax, etwa „Treasure“ oder „t:creature pow=1“",
         "tokens-loading": "Token werden bei Scryfall nachgeschlagen …"
     },

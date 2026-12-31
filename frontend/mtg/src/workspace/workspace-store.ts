@@ -60,6 +60,15 @@ type Pick = {
 /** Where a Tab keeps its picked card */
 const PICKED = "picked";
 
+/**
+ * Why a Tab may not leave its deck or collection: `running` while something runs in it that would
+ * vanish from sight, `bound` once it was bound because of that
+ */
+type Hold = "running" | "bound";
+
+/** Where a Tab keeps its {@link Hold} */
+const HOLD = "hold";
+
 /** What the Workspace shows */
 export type WorkspaceState = {
     /** Where the Tabs lie */
@@ -119,6 +128,44 @@ const SAVE_DELAY = 250;
  */
 function randomId(): string {
     return `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/**
+ * The active one of the given kinds, the latest where several are active
+ *
+ * @param actives the active ones
+ * @param kinds the kinds in question
+ *
+ * @returns the deck or collection, `null` where none is active
+ */
+function activeIn(actives: Actives, kinds: Array<SubjectKind>): SubjectRef | null {
+    if (actives.last !== null && kinds.includes(actives.last)) return actives[actives.last];
+    return kinds.map((kind) => actives[kind]).find((ref) => ref !== null) ?? null;
+}
+
+/**
+ * Whether two references mean the same deck or collection, whichever way the reader comes to it
+ *
+ * @param left one reference
+ * @param right the other
+ *
+ * @returns whether they do
+ */
+function sameThing(left: SubjectRef | null, right: SubjectRef | null): boolean {
+    return left?.kind === right?.kind && left?.id === right?.id;
+}
+
+/**
+ * What a Tab's URL carries on to another deck or collection: the search, but not a deeper path,
+ * which names something of the one before
+ *
+ * @param tail the part of the URL behind the block
+ *
+ * @returns the part that stays
+ */
+function tailWithoutPath(tail: string): string {
+    const mark = tail.indexOf("?");
+    return mark === -1 ? "" : tail.slice(mark);
 }
 
 /** Holds the Workspace of one Account and changes it */
@@ -185,6 +232,7 @@ export class WorkspaceStore {
             const pick = this.pickOf(id);
             if (pick !== undefined) this.setView(id, PICKED, { ...pick, rank: this.nextRank() }, true);
         }
+        if (next.actives !== this.state.actives) next.arrangement = this.followed(next);
         next.canUndo = this.undoSteps.length > 0;
         const keys = Object.keys(next) as Array<keyof WorkspaceState>;
         if (keys.every((key) => next[key] === this.state[key])) return;
@@ -192,6 +240,34 @@ export class WorkspaceStore {
         this.state = next;
         if (next.arrangement !== arrangement || next.actives !== actives || next.subjects !== subjects) this.saveSoon();
         this.emit();
+    }
+
+    /**
+     * Has the following Tabs change over to what is active next. A Tab with something running in it
+     * is bound to what it showed instead.
+     *
+     * @param next the state about to be taken over
+     *
+     * @returns its arrangement, the same object where nothing changes
+     */
+    private followed(next: WorkspaceState): Arrangement {
+        const { actives, arrangement } = this.state;
+        let changed = next.arrangement;
+        for (const [id, tab] of Object.entries(next.arrangement.tabs)) {
+            const kinds = this.blocks.get(tab.block)?.subject?.kinds;
+            const known = arrangement.tabs[id];
+            if (kinds === undefined || tab.subject !== null || known?.subject !== null) continue;
+            const before = activeIn(actives, kinds);
+            const after = activeIn(next.actives, kinds);
+            if (before === null || after === null || sameThing(before, after)) continue;
+            if (this.view(id, HOLD) !== undefined) {
+                this.setView(id, HOLD, "bound" satisfies Hold, true);
+                changed = changeTab(changed, id, { subject: before });
+            } else if (tab.tail === known.tail) {
+                changed = changeTab(changed, id, { tail: tailWithoutPath(tab.tail) });
+            }
+        }
+        return changed;
     }
 
     /** Tells every listener */
@@ -246,9 +322,7 @@ export class WorkspaceStore {
      * @returns the deck or collection, `null` where none is active
      */
     activeOf(kinds: Array<SubjectKind>): SubjectRef | null {
-        const { actives } = this.state;
-        if (actives.last !== null && kinds.includes(actives.last)) return actives[actives.last];
-        return kinds.map((kind) => actives[kind]).find((ref) => ref !== null) ?? null;
+        return activeIn(this.state.actives, kinds);
     }
 
     /**
@@ -316,7 +390,13 @@ export class WorkspaceStore {
                 Object.keys({ ...tab.params, ...place.params }).every((key) => tab.params[key] === place.params[key]),
         );
         const showing = same.filter((tab) => sameSubject(tab.subject, place.subject));
-        const following = same.filter((tab) => this.follows(tab.id));
+        const following = same.filter(
+            (tab) =>
+                this.follows(tab.id) &&
+                (this.view(tab.id, HOLD) === undefined ||
+                    place.subject === null ||
+                    sameThing(this.subjectOf(tab.id), place.subject)),
+        );
         const candidates = showing.length > 0 ? showing : following;
         return (
             candidates.find((tab) => tab.id === arrangement.focused) ??
@@ -465,7 +545,42 @@ export class WorkspaceStore {
     follow(id: string) {
         const tab = this.state.arrangement.tabs[id];
         if (tab === undefined || this.blocks.get(tab.block)?.subject?.binding !== "following") return;
-        this.commit({ arrangement: changeTab(this.state.arrangement, id, { subject: null }) });
+        if (this.isHeld(id)) this.setView(id, HOLD, "running" satisfies Hold, true);
+        const stays = sameThing(this.subjectOf(id), this.activeOf(this.blocks.get(tab.block)!.subject!.kinds));
+        const tail = stays ? tab.tail : tailWithoutPath(tab.tail);
+        this.commit({ arrangement: changeTab(this.state.arrangement, id, { subject: null, tail }) });
+    }
+
+    /**
+     * Notes that something runs in a Tab that must not vanish from sight, e.g. a test game: a
+     * following Tab then stays with its deck or collection when another one becomes active
+     *
+     * @param id the Tab
+     */
+    hold(id: string) {
+        if (this.view(id, HOLD) === undefined) this.setView(id, HOLD, "running" satisfies Hold);
+    }
+
+    /**
+     * Notes that nothing runs in a Tab any more; one that was only bound because of that follows again
+     *
+     * @param id the Tab
+     */
+    release(id: string) {
+        const held = this.isHeld(id);
+        this.setView(id, HOLD, undefined);
+        if (held) this.follow(id);
+    }
+
+    /**
+     * Whether a Tab was bound because something runs in it
+     *
+     * @param id the Tab
+     *
+     * @returns whether it follows again once that is over
+     */
+    isHeld(id: string): boolean {
+        return this.view(id, HOLD) === ("bound" satisfies Hold);
     }
 
     /**
@@ -600,7 +715,12 @@ export class WorkspaceStore {
         if (tab === undefined) return;
         const place = this.resolve(href);
         let { arrangement, actives } = this.state;
-        if (place !== null && place.block === tab.block) {
+        const leaves =
+            place?.subject != null &&
+            this.follows(id) &&
+            this.view(id, HOLD) !== undefined &&
+            !sameThing(place.subject, this.subjectOf(id));
+        if (place !== null && place.block === tab.block && !leaves) {
             arrangement = changeTab(arrangement, id, { params: place.params, tail: place.tail });
             if (place.subject !== null && this.follows(id)) actives = this.activated(actives, place.subject);
         }
