@@ -1,9 +1,14 @@
 import { LockClosedIcon, RectangleStackIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
 import type { MouseEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { CONTEXT_MENU_TARGET, contextMenuTrigger } from "src/components/context-menu";
+import type { MenuAt } from "src/components/context-menu";
 import { TREE_INDENT } from "src/components/workspace/deck-tree-folder";
+import { ROW_COUNT, RowActions } from "src/components/workspace/row-actions";
 import { useCardTarget, useHeldCard } from "src/components/workspace/use-card-drop";
 import { useOpenPlace, useWorkspaceState } from "src/context/workspace-context";
+import type { DragSource } from "src/utils/deck-folder-drag";
 import { deckRights } from "src/utils/deck-rights";
 import { deckPlace } from "src/workspace/deck-place";
 import type { KnownDeck } from "src/workspace/known-decks";
@@ -15,15 +20,23 @@ export type DeckTreeRowProps = {
     deck: KnownDeck;
     /** How deep it lies */
     depth: number;
+    /** Opens its menu at a point */
+    onMenu: (deck: KnownDeck, at: MenuAt) => void;
+    /** Lets it be dragged into a folder, left out for a deck of somebody else */
+    drag?: DragSource;
+    /** Whether it is being dragged */
+    dragged?: boolean;
 };
 
 /**
  * One deck of the tree: a click opens a preview, a double click keeps it. It is a link, so a new
- * browser window works as well. A card dropped on it goes to the main deck.
+ * browser window works as well. A card dropped on it goes to the main deck, and it can be dragged
+ * into a folder itself.
  *
  * @returns the row
  */
-export function DeckTreeRow({ deck, depth }: DeckTreeRowProps) {
+export function DeckTreeRow({ deck, depth, onMenu, drag, dragged = false }: DeckTreeRowProps) {
+    const [t] = useTranslation("deck");
     const openPlace = useOpenPlace();
     const active = useWorkspaceState((state) => state.actives.deck?.id === deck.uuid);
     const place = deckPlace(deck.uuid, deck.role);
@@ -46,12 +59,15 @@ export function DeckTreeRow({ deck, depth }: DeckTreeRowProps) {
         openPlace(place, { preview, info });
     };
 
+    const menu = (at: MenuAt) => onMenu(deck, at);
+
     return (
-        <li>
+        <li {...contextMenuTrigger(menu)} className={clsx("group/row relative", CONTEXT_MENU_TARGET)}>
             <a
                 {...handlers}
                 href={`${subjectPath(place.subject!)}/cards`}
                 draggable={false}
+                {...drag}
                 data-deck={deck.uuid}
                 data-drop-refused={refuses ? true : undefined}
                 aria-current={active ? "true" : undefined}
@@ -66,7 +82,7 @@ export function DeckTreeRow({ deck, depth }: DeckTreeRowProps) {
                         : active
                           ? "bg-(--color-brand-500)/15 text-(--color-accent)"
                           : "text-zinc-950 hover:bg-lime-400/15 dark:text-white",
-                    refuses && "opacity-40",
+                    (refuses || dragged) && "opacity-40",
                 )}
             >
                 <RectangleStackIcon className={"size-4 shrink-0 opacity-60"} />
@@ -76,7 +92,7 @@ export function DeckTreeRow({ deck, depth }: DeckTreeRowProps) {
                 ) : (
                     <span
                         className={clsx(
-                            "text-xs tabular-nums",
+                            ROW_COUNT,
                             over === null ? "text-zinc-500 dark:text-zinc-400" : "text-zinc-800",
                         )}
                     >
@@ -84,6 +100,7 @@ export function DeckTreeRow({ deck, depth }: DeckTreeRowProps) {
                     </span>
                 )}
             </a>
+            <RowActions label={t("button.deck-actions")} onMenu={menu} />
         </li>
     );
 }
