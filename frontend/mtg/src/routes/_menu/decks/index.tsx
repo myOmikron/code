@@ -4,8 +4,6 @@ import {
     ArrowTopRightOnSquareIcon,
     CubeIcon,
     FireIcon,
-    FolderIcon,
-    FolderMinusIcon,
     FolderPlusIcon,
     MagnifyingGlassIcon,
     PencilSquareIcon,
@@ -38,8 +36,9 @@ import { DeckTile } from "src/components/deck-tile";
 import { RequireAccount } from "src/components/require-account";
 import { useAccount } from "src/context/account";
 import { ShareDialog } from "src/components/share-dialog";
+import { useFolderMenu, useMoveToFolder } from "src/components/use-folder-menu";
 import { useFolderDrag } from "src/utils/deck-folder-drag";
-import { UNFILED, byFolder, flattenTree, folderOptions, folderTree, pathLabel } from "src/utils/deck-folders";
+import { UNFILED, byFolder, flattenTree, folderTree, pathLabel } from "src/utils/deck-folders";
 import type { Dragged, FolderNode } from "src/utils/deck-folders";
 import { deckCardsRoute } from "src/utils/deck-rights";
 import { formatCurrency } from "src/utils/format";
@@ -198,47 +197,12 @@ function RouteComponent() {
         await refresh();
     }
 
-    /**
-     * What one folder can be told from its menu
-     *
-     * @param opened the folder the menu was opened on
-     *
-     * @returns the lines
-     */
-    function folderSections(opened: FolderNode): Array<ContextMenuSection> {
-        const folder = opened.folder;
-        return [
-            {
-                key: "folder",
-                items: [
-                    {
-                        key: "create",
-                        label: t("button.create-subfolder"),
-                        icon: <FolderPlusIcon />,
-                        onSelect: () => setFolderForm({ folder: null, parent: folder.uuid }),
-                    },
-                    {
-                        key: "edit",
-                        label: t("button.edit-folder"),
-                        icon: <PencilSquareIcon />,
-                        onSelect: () => setFolderForm({ folder, parent: folder.parent ?? null }),
-                    },
-                ],
-            },
-            {
-                key: "delete",
-                items: [
-                    {
-                        key: "delete",
-                        label: t("button.delete-folder"),
-                        icon: <TrashIcon />,
-                        tone: "danger",
-                        onSelect: () => setDeletingFolder(folder),
-                    },
-                ],
-            },
-        ];
-    }
+    const folderSections = useFolderMenu({
+        onCreate: (folder) => setFolderForm({ folder: null, parent: folder.uuid }),
+        onEdit: (folder) => setFolderForm({ folder, parent: folder.parent ?? null }),
+        onDelete: setDeletingFolder,
+    });
+    const moveSection = useMoveToFolder(folders);
 
     /**
      * Who shared a deck and what they let the reader do
@@ -341,30 +305,7 @@ function RouteComponent() {
                     },
                 ],
             },
-            {
-                key: "folder",
-                heading: t("label.move-to-folder"),
-                items: [
-                    ...folderOptions(folders, t("label.folder-archive"))
-                        .filter(({ folder }) => folder.uuid !== overview.deck.folder)
-                        .map(({ folder, label }) => ({
-                            key: folder.uuid,
-                            label,
-                            icon: <FolderIcon />,
-                            onSelect: () => void move(overview, folder.uuid),
-                        })),
-                    ...(overview.deck.folder == null
-                        ? []
-                        : [
-                              {
-                                  key: "none",
-                                  label: t("label.folder-none"),
-                                  icon: <FolderMinusIcon />,
-                                  onSelect: () => void move(overview, null),
-                              },
-                          ]),
-                ],
-            },
+            moveSection(overview.deck.folder ?? null, (folder) => void move(overview, folder)),
             {
                 key: "delete",
                 items: [
@@ -559,7 +500,7 @@ function RouteComponent() {
                 <ContextMenu
                     title={folderMenu.open?.item.folder.name}
                     at={folderMenu.open?.at ?? null}
-                    sections={folderMenu.open === null ? [] : folderSections(folderMenu.open.item)}
+                    sections={folderMenu.open === null ? [] : folderSections(folderMenu.open.item.folder)}
                     onClose={folderMenu.close}
                 />
 

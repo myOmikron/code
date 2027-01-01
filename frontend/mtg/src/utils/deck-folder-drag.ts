@@ -34,12 +34,17 @@ export type DropTarget = {
     onDrop: (event: DragEvent<HTMLElement>) => void;
 };
 
+/** Finds the place under the pointer, `undefined` where nothing can be dropped */
+export type PlaceFinder = (event: DragEvent<HTMLElement>) => FolderPlace | undefined;
+
 /** What {@link useFolderDrag} hands back */
 export type FolderDrag = {
+    /** What is being dragged, `null` for nothing */
+    dragged: Dragged | null;
     /** Makes an element draggable, under the name shown at the pointer */
     source: (item: Dragged, name: string) => DragSource;
-    /** Makes an element take what is dropped on it */
-    target: (place: FolderPlace) => DropTarget;
+    /** Makes an element take what is dropped on it, for one place or for the several within it */
+    target: (place: FolderPlace | PlaceFinder) => DropTarget;
     /** Whether something that fits is held over this place */
     isOver: (place: FolderPlace) => boolean;
     /** Whether this deck or folder is being dragged */
@@ -83,12 +88,28 @@ export function useFolderDrag(
         setOver(undefined);
     }
 
+    /**
+     * Where what is being dragged would land
+     *
+     * @param event the drag over a target
+     * @param place the target's place, or what finds it
+     *
+     * @returns the place, `undefined` where it does not fit
+     */
+    function landing(event: DragEvent<HTMLElement>, place: FolderPlace | PlaceFinder): FolderPlace | undefined {
+        const found = typeof place === "function" ? place(event) : place;
+        if (dragged === null || found === undefined) return undefined;
+        return canDrop(dragged, found, folders) ? found : undefined;
+    }
+
     return {
+        dragged,
         source: (item, name) => {
             if (!window.matchMedia("(pointer: fine)").matches) return { draggable: false };
             return {
                 draggable: true,
                 onDragStart: (event) => {
+                    event.dataTransfer.clearData();
                     event.dataTransfer.setData(DRAG_TYPE, item.uuid);
                     event.dataTransfer.effectAllowed = "move";
                     showLabel(event, name);
@@ -99,21 +120,24 @@ export function useFolderDrag(
         },
         target: (place) => ({
             onDragOver: (event) => {
-                if (dragged === null || !canDrop(dragged, place, folders)) return;
+                const found = landing(event, place);
+                setOver(found);
+                if (found === undefined) return;
                 event.preventDefault();
                 event.dataTransfer.dropEffect = "move";
-                setOver(place);
             },
             onDragLeave: (event) => {
                 const next = event.relatedTarget;
                 if (next instanceof Node && event.currentTarget.contains(next)) return;
-                setOver((current) => (current === place ? undefined : current));
+                const left = typeof place === "function" ? place(event) : place;
+                setOver((current) => (current === left ? undefined : current));
             },
             onDrop: (event) => {
-                if (dragged === null || !canDrop(dragged, place, folders)) return;
+                const found = landing(event, place);
+                if (dragged === null || found === undefined) return;
                 event.preventDefault();
                 end();
-                onMove(dragged, place === UNFILED ? null : place);
+                onMove(dragged, found === UNFILED ? null : found);
             },
         }),
         isOver: (place) => dragged !== null && over === place,
