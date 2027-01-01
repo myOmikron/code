@@ -3,7 +3,6 @@ import {
     ArrowsPointingOutIcon,
     EllipsisHorizontalIcon,
     EllipsisVerticalIcon,
-    PlusIcon,
     XMarkIcon,
 } from "@heroicons/react/16/solid";
 import { Actions, BorderNode, I18nLabel, Layout, TabNode, TabSetNode } from "flexlayout-react";
@@ -15,6 +14,7 @@ import type { FocusEvent, MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ContextMenu, useContextMenu } from "src/components/context-menu";
 import { AddMenu } from "src/components/workspace/add-menu";
+import { AddTabButton } from "src/components/workspace/add-tab-button";
 import { TabFrame } from "src/components/workspace/tab-frame";
 import { TabLabel } from "src/components/workspace/tab-label";
 import { useTabMenu } from "src/components/workspace/use-tab-menu";
@@ -22,7 +22,7 @@ import { usePlacesMenu } from "src/components/workspace/use-places-menu";
 import { useTitleOf } from "src/components/workspace/use-tab-title";
 import { useWorkspace, useWorkspaceState } from "src/context/workspace-context";
 import { sameContainer, SIDES } from "src/workspace/arrangement";
-import type { Container } from "src/workspace/arrangement";
+import type { Container, Side } from "src/workspace/arrangement";
 import { DockModel } from "src/workspace/dock-model";
 import { containerOfTabSet } from "src/workspace/docking-json";
 import { connectTouchDrag } from "src/workspace/touch-drag";
@@ -58,6 +58,10 @@ const THEME = [
     "[--flexlayout-color-popup-border:var(--color-zinc-300)] dark:[--flexlayout-color-popup-border:var(--color-zinc-700)]",
     "[--flexlayout-font-size:0.8125rem] [--flexlayout-font-family:var(--font-sans)]",
     "[--flexlayout-splitter-size:1px] [--flexlayout-splitter-active-size:9px]",
+    String.raw`[&_.flexlayout\_\_border\_inner\_tab\_container\_bottom]:static! [&_.flexlayout\_\_border\_inner\_tab\_container\_bottom]:shrink-0`,
+    String.raw`[&_:is(.flexlayout\_\_border\_inner\_left,.flexlayout\_\_border\_inner\_right)]:flex-col`,
+    String.raw`[&_:is(.flexlayout\_\_border\_inner\_left,.flexlayout\_\_border\_inner\_right)>.flexlayout\_\_tab\_toolbar\_sticky\_buttons\_container]:mt-(--tabs-length)`,
+    String.raw`[&_:is(.flexlayout\_\_border\_inner\_left,.flexlayout\_\_border\_inner\_right)>.flexlayout\_\_tab\_toolbar\_sticky\_buttons\_container]:pl-0!`,
     String.raw`[&_[role=tab]]:select-none [&_[role=tab]]:[-webkit-touch-callout:none]`,
     String.raw`[@media_not_((hover:hover)_and_(pointer:fine))]:[&_.flexlayout\_\_tab\_toolbar]:pr-4!`,
 ].join(" ");
@@ -98,6 +102,7 @@ export function WorkspaceDock() {
     const titleOf = useTitleOf();
     const [dock] = useState(() => new DockModel());
     const adding = useContextMenu<Container>();
+    const [full, setFull] = useState<Partial<Record<Side, boolean>>>({});
     const touching = useContextMenu<string>();
     const placing = useContextMenu<string>();
     const places = usePlacesMenu(placing.open?.item ?? null);
@@ -225,19 +230,19 @@ export function WorkspaceDock() {
                     if (container === null) return;
                     const selected = node.getSelectedNode()?.getId();
                     const { stickyButtons, buttons } = values;
-                    (node instanceof BorderNode ? buttons : stickyButtons).push(
-                        <button
+                    const side = "side" in container ? container.side : null;
+                    const apart = side !== null && full[side] === true;
+                    (apart ? buttons : stickyButtons).push(
+                        <AddTabButton
                             key={"add"}
-                            type={"button"}
-                            data-add={"side" in container ? container.side : container.group}
+                            container={container}
                             className={BUTTON}
-                            title={t("button.add-tab")}
-                            aria-label={t("button.add-tab")}
-                            aria-haspopup={"dialog"}
+                            apart={apart}
+                            onApart={(now) => {
+                                if (side !== null && now !== apart) setFull((sides) => ({ ...sides, [side]: now }));
+                            }}
                             onClick={(event) => adding.openAt(container, below(event))}
-                        >
-                            <PlusIcon className={ICON} />
-                        </button>,
+                        />,
                     );
                     if (selected === undefined) return;
                     const maximized = sameContainer(arrangement.maximized, container);
