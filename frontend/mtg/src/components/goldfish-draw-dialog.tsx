@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 /** The counts offered without typing */
-const PRESETS = [2, 3, 4, 5, 7];
+const PRESETS = [2, 3, 4, 5, 6, 7];
 
 /** What the count can be for: drawing that many, or looking at that many from the top */
 export type CountPurpose = "draw" | "look";
