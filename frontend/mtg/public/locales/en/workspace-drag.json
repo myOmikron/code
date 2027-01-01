@@ -37,6 +37,9 @@
         "put-into-collection": "Filed {{name}} in “{{place}}”",
         "put-into-deck": "Added {{copies}}× {{name}} to “{{place}}”",
         "tag-added": "Tagged {{name}} “{{tag}}”",
+        "tag-doubled": "{{name}} is now tagged “{{tag}}”, but “{{before}}” could not be taken off.",
+        "tag-replaced": "{{name}}: replaced the tag “{{before}}” with “{{tag}}”",
+        "tag-taken-off": "Took the tag “{{before}}” off {{name}}",
         "unknown-card-link": "Scryfall does not know that card.",
         "zone-refused": "{{name}} does not fit into this zone: {{zone}}"
     }

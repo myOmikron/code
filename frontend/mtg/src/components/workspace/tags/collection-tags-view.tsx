@@ -7,7 +7,8 @@ import { useCardTags } from "src/components/workspace/collection/use-card-tags";
 import type { ReadyCollection } from "src/components/workspace/collection/use-open-collection";
 import { TabLoading } from "src/components/workspace/tab-loading";
 import { TabUnreadable } from "src/components/workspace/tab-unreadable";
-import { TagFilterList } from "src/components/workspace/tags/tag-filter-list";
+import { CollectionTagCards } from "src/components/workspace/tags/collection-tag-cards";
+import { TagBoard } from "src/components/workspace/tags/tag-board";
 import { useTagEditing } from "src/components/workspace/tags/use-tag-editing";
 import { useCollectionTagFilter } from "src/components/workspace/tags/use-tag-filter";
 import { useTabShown } from "src/context/workspace-context";
@@ -53,16 +54,20 @@ export function CollectionTagsView({ open }: CollectionTagsViewProps) {
     if (known.data === undefined) return <TabLoading />;
     return (
         <>
-            <TagFilterList
+            <TagBoard
+                subject={open.ref}
                 groups={[{ tags }]}
                 counts={counts}
                 filtering={filtering}
-                placeOf={(tag) => ({ to: "tag", subject: open.ref, tag: tag.uuid, name: tag.name, writable: true })}
-            >
-                <Button outline onClick={() => setManaging(true)}>
-                    {t("button.manage-tags")}
-                </Button>
-            </TagFilterList>
+                writable={() => true}
+                editable={true}
+                cardsOf={(column) => <CollectionTagCards open={open} tags={tags} {...column} />}
+                manage={
+                    <Button outline onClick={() => setManaging(true)}>
+                        {t("button.manage-tags")}
+                    </Button>
+                }
+            />
             <DeckTagsDialog
                 open={managing}
                 tags={tags}

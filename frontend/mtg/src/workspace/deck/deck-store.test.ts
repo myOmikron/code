@@ -704,6 +704,70 @@ describe("tagging a card", () => {
     });
 });
 
+describe("replacing a tag", () => {
+    const tags = [
+        { uuid: "theirs", deck: null },
+        { uuid: "local", deck: "d1" },
+        { uuid: "other", deck: "d1" },
+    ] as unknown as Array<DeckTagResponse>;
+
+    /**
+     * Opens a deck with one card that has two tags
+     *
+     * @param role the reader's role
+     *
+     * @returns the deck
+     */
+    async function tagged(role: DeckRole = "Owner") {
+        const server = new Server(role, "modern");
+        server.tags = tags;
+        server.cards = [entry("Opt", { tags: ["theirs", "local"] })];
+        return { server, ...(await open(server)) };
+    }
+
+    it("shows at once and leaves the card's other tags", async () => {
+        const { server, edit, deck, saved } = await tagged();
+        const replaced = edit().replaceTag("entry-Opt", "local", "other");
+        expect(deck().cards[0]?.tags).toEqual(["theirs", "other"]);
+        expect(await replaced).toBe("replaced");
+        await saved();
+        expect(server.cards[0]?.tags).toEqual(["theirs", "other"]);
+    });
+
+    it("only takes the old tag off a card that has the new one already", async () => {
+        const { server, edit, saved } = await tagged();
+        expect(await edit().replaceTag("entry-Opt", "local", "theirs")).toBe("replaced");
+        await saved();
+        expect(server.cards[0]?.tags).toEqual(["theirs"]);
+    });
+
+    it("keeps the old tag when the new one is refused", async () => {
+        const { server, edit, deck, saved } = await tagged();
+        server.refuse = "tag";
+        expect(await edit().replaceTag("entry-Opt", "local", "other")).toBe("failed");
+        await saved();
+        expect(server.cards[0]?.tags).toEqual(["theirs", "local"]);
+        expect(deck().cards[0]?.tags).toEqual(["theirs", "local"]);
+    });
+
+    it("leaves both on the card when the old one cannot be taken off", async () => {
+        const { server, edit, deck, saved } = await tagged();
+        server.refuse = "untag";
+        expect(await edit().replaceTag("entry-Opt", "local", "other")).toBe("added");
+        await saved();
+        expect(server.cards[0]?.tags).toEqual(["theirs", "local", "other"]);
+        expect(deck().cards[0]?.tags).toEqual(["theirs", "local", "other"]);
+    });
+
+    it("lets an Editor neither take a Global tag off nor put one on this way", async () => {
+        const { server, edit, deck } = await tagged("Editor");
+        expect(await edit().replaceTag("entry-Opt", "theirs", "other")).toBe("failed");
+        expect(await edit().replaceTag("entry-Opt", "local", "theirs")).toBe("failed");
+        expect(server.calls.filter((call) => call !== "read")).toEqual([]);
+        expect(deck().cards[0]?.tags).toEqual(["theirs", "local"]);
+    });
+});
+
 describe("the Deck history", () => {
     it("undoes a change that was not written yet when the key was pressed", async () => {
         const server = new Server("Owner", "modern");

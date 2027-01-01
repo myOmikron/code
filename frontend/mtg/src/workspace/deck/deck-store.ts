@@ -38,6 +38,8 @@ import type { DeckSource, DeckWrites } from "src/workspace/deck/deck-source";
 import { deckKey, deckQueryKey, readDeckQueryKey } from "src/workspace/deck/deck-key";
 import { outdateCollections, outdateDeckLists, outdateTags } from "src/workspace/outdated";
 import type { SubjectRef } from "src/workspace/subjects";
+import { replaceTag } from "src/workspace/tag-replacement";
+import type { TagReplacement } from "src/workspace/tag-replacement";
 
 /** Looks printings up, where a rule needs the card's text */
 export type PrintingLookup = {
@@ -87,6 +89,8 @@ export type EditActions = {
     swap: (entry: string, coming: { printing: Printing; quantity: number; foil?: boolean }) => Promise<boolean>;
     /** Puts a tag on a card or takes it off; `false` as well for a tag the reader may not assign, see `tagWritable` */
     toggleTag: (entry: string, tag: string, on: boolean) => Promise<boolean>;
+    /** Puts a tag on a card in place of another one; `failed` as well where the reader may not assign both */
+    replaceTag: (entry: string, from: string, to: string) => Promise<TagReplacement>;
     /** Creates tags */
     createTags: (tags: Array<CreateDeckTagRequest>) => Promise<boolean>;
     /** Changes a tag */
@@ -243,6 +247,7 @@ export class DeckStore {
                         this.tagging(writes.assignTag(await this.filedAs(entry), tag, on), this.isCardWide(tag)),
                     "none",
                 ),
+            replaceTag: (entry, from, to) => this.replaceTag(entry, from, to),
             createTags: (tags) =>
                 this.enqueue(null, async (writes) => {
                     for (const tag of tags) await this.tagging(writes.createTag(tag), tag.global === true);
@@ -504,6 +509,33 @@ export class DeckStore {
         const { rights, tags } = this.state;
         const known = tags.find((one) => one.uuid === tag);
         return known === undefined || tagWritable(rights, known);
+    }
+
+    /**
+     * Puts a tag on a card in place of another one
+     *
+     * @param entry the Deck entry
+     * @param from the tag that goes
+     * @param to the tag that comes
+     *
+     * @returns what became of it
+     */
+    private async replaceTag(entry: string, from: string, to: string): Promise<TagReplacement> {
+        if (!this.mayAssign(from) || !this.mayAssign(to)) return "failed";
+        const added: Step = (content) => assignTag(content, this.real(entry), to, true);
+        let outcome: TagReplacement = "failed";
+        const written = await this.enqueue(
+            (content) => assignTag(added(content), this.real(entry), from, false),
+            async (writes) => {
+                const filed = await this.filedAs(entry);
+                const assign = (tag: string, on: boolean) =>
+                    this.tagging(writes.assignTag(filed, tag, on), this.isCardWide(tag));
+                outcome = await replaceTag(assign, from, to);
+                return outcome === "added" ? added : undefined;
+            },
+            "none",
+        );
+        return written ? outcome : "failed";
     }
 
     /**

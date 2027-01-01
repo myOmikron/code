@@ -510,6 +510,7 @@
         "tag-scope-deck": "Only on this deck",
         "tag-scope-global": "On every deck",
         "tag-share": "{{percent}}% of the deck",
+        "tag-without-cards": "No cards",
         "tags": "Tags",
         "total-cards": "Cards",
         "type-artifact": "Artifact",

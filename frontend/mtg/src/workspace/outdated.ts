@@ -3,7 +3,7 @@
  * read at once, everything else when it shows the next time.
  */
 
-import type { QueryClient } from "@tanstack/react-query";
+import type { Query, QueryClient } from "@tanstack/react-query";
 import { COLLECTIONS_KEY, COLLECTION_KEY, TAGS_KEY } from "src/workspace/collection/collection-key";
 import { DECK_KEY, readDeckQueryKey } from "src/workspace/deck/deck-key";
 import type { DeckPart } from "src/workspace/deck/deck-key";
@@ -64,13 +64,18 @@ export function outdateSourcing(client: QueryClient): Promise<void> {
  *
  * @param client keeps what was read
  * @param except the deck that reads itself again, see `deckKey`
+ * @param isCurrent what is known about a collection that shows the change already
  *
  * @returns resolves once what is on screen was read again
  */
-export async function outdateTags(client: QueryClient, except?: string): Promise<void> {
+export async function outdateTags(
+    client: QueryClient,
+    except?: string,
+    isCurrent: (query: Query) => boolean = () => false,
+): Promise<void> {
     await Promise.all([
         client.invalidateQueries({ queryKey: TAGS_KEY }),
-        client.invalidateQueries({ queryKey: COLLECTION_KEY }),
+        client.invalidateQueries({ queryKey: COLLECTION_KEY, predicate: (query) => !isCurrent(query) }),
         outdateDecks(client, ["content"], except),
     ]);
 }
