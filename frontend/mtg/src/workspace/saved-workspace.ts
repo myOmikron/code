@@ -86,7 +86,7 @@ export function storageKey(accountUuid: string, formFactor: FormFactor): string 
 }
 
 /**
- * The arrangement of a first start, and of "Reset layout": what lies right and at the bottom is about a
+ * The arrangement of a first start, and of "Reset all Tabs to default": what lies right and at the bottom is about a
  * deck or collection, so these edges are collapsed until there is one
  *
  * @param blocks the building blocks there are
