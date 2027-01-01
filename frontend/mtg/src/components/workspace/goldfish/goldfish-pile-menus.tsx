@@ -1,8 +1,10 @@
 import {
     ArrowsRightLeftIcon,
+    ArrowsUpDownIcon,
     DocumentPlusIcon,
     EyeIcon,
     FireIcon,
+    FunnelIcon,
     MagnifyingGlassIcon,
     QueueListIcon,
     RectangleStackIcon,
@@ -12,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { ContextMenu } from "src/components/context-menu";
 import type { MenuAt } from "src/components/context-menu";
 import { useGoldfishZoneLabel } from "src/components/goldfish-labels";
+import type { TopLook } from "src/utils/goldfish";
 
 /** The properties for {@link GoldfishLibraryMenu} */
 export type GoldfishLibraryMenuProps = {
@@ -25,8 +28,8 @@ export type GoldfishLibraryMenuProps = {
     onDrawMany: () => void;
     /** Shows the top card large */
     onPeek: () => void;
-    /** Asks how many top cards to look at */
-    onLook: () => void;
+    /** Asks how many top cards to look at, scry or surveil */
+    onLook: (reason: TopLook) => void;
     /** Puts the top card into the graveyard */
     onMill: () => void;
     /** Exiles the top card */
@@ -91,7 +94,23 @@ export function GoldfishLibraryMenu(props: GoldfishLibraryMenuProps) {
                             label: t("button.look-top"),
                             icon: <QueueListIcon />,
                             disabled: empty,
-                            onSelect: closing(props.onLook),
+                            onSelect: closing(() => props.onLook("look")),
+                        },
+                        {
+                            key: "scry",
+                            label: t("button.scry"),
+                            icon: <ArrowsUpDownIcon />,
+                            shortcut: "Y",
+                            disabled: empty,
+                            onSelect: closing(() => props.onLook("scry")),
+                        },
+                        {
+                            key: "surveil",
+                            label: t("button.surveil"),
+                            icon: <FunnelIcon />,
+                            shortcut: "⇧ Y",
+                            disabled: empty,
+                            onSelect: closing(() => props.onLook("surveil")),
                         },
                         {
                             key: "mill",

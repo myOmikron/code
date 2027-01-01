@@ -8,7 +8,7 @@ import { useGoldfishZoneLabel } from "src/components/goldfish-labels";
 import { GoldfishTopCards } from "src/components/goldfish-top-cards";
 import { GoldfishZoneGrid } from "src/components/goldfish-zone-grid";
 import { QuietButton } from "src/components/quiet-button";
-import type { GoldfishCard, GoldfishZone } from "src/utils/goldfish";
+import type { GoldfishCard, GoldfishZone, TopLook } from "src/utils/goldfish";
 
 /**
  * The properties for {@link GoldfishZoneOverlay}
@@ -37,6 +37,10 @@ export type GoldfishZoneOverlayProps = {
      * shows only the top cards of the library, to be dragged into order.
      */
     onReorder?: (ids: Array<string>) => void;
+    /** What the top cards lie face up for */
+    reason?: TopLook;
+    /** Puts a top card where scry or surveil puts what does not stay on top */
+    onPutAway?: (card: GoldfishCard) => void;
     /** Puts the table back */
     onClose: () => void;
     /** Whether the sheet covers the whole screen rather than the table */
@@ -64,6 +68,8 @@ export function GoldfishZoneOverlay({
     onHover,
     onShuffle,
     onReorder,
+    reason = "look",
+    onPutAway,
     onClose,
     fullscreen = false,
     columns,
@@ -85,7 +91,11 @@ export function GoldfishZoneOverlay({
         >
             <div className={"flex items-center gap-3 border-b border-white/10 px-4 py-2"}>
                 <span className={"text-[11px]/4 font-semibold tracking-[0.25em] text-white/70 uppercase"}>
-                    {onReorder === undefined ? zoneLabel(zone) : t("label.library-top")}
+                    {onReorder === undefined
+                        ? zoneLabel(zone)
+                        : reason === "look"
+                          ? t("label.library-top")
+                          : t(`heading.${reason}`)}
                 </span>
                 <span className={"text-xs text-white/50 tabular-nums"}>
                     {t("label.cards-count", { count: cards.length })}
@@ -131,6 +141,8 @@ export function GoldfishZoneOverlay({
                         menued={menued}
                         onZoom={onZoom}
                         onReorder={onReorder}
+                        reason={reason}
+                        onPutAway={onPutAway}
                         onOpenMenu={onOpenMenu}
                         onHover={onHover}
                     />

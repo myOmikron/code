@@ -4,6 +4,7 @@ import type { Printing } from "src/utils/scryfall";
 import {
     attachCard,
     attachmentsOf,
+    cardToSend,
     changeCounter,
     detachCard,
     copyCard,
@@ -23,6 +24,7 @@ import {
     shuffleLibrary,
     toggleTapped,
     zoneCounts,
+    faceUpAfterMove,
 } from "src/utils/goldfish";
 
 /**
@@ -326,6 +328,49 @@ describe("reorderLibraryTop", () => {
         const after = reorderLibraryTop(game, [library[1]!, inHand, "nowhere"]);
         expect(inZone(after, "library").map((card) => card.id)).toEqual([library[1], library[0], library[2]]);
         expect(after.cards.find((card) => card.id === inHand)!.zone).toBe("hand");
+    });
+});
+
+describe("faceUpAfterMove", () => {
+    const game = newGame(DECK, new Map(), 20);
+    const [first, , third] = inZone(game, "library").map((card) => card.id);
+
+    it("turns one card fewer up once a face-up card leaves the top", () => {
+        const scry = { count: 2, reason: "scry" } as const;
+        expect(faceUpAfterMove(game, scry, first!, "library", "bottom")).toEqual({ count: 1, reason: "scry" });
+        expect(faceUpAfterMove(game, scry, first!, "library", "top")).toEqual(scry);
+        expect(faceUpAfterMove(game, scry, third!, "graveyard")).toEqual(scry);
+        expect(faceUpAfterMove(game, null, first!, "graveyard")).toBeNull();
+    });
+
+    it("ends scry and surveil with their last card, but not a plain look", () => {
+        expect(faceUpAfterMove(game, { count: 1, reason: "scry" }, first!, "library", "bottom")).toBeNull();
+        expect(faceUpAfterMove(game, { count: 1, reason: "surveil" }, first!, "graveyard")).toBeNull();
+        expect(faceUpAfterMove(game, { count: 1, reason: "look" }, first!, "graveyard")).toEqual({
+            count: 0,
+            reason: "look",
+        });
+    });
+});
+
+describe("cardToSend", () => {
+    const game = newGame(DECK, new Map(), 20);
+    const [first, second] = inZone(game, "library");
+    const held = inZone(game, "hand")[0]!;
+
+    it("is the card under the pointer", () => {
+        expect(cardToSend(game, null, held, "graveyard")).toBe(held);
+        expect(cardToSend(game, null, null, "graveyard")).toBeNull();
+        expect(cardToSend(game, { count: 2, reason: "look" }, null, "graveyard")).toBeNull();
+        expect(cardToSend(game, { count: 2, reason: "scry" }, held, "graveyard")).toBe(held);
+    });
+
+    it("is a face-up card for the key scry and surveil put cards away with", () => {
+        const scry = { count: 2, reason: "scry" } as const;
+        expect(cardToSend(game, scry, null, "library", "bottom")).toBe(first);
+        expect(cardToSend(game, scry, held, "library", "bottom")).toBe(first);
+        expect(cardToSend(game, scry, second!, "library", "bottom")).toBe(second);
+        expect(cardToSend(game, { count: 1, reason: "surveil" }, null, "graveyard")).toBe(first);
     });
 });
 

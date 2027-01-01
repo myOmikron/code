@@ -6,7 +6,14 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { MenuAt } from "src/components/context-menu";
 import { GoldfishZoneCard } from "src/components/goldfish-zone-card";
-import type { GoldfishCard } from "src/utils/goldfish";
+import type { GoldfishCard, TopLook } from "src/utils/goldfish";
+
+/** What the sheet says and what its button does, per reason the cards lie face up */
+const TEXTS = {
+    look: { hint: "description.look-top", away: null },
+    scry: { hint: "description.scry", away: "button.to-library-bottom" },
+    surveil: { hint: "description.surveil", away: "button.to-graveyard" },
+} as const;
 
 /**
  * The properties for {@link GoldfishTopCards}
@@ -20,6 +27,10 @@ export type GoldfishTopCardsProps = {
     onZoom: (card: GoldfishCard) => void;
     /** Puts the cards on top of the library in a new order, top first */
     onReorder: (ids: Array<string>) => void;
+    /** What the cards lie face up for */
+    reason: TopLook;
+    /** Puts a card where scry or surveil puts what does not stay on top */
+    onPutAway?: (card: GoldfishCard) => void;
     /** Opens a card's menu at a point */
     onOpenMenu: (card: GoldfishCard, at: MenuAt) => void;
     /** Told when the pointer comes to rest on a card, and when it leaves */
@@ -46,8 +57,18 @@ function sameOrder(first: Array<string>, second: Array<string>): boolean {
  *
  * @returns the row
  */
-export function GoldfishTopCards({ cards, menued, onZoom, onReorder, onOpenMenu, onHover }: GoldfishTopCardsProps) {
+export function GoldfishTopCards({
+    cards,
+    menued,
+    onZoom,
+    onReorder,
+    reason,
+    onPutAway,
+    onOpenMenu,
+    onHover,
+}: GoldfishTopCardsProps) {
     const [t] = useTranslation("goldfish");
+    const { hint, away } = TEXTS[reason];
     const ids = cards.map((card) => card.id);
     const [order, setOrder] = useState(ids);
     const [shown, setShown] = useState(ids);
@@ -114,7 +135,7 @@ export function GoldfishTopCards({ cards, menued, onZoom, onReorder, onOpenMenu,
 
     return (
         <div className={"flex flex-col gap-3 p-3"}>
-            <Text className={"text-xs text-white/60"}>{t("description.look-top")}</Text>
+            <Text className={"text-xs text-white/60"}>{t(hint)}</Text>
             {cards.length === 0 ? (
                 <div className={"py-6 text-center text-sm text-white/50"}>{t("description.empty-zone")}</div>
             ) : (
@@ -165,6 +186,17 @@ export function GoldfishTopCards({ cards, menued, onZoom, onReorder, onOpenMenu,
                                         () => shift(id, 1),
                                     )}
                                 </div>
+                                {away !== null && onPutAway !== undefined && (
+                                    <button
+                                        type={"button"}
+                                        onClick={() => onPutAway(card)}
+                                        className={
+                                            "mt-2 w-full rounded-lg px-1 py-1.5 text-xs text-white/80 ring-1 ring-white/15 transition hover:bg-lime-400/15 hover:text-lime-300"
+                                        }
+                                    >
+                                        {t(away)}
+                                    </button>
+                                )}
                             </Reorder.Item>
                         );
                     })}
