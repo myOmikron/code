@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Input, Skeleton } from "components";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { CreateDeckButton } from "src/components/workspace/deck/create-deck-button";
 import { DeckTreeFolder } from "src/components/workspace/deck-tree-folder";
 import { DeckTreeRow } from "src/components/workspace/deck-tree-row";
 import { TabScroll } from "src/components/workspace/tab-scroll";
@@ -85,7 +86,7 @@ export function DeckTreeTab() {
 
     return (
         <div className={"flex h-full flex-col"}>
-            <div className={"p-2"}>
+            <div className={"flex items-center gap-2 p-2"}>
                 <Input
                     type={"search"}
                     value={query}
@@ -93,6 +94,7 @@ export function DeckTreeTab() {
                     aria-label={t("label.search-decks")}
                     placeholder={t("label.search-decks")}
                 />
+                <CreateDeckButton folders={folders} />
             </div>
             <TabScroll className={"flex-1"}>
                 <ul className={"flex flex-col px-1 pb-4"}>
