@@ -184,11 +184,11 @@ settings:
 catalogs:
   dependencies:
     '@fontsource/michroma':
-      specifier: ^5.3.0
-      version: 5.3.1
+      specifier: ^6.0.0
+      version: 6.0.0
     '@fontsource/share-tech-mono':
-      specifier: ^5.3.0
-      version: 5.3.1
+      specifier: ^6.0.0
+      version: 6.0.0
     '@headlessui/react':
       specifier: ^2.2.10
       version: 2.2.10
@@ -526,10 +526,10 @@ importers:
         version: 10.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@11.0.0))
       '@fontsource/michroma':
         specifier: catalog:dependencies
-        version: 5.3.1
+        version: 6.0.0
       '@fontsource/share-tech-mono':
         specifier: catalog:dependencies
-        version: 5.3.1
+        version: 6.0.0
       '@headlessui/react':
         specifier: catalog:dependencies
         version: 2.2.10(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -801,10 +801,10 @@ importers:
     dependencies:
       '@fontsource/michroma':
         specifier: catalog:dependencies
-        version: 5.3.1
+        version: 6.0.0
       '@fontsource/share-tech-mono':
         specifier: catalog:dependencies
-        version: 5.3.1
+        version: 6.0.0
       '@headlessui/react':
         specifier: catalog:dependencies
         version: 2.2.10(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1981,11 +1981,11 @@ packages:
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
 
-  '@fontsource/michroma@5.3.1':
-    resolution: {integrity: sha512-02TsooD/EBlsHUoYR2XUrr3oyAivHKzzOtf9oF1p6qAtjY6PbwlMzNZ1FysB6GO8Ze7DKu7UK4zrm+DUuLt3KQ==}
+  '@fontsource/michroma@6.0.0':
+    resolution: {integrity: sha512-ySdtfgVozoUYtfaoZjgPwjsgw3m/q5JegFOuUhFeSyuhmXOZiwleN661CjV1G6QJNnhT82OvI/fFAqM6NUL7/w==}
 
-  '@fontsource/share-tech-mono@5.3.1':
-    resolution: {integrity: sha512-QmsitwQJrPROoa7K+31Fik5fCMSI8guDcOQ10UBUIP/Eh9c7C4byol/182c9UvVCKDmIQ/uoTGHJE5TzHa82kQ==}
+  '@fontsource/share-tech-mono@6.0.0':
+    resolution: {integrity: sha512-CCthASJn85NjQuRboTyDwtv6k8b4Ls6IvhVQuCGMAXJ6xJKC6yB8PUlJ63DoOScmkJa/cMoUZsNUGpyX7mHJJg==}
 
   '@headlessui/react@2.2.10':
     resolution: {integrity: sha512-5pVLNK9wlpxTUTy9GpgbX/SdcRh+HBnPktjM2wbiLTH4p+2EPHBO1aoSryUCuKUIItdDWO9ITlhUL8UnUN/oIA==}
@@ -7192,9 +7192,9 @@ snapshots:
 
   '@floating-ui/utils@0.2.13': {}
 
-  '@fontsource/michroma@5.3.1': {}
+  '@fontsource/michroma@6.0.0': {}
 
-  '@fontsource/share-tech-mono@5.3.1': {}
+  '@fontsource/share-tech-mono@6.0.0': {}
 
   '@headlessui/react@2.2.10(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
