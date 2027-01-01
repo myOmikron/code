@@ -288,7 +288,10 @@ pub struct DeckTagModel {
     pub uuid: Uuid,
 
     /// The account whose tag this is
-    #[rorm(on_update = "Cascade", on_delete = "Cascade")]
+    ///
+    /// Indexed: every deck and the collection look their tags up by it, and
+    /// Postgres does not index a foreign key on its own.
+    #[rorm(index, on_update = "Cascade", on_delete = "Cascade")]
     pub owner: ForeignModel<AccountModel>,
 
     /// The deck the tag is local to, `None` for card-wide use on every deck
