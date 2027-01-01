@@ -21,6 +21,7 @@ export type DeckTagStripProps = {
  */
 export function DeckTagStrip({ tags, onManage }: DeckTagStripProps) {
     const [t] = useTranslation("deck");
+    const [tg] = useTranslation();
     if (tags.length === 0) return null;
     const key = "font-sans text-xs font-normal text-zinc-400 dark:text-zinc-500";
     return (
@@ -33,8 +34,8 @@ export function DeckTagStrip({ tags, onManage }: DeckTagStripProps) {
             <button
                 type={"button"}
                 onClick={onManage}
-                aria-label={t("button.manage-tags")}
-                title={t("button.manage-tags")}
+                aria-label={tg("button.manage-tags")}
+                title={tg("button.manage-tags")}
                 className={
                     "flex shrink-0 items-center gap-1.5 rounded-(--radius-control) p-1.5 text-zinc-500 transition hover:bg-lime-400/15 hover:text-lime-700 dark:text-zinc-400 dark:hover:text-lime-300"
                 }

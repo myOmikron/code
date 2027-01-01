@@ -21,6 +21,8 @@ export type DeckHandCompositionProps = {
     tags: Array<DeckTagResponse>;
     /** The deck namespace's translate function */
     t: Translate;
+    /** The language the numbers are written in, left out in the Classic layout */
+    language?: string;
 };
 
 /**
@@ -34,7 +36,7 @@ export type DeckHandCompositionProps = {
  *
  * @returns the rows
  */
-export function DeckHandComposition({ groups, split, tags, t }: DeckHandCompositionProps) {
+export function DeckHandComposition({ groups, split, tags, t, language }: DeckHandCompositionProps) {
     const most = Math.max(...groups.map((group) => group.expected), 0);
 
     return (
@@ -54,6 +56,7 @@ export function DeckHandComposition({ groups, split, tags, t }: DeckHandComposit
                         label={split === "mana" ? manaLabel(t, group.key) : tagLabel(group.key, tags, t)}
                         color={split === "mana" ? seriesColor(0) : tagBarColor(group.key, tags, index)}
                         marker={split === "mana" ? undefined : <TagMarker uuid={group.key} tags={tags} />}
+                        language={language}
                     />
                 ))}
             </ul>
@@ -75,6 +78,8 @@ type RowProps = {
     color: string;
     /** A symbol in front of the name */
     marker?: ReactNode;
+    /** The language the numbers are written in */
+    language: string | undefined;
 };
 
 /**
@@ -82,7 +87,7 @@ type RowProps = {
  *
  * @returns the row
  */
-function Row({ group, share, label, color, marker }: RowProps) {
+function Row({ group, share, label, color, marker, language }: RowProps) {
     return (
         <li className={"flex items-center gap-3"}>
             <span className={"flex w-28 shrink-0 items-center gap-1.5"}>
@@ -95,9 +100,11 @@ function Row({ group, share, label, color, marker }: RowProps) {
                 <div className={"h-full rounded-full"} style={{ width: `${share * 100}%`, backgroundColor: color }} />
             </div>
             <Strong className={"w-10 shrink-0 text-right text-xs tabular-nums"}>
-                {formatExpected(group.expected)}
+                {formatExpected(group.expected, language)}
             </Strong>
-            <Text className={"w-12 shrink-0 text-right text-xs tabular-nums"}>{formatChance(group.atLeastOne)}</Text>
+            <Text className={"w-12 shrink-0 text-right text-xs tabular-nums"}>
+                {formatChance(group.atLeastOne, language)}
+            </Text>
         </li>
     );
 }

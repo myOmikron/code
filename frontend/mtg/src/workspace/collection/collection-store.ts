@@ -66,6 +66,9 @@ type Departure = "gone" | "held" | "unknown";
 /** What the listing says about a card */
 type ListedCard = ListedEntryResponse["card"];
 
+/** Which Global tags a write puts on cards or takes off: `none`, exactly these, or `any` where that is not known */
+type Retagging = "none" | "any" | Array<string>;
+
 /** An edit that waits for the next one to the same stack */
 type Waiting = {
     /** The change it shows as */
@@ -186,17 +189,18 @@ export class CollectionStore {
     }
 
     /**
-     * Finds a stack on the pages that were read
+     * Finds a stack on the pages that were read, also where only a change that is on its way put it there
      *
      * @param entry the stack
      *
-     * @returns the stack as it shows, `null` where no page has it
+     * @returns the stack as it shows, `null` where no page shows it
      */
     find(entry: string): ListedEntryResponse | null {
         const cards = collectionKey(this.options.uuid, "cards");
         for (const [key, page] of this.options.client.getQueriesData<ListCardsResponse | null>({ queryKey: cards })) {
-            if (page?.entries.some((one) => one.uuid === entry) !== true) continue;
-            return this.shown(page, cardsQueryOf(key)!).entries.find((one) => one.uuid === entry) ?? null;
+            if (page == null) continue;
+            const found = this.shown(page, cardsQueryOf(key)!).entries.find((one) => one.uuid === entry);
+            if (found !== undefined) return found;
         }
         return null;
     }
@@ -376,7 +380,7 @@ export class CollectionStore {
     }
 
     /**
-     * Puts a card-wide tag on a stack's card or takes it off, which shows on every stack of the card
+     * Puts a Global tag on a stack's card or takes it off, which shows on every stack of the card
      *
      * @param entry the stack
      * @param tag the tag
@@ -389,7 +393,7 @@ export class CollectionStore {
     }
 
     /**
-     * Puts a card-wide tag on a stack's card in place of another one, which shows on every stack of
+     * Puts a Global tag on a stack's card in place of another one, which shows on every stack of
      * the card
      *
      * @param entry the stack
@@ -420,7 +424,7 @@ export class CollectionStore {
         const card = this.find(entry);
         const tags = [change.on, change.off].filter((tag) => tag !== undefined);
         const step: Step = (page, query) => (card === null ? page : tagCard(page, card, change, query));
-        return this.enqueue(step, null, send, card === null ? null : tags);
+        return this.enqueue(step, null, send, card === null ? "any" : tags);
     }
 
     /**
@@ -549,7 +553,7 @@ export class CollectionStore {
      * @param step the change as it shows, `null` where only the server knows
      * @param touches the printings whose stacks it changes, `null` for any
      * @param send writes it
-     * @param tags the tags that are all it changes, `null` for any, left out where it changes none
+     * @param tags the tags it changes
      *
      * @returns whether it was written
      */
@@ -557,7 +561,7 @@ export class CollectionStore {
         step: Step | null,
         touches: Array<string> | null,
         send: () => Promise<unknown>,
-        tags?: Array<string> | null,
+        tags: Retagging = "none",
     ): Promise<boolean> {
         this.sendWaiting();
         if (step === null) return this.send(null, touches, send, tags);
@@ -574,7 +578,7 @@ export class CollectionStore {
      * @param change what already shows of it, `null` for nothing
      * @param touches the printings whose stacks it changes, `null` for any
      * @param send writes it
-     * @param tags the tags that are all it changes, `null` for any, left out where it changes none
+     * @param tags the tags it changes
      *
      * @returns whether it was written
      */
@@ -582,14 +586,15 @@ export class CollectionStore {
         change: Change | null,
         touches: Array<string> | null,
         send: () => Promise<unknown>,
-        tags?: Array<string> | null,
+        tags: Retagging = "none",
     ): Promise<boolean> {
         this.pending += 1;
         const run = this.queue.then(async () => {
             let written = true;
             this.touched = touches === null || this.touched === null ? null : new Set([...this.touched, ...touches]);
-            this.tagged ||= tags !== undefined;
-            this.retagged = tags == null || this.retagged === null ? null : new Set([...this.retagged, ...tags]);
+            this.tagged ||= tags !== "none";
+            this.retagged =
+                typeof tags === "string" || this.retagged === null ? null : new Set([...this.retagged, ...tags]);
             try {
                 await send();
                 this.changes = this.changes.map((one) => (one === change ? { ...one, written: true } : one));

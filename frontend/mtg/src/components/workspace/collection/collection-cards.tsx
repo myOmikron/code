@@ -73,6 +73,7 @@ export type CollectionCardsProps = {
 export function CollectionCards({ open }: CollectionCardsProps) {
     const { store, ref, collection } = open;
     const [t] = useTranslation("collection");
+    const [tg] = useTranslation();
     const labels = useCardLabels();
     const actions = useCollectionActions(open);
     const { tags, ...tagActions } = useCardTags();
@@ -142,10 +143,14 @@ export function CollectionCards({ open }: CollectionCardsProps) {
     };
     const inspected = view.card === undefined ? null : store.find(view.card);
 
-    const inspect = (entry: ListedEntryResponse) => {
+    const pick = (entry: ListedEntryResponse) =>
         pickCard({ printing: entry.printing, name: entry.card?.name ?? null, entry: entry.uuid });
+    const inspect = (entry: ListedEntryResponse) => {
+        pick(entry);
         if (!workspace.showsPick(id, "card-details")) go({ card: entry.uuid }, true);
     };
+    const clickCard = (entry: ListedEntryResponse) =>
+        workspace.pickWaitsBehind(id, "card-details", "tags") ? pick(entry) : inspect(entry);
     const changeQuantity = (entry: ListedEntryResponse, quantity: number) => {
         if (quantity < 1) setDeleting(entry);
         else actions.edit(entry, { quantity });
@@ -210,7 +215,7 @@ export function CollectionCards({ open }: CollectionCardsProps) {
         { keys: "A", description: t("button.add-cards") },
         { keys: "Ctrl/⌘ F", description: t("label.filter-cards") },
         { keys: "P", description: t("button.change-printing") },
-        { keys: "T", description: t("button.manage-tags") },
+        { keys: "T", description: tg("button.manage-tags") },
         { keys: "V", description: t("label.view") },
         { keys: "G", description: t("label.grouping") },
         { keys: "O", description: t("accessibility.sort-descending") },
@@ -276,7 +281,7 @@ export function CollectionCards({ open }: CollectionCardsProps) {
                             }
                             description={
                                 chosen.length > 0
-                                    ? t("description.no-cards-tagged")
+                                    ? tg("description.no-cards-tagged")
                                     : view.q !== undefined
                                       ? t("description.no-hits")
                                       : t("description.no-entries")
@@ -296,7 +301,7 @@ export function CollectionCards({ open }: CollectionCardsProps) {
                             onSort={(sort, descending) => arrange({ sort, descending })}
                             selected={pointer.shown}
                             onActivate={(entry) => pointer.point(entry.uuid)}
-                            onInspect={inspect}
+                            onInspect={clickCard}
                             onChangeQuantity={changeQuantity}
                             onDelete={setDeleting}
                             onMenu={menu.openAt}

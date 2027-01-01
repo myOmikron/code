@@ -434,6 +434,22 @@ describe("replacing a tag in a collection", () => {
         await vi.waitFor(() => expect(names(draw)).toEqual(["Brainstorm", "Opt", "Ponder"]));
         expect(names(cheap)).toEqual(["Opt"]);
     });
+
+    it("moves it on at once while the last move is still on its way", async () => {
+        const server = new Server([stack("Opt", { tags: ["cheap"] }), stack("Ponder", { tags: ["draw"] })]);
+        const { store, tab, saved } = open(server);
+        const [cheap, draw, blue] = await Promise.all(
+            ["cheap", "draw", "blue"].map((tag) => tab({ sort: "name", tags: [tag] })),
+        );
+        const release = server.hold();
+        void store.replaceTag("entry-Opt", "cheap", "draw");
+        expect(names(draw!)).toEqual(["Opt", "Ponder"]);
+        void store.replaceTag("entry-Opt", "draw", "blue");
+        expect([cheap, draw, blue].map((column) => names(column!))).toEqual([[], ["Ponder"], ["Opt"]]);
+        release();
+        await saved();
+        expect(server.stacks[0].tags).toEqual(["blue"]);
+    });
 });
 
 describe("what is read again after a tag was changed", () => {
@@ -512,6 +528,24 @@ describe("a card that gets a tag", () => {
         expect(names(found)).not.toContain("Opt");
         release();
         await saved();
+    });
+
+    it("leaves a page alone on which it belonged before", async () => {
+        const first = stack("Forest", { uuid: "f1", tags: ["cheap", "land"] });
+        const second = stack("Forest", { uuid: "f2", tags: ["cheap", "land"] });
+        const others = [stack("Opt", { tags: ["land"] }), stack("Elf", { tags: ["land"] })];
+        const server = new Server([others[1]!, first, second, others[0]!]);
+        const { store, tab, saved } = open(server);
+        await tab({ sort: "name", tags: ["cheap"] });
+        const last = await tab({ sort: "name", tags: ["land"], limit: 2, offset: 2 });
+        const shown = () => [last.page().listed, ...last.page().entries.map((one) => one.uuid)];
+        expect(shown()).toEqual([4, "f2", "entry-Opt"]);
+
+        void store.replaceTag("f1", "cheap", "draw");
+        expect(shown()).toEqual([4, "f2", "entry-Opt"]);
+        expect(last.page().entries[0]?.tags).toEqual(["land", "draw"]);
+        await saved();
+        expect(shown()).toEqual([4, "f2", "entry-Opt"]);
     });
 });
 

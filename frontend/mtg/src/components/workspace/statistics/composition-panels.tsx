@@ -10,7 +10,8 @@ import { StatPanel } from "src/components/workspace/statistics/stat-panel";
 import { ValuableCards } from "src/components/workspace/statistics/valuable-cards";
 import type { DeckStats } from "src/utils/deck-stats";
 import { TAG_COLOR_FALLBACK, TAG_ICON_FALLBACK, tagColor } from "src/utils/deck-tags";
-import { formatCurrency } from "src/utils/format";
+import { formatCurrency, formatDecimal } from "src/utils/format";
+import { useAppLanguage } from "src/utils/use-app-language";
 
 /** The properties for the panels about what a deck is made of */
 export type CompositionPanelProps = {
@@ -46,12 +47,13 @@ function Track({ share, color }: TrackProps) {
  */
 export function KeyFigures({ stats }: CompositionPanelProps) {
     const [t] = useTranslation("deck");
+    const language = useAppLanguage();
     return (
         <StatFigures
             figures={[
                 { label: t("label.total-cards"), value: stats.totalCards },
                 { label: t("label.lands"), value: stats.lands },
-                { label: t("label.average-mana-value"), value: stats.averageManaValue.toFixed(2) },
+                { label: t("label.average-mana-value"), value: formatDecimal(stats.averageManaValue, 2, language) },
                 { label: t("label.deck-value"), value: formatCurrency(stats.marketValue) },
             ]}
             note={
@@ -128,6 +130,7 @@ export type TagsPanelProps = CompositionPanelProps & {
  */
 export function TagsPanel({ stats, tags }: TagsPanelProps) {
     const [t] = useTranslation("deck");
+    const language = useAppLanguage();
     const rows = stats.tagStats.filter((row) => row.cards > 0);
     const most = Math.max(1, ...rows.map((row) => row.cards));
 
@@ -163,7 +166,11 @@ export function TagsPanel({ stats, tags }: TagsPanelProps) {
                                         percent: Math.round((row.cards / Math.max(1, stats.totalCards)) * 100),
                                     })}
                                 </span>
-                                <span>{t("label.tag-average-mana", { value: row.averageManaValue.toFixed(2) })}</span>
+                                <span>
+                                    {t("label.tag-average-mana", {
+                                        value: formatDecimal(row.averageManaValue, 2, language),
+                                    })}
+                                </span>
                                 {row.lands > 0 && <span>{t("label.tag-lands", { count: row.lands })}</span>}
                             </div>
                         </li>

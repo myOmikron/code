@@ -18,6 +18,7 @@ import {
     openEdge,
     restoreInto,
     sameContainer,
+    selectedIn,
     settleFocus,
     shiftTab,
     toggleEdge,
@@ -1210,13 +1211,46 @@ export class WorkspaceStore {
      * @returns whether one of its Tabs is on show and shows the picks of this Tab
      */
     showsPick(id: string, block: string): boolean {
+        return this.pickTabs(id, block).some((tab) => isShown(this.state.arrangement, tab));
+    }
+
+    /**
+     * Whether a pick in a Tab goes to a building block that lies behind another one in the same open
+     * edge, where it shows as soon as the user turns to it
+     *
+     * @param id the Tab the card is picked in
+     * @param block the building block that shows picked cards
+     * @param front the building block in front of it
+     *
+     * @returns whether one of its Tabs lies there and shows the picks of this Tab
+     */
+    pickWaitsBehind(id: string, block: string, front: string): boolean {
         const { arrangement } = this.state;
-        const subject = this.subjectOf(id);
-        return Object.values(arrangement.tabs).some((tab) => {
-            if (tab.block !== block || !isShown(arrangement, tab.id)) return false;
-            const own = this.subjectOf(tab.id);
-            return own === null || sameSubject(subject, own) || (subject === null && this.follows(tab.id));
+        return this.pickTabs(id, block).some((tab) => {
+            const lies = containerOf(arrangement, tab);
+            if (lies === null || !("side" in lies)) return false;
+            const selected = selectedIn(arrangement, lies);
+            return selected !== null && arrangement.tabs[selected].block === front && isShown(arrangement, selected);
         });
+    }
+
+    /**
+     * The Tabs of a building block that show what is picked in a Tab, whether or not they are on show
+     *
+     * @param id the Tab the card is picked in
+     * @param block the building block that shows picked cards
+     *
+     * @returns their ids
+     */
+    private pickTabs(id: string, block: string): Array<string> {
+        const subject = this.subjectOf(id);
+        return Object.values(this.state.arrangement.tabs)
+            .filter((tab) => {
+                if (tab.block !== block) return false;
+                const own = this.subjectOf(tab.id);
+                return own === null || sameSubject(subject, own) || (subject === null && this.follows(tab.id));
+            })
+            .map((tab) => tab.id);
     }
 
     /**

@@ -1,7 +1,4 @@
 {
-    "button": {
-        "manage-tags": "Tags verwalten"
-    },
     "description": {
         "no-active-collection": "Öffne eine Sammlung, dann zeigt dieser Tab, was dazu gehört."
     },

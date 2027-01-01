@@ -46,6 +46,8 @@ export type ListedGroup = {
 export type TagLayoutProps = {
     /** The tags, apart by what they have in common, none of them empty */
     groups: Array<ListedGroup>;
+    /** Whether any of the groups has a heading, which the others then leave room for */
+    headed: boolean;
     /** The cards without a tag */
     untagged: ListedTag;
     /** Whether the cards Tabs are narrowed to a tag */
@@ -93,7 +95,7 @@ export type TagBoardProps = {
  * @returns the tags
  */
 export function TagBoard({ subject, groups, counts, filtering, writable, editable, cardsOf, manage }: TagBoardProps) {
-    const [t] = useTranslation("deck");
+    const [tg] = useTranslation();
     const shape = useTabShape();
     const { chosen, toggle, clear } = filtering;
     const listed = (key: string, tag?: DeckTagResponse): ListedTag => ({
@@ -106,14 +108,14 @@ export function TagBoard({ subject, groups, counts, filtering, writable, editabl
             to: "tag",
             subject,
             tag: key,
-            name: tag?.name ?? t("label.untagged"),
+            name: tag?.name ?? tg("label.untagged"),
             writable: tag === undefined ? editable : writable(tag),
         },
     });
+    const filled = groups.filter(({ tags }) => tags.length > 0);
     const layout: TagLayoutProps = {
-        groups: groups
-            .filter(({ tags }) => tags.length > 0)
-            .map(({ heading, tags }) => ({ heading, tags: tags.map((tag) => listed(tag.uuid, tag)) })),
+        groups: filled.map(({ heading, tags }) => ({ heading, tags: tags.map((tag) => listed(tag.uuid, tag)) })),
+        headed: filled.some(({ heading }) => heading !== undefined),
         untagged: listed(UNTAGGED),
         filtered: chosen.length > 0,
         onClear: clear,

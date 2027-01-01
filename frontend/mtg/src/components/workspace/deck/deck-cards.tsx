@@ -182,10 +182,14 @@ export function DeckCards({ open }: DeckCardsProps) {
         physical.setOn?.(true);
         openBlock("deck-physical");
     };
-    const inspect = (card: DeckCardResponse) => {
+    const pick = (card: DeckCardResponse) =>
         pickCard({ printing: card.printing, name: card.card?.name ?? null, entry: card.uuid });
+    const inspect = (card: DeckCardResponse) => {
+        pick(card);
         if (!store.showsPick(id, "card-details")) go({ card: card.uuid });
     };
+    const clickCard = (card: DeckCardResponse) =>
+        store.pickWaitsBehind(id, "card-details", "tags") ? pick(card) : inspect(card);
     const manageTags = () => setOverlay("tags");
     const addCards = () => {
         const adding = openAddCards();
@@ -248,7 +252,7 @@ export function DeckCards({ open }: DeckCardsProps) {
         ...(actions === null
             ? []
             : [
-                  { keys: "T", description: t("button.manage-tags") },
+                  { keys: "T", description: tg("button.manage-tags") },
                   { keys: "1-9", description: t("description.quick-tag") },
                   { keys: "P", description: t("button.change-printing") },
                   { keys: "F", description: t("button.use-foil") },
@@ -292,7 +296,7 @@ export function DeckCards({ open }: DeckCardsProps) {
     const context: CardContext = {
         violations: legality.slots,
         tags,
-        onInspect: inspect,
+        onInspect: clickCard,
         onChangeQuantity: actions?.setQuantity,
         onDelete: actions?.remove,
         onToggleTag: actions?.toggleTag,
@@ -396,7 +400,7 @@ export function DeckCards({ open }: DeckCardsProps) {
                                         title={t("heading.no-cards-found")}
                                         description={
                                             filtering.chosen.length > 0
-                                                ? t("description.no-cards-tagged")
+                                                ? tg("description.no-cards-tagged")
                                                 : t("description.no-cards-found")
                                         }
                                     />

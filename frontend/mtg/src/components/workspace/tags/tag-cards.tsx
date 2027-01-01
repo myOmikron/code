@@ -5,9 +5,9 @@ import { useTranslation } from "react-i18next";
 import type { CardFinish, DeckTagResponse } from "src/api/generated";
 import { FoilMark } from "src/components/card-attribute-badge";
 import { CardThumbnail } from "src/components/card-thumbnail";
-import { DeckTagMarker } from "src/components/deck-tag-marker";
 import { cardDragSource } from "src/components/workspace/card-drag-source";
 import { TabScroll } from "src/components/workspace/tab-scroll";
+import { TagMarkers } from "src/components/workspace/tags/tag-markers";
 import { usePickCard, usePickedCard } from "src/context/workspace-context";
 import { artworkOf } from "src/utils/card-artwork";
 import type { ScannedCard } from "src/utils/card-artwork";
@@ -55,14 +55,14 @@ export type TagCardsProps = {
  * @returns the cards, which fill the column and scroll by themselves
  */
 export function TagCards({ name, cards, tags, tag, heldOf, foot }: TagCardsProps) {
-    const [t] = useTranslation("deck");
+    const [tg] = useTranslation();
     const pick = usePickCard();
     const picked = usePickedCard()?.entry;
     return (
         <>
             <TabScroll name={`column:${name}`} className={"flex-1"}>
                 {cards.length === 0 ? (
-                    <Text className={"px-2 py-3 text-xs/5!"}>{t("label.tag-without-cards")}</Text>
+                    <Text className={"px-2 py-3 text-xs/5!"}>{tg("label.tag-without-cards")}</Text>
                 ) : (
                     <ul {...cardDragSource(heldOf)} className={"flex flex-col gap-0.5 py-1"}>
                         {cards.map((card) => (
@@ -102,8 +102,8 @@ type TagCardProps = {
  * @returns the list item
  */
 function TagCard({ card: { uuid, card, quantity, finish, note }, others, picked, onPick }: TagCardProps) {
-    const [t] = useTranslation("deck");
-    const name = card?.name ?? t("label.unknown-printing");
+    const [tg] = useTranslation();
+    const name = card?.name ?? tg("label.unknown-printing");
     const artwork = artworkOf(card, "front");
     return (
         <li
@@ -133,17 +133,11 @@ function TagCard({ card: { uuid, card, quantity, finish, note }, others, picked,
                     <FoilMark finish={finish} className={"size-3!"} />
                 </span>
             </div>
-            {others.length > 0 && (
-                <span className={"flex shrink-0 -space-x-1"} title={others.map((tag) => tag.name).join(", ")}>
-                    {others.map((tag) => (
-                        <DeckTagMarker key={tag.uuid} color={tag.color} icon={tag.icon} size={"sm"} />
-                    ))}
-                </span>
-            )}
+            <TagMarkers tags={others} title={others.map((tag) => tag.name).join(", ")} />
             {quantity > 1 && <Badge color={"zinc"}>{`×${quantity}`}</Badge>}
             <button
                 type={"button"}
-                aria-label={t("accessibility.inspect-card", { name })}
+                aria-label={tg("accessibility.inspect-card", { name })}
                 aria-pressed={picked}
                 onClick={onPick}
                 className={"absolute inset-0 cursor-grab focus:outline-none"}

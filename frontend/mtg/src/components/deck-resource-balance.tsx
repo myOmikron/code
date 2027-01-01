@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { DeckCardResponse, DeckResponse } from "src/api/generated";
 import { advisorDeck, bracketSpeed } from "src/utils/deck-advisor";
 import { deckRuleZero } from "src/utils/deck-rules";
+import { formatDecimal } from "src/utils/format";
 import { resourceLabel } from "src/utils/graph-vocabulary";
 import { useAdvisorSettings } from "src/utils/use-advisor-settings";
 import { useDeckAnalysis } from "src/utils/use-deck-analysis";
@@ -37,11 +38,13 @@ export type DeckResourceBalanceProps = {
  * Formats a weighted count without a pointless `.0`
  *
  * @param value the count, possibly fractional
+ * @param language the language whose signs it is written with, left out in the Classic layout
  *
  * @returns the count with at most one decimal
  */
-export function balanceCount(value: number): string {
-    return Number.isInteger(value) ? String(value) : value.toFixed(1);
+export function balanceCount(value: number, language?: string): string {
+    if (Number.isInteger(value)) return String(value);
+    return language === undefined ? value.toFixed(1) : formatDecimal(value, 1, language);
 }
 
 /**

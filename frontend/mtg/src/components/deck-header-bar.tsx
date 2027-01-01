@@ -364,8 +364,8 @@ export function DeckHeaderBar({
                         <button
                             type={"button"}
                             onClick={onManageTags}
-                            aria-label={t("button.manage-tags")}
-                            title={t("button.manage-tags")}
+                            aria-label={tg("button.manage-tags")}
+                            title={tg("button.manage-tags")}
                             className={
                                 "shrink-0 rounded-(--radius-control) p-1.5 text-zinc-500 transition hover:bg-lime-400/15 hover:text-lime-700 dark:text-zinc-400 dark:hover:bg-lime-400/15 dark:hover:text-lime-300"
                             }

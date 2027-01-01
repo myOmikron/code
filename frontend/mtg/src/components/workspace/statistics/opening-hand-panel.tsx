@@ -16,6 +16,7 @@ import { useDeckFreeMulligan } from "src/utils/deck-mulligan-settings";
 import { HAND_SPLITS, verdictFor } from "src/utils/deck-odds";
 import type { DeckOdds, HandVerdict } from "src/utils/deck-odds";
 import { formatChance } from "src/utils/format";
+import { useAppLanguage } from "src/utils/use-app-language";
 
 /** The colour of each verdict */
 const VERDICT_COLORS: Record<HandVerdict, string> = {
@@ -42,6 +43,7 @@ export type OpeningHandPanelProps = {
  */
 export function OpeningHandPanel({ mulliganKey, odds, tags }: OpeningHandPanelProps) {
     const [t] = useTranslation("deck");
+    const language = useAppLanguage();
     const [freeMulligan, setFreeMulligan] = useDeckFreeMulligan(mulliganKey);
     const [view, setView] = useTabView<HandView>("split:hand", "lands");
     const flat = useStatPlace().shape === "flat";
@@ -87,15 +89,21 @@ export function OpeningHandPanel({ mulliganKey, odds, tags }: OpeningHandPanelPr
                         bars={hand.distribution.map(({ lands, chance }) => ({
                             key: String(lands),
                             label: lands,
-                            description: `${t("label.lands")}: ${lands}, ${formatChance(chance)}`,
+                            description: `${t("label.lands")}: ${lands}, ${formatChance(chance, language)}`,
                             value: chance,
-                            text: formatChance(chance),
+                            text: formatChance(chance, language),
                             color: VERDICT_COLORS[verdictFor(lands)],
                         }))}
                     />
                 ) : (
                     <div className={clsx("flex flex-col gap-1.5", flat && "w-80 shrink-0 overflow-y-auto pr-3")}>
-                        <DeckHandComposition groups={composition[chosen]} split={chosen} tags={tags} t={t} />
+                        <DeckHandComposition
+                            groups={composition[chosen]}
+                            split={chosen}
+                            tags={tags}
+                            t={t}
+                            language={language}
+                        />
                     </div>
                 )}
                 <div className={clsx("flex flex-col gap-2", flat && "w-44 shrink-0")}>
@@ -116,7 +124,7 @@ export function OpeningHandPanel({ mulliganKey, odds, tags }: OpeningHandPanelPr
                                         {verdicts[verdict]}
                                     </dt>
                                     <dd className={"font-medium text-zinc-950 tabular-nums dark:text-white"}>
-                                        {formatChance(chance)}
+                                        {formatChance(chance, language)}
                                     </dd>
                                 </div>
                             ))}
@@ -131,7 +139,9 @@ export function OpeningHandPanel({ mulliganKey, odds, tags }: OpeningHandPanelPr
                             {opening.colors.map((color) => (
                                 <span key={color.key} className={"flex items-center gap-1"}>
                                     <ManaCost value={`{${color.key}}`} />
-                                    <Strong className={"text-xs tabular-nums"}>{formatChance(color.chance)}</Strong>
+                                    <Strong className={"text-xs tabular-nums"}>
+                                        {formatChance(color.chance, language)}
+                                    </Strong>
                                 </span>
                             ))}
                         </div>
@@ -164,6 +174,7 @@ export type ThinSupportPanelProps = {
  */
 export function ThinSupportPanel({ odds }: ThinSupportPanelProps) {
     const [t] = useTranslation("deck");
+    const language = useAppLanguage();
     return (
         <StatPanel title={t("heading.thin-support")} hint={t("description.thin-support")}>
             {odds.thin.length === 0 ? (
@@ -182,7 +193,7 @@ export function ThinSupportPanel({ odds }: ThinSupportPanelProps) {
                                 </span>
                             </span>
                             <Strong className={"shrink-0 text-xs text-amber-700 tabular-nums dark:text-amber-300"}>
-                                {formatChance(card.chance)}
+                                {formatChance(card.chance, language)}
                             </Strong>
                         </li>
                     ))}

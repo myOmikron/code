@@ -30,6 +30,7 @@ export type DeckTagDockProps = {
  */
 export function DeckTagDock({ tags, onManage }: DeckTagDockProps) {
     const [t] = useTranslation("deck");
+    const [tg] = useTranslation();
     const lift = useFooterDodge();
 
     if (tags.length === 0) return null;
@@ -50,13 +51,13 @@ export function DeckTagDock({ tags, onManage }: DeckTagDockProps) {
                 <button
                     type={"button"}
                     onClick={onManage}
-                    title={t("button.manage-tags")}
+                    title={tg("button.manage-tags")}
                     className={
                         "flex shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-lime-400/25 hover:text-lime-700 dark:text-zinc-300 dark:hover:bg-lime-400/25 dark:hover:text-lime-300"
                     }
                 >
                     <Cog6ToothIcon className={"size-4"} />
-                    <span className={"max-sm:sr-only"}>{t("button.manage-tags")}</span>
+                    <span className={"max-sm:sr-only"}>{tg("button.manage-tags")}</span>
                     <ShortcutKey value={"T"} />
                 </button>
 

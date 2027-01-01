@@ -603,7 +603,7 @@ function RouteComponent() {
                     })),
                     {
                         key: "manage-tags",
-                        label: t("button.manage-tags"),
+                        label: tg("button.manage-tags"),
                         icon: <TagIcon />,
                         onSelect: () => setManagingTags(true),
                     },

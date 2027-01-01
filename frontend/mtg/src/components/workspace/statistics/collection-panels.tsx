@@ -12,6 +12,7 @@ import { ValuableCards } from "src/components/workspace/statistics/valuable-card
 import { MANA_CURVE_CAP } from "src/utils/collection-stats";
 import type { Bucket, CollectionStats } from "src/utils/collection-stats";
 import { formatChance, formatChange, formatCount, formatCurrency } from "src/utils/format";
+import { useAppLanguage } from "src/utils/use-app-language";
 
 /** The properties for the panels about what a collection is made of */
 export type CollectionPanelProps = {
@@ -26,13 +27,14 @@ export type CollectionPanelProps = {
  */
 export function CollectionFigures({ stats }: CollectionPanelProps) {
     const [t] = useTranslation("collection");
+    const language = useAppLanguage();
     const purchases = stats.purchasedCards > 0;
     const change = stats.marketOfPurchased - stats.purchaseTotal;
     const bought: Array<StatFigure> = [
         {
             label: t("label.against-purchase"),
             value: `${change > 0 ? "+" : ""}${formatCurrency(change)}`,
-            aside: stats.purchaseTotal > 0 ? formatChange(change / stats.purchaseTotal) : undefined,
+            aside: stats.purchaseTotal > 0 ? formatChange(change / stats.purchaseTotal, language) : undefined,
             trend: change >= 0 ? "up" : "down",
         },
         { label: t("label.purchase-value"), value: formatCurrency(stats.purchaseTotal) },
@@ -127,9 +129,10 @@ function BucketPanel({
     parts = false,
 }: BucketPanelProps) {
     const [tg] = useTranslation();
+    const language = useAppLanguage();
     const total = buckets.reduce((sum, bucket) => sum + bucket.cards, 0);
     const bars = buckets.map(({ key, cards }) => {
-        const share = parts && total > 0 ? formatChance(cards / total) : undefined;
+        const share = parts && total > 0 ? formatChance(cards / total, language) : undefined;
         const count = countLabel?.(cards) ?? tg("label.cards", { count: cards, amount: formatCount(cards) });
         return {
             key,

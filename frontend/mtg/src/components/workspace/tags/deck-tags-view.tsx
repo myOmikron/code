@@ -26,6 +26,7 @@ export type DeckTagsViewProps = {
 export function DeckTagsView({ open }: DeckTagsViewProps) {
     const { cards, ref, rights, tags } = open;
     const [t] = useTranslation("deck");
+    const [tg] = useTranslation();
     const actions = useDeckActions(open);
     const filtering = useTagFilter(ref, tags);
     const onEditing = useTagEditing();
@@ -47,7 +48,7 @@ export function DeckTagsView({ open }: DeckTagsViewProps) {
                 manage={
                     actions !== null && (
                         <Button outline onClick={() => setManaging(true)}>
-                            {t("button.manage-tags")}
+                            {tg("button.manage-tags")}
                         </Button>
                     )
                 }

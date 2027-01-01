@@ -18,8 +18,7 @@ const COLUMN = 224;
  * @returns the tags, which scroll sideways, beside what can be done with them
  */
 export function TagStrip(layout: TagLayoutProps) {
-    const { groups, untagged } = layout;
-    const headed = groups.some(({ heading }) => heading !== undefined);
+    const { groups, untagged, headed } = layout;
     return (
         <div className={"flex h-full"}>
             <div className={"w-48 shrink-0 overflow-y-auto border-r border-zinc-950/5 p-3 dark:border-white/10"}>
