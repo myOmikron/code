@@ -8,7 +8,7 @@ import type { DeckTagsManagerProps } from "src/components/deck-tags-manager";
  */
 export type DeckTagsDialogProps = Pick<
     DeckTagsManagerProps,
-    "tags" | "onCreate" | "onUpdate" | "onDelete" | "scope" | "onEditing"
+    "tags" | "onCreate" | "onUpdate" | "onDelete" | "scope"
 > & {
     /** Whether the dialog is on screen */
     open: boolean;

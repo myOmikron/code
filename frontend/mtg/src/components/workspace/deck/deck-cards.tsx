@@ -27,7 +27,7 @@ import { useDeckReading } from "src/components/workspace/deck/use-deck-reading";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { useDeckSendMenu } from "src/components/workspace/deck/use-deck-send-menu";
 import { usePhysicalDeck } from "src/components/workspace/deck/use-physical-deck";
-import { DeckTagManager } from "src/components/workspace/tags/deck-tag-manager";
+import { useManageTags } from "src/components/workspace/tags/use-manage-tags";
 import { useTagFilter } from "src/components/workspace/tags/use-tag-filter";
 import { useOpenAddCards } from "src/components/workspace/use-open-add-cards";
 import { useOpenBlockFor } from "src/components/workspace/use-open-block-for";
@@ -36,15 +36,14 @@ import { useCardTarget } from "src/components/workspace/use-card-drop";
 import { useEntryTouch } from "src/components/workspace/use-entry-touch";
 import { usePointedCard } from "src/components/workspace/use-pointed-card";
 import { usePrinting } from "src/components/workspace/use-printing";
+import { useShowCard } from "src/components/workspace/use-show-card";
 import { useAccount } from "src/context/account";
 import { DeckDeviationProvider } from "src/context/deck-deviation-context";
 import { DeckTagWritableContext } from "src/context/deck-tag-writable-context";
 import { usePageShortcuts, useShortcutHelpOpen } from "src/context/shortcut-help-context";
 import {
     useKeepTab,
-    usePickCard,
     useTabActive,
-    useTabId,
     useTabShortcuts,
     useTabTail,
     useTabView,
@@ -66,7 +65,7 @@ import type { DeckTabView } from "src/workspace/deck/deck-tab-view";
 import { entryZones } from "src/workspace/deck/entry-zones";
 
 /** What lies over the cards besides the dialogs the URL names */
-type Overlay = "rule-zero" | "tags" | "view" | "group";
+type Overlay = "rule-zero" | "view" | "group";
 
 /** The search within the deck, as the Tab keeps it */
 type Finding = {
@@ -109,10 +108,10 @@ export function DeckCards({ open }: DeckCardsProps) {
     const sourcingSection = useDeckSourcingMenu(sourcing);
     const flipped = useFlippedCards();
     const collapsed = useCollapsedGroups(ref.id);
-    const pickCard = usePickCard();
+    const showCard = useShowCard();
+    const manageTags = useManageTags();
     const tabActive = useTabActive();
     const { store } = useWorkspace();
-    const id = useTabId();
     const keep = useKeepTab();
     const openBlock = useOpenBlockFor(ref);
     const openAddCards = useOpenAddCards(ref);
@@ -160,7 +159,8 @@ export function DeckCards({ open }: DeckCardsProps) {
         if (card !== null) act(card);
     };
     const menued = entryOf(menu?.card);
-    const inspected = entryOf(view.card);
+    const linked = entryOf(view.card);
+    const inspected = store.phone ? linked : null;
     const menuPrinting = usePrinting(menued?.printing ?? null, menued?.card) ?? null;
     const menuZones = entryZones(zones, menued?.zone, menuPrinting);
     const send = useDeckSendMenu(open, menuZones);
@@ -178,10 +178,9 @@ export function DeckCards({ open }: DeckCardsProps) {
         openBlock("deck-physical");
     };
     const inspect = (card: DeckCardResponse) => {
-        pickCard({ printing: card.printing, name: card.card?.name ?? null, entry: card.uuid });
-        if (!store.showsPick(id, "card-details")) go({ card: card.uuid });
+        const shows = showCard({ printing: card.printing, name: card.card?.name ?? null, entry: card.uuid });
+        if (!shows) go({ card: card.uuid });
     };
-    const manageTags = () => setOverlay("tags");
     const addCards = () => {
         const adding = openAddCards();
         if (view.zone !== undefined || view.zones?.length === 1) store.setView(adding, addZoneKey(ref.id), zone);
@@ -297,6 +296,13 @@ export function DeckCards({ open }: DeckCardsProps) {
     useEffect(() => {
         if (menu !== null && menued === null) setMenu(null);
     }, [menu, menued]);
+
+    const leadsToCard = !store.phone && linked !== null;
+    useEffect(() => {
+        if (!leadsToCard || !tabActive) return;
+        go({ card: undefined });
+        inspect(linked);
+    }, [leadsToCard, tabActive]);
 
     const leadsToPhysical = view.physical === true;
     useEffect(() => {
@@ -442,12 +448,6 @@ export function DeckCards({ open }: DeckCardsProps) {
                             extra={sourcingSection}
                             onDelete={actions.remove}
                             onClose={() => setMenu(null)}
-                        />
-                        <DeckTagManager
-                            deck={open}
-                            actions={actions}
-                            open={overlay === "tags"}
-                            onClose={() => setOverlay(null)}
                         />
                         <DeckPrinting
                             deckUuid={ref.id}

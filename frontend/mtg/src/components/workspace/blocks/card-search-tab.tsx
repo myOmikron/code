@@ -14,7 +14,6 @@ import { copiesOf } from "src/utils/deck-entry";
 import { preferOf } from "src/utils/default-printing";
 import type { Printing } from "src/utils/scryfall";
 import { useDefaultPrintingOrder } from "src/utils/use-default-printing-order";
-import { isShown } from "src/workspace/arrangement";
 
 /**
  * Searches all cards. With a deck active the search keeps to what the deck may play, which each of
@@ -63,19 +62,17 @@ function DeckCardSearch({ open }: DeckCardSearchProps) {
  */
 function CardSearch(held: Pick<CardSearchPanelProps, "constraints" | "countOf">) {
     const [t] = useTranslation("workspace-cards");
-    const { store } = useWorkspace();
-    const id = useTabId();
     const { order } = useDefaultPrintingOrder();
     const [query, setQuery] = useTabView("query", "");
     const [asked] = useTabView("asked", 0);
     const [off, setOff] = useTabView<Array<string>>("off", []);
     const autoFocus = useTabAutoFocus();
 
+    const { store } = useWorkspace();
+    const id = useTabId();
     const show = (printing: Printing) => {
         store.pick(id, { printing: printing.id, name: printing.name, entry: null });
-        if (store.showsPick(id, "card-details")) return;
-        store.openBlock("card-details");
-        if (isShown(store.getState().arrangement, id)) store.focus(id);
+        store.revealPick(id, "card-details");
     };
 
     return (

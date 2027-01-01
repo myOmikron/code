@@ -6,7 +6,6 @@ import type { ListedEntryResponse } from "src/api/generated";
 import { useCardLabels } from "src/components/card-labels";
 import { CollectionCardGroups } from "src/components/collection-card-groups";
 import { ContextMenu, useContextMenu } from "src/components/context-menu";
-import { DeckTagsDialog } from "src/components/deck-tags-dialog";
 import { DeckViewDialog } from "src/components/deck-view-dialog";
 import { ImportCollectionDialog } from "src/components/import-collection-dialog";
 import { PrintingDialog } from "src/components/printing-dialog";
@@ -26,6 +25,7 @@ import { useCollectionPage } from "src/components/workspace/collection/use-open-
 import type { ReadyCollection } from "src/components/workspace/collection/use-open-collection";
 import { useStackMenu } from "src/components/workspace/collection/use-stack-menu";
 import { TabLoading } from "src/components/workspace/tab-loading";
+import { useManageTags } from "src/components/workspace/tags/use-manage-tags";
 import { useCollectionTagFilter } from "src/components/workspace/tags/use-tag-filter";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { useCardTarget } from "src/components/workspace/use-card-drop";
@@ -33,10 +33,11 @@ import { useOpenAddCards } from "src/components/workspace/use-open-add-cards";
 import { useEntryTouch } from "src/components/workspace/use-entry-touch";
 import { usePointedCard } from "src/components/workspace/use-pointed-card";
 import { useSendMenu } from "src/components/workspace/use-send-menu";
+import { useShowCard } from "src/components/workspace/use-show-card";
 import { usePageShortcuts, useShortcutHelpOpen } from "src/context/shortcut-help-context";
 import {
     useKeepTab,
-    usePickCard,
+    useTabActive,
     useTabId,
     useTabShortcuts,
     useTabTail,
@@ -58,7 +59,7 @@ const PAGE_SIZE = 60;
 const SEARCH_PAUSE = 300;
 
 /** What lies over the cards besides the stack the URL names */
-type Overlay = "import" | "tags" | "view" | "group" | CollectionDialogKind;
+type Overlay = "import" | "view" | "group" | CollectionDialogKind;
 
 /** The properties for {@link CollectionCards} */
 export type CollectionCardsProps = {
@@ -78,11 +79,13 @@ export function CollectionCards({ open }: CollectionCardsProps) {
     const [tg] = useTranslation();
     const labels = useCardLabels();
     const actions = useCollectionActions(open);
-    const { tags, ...tagActions } = useCardTags();
+    const { tags } = useCardTags();
     const { store: workspace } = useWorkspace();
     const id = useTabId();
     const keep = useKeepTab();
-    const pickCard = usePickCard();
+    const tabActive = useTabActive();
+    const showCard = useShowCard();
+    const manageTags = useManageTags();
     const helpOpen = useShortcutHelpOpen();
     const menu = useContextMenu<ListedEntryResponse>();
 
@@ -143,14 +146,21 @@ export function CollectionCards({ open }: CollectionCardsProps) {
         const entry = rowOf(pointer.read());
         if (entry !== null) act(entry);
     };
-    const inspected = view.card === undefined ? null : store.find(view.card);
+    const linked = view.card === undefined ? null : store.find(view.card);
+    const inspected = workspace.phone ? linked : null;
 
     const flipped = useFlippedCards();
     const touch = useEntryTouch(ref, rowOf, flipped.isFlipped);
     const inspect = (entry: ListedEntryResponse) => {
-        pickCard({ printing: entry.printing, name: entry.card?.name ?? null, entry: entry.uuid });
-        if (!workspace.showsPick(id, "card-details")) go({ card: entry.uuid }, true);
+        const shows = showCard({ printing: entry.printing, name: entry.card?.name ?? null, entry: entry.uuid });
+        if (!shows) go({ card: entry.uuid }, true);
     };
+    const leadsToCard = !workspace.phone && linked !== null;
+    useEffect(() => {
+        if (!leadsToCard || !tabActive) return;
+        go({ card: undefined });
+        inspect(linked);
+    }, [leadsToCard, tabActive]);
     const changeQuantity = (entry: ListedEntryResponse, quantity: number) => {
         if (quantity < 1) setDeleting(entry);
         else actions.edit(entry, { quantity });
@@ -160,7 +170,7 @@ export function CollectionCards({ open }: CollectionCardsProps) {
         onPrinting: setPrintingOf,
         onChangeQuantity: changeQuantity,
         onToggleTag: actions.toggleTag,
-        onManageTags: () => setOverlay("tags"),
+        onManageTags: manageTags,
         onDelete: setDeleting,
     });
 
@@ -191,7 +201,7 @@ export function CollectionCards({ open }: CollectionCardsProps) {
     useTabShortcuts(
         {
             a: addCards,
-            t: () => setOverlay("tags"),
+            t: manageTags,
             p: atPointer(setPrintingOf),
             "mod+f": () => {
                 field.current?.focus();
@@ -364,13 +374,6 @@ export function CollectionCards({ open }: CollectionCardsProps) {
                         setPrintingOf(null);
                     }}
                     onClose={() => setPrintingOf(null)}
-                />
-                <DeckTagsDialog
-                    open={overlay === "tags"}
-                    tags={tags}
-                    scope={"global"}
-                    {...tagActions}
-                    onClose={() => setOverlay(null)}
                 />
                 <CollectionDialogs
                     collection={collection}

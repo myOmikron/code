@@ -1222,6 +1222,19 @@ export class WorkspaceStore {
     }
 
     /**
+     * Brings a Tab that shows what is picked in a Tab into view, opening one where there is none. The
+     * Tab the card is picked in stays the active one, unless the other one lies over it.
+     *
+     * @param id the Tab the card is picked in
+     * @param block the building block that shows picked cards
+     */
+    revealPick(id: string, block: string) {
+        if (this.showsPick(id, block)) return;
+        this.openBlock(block, { about: this.subjectOf(id) });
+        if (isShown(this.state.arrangement, id)) this.focus(id);
+    }
+
+    /**
      * The Tabs of a building block that show what is picked in a Tab, whether or not they are on show
      *
      * @param id the Tab the card is picked in

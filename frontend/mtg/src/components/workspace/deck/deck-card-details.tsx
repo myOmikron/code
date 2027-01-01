@@ -1,5 +1,5 @@
 import { Strong } from "components";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { DeckCardResponse, DeckTagResponse } from "src/api/generated";
 import type { CardDetailProps } from "src/components/card-detail";
@@ -16,7 +16,7 @@ import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { usePhysicalDeck } from "src/components/workspace/deck/use-physical-deck";
 import { ownedPrintings, usePrintingSwitch } from "src/components/workspace/deck/use-printing-switch";
 import { PrintingDetails } from "src/components/workspace/printing-details";
-import { DeckTagManager } from "src/components/workspace/tags/deck-tag-manager";
+import { useManageTags } from "src/components/workspace/tags/use-manage-tags";
 import { usePrinting } from "src/components/workspace/use-printing";
 import { DeckTagWritableContext } from "src/context/deck-tag-writable-context";
 import { finishOf } from "src/utils/deck-foil";
@@ -110,7 +110,7 @@ type CardTagsProps = DeckCardDetailsProps & {
 function CardTags({ open, card, actions }: CardTagsProps) {
     const [t] = useTranslation("deck");
     const { tags, rights } = open;
-    const [managing, setManaging] = useState(false);
+    const manageTags = useManageTags();
     const writable = useCallback((tag: DeckTagResponse) => tagWritable(rights, tag), [rights]);
     const assigned = tags.filter((tag) => card.tags.includes(tag.uuid));
     if (assigned.length === 0 && actions === undefined) return null;
@@ -127,14 +127,11 @@ function CardTags({ open, card, actions }: CardTagsProps) {
                             tags={tags}
                             assigned={card.tags}
                             onToggle={(tag, on) => actions.toggleTag(card, tag, on)}
-                            onManage={() => setManaging(true)}
+                            onManage={manageTags}
                         />
                     </DeckTagWritableContext>
                 )}
             </div>
-            {actions !== undefined && (
-                <DeckTagManager deck={open} actions={actions} open={managing} onClose={() => setManaging(false)} />
-            )}
         </div>
     );
 }
