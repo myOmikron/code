@@ -5,7 +5,7 @@ import { useKnownDecks } from "src/components/workspace/use-known-decks";
 import { useOpenPlace, useWorkspace, useWorkspaceState } from "src/context/workspace-context";
 import { blockGroups } from "src/workspace/block-groups";
 import type { BlockGroup } from "src/workspace/block-groups";
-import { BLOCKS } from "src/workspace/blocks";
+import { BLOCKS, pointerlessBlocks } from "src/workspace/blocks";
 import { collectionPlace } from "src/workspace/collection/collection-place";
 import { collectionsQuery } from "src/workspace/collection/collection-queries";
 import type { Command } from "src/workspace/commands";
@@ -55,14 +55,15 @@ export function useOpenCommands(options: OpenOptions, atFirst: number): OpenComm
     }
 
     return {
-        blocks: blockGroups(BLOCKS, { account, actives, subjects: known }).flatMap((group) =>
-            group.blocks.map((block) => ({
-                id: `block:${block.id}:${group.subject === null ? "" : subjectKey(group.subject)}`,
-                group: headingOf(group),
-                label: block.title(tg),
-                icon: block.icon,
-                run: () => void store.openBlock(block.id, { ...options, about: group.subject }),
-            })),
+        blocks: blockGroups(store.phone ? pointerlessBlocks() : BLOCKS, { account, actives, subjects: known }).flatMap(
+            (group) =>
+                group.blocks.map((block) => ({
+                    id: `block:${block.id}:${group.subject === null ? "" : subjectKey(group.subject)}`,
+                    group: headingOf(group),
+                    label: block.title(tg),
+                    icon: block.icon,
+                    run: () => void store.openBlock(block.id, { ...options, about: group.subject }),
+                })),
         ),
         subjects: [
             ...decks.map(({ uuid, name, role, owner }) => ({

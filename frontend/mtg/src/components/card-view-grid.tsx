@@ -2,6 +2,7 @@ import clsx from "clsx";
 import type { CSSProperties } from "react";
 import { Badge, Strong, Text } from "components";
 import { useTranslation } from "react-i18next";
+import type { ListedEntryResponse } from "src/api/generated";
 import { CardFlipButton } from "src/components/card-flip-button";
 import { CardmarketLink } from "src/components/cardmarket-link";
 import { CardTagMarkers } from "src/components/card-tag-markers";
@@ -35,6 +36,8 @@ export function CardViewGrid({
     tags,
     selected,
     onActivate,
+    isFlipped,
+    onFlip,
     size = "m",
     columns,
 }: CardViewProps & {
@@ -42,7 +45,9 @@ export function CardViewGrid({
     size?: DeckTileSize;
 }) {
     const [t] = useTranslation("collection");
-    const { isFlipped, toggle } = useFlippedCards();
+    const own = useFlippedCards();
+    const flippedOf = isFlipped ?? ((entry: ListedEntryResponse) => own.isFlipped(entry.uuid));
+    const flip = onFlip ?? ((entry: ListedEntryResponse) => own.toggle(entry.uuid));
     // Every second side at once: the flip is a tap away on any of these
     // rows, and a hook cannot be called from inside the loop below.
     usePreloadImages(entries.map((entry) => artworkOf(entry.card, "back").image));
@@ -60,7 +65,7 @@ export function CardViewGrid({
                 const card = entry.card;
                 const price = unitPrice(entry);
                 const back = artworkOf(card, "back");
-                const showBack = back.image !== null && isFlipped(entry.uuid);
+                const showBack = back.image !== null && flippedOf(entry);
                 const artwork = showBack ? back : artworkOf(card, "front");
 
                 return (
@@ -137,9 +142,7 @@ export function CardViewGrid({
                             }
                         >
                             <CardmarketLink card={card} finish={entry.finish} variant={"overlay"} />
-                            {back.image !== null && (
-                                <CardFlipButton flipped={showBack} onFlip={() => toggle(entry.uuid)} />
-                            )}
+                            {back.image !== null && <CardFlipButton flipped={showBack} onFlip={() => flip(entry)} />}
                         </span>
                     </li>
                 );

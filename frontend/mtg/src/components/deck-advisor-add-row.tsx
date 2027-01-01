@@ -6,6 +6,7 @@ import { CardFinish } from "src/api/generated";
 import { CardThumbnail } from "src/components/card-thumbnail";
 import { formatCurrency } from "src/utils/format";
 import { roleLabel } from "src/utils/graph-vocabulary";
+import { useCardTouch } from "src/context/card-touch-context";
 import { Printing } from "src/utils/scryfall";
 
 /**
@@ -66,8 +67,9 @@ export function DeckAdvisorAddRow({
     mark,
 }: DeckAdvisorAddRowProps) {
     const [t] = useTranslation("advisor");
+    const { touching } = useCardTouch();
     return (
-        <div className={"flex items-center gap-2.5 py-2"}>
+        <div {...touching(printing)} className={"flex items-center gap-2.5 py-2"}>
             <button
                 type={"button"}
                 disabled={printing === undefined}

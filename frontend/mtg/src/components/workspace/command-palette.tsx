@@ -6,6 +6,7 @@ import { useFrameActions } from "src/components/workspace/use-frame-actions";
 import type { FrameAction, FrameDialogs } from "src/components/workspace/use-frame-actions";
 import { useOpenCommands } from "src/components/workspace/use-open-commands";
 import { useWorkspace, useWorkspaceState } from "src/context/workspace-context";
+import { blockById } from "src/workspace/blocks";
 import type { Command } from "src/workspace/commands";
 
 /** How many decks, collections, actions and pages are shown before anything is typed */
@@ -45,18 +46,24 @@ function useCommands(dialogs: FrameDialogs): Array<Command> {
     const { areas, undo, reset, classic, help, report, logout, profile, legal } = useFrameActions(dialogs);
     const { blocks, subjects } = useOpenCommands({}, SHOWN_AT_FIRST);
     const active = useWorkspaceState((state) => state.arrangement.focused);
+    const block = active === null ? undefined : store.getState().arrangement.tabs[active]?.block;
+    const single = block !== undefined && blockById(block)?.single === true;
 
     const inTab: Array<Command> =
         active === null
             ? []
             : [
-                  {
-                      id: "duplicate",
-                      group: t("heading.actions"),
-                      label: t("button.duplicate-tab"),
-                      icon: DocumentDuplicateIcon,
-                      run: () => void store.duplicate(active),
-                  },
+                  ...(single
+                      ? []
+                      : [
+                            {
+                                id: "duplicate",
+                                group: t("heading.actions"),
+                                label: t("button.duplicate-tab"),
+                                icon: DocumentDuplicateIcon,
+                                run: () => void store.duplicate(active),
+                            },
+                        ]),
                   {
                       id: "close",
                       group: t("heading.actions"),

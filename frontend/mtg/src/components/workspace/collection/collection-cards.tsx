@@ -30,6 +30,7 @@ import { useCollectionTagFilter } from "src/components/workspace/tags/use-tag-fi
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { useCardTarget } from "src/components/workspace/use-card-drop";
 import { useOpenAddCards } from "src/components/workspace/use-open-add-cards";
+import { useEntryTouch } from "src/components/workspace/use-entry-touch";
 import { usePointedCard } from "src/components/workspace/use-pointed-card";
 import { useSendMenu } from "src/components/workspace/use-send-menu";
 import { usePageShortcuts, useShortcutHelpOpen } from "src/context/shortcut-help-context";
@@ -41,6 +42,7 @@ import {
     useTabTail,
     useWorkspace,
 } from "src/context/workspace-context";
+import { useFlippedCards } from "src/utils/use-flipped-cards";
 import type { HeldCard } from "src/workspace/card-drop";
 import { COLLECTION_GROUPINGS, OWNER_COLLECTION_OFFER } from "src/utils/collection-view-settings";
 import { DECK_VIEWS } from "src/utils/deck-view-settings";
@@ -143,14 +145,12 @@ export function CollectionCards({ open }: CollectionCardsProps) {
     };
     const inspected = view.card === undefined ? null : store.find(view.card);
 
-    const pick = (entry: ListedEntryResponse) =>
-        pickCard({ printing: entry.printing, name: entry.card?.name ?? null, entry: entry.uuid });
+    const flipped = useFlippedCards();
+    const touch = useEntryTouch(ref, rowOf, flipped.isFlipped);
     const inspect = (entry: ListedEntryResponse) => {
-        pick(entry);
+        pickCard({ printing: entry.printing, name: entry.card?.name ?? null, entry: entry.uuid });
         if (!workspace.showsPick(id, "card-details")) go({ card: entry.uuid }, true);
     };
-    const clickCard = (entry: ListedEntryResponse) =>
-        workspace.pickWaitsBehind(id, "card-details", "tags") ? pick(entry) : inspect(entry);
     const changeQuantity = (entry: ListedEntryResponse, quantity: number) => {
         if (quantity < 1) setDeleting(entry);
         else actions.edit(entry, { quantity });
@@ -259,6 +259,7 @@ export function CollectionCards({ open }: CollectionCardsProps) {
                 <div
                     aria-busy={outdated}
                     {...source}
+                    {...touch.handlers}
                     className={clsx(
                         "m-3 min-h-40 rounded-lg transition-opacity @xl:m-4",
                         outdated && "opacity-60",
@@ -301,10 +302,15 @@ export function CollectionCards({ open }: CollectionCardsProps) {
                             onSort={(sort, descending) => arrange({ sort, descending })}
                             selected={pointer.shown}
                             onActivate={(entry) => pointer.point(entry.uuid)}
-                            onInspect={clickCard}
+                            onInspect={inspect}
                             onChangeQuantity={changeQuantity}
                             onDelete={setDeleting}
                             onMenu={menu.openAt}
+                            isFlipped={(entry) => flipped.isFlipped(entry.uuid)}
+                            onFlip={(entry) => {
+                                flipped.toggle(entry.uuid);
+                                touch.touch(entry, !flipped.isFlipped(entry.uuid));
+                            }}
                         />
                     )}
                 </div>

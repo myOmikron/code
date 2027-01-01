@@ -19,6 +19,11 @@ export function navigationBlocks(): Array<NavigationBlock> {
     );
 }
 
+/** @returns the building blocks that are of use on a phone, in the order menus list them */
+export function pointerlessBlocks(): Array<BuildingBlock> {
+    return BLOCKS.filter((block) => block.needsPointer !== true);
+}
+
 const byId = new Map(BLOCKS.map((block) => [block.id, block]));
 
 /**

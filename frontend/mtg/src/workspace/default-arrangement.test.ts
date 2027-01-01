@@ -61,7 +61,7 @@ function reload(store: WorkspaceStore) {
 }
 
 const COLLAPSED = { left: "deck-tree", right: null, bottom: null };
-const OPEN = { left: "deck-tree", right: "tags", bottom: "statistics" };
+const OPEN = { left: "deck-tree", right: "card-preview", bottom: "statistics" };
 
 beforeEach(() => {
     vi.useFakeTimers();
@@ -152,15 +152,14 @@ describe("the right and bottom edges", () => {
 });
 
 describe("a card picked beside the default arrangement", () => {
-    it("leaves the tags in front of the card details, which lie in the same edge", () => {
+    it("leaves the card preview in front of the card details, which lie in the same edge", () => {
         const store = makeStore();
         const id = store.open(cards("a"));
         const before = store.getState().arrangement;
         store.pick(id, { printing: "opt", name: "Opt", entry: "e1" });
-        expect(shown(store).right).toBe("tags");
+        expect(shown(store).right).toBe("card-preview");
         expect(store.getState().arrangement).toEqual(before);
         expect(store.showsPick(id, "card-details")).toBe(false);
-        expect(store.pickWaitsBehind(id, "card-details", "tags")).toBe(true);
     });
 });
 
@@ -207,12 +206,48 @@ describe("an arrangement saved by v0.79.0", () => {
     });
     const load = () => makeStore({ saved: parseWorkspace(raw, BLOCKS) });
 
-    it("comes back as it was, and nothing that was closed opens by itself", () => {
+    const blocks = (store: WorkspaceStore, side: "left" | "right") => {
+        const { tabs, edges } = store.getState().arrangement;
+        return edges[side].tabs.map((id) => tabs[id].block);
+    };
+
+    it("comes back as it was, with the card preview in front of an open right edge", () => {
         const store = load();
-        expect(store.getState().arrangement.edges.left.tabs).toEqual(left);
-        expect(store.getState().arrangement.edges.right.tabs).toEqual(["card-details"]);
-        store.open(cards("b"));
+        expect(blocks(store, "left")).toEqual(left);
+        expect(blocks(store, "right")).toEqual(["card-preview", "card-details"]);
+        expect(shown(store)).toEqual({ ...COLLAPSED, right: "card-preview" });
+        expect(store.getState().arrangement.focused).toBe("deck-cards");
+    });
+
+    it("gets the card preview only once, also where the reader closes it", () => {
+        const store = load();
+        store.close([store.getState().arrangement.edges.right.selected!]);
+        store.collapse("right");
+        const reloaded = reload(store);
+        expect(blocks(reloaded, "right")).toEqual(["card-details"]);
+        reloaded.open(cards("b"));
+        expect(shown(reloaded)).toEqual(COLLAPSED);
+    });
+
+    it("keeps the left edge open where there is only room for one", () => {
+        const store = makeStore({ saved: parseWorkspace(raw, BLOCKS), cramped: () => true });
+        store.fit();
         expect(shown(store)).toEqual(COLLAPSED);
+        store.toggle("right");
+        expect(shown(store).right).toBe("card-preview");
+    });
+
+    it("waits for the first deck where the edges have not opened yet", () => {
+        const saved = { ...parseWorkspace(raw, BLOCKS)!, edgesOpened: false };
+        const store = makeStore({ saved });
+        expect(shown(store).right).toBeNull();
+        store.open(cards("b"));
+        expect(shown(store).right).toBe("card-preview");
+    });
+
+    it("gets no card preview on a phone", () => {
+        const store = makeStore({ saved: parseWorkspace(raw, BLOCKS), phone: true, blocks: phoneBlocks(BLOCKS) });
+        expect(blocks(store, "right")).toEqual(["card-details"]);
     });
 
     it("gives way to the default arrangement once the layout is reset, whose edges open once", () => {

@@ -6,6 +6,7 @@ import type { CollectionOverviewResponse, SourcedStackResponse } from "src/api/g
 import { FoilMark, conditionLabel, finishLabel } from "src/components/card-attribute-badge";
 import { CardThumbnail } from "src/components/card-thumbnail";
 import { CollectionMarker } from "src/components/collection-marker";
+import { pointerCard } from "src/utils/use-pointer-card";
 
 /**
  * The properties for {@link DeckInventoryRow}
@@ -43,7 +44,7 @@ export function DeckInventoryRow({ stack, collections, onReturn, onDelete, busy 
     const target = picked !== "" ? picked : (collections[0]?.collection.uuid ?? "");
 
     return (
-        <StackedListFlexRow className={"flex-wrap items-center gap-x-4 gap-y-3"}>
+        <StackedListFlexRow {...pointerCard(stack.uuid)} className={"flex-wrap items-center gap-x-4 gap-y-3"}>
             <CardThumbnail
                 name={card?.name ?? ""}
                 image={card?.image_small ?? null}

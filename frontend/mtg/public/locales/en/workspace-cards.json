@@ -1,12 +1,16 @@
 {
     "accessibility": {
+        "search-same-tag": "Search for similar cards: {{label}}",
         "show-card": "Show {{name}} in the card details"
     },
     "button": {
+        "more-oracle-tags_one": "{{count}} more",
+        "more-oracle-tags_other": "{{count}} more",
         "show-printings": "Look at printings"
     },
     "description": {
         "add-read-only": "You can look at this deck but not add cards. Click into another deck to add cards there.",
+        "card-preview-empty": "Point at a card to see it here in full size.",
         "deck-count-of": "{{count}} of {{target}} cards",
         "deck-count_one": "1 card",
         "deck-count_other": "{{count}} cards",
@@ -17,9 +21,11 @@
     "heading": {
         "deck-read-only": "Only to look at",
         "no-add-target": "Nowhere to put cards yet",
+        "no-preview": "No card yet",
         "unknown-card": "Card not found"
     },
     "label": {
+        "card-does": "What the card does",
         "cards-go-to": "Cards go to"
     }
 }

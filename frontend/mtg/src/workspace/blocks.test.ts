@@ -99,7 +99,7 @@ describe("the building blocks", () => {
         const blocks = (ids: Array<string>) => ids.map((id) => tabs[id].block);
         expect(blocks(edges.left.tabs)).toEqual(["deck-tree", "collections", "card-search"]);
         expect(blocks(groupsOf({ ...rest, edges, tabs, focused })[0].tabs)).toEqual(["home"]);
-        expect(blocks(edges.right.tabs)).toEqual(["tags", "card-details", "add-cards"]);
+        expect(blocks(edges.right.tabs)).toEqual(["card-preview", "tags", "card-details", "add-cards"]);
         expect(blocks(edges.bottom.tabs)).toEqual(["statistics"]);
         expect(tabs[edges.left.selected!].block).toBe("deck-tree");
         expect([edges.right.selected, edges.bottom.selected]).toEqual([null, null]);

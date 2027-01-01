@@ -9,6 +9,7 @@ import { CardDetailDialog } from "src/components/card-detail-dialog";
 import { CardThumbnail } from "src/components/card-thumbnail";
 import { DeckAdvisorNotes } from "src/components/deck-advisor-notes";
 import { InlineError } from "src/components/inline-error";
+import { useCardTouch } from "src/context/card-touch-context";
 import { Printing } from "src/utils/scryfall";
 
 /** The surface each combo list sits on, the same one the diagnostics use */
@@ -71,6 +72,7 @@ type ComboThumbnailsProps = {
  */
 function ComboThumbnails({ combo, cards, onOpen }: ComboThumbnailsProps) {
     const [t] = useTranslation("advisor");
+    const { touching } = useCardTouch();
 
     return (
         <div className={"flex flex-wrap gap-2"}>
@@ -78,7 +80,7 @@ function ComboThumbnails({ combo, cards, onOpen }: ComboThumbnailsProps) {
                 const printing = cards.get(name);
                 const missing = combo.missing.includes(name);
                 return (
-                    <div key={name} className={"flex flex-col items-center gap-1"}>
+                    <div key={name} {...touching(printing)} className={"flex flex-col items-center gap-1"}>
                         <button
                             type={"button"}
                             disabled={printing === undefined}

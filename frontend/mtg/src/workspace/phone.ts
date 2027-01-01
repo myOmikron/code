@@ -25,18 +25,20 @@ export type Layers = {
 /**
  * Has the building blocks open where a phone has room: what lies right or at the bottom elsewhere in
  * the sheet, everything else in the full view. Navigation is in the bar, so only the middle is open
- * on a first start.
+ * on a first start. What needs a pointer is left out.
  *
  * @param blocks the building blocks
  *
  * @returns the building blocks for a phone
  */
 export function phoneBlocks<T extends StoreBlock>(blocks: Array<T>): Array<T> {
-    return blocks.map((block) => ({
-        ...block,
-        dock: block.dock === "right" || block.dock === "bottom" ? "bottom" : "middle",
-        start: block.start === "middle" ? "middle" : undefined,
-    }));
+    return blocks
+        .filter((block) => block.needsPointer !== true)
+        .map((block) => ({
+            ...block,
+            dock: block.dock === "right" || block.dock === "bottom" ? "bottom" : "middle",
+            start: block.start === "middle" ? "middle" : undefined,
+        }));
 }
 
 /**

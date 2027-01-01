@@ -30,6 +30,7 @@ export function DeckTagCards({ open: { cards, tags, ref }, tag, column }: DeckTa
     );
     return (
         <TagCards
+            subject={ref}
             name={tag}
             tag={tag}
             tags={tags}

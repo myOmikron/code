@@ -18,7 +18,6 @@ import {
     openEdge,
     restoreInto,
     sameContainer,
-    selectedIn,
     settleFocus,
     shiftTab,
     toggleEdge,
@@ -28,7 +27,7 @@ import {
 import type { Arrangement, Container, Destination, Side, Tab } from "src/workspace/arrangement";
 import { hrefOf, resolveHref } from "src/workspace/places";
 import type { Place } from "src/workspace/places";
-import { firstArrangement } from "src/workspace/saved-workspace";
+import { firstArrangement, withJoining } from "src/workspace/saved-workspace";
 import type { Actives, SavedWorkspace, StartingBlock, SubjectInfo, TabView } from "src/workspace/saved-workspace";
 import { sameSubject, subjectKey } from "src/workspace/subjects";
 import type { SubjectKind, SubjectRef } from "src/workspace/subjects";
@@ -41,6 +40,10 @@ export type StoreBlock = StartingBlock & {
     dock: Side | "middle";
     /** Whether what runs in a Tab is that Tab's own, so that another one is worth opening beside it */
     parallel?: boolean;
+    /** Whether one Tab of it is all there is to see, so that it cannot be duplicated */
+    single?: boolean;
+    /** Whether it is of no use without a pointer, and so left out on a phone */
+    needsPointer?: boolean;
     /** Takes the part of the URL behind it back to the first page, for a block that pages what a tag filter narrows */
     firstPage?: (tail: string) => string;
 };
@@ -250,7 +253,10 @@ export class WorkspaceStore {
         const { saved } = options;
         this.edgesOpened = saved?.edgesOpened ?? false;
         this.state = {
-            arrangement: saved?.arrangement ?? firstArrangement(options.blocks, () => this.newId()),
+            arrangement:
+                saved === null
+                    ? firstArrangement(options.blocks, () => this.newId())
+                    : withJoining(saved, options.blocks, () => this.newId(), options.cramped?.() === true),
             actives: saved?.actives ?? { deck: null, collection: null, last: null },
             subjects: saved?.subjects ?? {},
             tagFilters: {},
@@ -396,6 +402,7 @@ export class WorkspaceStore {
             arrangement,
             actives,
             edgesOpened: this.edgesOpened,
+            joined: this.options.blocks.filter((block) => block.joins === true).map((block) => block.id),
             subjects: Object.fromEntries(Object.entries(subjects).filter(([key]) => used.has(key))),
             views: Object.fromEntries([...this.views].filter(([id]) => id in arrangement.tabs)),
         });
@@ -1212,26 +1219,6 @@ export class WorkspaceStore {
      */
     showsPick(id: string, block: string): boolean {
         return this.pickTabs(id, block).some((tab) => isShown(this.state.arrangement, tab));
-    }
-
-    /**
-     * Whether a pick in a Tab goes to a building block that lies behind another one in the same open
-     * edge, where it shows as soon as the user turns to it
-     *
-     * @param id the Tab the card is picked in
-     * @param block the building block that shows picked cards
-     * @param front the building block in front of it
-     *
-     * @returns whether one of its Tabs lies there and shows the picks of this Tab
-     */
-    pickWaitsBehind(id: string, block: string, front: string): boolean {
-        const { arrangement } = this.state;
-        return this.pickTabs(id, block).some((tab) => {
-            const lies = containerOf(arrangement, tab);
-            if (lies === null || !("side" in lies)) return false;
-            const selected = selectedIn(arrangement, lies);
-            return selected !== null && arrangement.tabs[selected].block === front && isShown(arrangement, selected);
-        });
     }
 
     /**

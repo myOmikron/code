@@ -62,6 +62,7 @@ export function CollectionTagCards({ open, tags, tag, column }: CollectionTagCar
             ) : (
                 <TagCards
                     key={number}
+                    subject={ref}
                     name={`${tag}:${number}`}
                     tag={tag}
                     tags={tags}

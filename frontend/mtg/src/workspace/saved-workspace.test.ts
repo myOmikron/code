@@ -25,6 +25,7 @@ const saved = (): SavedWorkspace => ({
     arrangement: addTab(addTab(emptyArrangement(), tab("tree"), { side: "left" }), tab("home"), "middle"),
     actives: { deck: { kind: "deck", area: "own", id: "atraxa" }, collection: null, last: "deck" },
     edgesOpened: false,
+    joined: ["details"],
     subjects: { "deck:own:atraxa": { name: "Atraxa" } },
     views: { home: { scroll: 12 } },
 });
