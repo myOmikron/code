@@ -44,7 +44,7 @@ export type CardDetailProps = {
     prices?: boolean;
     /** Sizes itself by the Workspace Tab around it instead of the window */
     inTab?: boolean;
-    /** Runs a search for similar cards elsewhere, e.g. in a Tab; a dialog opens where it is left out */
+    /** Runs a search for similar cards elsewhere, see {@link SimilarCards} */
     onSearch?: (query: string) => void;
     /** What follows the rows, e.g. the card's tags */
     children?: ReactNode;

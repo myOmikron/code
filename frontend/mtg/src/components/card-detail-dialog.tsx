@@ -4,6 +4,7 @@ import type { CardFinish } from "src/api/generated";
 import { CardDetail } from "src/components/card-detail";
 import type { MarketPrinting } from "src/components/card-detail";
 import { ManaCost } from "src/components/mana-cost";
+import { useSimilarSearch } from "src/context/similar-search-context";
 import type { Printing } from "src/utils/scryfall";
 
 /**
@@ -39,7 +40,7 @@ export type CardDetailDialogProps = {
      * link stays — it leads out of the app rather than pricing the collection.
      */
     prices?: boolean;
-    /** Runs a search for similar cards elsewhere, another dialog opens where it is left out */
+    /** Runs a search for similar cards elsewhere; left out, a Workspace Tab closes this dialog for it */
     onSearch?: (query: string) => void;
     /**
      * Anything to put below the card's own data — the form that edits the stack
@@ -75,6 +76,14 @@ export function CardDetailDialog({
     actions,
     onClose,
 }: CardDetailDialogProps) {
+    const elsewhere = useSimilarSearch();
+    const leave =
+        elsewhere === null
+            ? undefined
+            : (query: string) => {
+                  onClose();
+                  elsewhere(query);
+              };
     return (
         <Dialog open={printing !== null} onClose={onClose} size={"3xl"}>
             {printing !== null && (
@@ -90,7 +99,7 @@ export function CardDetailDialog({
                             finish={finish}
                             details={details}
                             prices={prices}
-                            onSearch={onSearch}
+                            onSearch={onSearch ?? leave}
                         />
                         {children !== undefined && (
                             <div className={"mt-6 border-t border-zinc-950/10 pt-5 dark:border-white/10"}>
