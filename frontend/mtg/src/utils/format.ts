@@ -101,11 +101,12 @@ export function formatFullDay(day: string): string {
  * direction is worse than no number.
  *
  * @param fraction the change, where `0.1` is ten percent up
+ * @param language the language whose signs it is written with
  *
  * @returns the percentage, e.g. `+10,0 %`
  */
-export function formatChange(fraction: number): string {
-    return new Intl.NumberFormat("de-DE", {
+export function formatChange(fraction: number, language = "de-DE"): string {
+    return new Intl.NumberFormat(language, {
         style: "percent",
         signDisplay: "exceptZero",
         maximumFractionDigits: 1,
@@ -116,22 +117,45 @@ export function formatChange(fraction: number): string {
  * A probability as a percentage
  *
  * @param chance the probability, between zero and one
+ * @param language the language whose signs it is written with, left out in the Classic layout
  *
- * @returns the percentage, without decimals below a tenth of a percent
+ * @returns the percentage, with one decimal below one percent
  */
-export function formatChance(chance: number): string {
-    return `${(chance * 100).toFixed(chance > 0 && chance < 0.01 ? 1 : 0)} %`;
+export function formatChance(chance: number, language?: string): string {
+    const digits = chance > 0 && chance < 0.01 ? 1 : 0;
+    if (language === undefined) return `${(chance * 100).toFixed(digits)} %`;
+    return new Intl.NumberFormat(language, {
+        style: "percent",
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+    }).format(chance);
+}
+
+/**
+ * A number with a fixed number of decimals
+ *
+ * @param value the number
+ * @param digits how many decimals it has
+ * @param language the language whose signs it is written with
+ *
+ * @returns the number, e.g. `3,60`
+ */
+export function formatDecimal(value: number, digits: number, language: string): string {
+    return new Intl.NumberFormat(language, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(
+        value,
+    );
 }
 
 /**
  * A count that need not be whole, as an expected number of cards
  *
  * @param cards how many are expected
+ * @param language the language whose signs it is written with
  *
  * @returns the number with one decimal, e.g. `2,8`
  */
-export function formatExpected(cards: number): string {
-    return new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(cards);
+export function formatExpected(cards: number, language = "de-DE"): string {
+    return formatDecimal(cards, 1, language);
 }
 
 /**

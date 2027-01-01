@@ -42,6 +42,7 @@ export function useStackMenu(
     actions: StackMenuActions,
 ): (entry: ListedEntryResponse) => Array<ContextMenuSection> {
     const [t] = useTranslation("collection");
+    const [tg] = useTranslation();
     return (entry) => [
         {
             key: "stack",
@@ -89,7 +90,7 @@ export function useStackMenu(
                 })),
                 {
                     key: "manage-tags",
-                    label: t("button.manage-tags"),
+                    label: tg("button.manage-tags"),
                     icon: <TagIcon />,
                     onSelect: actions.onManageTags,
                 },

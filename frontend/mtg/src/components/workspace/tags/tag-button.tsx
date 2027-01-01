@@ -20,7 +20,7 @@ export type TagButtonProps = {
  * @returns the button, as wide as the room it has
  */
 export function TagButton({ listed, target }: TagButtonProps) {
-    const [t] = useTranslation("deck");
+    const [tg] = useTranslation();
     const { tag, count, chosen, toggle } = listed;
     const { over, refuses, locked } = target;
     return (
@@ -46,7 +46,7 @@ export function TagButton({ listed, target }: TagButtonProps) {
                 className={clsx(tag === undefined && "opacity-60")}
             />
             <span className={"min-w-0 flex-1 truncate"} title={tag?.name}>
-                {tag?.name ?? t("label.untagged")}
+                {tag?.name ?? tg("label.untagged")}
             </span>
             {chosen && <CheckIcon className={"size-4 shrink-0"} />}
             {locked && <LockClosedIcon className={"size-3.5 shrink-0"} />}
@@ -56,7 +56,7 @@ export function TagButton({ listed, target }: TagButtonProps) {
                     over ? "text-zinc-800" : !chosen && "text-zinc-500 dark:text-zinc-400",
                 )}
             >
-                {count !== undefined && t("label.cards-count", { count })}
+                {count !== undefined && tg("label.cards", { count, amount: count })}
             </span>
         </button>
     );

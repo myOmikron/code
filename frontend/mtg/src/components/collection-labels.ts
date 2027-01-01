@@ -77,7 +77,7 @@ function typeLabel(t: Translate, key: string): string {
  * The rarities in the order they climb, which is the order they are shown in.
  *
  * `special` and `bonus` bring up the rear: they are not a step on the ladder
- * but their own thing — timeshifted sheets, bonus sheets — and putting them
+ * but their own thing (timeshifted sheets, bonus sheets), and putting them
  * among the four would break the reading of the ramp.
  */
 const RARITY_ORDER = ["common", "uncommon", "rare", "mythic", "special", "bonus"];

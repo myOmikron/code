@@ -28,6 +28,7 @@ export type CollectionTagsViewProps = {
  */
 export function CollectionTagsView({ open }: CollectionTagsViewProps) {
     const [t] = useTranslation("workspace-collections");
+    const [tg] = useTranslation();
     const { tags, ...actions } = useCardTags();
     const filtering = useCollectionTagFilter(open.ref);
     const onEditing = useTagEditing();
@@ -64,7 +65,7 @@ export function CollectionTagsView({ open }: CollectionTagsViewProps) {
                 cardsOf={(column) => <CollectionTagCards open={open} tags={tags} {...column} />}
                 manage={
                     <Button outline onClick={() => setManaging(true)}>
-                        {t("button.manage-tags")}
+                        {tg("button.manage-tags")}
                     </Button>
                 }
             />

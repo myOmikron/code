@@ -21,8 +21,7 @@ export type TagColumnsProps = TagLayoutProps & {
  * @returns the columns, which scroll sideways
  */
 export function TagColumns({ cardsOf, ...layout }: TagColumnsProps) {
-    const { groups, untagged } = layout;
-    const headed = groups.some(({ heading }) => heading !== undefined);
+    const { groups, untagged, headed } = layout;
     return (
         <div className={"flex h-full flex-col"}>
             <TabSubjectLine />

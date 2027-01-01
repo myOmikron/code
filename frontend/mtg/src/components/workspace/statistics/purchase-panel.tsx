@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { useTranslation } from "react-i18next";
+import { GAINED_COLOR, LOST_COLOR } from "src/components/charts/colors";
 import { StatAxis, StatScale } from "src/components/workspace/statistics/stat-axes";
 import { StatPanel } from "src/components/workspace/statistics/stat-panel";
 import { useStatPlace } from "src/components/workspace/statistics/stat-sections";
@@ -8,12 +9,6 @@ import type { PointerSpot } from "src/components/workspace/statistics/use-pointe
 import { ticksUpTo } from "src/utils/chart-ticks";
 import type { PricePoint } from "src/utils/collection-stats";
 import { formatCount, formatCurrency, formatCurrencyCompact } from "src/utils/format";
-
-/** The colour of a stack that is worth at least what was paid, as in the Classic layout */
-const GAINED = "#10b981";
-
-/** The colour of a stack that is worth less than was paid, as in the Classic layout */
-const LOST = "#ef4444";
 
 /** The width of the dot of a single copy, in pixels */
 const DOT = 8;
@@ -113,7 +108,7 @@ export function PurchasePanel({ points }: PurchasePanelProps) {
                                     top: `${(1 - point.market / top) * 100}%`,
                                     width: dotSize(point.copies),
                                     height: dotSize(point.copies),
-                                    backgroundColor: point.market >= point.purchase ? GAINED : LOST,
+                                    backgroundColor: point.market >= point.purchase ? GAINED_COLOR : LOST_COLOR,
                                 }}
                             />
                         ))}
@@ -148,11 +143,11 @@ function PurchaseLegend() {
             <p className={"truncate"}>{`↑ ${t("label.market-value")} · → ${t("label.purchase-price")}`}</p>
             <ul className={"flex gap-3"}>
                 <li className={"flex items-center gap-1.5"}>
-                    <span className={"size-2 shrink-0 rounded-full"} style={{ backgroundColor: GAINED }} />
+                    <span className={"size-2 shrink-0 rounded-full"} style={{ backgroundColor: GAINED_COLOR }} />
                     {t("label.above-purchase")}
                 </li>
                 <li className={"flex items-center gap-1.5"}>
-                    <span className={"size-2 shrink-0 rounded-full"} style={{ backgroundColor: LOST }} />
+                    <span className={"size-2 shrink-0 rounded-full"} style={{ backgroundColor: LOST_COLOR }} />
                     {t("label.below-purchase")}
                 </li>
             </ul>

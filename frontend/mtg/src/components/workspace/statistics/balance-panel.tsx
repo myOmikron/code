@@ -12,6 +12,7 @@ import { advisorDeck, bracketSpeed } from "src/utils/deck-advisor";
 import { deckTarget } from "src/utils/deck-rules";
 import { resourceLabel } from "src/utils/graph-vocabulary";
 import { useAdvisorSettings } from "src/utils/use-advisor-settings";
+import { useAppLanguage } from "src/utils/use-app-language";
 import { useDeckAnalysis } from "src/utils/use-deck-analysis";
 import { deckRulesQuery } from "src/workspace/queries";
 
@@ -96,6 +97,7 @@ function FlatBalance({ rows }: BalanceTableProps) {
  */
 function BalanceTable({ rows }: BalanceTableProps) {
     const [t] = useTranslation("deck");
+    const language = useAppLanguage();
     const heading = "pb-1 pl-2 text-right font-normal text-zinc-500 dark:text-zinc-400";
     const cell = "py-1 pl-2 text-right tabular-nums";
     return (
@@ -135,19 +137,19 @@ function BalanceTable({ rows }: BalanceTableProps) {
                             </th>
                             <td className={cell}>
                                 <BalanceCardCount
-                                    count={balanceCount(row.produced)}
+                                    count={balanceCount(row.produced, language)}
                                     cards={row.produced_cards ?? []}
                                     label={t("accessibility.balance-produced-cards", { resource })}
                                 />
                             </td>
                             <td className={cell}>
                                 <BalanceCardCount
-                                    count={balanceCount(row.wanted)}
+                                    count={balanceCount(row.wanted, language)}
                                     cards={row.wanted_cards ?? []}
                                     label={t("accessibility.balance-wanted-cards", { resource })}
                                 />
                             </td>
-                            <td className={cell}>{`${row.gap > 0 ? "+" : ""}${balanceCount(row.gap)}`}</td>
+                            <td className={cell}>{`${row.gap > 0 ? "+" : ""}${balanceCount(row.gap, language)}`}</td>
                         </tr>
                     );
                 })}

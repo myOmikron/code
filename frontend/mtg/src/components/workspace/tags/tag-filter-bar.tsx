@@ -16,7 +16,7 @@ export type TagFilterBarProps = TagLayoutProps & {
  * @returns the bar
  */
 export function TagFilterBar({ groups, filtered, onClear, manage, upright = false }: TagFilterBarProps) {
-    const [t] = useTranslation("deck");
+    const [tg] = useTranslation();
     return (
         <div
             className={clsx(
@@ -27,11 +27,11 @@ export function TagFilterBar({ groups, filtered, onClear, manage, upright = fals
             {filtered ? (
                 <Button plain onClick={onClear}>
                     <XMarkIcon />
-                    {t("button.clear-tag-filter")}
+                    {tg("button.clear-tag-filter")}
                 </Button>
             ) : (
                 <Text className={clsx("text-xs/5!", !upright && "min-w-0 flex-1 basis-40")}>
-                    {groups.length === 0 ? t("label.no-tags") : t("description.tag-filter")}
+                    {groups.length === 0 ? tg("label.no-tags") : tg("description.tag-filter")}
                 </Text>
             )}
             {manage}

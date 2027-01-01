@@ -40,6 +40,9 @@ export type HeldCard =
           column?: TagColumn;
       };
 
+/** A card on its way that was picked up in a deck or collection, unlike a hit */
+export type SubjectCard = Exclude<HeldCard, { from: "search" }>;
+
 /**
  * What a card on its way is called
  *
@@ -141,7 +144,7 @@ export function effectOfHit(place: DropPlace): DropEffect | null {
  *
  * @returns whether it was picked up there
  */
-function isOf(card: Exclude<HeldCard, { from: "search" }>, subject: SubjectRef): boolean {
+function isOf(card: SubjectCard, subject: SubjectRef): boolean {
     if (card.from === "deck") return subject.kind === "deck" && deckKey(card.deck) === deckKey(subject);
     return subject.kind === "collection" && card.collection === subject.id;
 }
@@ -154,10 +157,7 @@ function isOf(card: Exclude<HeldCard, { from: "search" }>, subject: SubjectRef):
  *
  * @returns the effect, `null` where the tag does not take the card
  */
-function effectOnTag(
-    card: Exclude<HeldCard, { from: "search" }>,
-    place: Extract<DropPlace, { to: "tag" }>,
-): DropEffect | null {
+function effectOnTag(card: SubjectCard, place: Extract<DropPlace, { to: "tag" }>): DropEffect | null {
     if (!place.writable || !isOf(card, place.subject)) return null;
     const leaves = card.column?.writable === true ? card.column.tag : null;
     if (leaves === place.tag) return null;
@@ -322,7 +322,7 @@ const REPLACED: Record<TagReplacement, DropResult> = {
  */
 async function changeTags(
     shelves: Shelves,
-    card: Exclude<HeldCard, { from: "search" }>,
+    card: SubjectCard,
     change: (tagging: Tagging) => Promise<DropResult>,
 ): Promise<DropResult> {
     if (card.from === "collection") return change(shelves.collections.of(card.collection));
@@ -343,12 +343,7 @@ async function changeTags(
  *
  * @returns what became of it
  */
-function dropOnTag(
-    shelves: Shelves,
-    card: Exclude<HeldCard, { from: "search" }>,
-    tag: string,
-    effect: DropEffect,
-): Promise<DropResult> {
+function dropOnTag(shelves: Shelves, card: SubjectCard, tag: string, effect: DropEffect): Promise<DropResult> {
     const { entry, column } = card;
     return changeTags(shelves, card, async (tagging) => {
         if (effect === "add-tag")

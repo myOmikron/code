@@ -94,6 +94,7 @@ export type DeckTagPickerProps = {
  */
 export function DeckTagPicker({ tags, assigned, onToggle, onManage, children, className }: DeckTagPickerProps) {
     const [t] = useTranslation("deck");
+    const [tg] = useTranslation();
     const writable = useDeckTagWritable();
 
     return (
@@ -147,7 +148,7 @@ export function DeckTagPicker({ tags, assigned, onToggle, onManage, children, cl
                         <DropdownDivider />
                         <DropdownItem onClick={onManage}>
                             <Cog6ToothIcon />
-                            <DropdownLabel>{t("button.manage-tags")}</DropdownLabel>
+                            <DropdownLabel>{tg("button.manage-tags")}</DropdownLabel>
                             <DropdownShortcut keys={"T"} />
                         </DropdownItem>
                     </>

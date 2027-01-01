@@ -340,6 +340,24 @@ describe("opening a block at a place", () => {
         expect(sides(store).right.tabs).not.toContain(id);
     });
 
+    it("leaves the edge the Tab came from as it was once that is undone", () => {
+        const store = makeStore();
+        const a = store.open(cards("a"));
+        const statistics = store.openBlock("statistics");
+        store.collapse("bottom");
+        const middle = store.containerOf(a)!;
+        store.openBlock("statistics", { at: middle });
+        store.undo();
+        expect(sides(store).bottom).toMatchObject({ tabs: [statistics], selected: null });
+        expect(focused(store)).toBe(a);
+
+        const add = store.openBlock("add", { at: { side: "bottom" } });
+        store.openBlock("statistics", { at: middle });
+        store.undo();
+        expect(sides(store).bottom).toMatchObject({ tabs: [statistics, add], selected: add });
+        expect(focused(store)).toBe(add);
+    });
+
     it("leaves nothing to undo where the Tab lies there already", () => {
         const store = makeStore();
         store.open(cards("a"));
@@ -943,6 +961,50 @@ describe("whether a picked card can be seen", () => {
         expect(store.showsPick(a, "add")).toBe(true);
         store.toggleMaximized(a);
         expect(store.showsPick(a, "add")).toBe(false);
+    });
+});
+
+describe("whether a picked card waits behind another building block", () => {
+    const right = { at: { side: "right" as const } };
+    const waits = (store: WorkspaceStore, id: string) => store.pickWaitsBehind(id, "add", "statistics");
+
+    it("asks for a Tab that takes the pick, behind the other one in the same open edge", () => {
+        const store = makeStore();
+        const a = store.open(cards("a"));
+        const details = store.openBlock("add", right);
+        expect(waits(store, a)).toBe(false);
+        store.openBlock("statistics", right);
+        expect(waits(store, a)).toBe(true);
+        store.toggleMaximized(a);
+        expect(waits(store, a)).toBe(false);
+        store.toggleMaximized(a);
+        store.collapse("right");
+        expect(waits(store, a)).toBe(false);
+        store.focus(details);
+        expect(waits(store, a)).toBe(false);
+    });
+
+    it("does not count another Tab in front, another edge or the middle", () => {
+        const store = makeStore();
+        const a = store.open(cards("a"));
+        store.openBlock("add", right);
+        store.openBlock("tree", right);
+        expect(waits(store, a)).toBe(false);
+        store.openBlock("statistics", { at: { side: "bottom" } });
+        expect(waits(store, a)).toBe(false);
+        const middle = { at: store.containerOf(a)! };
+        store.openBlock("add", middle);
+        store.openBlock("statistics", middle);
+        expect(waits(store, a)).toBe(false);
+    });
+
+    it("does not count a Tab that is bound to another deck", () => {
+        const store = makeStore();
+        const a = store.open(cards("a"));
+        store.bind(store.openBlock("add", right));
+        store.openBlock("statistics", right);
+        const b = store.open(cards("b"));
+        expect([waits(store, a), waits(store, b)]).toEqual([true, false]);
     });
 });
 

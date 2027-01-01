@@ -697,6 +697,8 @@ export function withoutUntouched(current: Arrangement, made: Arrangement, sizes:
  *
  * Tabs opened since stay open, and Tabs that disappeared for another reason, such as a
  * replaced preview, do not come back. A preview that comes back beside a newer one is kept.
+ * What was closed shows again, while a Tab that goes back to a collapsed edge or behind another Tab
+ * stays there.
  *
  * @param current the arrangement now
  * @param before the arrangement before the step
@@ -728,6 +730,11 @@ export function restoreInto(current: Arrangement, before: Arrangement, closed: A
     for (const side of SIDES) edges[side] = { ...edges[side], size: current.edges[side].size };
     result = tidy({ ...result, edges });
     const back = closed.filter((id) => id in result.tabs);
-    const focus = back.find((id) => id === before.focused) ?? back[0] ?? current.focused;
-    return settleFocus(focus === null ? result : focusTab(result, focus));
+    const reopened = back.find((id) => id === before.focused) ?? back[0];
+    if (reopened !== undefined) return focusTab(result, reopened);
+    const { focused } = current;
+    const stays =
+        focused !== null &&
+        (isShown(result, focused) || sameContainer(containerOf(current, focused), containerOf(result, focused)));
+    return settleFocus(stays ? focusTab(result, focused) : result);
 }

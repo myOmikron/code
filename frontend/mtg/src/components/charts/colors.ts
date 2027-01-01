@@ -67,6 +67,12 @@ export const RARITY_COLORS: Record<string, string> = {
     bonus: "#c026d3",
 };
 
+/** What is worth at least what was paid for it */
+export const GAINED_COLOR = "#10b981";
+
+/** What is worth less than what was paid for it */
+export const LOST_COLOR = "#ef4444";
+
 /**
  * Picks a colour from the categorical palette, wrapping around
  *

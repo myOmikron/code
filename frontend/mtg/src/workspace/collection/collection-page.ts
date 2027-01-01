@@ -137,10 +137,11 @@ function insertByName(page: ListCardsResponse, stack: ListedEntryResponse, query
 
 /**
  * Changes the tags on every stack of a card. On a page that is narrowed to tags, the stacks go that
- * no longer match, and the one the change was made on comes where its place is certain.
+ * no longer match, and the one the change was made on comes where it did not match before and its
+ * place is certain.
  *
  * @param page the page
- * @param card the stack the change is made on
+ * @param card the stack the change is made on, as it was before
  * @param change which tags come and go
  * @param query which stacks the page holds
  *
@@ -165,7 +166,8 @@ export function tagCard(
         .filter((entry) => entry.card?.name === name && !hasChosenTag(entry.tags, filter))
         .reduce((rest, entry) => dropEntry(rest, entry.uuid), { ...page, entries });
     const tagged = changed(card);
-    return goesByName(query) && hasChosenTag(tagged.tags, filter) ? insertByName(left, tagged, query) : left;
+    const comes = !hasChosenTag(card.tags, filter) && hasChosenTag(tagged.tags, filter);
+    return comes && goesByName(query) ? insertByName(left, tagged, query) : left;
 }
 
 /** The shape of a stack: copies of the same shape lie in one stack */

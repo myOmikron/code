@@ -160,6 +160,7 @@ describe("a card picked beside the default arrangement", () => {
         expect(shown(store).right).toBe("tags");
         expect(store.getState().arrangement).toEqual(before);
         expect(store.showsPick(id, "card-details")).toBe(false);
+        expect(store.pickWaitsBehind(id, "card-details", "tags")).toBe(true);
     });
 });
 

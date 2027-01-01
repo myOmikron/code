@@ -1,7 +1,4 @@
 {
-    "button": {
-        "manage-tags": "Manage tags"
-    },
     "description": {
         "no-active-collection": "Open a collection and this Tab shows what belongs to it."
     },

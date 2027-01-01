@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, formatDuration } from "src/utils/format";
+import {
+    formatChance,
+    formatChange,
+    formatCount,
+    formatDecimal,
+    formatDuration,
+    formatExpected,
+} from "src/utils/format";
 
 describe("formatDuration", () => {
     it("shows short runs in milliseconds", () => {
@@ -27,5 +34,30 @@ describe("formatCount", () => {
     it("groups the thousands of a large collection", () => {
         expect(formatCount(812)).toBe("812");
         expect(formatCount(20_140)).toBe("20.140");
+    });
+});
+
+describe("numbers in the language of the app", () => {
+    const inBoth = (format: (language: string) => string) => ["de", "en"].map(format);
+
+    it("writes percentages with the decimal sign of the language", () => {
+        expect(inBoth((language) => formatChance(0.002, language))).toEqual(["0,2\u00a0%", "0.2%"]);
+        expect(inBoth((language) => formatChance(0.4249, language))).toEqual(["42\u00a0%", "42%"]);
+        expect(inBoth((language) => formatChance(0, language))).toEqual(["0\u00a0%", "0%"]);
+        expect(inBoth((language) => formatChange(0.125, language))).toEqual(["+12,5\u00a0%", "+12.5%"]);
+    });
+
+    it("writes decimals the same way", () => {
+        expect(inBoth((language) => formatDecimal(3.6, 2, language))).toEqual(["3,60", "3.60"]);
+        expect(inBoth((language) => formatExpected(2.84, language))).toEqual(["2,8", "2.8"]);
+    });
+
+    it("leaves the Classic layout as it is where no language is named", () => {
+        expect([formatChance(0.002), formatChance(0.4249), formatChange(0.125), formatExpected(2.84)]).toEqual([
+            "0.2 %",
+            "42 %",
+            "+12,5\u00a0%",
+            "2,8",
+        ]);
     });
 });

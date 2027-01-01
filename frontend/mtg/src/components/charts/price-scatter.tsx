@@ -1,5 +1,6 @@
 import { CartesianGrid, Cell, ReferenceLine, Scatter, ScatterChart, Tooltip, XAxis, YAxis, ZAxis } from "recharts";
 import { ChartTooltip } from "src/components/charts/chart-card";
+import { GAINED_COLOR, LOST_COLOR } from "src/components/charts/colors";
 
 /** One stack in the comparison */
 export type PriceDatum = {
@@ -89,7 +90,11 @@ export function PriceScatter({ data, purchaseName, marketName, formatValue }: Pr
                 {data.map((point, index) => (
                     // Green above the line, red below — the same reading as the
                     // condition badges, so the colour needs no legend.
-                    <Cell key={index} fill={point.market >= point.purchase ? "#10b981" : "#ef4444"} fillOpacity={0.7} />
+                    <Cell
+                        key={index}
+                        fill={point.market >= point.purchase ? GAINED_COLOR : LOST_COLOR}
+                        fillOpacity={0.7}
+                    />
                 ))}
             </Scatter>
         </ScatterChart>

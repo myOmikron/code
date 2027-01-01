@@ -202,7 +202,7 @@ export function DeckBar({
                     />
                     {actions !== null && (
                         <IconButton
-                            label={t("button.manage-tags")}
+                            label={tg("button.manage-tags")}
                             icon={TagIcon}
                             onClick={onManageTags}
                             className={clsx(open.tags.length > 0 && "@max-sm:hidden")}
