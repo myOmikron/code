@@ -1,7 +1,9 @@
-import { Suspense, useMemo } from "react";
+import { Suspense, useCallback, useMemo } from "react";
 import { TabLoading } from "src/components/workspace/tab-loading";
 import { ShortcutHelpProvider, useShortcutHelpOpen, useShowShortcutHelp } from "src/context/shortcut-help-context";
+import { SimilarSearchContext } from "src/context/similar-search-context";
 import { TabIdProvider, useWorkspace, useWorkspaceState } from "src/context/workspace-context";
+import { searchSimilar } from "src/workspace/add-cards";
 import { blockById } from "src/workspace/blocks";
 
 /** The properties for {@link TabFrame} */
@@ -17,7 +19,7 @@ export type TabFrameProps = {
  * @returns the view of the Tab
  */
 export function TabFrame({ id }: TabFrameProps) {
-    const { store, listShortcuts } = useWorkspace();
+    const { store, account, listShortcuts } = useWorkspace();
     const block = useWorkspaceState((state) => state.arrangement.tabs[id]?.block);
     const open = useShortcutHelpOpen();
     const show = useShowShortcutHelp();
@@ -25,6 +27,8 @@ export function TabFrame({ id }: TabFrameProps) {
         () => ({ open, show, register: (rows: Parameters<typeof listShortcuts>[1]) => listShortcuts(id, rows) }),
         [open, show, listShortcuts, id],
     );
+
+    const search = useCallback((query: string) => void searchSimilar(store, account, id, query), [store, account, id]);
 
     const View = block === undefined ? undefined : blockById(block)?.component;
     if (View === undefined) return null;
@@ -38,9 +42,11 @@ export function TabFrame({ id }: TabFrameProps) {
         >
             <TabIdProvider value={id}>
                 <ShortcutHelpProvider value={help}>
-                    <Suspense fallback={<TabLoading />}>
-                        <View />
-                    </Suspense>
+                    <SimilarSearchContext value={search}>
+                        <Suspense fallback={<TabLoading />}>
+                            <View />
+                        </Suspense>
+                    </SimilarSearchContext>
                 </ShortcutHelpProvider>
             </TabIdProvider>
         </div>

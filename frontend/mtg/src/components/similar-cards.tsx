@@ -5,6 +5,7 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Api } from "src/api/api";
 import type { OracleTagResponse } from "src/api/generated";
+import { useSimilarSearch } from "src/context/similar-search-context";
 import { oracleTagQuery } from "src/utils/oracle-tags";
 
 const SimilarCardsDialog = lazy(async () => ({
@@ -18,7 +19,7 @@ const SHOWN_AT_FIRST = 8;
 export type SimilarCardsProps = {
     /** Scryfall's id of the printing whose card is compared, also the component's key */
     printing: string;
-    /** Runs the search elsewhere, e.g. in a Tab; a dialog opens where it is left out */
+    /** Runs the search elsewhere; left out, a Workspace Tab runs it in another one, and a dialog opens anywhere else */
     onSearch?: (query: string) => void;
     /** Additional CSS classes */
     className?: string;
@@ -35,6 +36,7 @@ export function SimilarCards({ printing, onSearch, className }: SimilarCardsProp
     const [tags, setTags] = useState<Array<OracleTagResponse>>([]);
     const [picked, setPicked] = useState<Array<string>>([]);
     const [all, setAll] = useState(false);
+    const elsewhere = useSimilarSearch();
     const [query, setQuery] = useState<string | null>(null);
 
     useEffect(() => {
@@ -53,7 +55,7 @@ export function SimilarCards({ printing, onSearch, className }: SimilarCardsProp
     if (tags.length === 0) return null;
 
     const shown = all ? tags : tags.slice(0, SHOWN_AT_FIRST);
-    const search = onSearch ?? setQuery;
+    const search = onSearch ?? elsewhere ?? setQuery;
 
     return (
         <section className={clsx("flex flex-col gap-3", className)}>

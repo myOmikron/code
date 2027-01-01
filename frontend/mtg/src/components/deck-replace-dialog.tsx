@@ -10,6 +10,7 @@ import { CardDetailDialog } from "src/components/card-detail-dialog";
 import { DeckAdvisorAddRow } from "src/components/deck-advisor-add-row";
 import { DeckAdvisorNotes } from "src/components/deck-advisor-notes";
 import { InlineError } from "src/components/inline-error";
+import { useSimilarSearch } from "src/context/similar-search-context";
 import { AdvisorDeck, advisorAccepts } from "src/utils/deck-advisor";
 import { BracketCounts } from "src/utils/deck-rules";
 import { themeTargets } from "src/utils/deck-theme-prefs";
@@ -81,6 +82,15 @@ export function DeckReplaceDialog({
     // worth re-running for a row the reader has already dismissed, so they go
     // off screen at once and stay out of the next one through the ignore list.
     const [hidden, setHidden] = useState<Array<string>>([]);
+    const elsewhere = useSimilarSearch();
+    const leave =
+        elsewhere === null
+            ? undefined
+            : (query: string) => {
+                  setOpened(null);
+                  onClose();
+                  elsewhere(query);
+              };
 
     const target = card?.card?.oracle_id ?? null;
     const replacements = asked.state === "ready" ? asked.response.replacements : [];
@@ -258,7 +268,7 @@ export function DeckReplaceDialog({
 
             {/* Inside the dialog, not beside it: nested this way the card
                 closes back to the alternatives instead of taking them with it. */}
-            <CardDetailDialog printing={opened} onClose={() => setOpened(null)} />
+            <CardDetailDialog printing={opened} onSearch={leave} onClose={() => setOpened(null)} />
         </Dialog>
     );
 }

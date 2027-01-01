@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { CardDetail } from "src/components/card-detail";
 import type { CardDetailProps } from "src/components/card-detail";
 import { ManaCost } from "src/components/mana-cost";
-import { useSearchCards } from "src/components/workspace/use-search-cards";
 import type { Printing } from "src/utils/scryfall";
 
 /** The properties for {@link CardDetailsView} */
@@ -23,7 +22,6 @@ export type CardDetailsViewProps = Pick<CardDetailProps, "details" | "finish" | 
  */
 export function CardDetailsView({ printing, children, ...card }: CardDetailsViewProps) {
     const [t] = useTranslation("workspace-cards");
-    const searchCards = useSearchCards();
     const top = useRef<HTMLDivElement>(null);
     const shown = useRef(printing?.name);
     const name = printing?.name;
@@ -57,7 +55,7 @@ export function CardDetailsView({ printing, children, ...card }: CardDetailsView
                 <span className={"min-w-0 flex-1"}>{printing.name}</span>
                 {printing.manaCost !== "" && <ManaCost value={printing.manaCost} />}
             </h2>
-            <CardDetail {...card} printing={printing} inTab={true} onSearch={searchCards}>
+            <CardDetail {...card} printing={printing} inTab={true}>
                 {children}
             </CardDetail>
         </div>

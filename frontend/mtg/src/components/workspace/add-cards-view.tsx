@@ -34,6 +34,7 @@ export function AddCardsView({ icon: Icon, name, note, place, ...panel }: AddCar
     const [t] = useTranslation("workspace-cards");
     const { order } = useDefaultPrintingOrder();
     const [query, setQuery] = useTabView("query", "");
+    const [asked] = useTabView("asked", 0);
     const autoFocus = useTabAutoFocus();
     return (
         <div className={"flex h-full flex-col"}>
@@ -65,6 +66,7 @@ export function AddCardsView({ icon: Icon, name, note, place, ...panel }: AddCar
                     <HitActions>
                         {(hits) => (
                             <AddCardsPanel
+                                key={asked}
                                 {...panel}
                                 {...hits}
                                 inTab={true}

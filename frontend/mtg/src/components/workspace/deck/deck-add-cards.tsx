@@ -13,20 +13,10 @@ import { useTabView } from "src/context/workspace-context";
 import { copiesOf, zoneEntryOf } from "src/utils/deck-entry";
 import type { Printing } from "src/utils/scryfall";
 import { useBracketMarks } from "src/utils/use-bracket-marks";
+import { addZoneKey } from "src/workspace/add-cards";
 
 /** The zones in which a card counts as already in the deck */
 const INCLUDED_ZONES: Array<DeckZone> = ["Main", "Commander", "Side", "Maybe"];
-
-/**
- * Names the zone an "Add cards" Tab adds to within the view of the Tab
- *
- * @param deck the deck's uuid
- *
- * @returns the key
- */
-export function addZoneKey(deck: string): string {
-    return `zone:${deck}`;
-}
 
 /** The properties for {@link DeckAddCards} */
 export type DeckAddCardsProps = {
