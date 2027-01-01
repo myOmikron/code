@@ -11,6 +11,7 @@ import {
     EllipsisHorizontalIcon,
     LinkIcon,
     LinkSlashIcon,
+    WindowIcon,
     XCircleIcon,
     XMarkIcon,
 } from "@heroicons/react/16/solid";
@@ -202,12 +203,25 @@ export function useTabMenu(id: string | null, onPlaces?: (id: string) => void): 
         },
     ];
 
+    const all: Array<ContextMenuItem> =
+        store.phone || side !== null
+            ? []
+            : [
+                  {
+                      key: "reset",
+                      label: t("button.reset-tabs"),
+                      icon: <WindowIcon />,
+                      onSelect: () => store.reset(),
+                  },
+              ];
+
     return {
         title,
         sections: [
             { key: "view", items: view },
             { key: "move", items: store.phone ? onPhone : move },
             { key: "close", items: close },
+            { key: "all", items: all },
         ],
     };
 }

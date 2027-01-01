@@ -1,6 +1,5 @@
 import {
     ArrowLeftStartOnRectangleIcon,
-    ArrowPathIcon,
     ArrowsRightLeftIcon,
     ArrowUturnLeftIcon,
     BugAntIcon,
@@ -13,6 +12,7 @@ import {
     ScaleIcon,
     ShieldCheckIcon,
     UserIcon,
+    WindowIcon,
 } from "@heroicons/react/20/solid";
 import { useNavigate } from "@tanstack/react-router";
 import type { ComponentType } from "react";
@@ -66,7 +66,7 @@ export type FrameActions = {
     classic: FrameAction;
     /** Takes back closing or moving a Tab */
     undo: FrameAction;
-    /** Goes back to the first arrangement */
+    /** Replaces all Tabs with the first arrangement */
     reset: FrameAction;
     /** Shows the shortcuts */
     help: FrameAction;
@@ -127,7 +127,7 @@ export function useFrameActions({ onHelp, onReport }: FrameDialogs): FrameAction
             disabled: !canUndo,
             run: () => store.undo(),
         },
-        reset: { id: "reset", label: t("button.reset-layout"), icon: ArrowPathIcon, run: () => store.reset() },
+        reset: { id: "reset", label: t("button.reset-tabs"), icon: WindowIcon, run: () => store.reset() },
         help: { id: "help", label: t("button.shortcut-help"), icon: QuestionMarkCircleIcon, keys: "?", run: onHelp },
         report: { id: "report", label: tg("button.report-bug"), icon: BugAntIcon, run: onReport },
         logout: { id: "logout", label: t("button.logout"), icon: ArrowLeftStartOnRectangleIcon, run: logout },

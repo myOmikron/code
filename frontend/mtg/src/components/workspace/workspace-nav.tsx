@@ -28,7 +28,7 @@ export function WorkspaceNav({ onSearch, ...dialogs }: WorkspaceNavProps) {
     const [t] = useTranslation("workspace");
     const [tg] = useTranslation();
     const { store, account } = useWorkspace();
-    const { areas, undo, profile, classic, help, reset, report, legal, logout } = useFrameActions(dialogs);
+    const { areas, undo, profile, classic, help, report, legal, logout } = useFrameActions(dialogs);
     const { width, labelled, toggle, handle } = useNavWidth();
     const badges = useNavBadges();
 
@@ -84,7 +84,7 @@ export function WorkspaceNav({ onSearch, ...dialogs }: WorkspaceNavProps) {
                     {labelled && <span className={"min-w-0 flex-1 truncate text-left"}>{account.username}</span>}
                 </DropdownButton>
                 <DropdownMenu anchor={"right end"}>
-                    {[profile, classic, help, reset, report, ...legal, logout].map(accountEntry)}
+                    {[profile, classic, help, report, ...legal, logout].map(accountEntry)}
                 </DropdownMenu>
             </Dropdown>
             <NavEntry
