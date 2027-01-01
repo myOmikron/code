@@ -4,6 +4,7 @@
  */
 
 import type { DeckCardResponse, DeckZone, ListedEntryResponse } from "src/api/generated";
+import { UNTAGGED } from "src/utils/deck-stats";
 import type { Printing } from "src/utils/scryfall";
 import type { CollectionStore } from "src/workspace/collection/collection-store";
 import { filedCopy } from "src/workspace/collection/filed-copy";
@@ -11,15 +12,33 @@ import { cardFromCollection } from "src/workspace/deck/catalog-card";
 import { deckKey } from "src/workspace/deck/deck-key";
 import type { AddOutcome, DeckState, DeckStore } from "src/workspace/deck/deck-store";
 import type { SubjectRef } from "src/workspace/subjects";
+import type { TagReplacement } from "src/workspace/tag-replacement";
 
-/** A card on its way, and where it comes from */
+/** The column of a tag a card was picked up in, which that tag then leaves the card for */
+export type TagColumn = {
+    /** The tag */
+    tag: string;
+    /** What it is called */
+    name: string;
+    /** Whether the reader may take it off; where not, the card only gets the other tag as well */
+    writable: boolean;
+};
+
+/** A card on its way, and where it comes from; `column` only where it was dragged out of one */
 export type HeldCard =
     /** A hit of a card search */
     | { from: "search"; printing: Printing }
     /** A Deck entry, from the Tab it was picked up in */
-    | { from: "deck"; deck: SubjectRef; entry: DeckCardResponse; tab: string }
+    | { from: "deck"; deck: SubjectRef; entry: DeckCardResponse; tab: string; column?: TagColumn }
     /** A stack of a collection; `physicalDeck` where the collection is what lies in a Physical deck */
-    | { from: "collection"; collection: string; physicalDeck: boolean; entry: ListedEntryResponse; tab: string };
+    | {
+          from: "collection";
+          collection: string;
+          physicalDeck: boolean;
+          entry: ListedEntryResponse;
+          tab: string;
+          column?: TagColumn;
+      };
 
 /**
  * What a card on its way is called
@@ -52,14 +71,18 @@ export type DropPlace =
     | { to: "deck"; deck: SubjectRef; name: string; zone: DeckZone; aimed: boolean; writable: boolean }
     /** A collection; `physicalDeck` where it is what lies in a Physical deck */
     | { to: "collection"; collection: string; name: string; physicalDeck: boolean }
-    /** A tag of a deck or collection by its uuid, `writable` where the reader may assign it */
+    /**
+     * A tag of a deck or collection by its uuid, `UNTAGGED` for the place of the cards without one;
+     * `writable` where the reader may assign it
+     */
     | { to: "tag"; subject: SubjectRef; tag: string; name: string; writable: boolean };
 
 /**
- * What a drop does: add a hit, file it, list the card there as well, move it there, or put a tag on
- * it beside those it has
+ * What a drop does: add a hit, file it, list the card there as well, move it there, put a tag on it
+ * beside those it has, put one on in place of the tag whose column it comes from, or only take that
+ * one off
  */
-export type DropEffect = "add" | "file" | "copy" | "move" | "add-tag";
+export type DropEffect = "add" | "file" | "copy" | "move" | "add-tag" | "replace-tag" | "take-off-tag";
 
 /** What became of a drop */
 export type DropResult =
@@ -69,6 +92,12 @@ export type DropResult =
     | { kind: "done"; copies: number }
     /** The card has the tag */
     | { kind: "tagged" }
+    /** The card has the tag instead of the one whose column it comes from */
+    | { kind: "tag-replaced" }
+    /** The card has both tags, since the one whose column it comes from could not be taken off */
+    | { kind: "tag-doubled" }
+    /** The card has lost the tag whose column it comes from */
+    | { kind: "tag-taken-off" }
     /** The format has no room for the card in the zone */
     | { kind: "refused" }
     /** The server refused it, which it has already said */
@@ -118,6 +147,26 @@ function isOf(card: Exclude<HeldCard, { from: "search" }>, subject: SubjectRef):
 }
 
 /**
+ * What dropping a card of a deck or collection on a tag would do
+ *
+ * @param card the card
+ * @param place the tag
+ *
+ * @returns the effect, `null` where the tag does not take the card
+ */
+function effectOnTag(
+    card: Exclude<HeldCard, { from: "search" }>,
+    place: Extract<DropPlace, { to: "tag" }>,
+): DropEffect | null {
+    if (!place.writable || !isOf(card, place.subject)) return null;
+    const leaves = card.column?.writable === true ? card.column.tag : null;
+    if (leaves === place.tag) return null;
+    if (place.tag === UNTAGGED) return leaves === null ? null : "take-off-tag";
+    if (leaves !== null) return "replace-tag";
+    return card.entry.tags.includes(place.tag) ? null : "add-tag";
+}
+
+/**
  * What dropping a card at a place would do
  *
  * @param card the card
@@ -127,10 +176,7 @@ function isOf(card: Exclude<HeldCard, { from: "search" }>, subject: SubjectRef):
  */
 export function effectOf(card: HeldCard, place: DropPlace): DropEffect | null {
     if (card.from === "search") return effectOfHit(place);
-    if (place.to === "tag") {
-        const takes = place.writable && isOf(card, place.subject) && !card.entry.tags.includes(place.tag);
-        return takes ? "add-tag" : null;
-    }
+    if (place.to === "tag") return effectOnTag(card, place);
     if (place.to === "deck") {
         if (!place.writable) return null;
         if (card.from === "collection" || deckKey(card.deck) !== deckKey(place.deck)) return "copy";
@@ -255,26 +301,61 @@ async function moveWithin(
     return outcome === "moved" ? { kind: "done", copies } : { kind: outcome };
 }
 
+/** How the two ways to keep cards change the tags on one */
+type Tagging = Pick<CollectionStore, "toggleTag" | "replaceTag">;
+
+/** What a replacement comes to for the card */
+const REPLACED: Record<TagReplacement, DropResult> = {
+    replaced: { kind: "tag-replaced" },
+    added: { kind: "tag-doubled" },
+    failed: { kind: "failed" },
+};
+
 /**
- * Puts a tag on a card, beside those it has
+ * Changes the tags of a card
+ *
+ * @param shelves the open decks and collections
+ * @param card the card, one of the deck or collection the tags belong to
+ * @param change changes them
+ *
+ * @returns what became of it
+ */
+async function changeTags(
+    shelves: Shelves,
+    card: Exclude<HeldCard, { from: "search" }>,
+    change: (tagging: Tagging) => Promise<DropResult>,
+): Promise<DropResult> {
+    if (card.from === "collection") return change(shelves.collections.of(card.collection));
+    return withDeck(shelves, card.deck, async (store) => {
+        const state = await settled(store);
+        if (state.status !== "ready") return { kind: "unreadable" };
+        return state.edit === null ? { kind: "refused" } : change(state.edit);
+    });
+}
+
+/**
+ * Drops a card on a tag
  *
  * @param shelves the open decks and collections
  * @param card the card, one of the deck or collection the tag belongs to
  * @param tag the tag
+ * @param effect what the drop does
  *
  * @returns what became of it
  */
-async function addTag(shelves: Shelves, card: HeldCard, tag: string): Promise<DropResult> {
-    if (card.from === "search") return { kind: "refused" };
-    const written = (done: boolean): DropResult => ({ kind: done ? "tagged" : "failed" });
-    if (card.from === "collection")
-        return written(await shelves.collections.of(card.collection).toggleTag(card.entry.uuid, tag, true));
-    return withDeck(shelves, card.deck, async (store) => {
-        const state = await settled(store);
-        if (state.status !== "ready") return { kind: "unreadable" };
-        return state.edit === null
-            ? { kind: "refused" }
-            : written(await state.edit.toggleTag(card.entry.uuid, tag, true));
+function dropOnTag(
+    shelves: Shelves,
+    card: Exclude<HeldCard, { from: "search" }>,
+    tag: string,
+    effect: DropEffect,
+): Promise<DropResult> {
+    const { entry, column } = card;
+    return changeTags(shelves, card, async (tagging) => {
+        if (effect === "add-tag")
+            return { kind: (await tagging.toggleTag(entry.uuid, tag, true)) ? "tagged" : "failed" };
+        if (column === undefined) return { kind: "refused" };
+        if (effect === "replace-tag") return REPLACED[await tagging.replaceTag(entry.uuid, column.tag, tag)];
+        return { kind: (await tagging.toggleTag(entry.uuid, column.tag, false)) ? "tag-taken-off" : "failed" };
     });
 }
 
@@ -291,7 +372,8 @@ async function addTag(shelves: Shelves, card: HeldCard, tag: string): Promise<Dr
 export async function dropCard(shelves: Shelves, card: HeldCard, place: DropPlace, all: boolean): Promise<DropResult> {
     const effect = effectOf(card, place);
     if (effect === null) return { kind: "refused" };
-    if (place.to === "tag") return addTag(shelves, card, place.tag);
+    if (place.to === "tag")
+        return card.from === "search" ? { kind: "refused" } : dropOnTag(shelves, card, place.tag, effect);
     const copies = all ? copiesNow(shelves, card) : 1;
 
     if (place.to === "deck")

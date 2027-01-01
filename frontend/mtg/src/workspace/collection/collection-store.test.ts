@@ -383,6 +383,138 @@ describe("tagging a card while the cards are narrowed to tags", () => {
     });
 });
 
+describe("replacing a tag in a collection", () => {
+    const names = (shown: { page: () => ListCardsResponse }) => shown.page().entries.map((one) => one.card?.name);
+
+    /**
+     * Opens a collection as the columns of two tags show it
+     *
+     * @returns the collection and its columns
+     */
+    async function columns() {
+        const server = new Server([
+            stack("Brainstorm", { tags: ["draw"] }),
+            stack("Opt", { tags: ["cheap", "blue"], quantity: 3 }),
+            stack("Ponder", { tags: ["draw"] }),
+        ]);
+        const opened = open(server);
+        const cheap = await opened.tab({ sort: "name", tags: ["cheap"] });
+        const draw = await opened.tab({ sort: "name", tags: ["draw"] });
+        return { server, cheap, draw, ...opened };
+    }
+
+    it("moves the card from one column to the other at once, and leaves its other tags", async () => {
+        const { server, store, cheap, draw, saved } = await columns();
+        const replaced = store.replaceTag("entry-Opt", "cheap", "draw");
+        expect(names(cheap)).toEqual([]);
+        expect(names(draw)).toEqual(["Brainstorm", "Opt", "Ponder"]);
+        expect(draw.page()).toMatchObject({ total: 3, listed: 3, total_copies: 5 });
+        expect(await replaced).toBe("replaced");
+        await saved();
+        expect(server.writes()).toEqual(["tag entry-Opt draw", "untag entry-Opt cheap"]);
+        expect(server.stacks.find((one) => one.printing === "Opt")?.tags).toEqual(["blue", "draw"]);
+        expect(names(draw)).toEqual(["Brainstorm", "Opt", "Ponder"]);
+    });
+
+    it("keeps the old tag when the new one is refused", async () => {
+        const { server, store, cheap, draw, saved } = await columns();
+        server.refuse = "tag entry-Opt draw";
+        expect(await store.replaceTag("entry-Opt", "cheap", "draw")).toBe("failed");
+        await saved();
+        expect(server.writes()).toEqual(["tag entry-Opt draw"]);
+        expect(names(cheap)).toEqual(["Opt"]);
+        expect(names(draw)).toEqual(["Brainstorm", "Ponder"]);
+    });
+
+    it("leaves both on the card when the old one cannot be taken off", async () => {
+        const { server, store, cheap, draw, saved } = await columns();
+        server.refuse = "untag entry-Opt cheap";
+        expect(await store.replaceTag("entry-Opt", "cheap", "draw")).toBe("added");
+        await saved();
+        await vi.waitFor(() => expect(names(draw)).toEqual(["Brainstorm", "Opt", "Ponder"]));
+        expect(names(cheap)).toEqual(["Opt"]);
+    });
+});
+
+describe("what is read again after a tag was changed", () => {
+    /**
+     * Opens columns for several tags beside all cards, and forgets that they were read
+     *
+     * @returns the collection, and which pages were read since by their tags
+     */
+    async function beside() {
+        const tags = ["cheap", "blue"];
+        const server = new Server([stack("Opt", { tags }), stack("Ponder", { tags: ["draw"] }), stack("Elf")]);
+        const opened = open(server);
+        await opened.tab();
+        const columns = ["cheap", "draw", "blue", UNTAGGED];
+        const [, , blue] = await Promise.all(columns.map((tag) => opened.tab({ sort: "name", tags: [tag] })));
+        server.reads.splice(0);
+        const reads = () => server.reads.map(({ tags: asked }) => asked?.join() ?? "all").sort();
+        return { server, blue: blue!, reads, ...opened };
+    }
+
+    it("is every page whose cards may have changed, each once", async () => {
+        const { store, blue, reads, saved } = await beside();
+        expect(await store.replaceTag("entry-Opt", "cheap", "draw")).toBe("replaced");
+        await saved();
+        await new Promise((done) => setTimeout(done, 20));
+        expect(reads()).toEqual(["all", "cheap", "draw", UNTAGGED]);
+        expect(blue.page().entries[0]?.tags).toEqual(["blue", "draw"]);
+    });
+
+    it("is every page when a write failed or something else changed as well", async () => {
+        const { server, store, blue, reads, saved } = await beside();
+        server.refuse = "untag entry-Opt cheap";
+        await store.replaceTag("entry-Opt", "cheap", "draw");
+        await saved();
+        await vi.waitFor(() => expect(blue.page().entries[0]?.tags).toEqual(["cheap", "blue", "draw"]));
+        server.reads.splice(0);
+
+        void store.edit("entry-Opt", { quantity: 2 });
+        await store.toggleTag("entry-Elf", "draw", true);
+        await saved();
+        await vi.waitFor(() => expect(reads()).toEqual(["all", "blue", "cheap", "draw", UNTAGGED]));
+    });
+
+    it("is a page that was still on its way", async () => {
+        const { server, store, client, saved } = await beside();
+        const read = server.hold();
+        const late = new QueryObserver(client, store.pageQuery({ sort: "name", tags: ["blue"], limit: 9 }));
+        closers.push(late.subscribe(() => undefined));
+        server.hold()();
+        await store.toggleTag("entry-Ponder", "cheap", true);
+        await saved();
+        await vi.waitFor(() => expect(late.getCurrentResult().data?.total).toBe(1));
+        read();
+    });
+});
+
+describe("a card that gets a tag", () => {
+    it("shows at once on the page it belongs on, never on one it might not", async () => {
+        const many = ["Brainstorm", "Consider", "Ponder", "Preordain"].map((name) => stack(name, { tags: ["draw"] }));
+        const server = new Server([...many, stack("Opt"), stack("Zap"), stack("Ancestral")]);
+        const { store, tab, saved } = open(server);
+        await tab();
+        const names = (shown: { page: () => ListCardsResponse }) => shown.page().entries.map((one) => one.card?.name);
+        const first = await tab({ sort: "name", tags: ["draw"], limit: 3, offset: 0 });
+        const last = await tab({ sort: "name", tags: ["draw"], limit: 3, offset: 3 });
+        const found = await tab({ sort: "name", tags: ["draw"], search: "pre" });
+
+        const release = server.hold();
+        void store.toggleTag("entry-Opt", "draw", true);
+        expect(names(first)).toEqual(["Brainstorm", "Consider", "Opt"]);
+        void store.toggleTag("entry-Ancestral", "draw", true);
+        expect(names(last)).toEqual(["Preordain"]);
+        void store.toggleTag("entry-Zap", "draw", true);
+        expect(names(first)).toEqual(["Ancestral", "Brainstorm", "Consider"]);
+        expect(names(last)).toEqual(["Preordain", "Zap"]);
+        expect(names(found)).not.toContain("Opt");
+        release();
+        await saved();
+    });
+});
+
 describe("the counts of single printings", () => {
     it("are only read again where their printing was touched", async () => {
         const server = new Server([stack("Opt"), stack("Sol Ring"), stack("Island")]);

@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useDeckActions } from "src/components/workspace/deck/use-deck-actions";
 import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { DeckTagManager } from "src/components/workspace/tags/deck-tag-manager";
-import { TagFilterList } from "src/components/workspace/tags/tag-filter-list";
+import { DeckTagCards } from "src/components/workspace/tags/deck-tag-cards";
+import { TagBoard } from "src/components/workspace/tags/tag-board";
 import { useTagEditing } from "src/components/workspace/tags/use-tag-editing";
 import { useTagFilter } from "src/components/workspace/tags/use-tag-filter";
 import { tagWritable } from "src/utils/deck-rights";
@@ -32,27 +33,25 @@ export function DeckTagsView({ open }: DeckTagsViewProps) {
     const counts = useMemo(() => tagCounts(cards), [cards]);
     return (
         <>
-            <TagFilterList
+            <TagBoard
+                subject={ref}
                 groups={[
                     { heading: t("label.tag-scope-deck"), tags: tags.filter((tag) => tag.deck != null) },
                     { heading: t("label.tag-scope-global"), tags: tags.filter((tag) => tag.deck == null) },
                 ]}
                 counts={counts}
                 filtering={filtering}
-                placeOf={(tag) => ({
-                    to: "tag",
-                    subject: ref,
-                    tag: tag.uuid,
-                    name: tag.name,
-                    writable: tagWritable(rights, tag),
-                })}
-            >
-                {actions !== null && (
-                    <Button outline onClick={() => setManaging(true)}>
-                        {t("button.manage-tags")}
-                    </Button>
-                )}
-            </TagFilterList>
+                writable={(tag) => tagWritable(rights, tag)}
+                editable={rights.edit}
+                cardsOf={(column) => <DeckTagCards open={open} {...column} />}
+                manage={
+                    actions !== null && (
+                        <Button outline onClick={() => setManaging(true)}>
+                            {t("button.manage-tags")}
+                        </Button>
+                    )
+                }
+            />
             {actions !== null && (
                 <DeckTagManager
                     deck={open}

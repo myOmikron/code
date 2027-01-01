@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DeckCardResponse, DeckZone, ListedEntryResponse } from "src/api/generated";
+import { UNTAGGED } from "src/utils/deck-stats";
 import type { Printing } from "src/utils/scryfall";
 import { dropCard, effectOf } from "src/workspace/card-drop";
 import type { DropPlace, HeldCard } from "src/workspace/card-drop";
@@ -7,6 +8,7 @@ import type { CollectionStore } from "src/workspace/collection/collection-store"
 import type { NewCopies } from "src/workspace/deck/deck-content";
 import type { DeckState, DeckStore } from "src/workspace/deck/deck-store";
 import type { SubjectRef } from "src/workspace/subjects";
+import type { TagReplacement } from "src/workspace/tag-replacement";
 
 const deckRef = (id: string): SubjectRef => ({ kind: "deck", area: "own", id });
 
@@ -71,12 +73,25 @@ const tag = (subject: SubjectRef, uuid: string, writable = true): DropPlace => (
 });
 const binderRef: SubjectRef = { kind: "collection", area: "own", id: "binder" };
 
+/**
+ * A card dragged out of the column of a tag
+ *
+ * @param card the card
+ * @param uuid the tag
+ * @param writable whether the reader may take that tag off
+ *
+ * @returns the card with its column
+ */
+const outOf = (card: HeldCard, uuid: string, writable = true): HeldCard =>
+    ({ ...card, column: { tag: uuid, name: uuid, writable } }) as HeldCard;
+
 /** Decks and collections that note what they are told */
 class Shelves {
     told: Array<string> = [];
     watched = 0;
     fits = true;
     writes = true;
+    replacement: TagReplacement = "replaced";
     state: DeckState = { status: "ready", deck: { format: "modern" }, cards: [entry()] } as unknown as DeckState;
     private listeners = new Set<() => void>();
 
@@ -114,6 +129,10 @@ class Shelves {
                 tell(`tag ${uuid} ${one} ${on}`),
                 this.writes
             ),
+            replaceTag: async (uuid: string, before: string, after: string) => (
+                tell(`replace ${uuid} ${before} ${after}`),
+                this.replacement
+            ),
         };
         return {
             getState: () => (this.state.status === "ready" ? { ...this.state, edit } : this.state),
@@ -138,6 +157,10 @@ class Shelves {
                 toggleTag: async (uuid: string, one: string, on: boolean) => (
                     this.told.push(`${id}: tag ${uuid} ${one} ${on}`),
                     this.writes
+                ),
+                replaceTag: async (uuid: string, before: string, after: string) => (
+                    this.told.push(`${id}: replace ${uuid} ${before} ${after}`),
+                    this.replacement
                 ),
                 file: async (copies: { printing: string; quantity: number }) => (
                     this.told.push(`${id}: file ${copies.quantity} ${copies.printing}`),
@@ -219,6 +242,30 @@ describe("effectOf", () => {
         expect(effectOf(fromCollection(), tag(binderRef, "mine"))).toBeNull();
         expect(effectOf(fromDeck(), tag(deckRef("goblins"), "removal", false))).toBeNull();
     });
+
+    it("replaces the tag whose column the card comes from, also by one it has already", () => {
+        expect(effectOf(outOf(fromDeck(), "burn"), tag(deckRef("goblins"), "removal"))).toBe("replace-tag");
+        expect(effectOf(outOf(fromCollection(), "mine"), tag(binderRef, "removal"))).toBe("replace-tag");
+        const both = fromDeck({ tags: ["burn", "removal"] });
+        expect(effectOf(outOf(both, "burn"), tag(deckRef("goblins"), "removal"))).toBe("replace-tag");
+        expect(effectOf(outOf(both, "burn"), tag(deckRef("goblins"), "burn"))).toBeNull();
+    });
+
+    it("takes a tag off only for a card out of its column", () => {
+        expect(effectOf(outOf(fromDeck(), "burn"), tag(deckRef("goblins"), UNTAGGED))).toBe("take-off-tag");
+        expect(effectOf(outOf(fromCollection(), "mine"), tag(binderRef, UNTAGGED))).toBe("take-off-tag");
+        expect(effectOf(fromDeck(), tag(deckRef("goblins"), UNTAGGED))).toBeNull();
+        expect(effectOf(fromDeck({ tags: [] }), tag(deckRef("goblins"), UNTAGGED))).toBeNull();
+        expect(effectOf(outOf(fromDeck(), "burn"), tag(deckRef("elves"), UNTAGGED))).toBeNull();
+        expect(effectOf(outOf(fromDeck(), "burn"), tag(deckRef("goblins"), UNTAGGED, false))).toBeNull();
+    });
+
+    it("leaves an Editor's card the Global tag it is dragged away from", () => {
+        const card = outOf(fromDeck({ tags: ["burn", "local"] }), "burn", false);
+        expect(effectOf(card, tag(deckRef("goblins"), "removal"))).toBe("add-tag");
+        expect(effectOf(card, tag(deckRef("goblins"), "local"))).toBeNull();
+        expect(effectOf(card, tag(deckRef("goblins"), UNTAGGED))).toBeNull();
+    });
 });
 
 describe("dropCard", () => {
@@ -282,6 +329,41 @@ describe("dropCard", () => {
         });
         expect(await dropCard(shelves, fromSearch, tag(binderRef, "removal"), false)).toEqual({ kind: "refused" });
         expect(shelves.told).toEqual([]);
+    });
+
+    it("replaces a tag in a deck and in a collection", async () => {
+        const shelves = new Shelves();
+        const deckCard = outOf(fromDeck(), "burn");
+        const stored = outOf(fromCollection(), "mine");
+        expect(await dropCard(shelves, deckCard, tag(deckRef("goblins"), "removal"), false)).toEqual({
+            kind: "tag-replaced",
+        });
+        expect(await dropCard(shelves, stored, tag(binderRef, "removal"), false)).toEqual({ kind: "tag-replaced" });
+        expect(shelves.told).toEqual(["goblins: replace e1 burn removal", "binder: replace s1 mine removal"]);
+        expect(shelves.watched).toBe(0);
+    });
+
+    it("tells a tag that could not be taken off from one that was not written at all", async () => {
+        const shelves = new Shelves();
+        const held = outOf(fromDeck(), "burn");
+        shelves.replacement = "added";
+        expect(await dropCard(shelves, held, tag(deckRef("goblins"), "removal"), false)).toEqual({
+            kind: "tag-doubled",
+        });
+        shelves.replacement = "failed";
+        expect(await dropCard(shelves, held, tag(deckRef("goblins"), "removal"), false)).toEqual({ kind: "failed" });
+    });
+
+    it("takes off only the tag whose column the card comes from", async () => {
+        const shelves = new Shelves();
+        const held = outOf(fromDeck({ tags: ["burn", "removal"] }), "burn");
+        expect(await dropCard(shelves, held, tag(deckRef("goblins"), UNTAGGED), false)).toEqual({
+            kind: "tag-taken-off",
+        });
+        expect(await dropCard(shelves, outOf(fromCollection(), "mine"), tag(binderRef, UNTAGGED), false)).toEqual({
+            kind: "tag-taken-off",
+        });
+        expect(shelves.told).toEqual(["goblins: tag e1 burn false", "binder: tag s1 mine false"]);
     });
 
     it("lists a real card with its printing and finish, and leaves the collection alone", async () => {

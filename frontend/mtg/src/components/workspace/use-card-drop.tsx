@@ -31,12 +31,14 @@ export function useSendCard(): (card: HeldCard, place: DropPlace, all: boolean) 
         async (card, place, all) => {
             const effect = effectOf(card, place);
             if (effect === null) return;
-            if (card.from !== "search" && (effect === "move" || effect === "add-tag")) store.keep(card.tab);
+            const changes = place.to === "tag" || effect === "move";
+            if (card.from !== "search" && changes) store.keep(card.tab);
             const result = await dropCard({ decks, collections }, card, place, all);
 
             const name = heldName(card) ?? "?";
             const zone = place.to === "deck" ? labels.zone(place.zone) : "";
             const about = { name, zone, place: place.name };
+            const before = card.from === "search" ? undefined : card.column?.name;
             const refused = () => notify.error(t("toast.zone-refused", about));
             const done = (copies: number) => {
                 if (place.to === "collection")
@@ -57,6 +59,12 @@ export function useSendCard(): (card: HeldCard, place: DropPlace, all: boolean) 
                     return done(result.copies);
                 case "tagged":
                     return void notify.success(t("toast.tag-added", { name, tag: place.name }));
+                case "tag-replaced":
+                    return void notify.success(t("toast.tag-replaced", { name, before, tag: place.name }));
+                case "tag-doubled":
+                    return void notify.error(t("toast.tag-doubled", { name, before, tag: place.name }));
+                case "tag-taken-off":
+                    return void notify.success(t("toast.tag-taken-off", { name, before }));
                 case "refused":
                     return void refused();
                 case "doubled":
@@ -78,6 +86,9 @@ export function useSendCard(): (card: HeldCard, place: DropPlace, all: boolean) 
         [store, decks, collections, tellLed, t],
     );
 }
+
+/** What takes a card away from where it was picked up */
+const MOVES: Array<DropEffect> = ["move", "replace-tag", "take-off-tag"];
 
 /** A card, or the link to one, held over a place that takes it */
 export type HoveringCard = {
@@ -153,7 +164,7 @@ export function useCardTarget(
                 event.preventDefault();
                 const { card, place, effect, all } = next;
                 event.dataTransfer.dropEffect =
-                    card !== null && (effect === "move" || event.shiftKey) ? "move" : "copy";
+                    card !== null && (MOVES.includes(effect) || event.shiftKey) ? "move" : "copy";
                 setOver((before) =>
                     before !== null &&
                     before.all === all &&

@@ -37,6 +37,9 @@
         "put-into-collection": "{{name}} in „{{place}}“ eingeräumt",
         "put-into-deck": "{{copies}}× {{name}} zu „{{place}}“ hinzugefügt",
         "tag-added": "{{name}} hat jetzt den Tag „{{tag}}“",
+        "tag-doubled": "{{name}} hat jetzt den Tag „{{tag}}“, aber „{{before}}“ ließ sich nicht entfernen.",
+        "tag-replaced": "{{name}}: Tag „{{before}}“ durch „{{tag}}“ ersetzt",
+        "tag-taken-off": "Tag „{{before}}“ von {{name}} entfernt",
         "unknown-card-link": "Diese Karte kennt Scryfall nicht.",
         "zone-refused": "{{name}} passt nicht in diese Zone: {{zone}}"
     }

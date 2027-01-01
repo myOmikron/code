@@ -5,11 +5,12 @@
  */
 
 import { queryOptions } from "@tanstack/react-query";
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 import type { CardFinish, ListCardsResponse, ListedEntryResponse, NewCollectionEntry } from "src/api/generated";
+import { UNTAGGED } from "src/utils/deck-stats";
 import { foldPriceCents } from "src/utils/prices";
 import type { EntryEdit } from "src/utils/use-entry-mutations";
-import { cardsQueryOf, COLLECTIONS_KEY, collectionKey } from "src/workspace/collection/collection-key";
+import { cardsQueryOf, COLLECTION_KEY, COLLECTIONS_KEY, collectionKey } from "src/workspace/collection/collection-key";
 import {
     dropEntry,
     editEntry,
@@ -18,8 +19,11 @@ import {
     tagCard,
     twinOf,
 } from "src/workspace/collection/collection-page";
+import type { TagChange } from "src/workspace/collection/collection-page";
 import type { CardsQuery, CollectionSource } from "src/workspace/collection/collection-source";
 import { outdateSourcing, outdateTags } from "src/workspace/outdated";
+import { replaceTag } from "src/workspace/tag-replacement";
+import type { TagReplacement } from "src/workspace/tag-replacement";
 
 /** What a {@link CollectionStore} is made from */
 export type CollectionStoreOptions = {
@@ -93,6 +97,24 @@ export function stacksOf(printing: string): CardsQuery {
     return { printing, limit: STACKS_OF_PRINTING };
 }
 
+/**
+ * Whether a page lists the same cards after some tags were changed, so that it need not be read
+ * again: it is narrowed to other tags, and was read to the end before
+ *
+ * @param query the query of the page
+ * @param uuid the collection whose cards changed
+ * @param retagged the tags that were changed, `null` where that is not all
+ *
+ * @returns whether it does, `false` for anything but such a page
+ */
+function keepsItsCards(query: Query, uuid: string, retagged: Set<string> | null): boolean {
+    const { queryKey, state } = query;
+    const { tags = [] } = cardsQueryOf(queryKey) ?? {};
+    if (state.data === undefined || state.isInvalidated) return false;
+    if (retagged === null || tags.length === 0 || queryKey[COLLECTION_KEY.length] !== uuid) return false;
+    return !tags.some((tag) => tag === UNTAGGED || retagged.has(tag));
+}
+
 /** Holds the cards of one collection and changes them */
 export class CollectionStore {
     private readonly options: CollectionStoreOptions;
@@ -103,6 +125,7 @@ export class CollectionStore {
     private queue: Promise<unknown> = Promise.resolve();
     private pending = 0;
     private tagged = false;
+    private retagged: Set<string> | null = new Set();
     private touched: Set<string> | null = new Set();
     private pause: ReturnType<typeof setTimeout> | null = null;
     private listsTimer: ReturnType<typeof setTimeout> | null = null;
@@ -362,15 +385,42 @@ export class CollectionStore {
      * @returns whether it was written
      */
     toggleTag(entry: string, tag: string, on: boolean): Promise<boolean> {
-        const name = this.find(entry)?.card?.name;
-        return this.enqueue(
-            (page, query) => (name === undefined ? page : tagCard(page, name, tag, on, query.tags ?? [])),
-            null,
-            () => {
-                this.tagged = true;
-                return this.options.source.assignTag(entry, tag, on);
-            },
-        );
+        return this.retag(entry, on ? { on: tag } : { off: tag }, () => this.options.source.assignTag(entry, tag, on));
+    }
+
+    /**
+     * Puts a card-wide tag on a stack's card in place of another one, which shows on every stack of
+     * the card
+     *
+     * @param entry the stack
+     * @param from the tag that goes
+     * @param to the tag that comes
+     *
+     * @returns what became of it
+     */
+    async replaceTag(entry: string, from: string, to: string): Promise<TagReplacement> {
+        let outcome: TagReplacement = "failed";
+        await this.retag(entry, { on: to, off: from }, async () => {
+            outcome = await replaceTag((tag, on) => this.options.source.assignTag(entry, tag, on), from, to);
+            if (outcome !== "replaced") throw new Error("the old tag stayed on the card");
+        });
+        return outcome;
+    }
+
+    /**
+     * Shows other tags on a stack's card at once and writes them in turn
+     *
+     * @param entry the stack
+     * @param change which tags come and go
+     * @param send writes it
+     *
+     * @returns whether it was written
+     */
+    private retag(entry: string, change: TagChange, send: () => Promise<unknown>): Promise<boolean> {
+        const card = this.find(entry);
+        const tags = [change.on, change.off].filter((tag) => tag !== undefined);
+        const step: Step = (page, query) => (card === null ? page : tagCard(page, card, change, query));
+        return this.enqueue(step, null, send, card === null ? null : tags);
     }
 
     /**
@@ -499,15 +549,21 @@ export class CollectionStore {
      * @param step the change as it shows, `null` where only the server knows
      * @param touches the printings whose stacks it changes, `null` for any
      * @param send writes it
+     * @param tags the tags that are all it changes, `null` for any, left out where it changes none
      *
      * @returns whether it was written
      */
-    private enqueue(step: Step | null, touches: Array<string> | null, send: () => Promise<unknown>): Promise<boolean> {
+    private enqueue(
+        step: Step | null,
+        touches: Array<string> | null,
+        send: () => Promise<unknown>,
+        tags?: Array<string> | null,
+    ): Promise<boolean> {
         this.sendWaiting();
-        if (step === null) return this.send(null, touches, send);
+        if (step === null) return this.send(null, touches, send, tags);
         const change: Change = { step, written: false };
         this.changes = [...this.changes, change];
-        const written = this.send(change, touches, send);
+        const written = this.send(change, touches, send, tags);
         this.publish();
         return written;
     }
@@ -518,19 +574,28 @@ export class CollectionStore {
      * @param change what already shows of it, `null` for nothing
      * @param touches the printings whose stacks it changes, `null` for any
      * @param send writes it
+     * @param tags the tags that are all it changes, `null` for any, left out where it changes none
      *
      * @returns whether it was written
      */
-    private send(change: Change | null, touches: Array<string> | null, send: () => Promise<unknown>): Promise<boolean> {
+    private send(
+        change: Change | null,
+        touches: Array<string> | null,
+        send: () => Promise<unknown>,
+        tags?: Array<string> | null,
+    ): Promise<boolean> {
         this.pending += 1;
         const run = this.queue.then(async () => {
             let written = true;
             this.touched = touches === null || this.touched === null ? null : new Set([...this.touched, ...touches]);
+            this.tagged ||= tags !== undefined;
+            this.retagged = tags == null || this.retagged === null ? null : new Set([...this.retagged, ...tags]);
             try {
                 await send();
                 this.changes = this.changes.map((one) => (one === change ? { ...one, written: true } : one));
             } catch {
                 written = false;
+                this.retagged = null;
                 this.changes = this.changes.filter((one) => one !== change);
             }
             if (this.pending === 1) await this.settle();
@@ -545,8 +610,10 @@ export class CollectionStore {
     /** Makes what was written part of the pages, then has everything about the collection read again */
     private async settle(): Promise<void> {
         const { client, uuid } = this.options;
-        const { touched } = this;
+        const { touched, tagged, retagged } = this;
         this.touched = new Set();
+        this.tagged = false;
+        this.retagged = new Set();
         const isOutdated = ({ queryKey }: { queryKey: QueryKey }) => {
             const about = cardsQueryOf(queryKey)?.printing;
             return about == null || touched === null || touched.has(about);
@@ -563,10 +630,9 @@ export class CollectionStore {
             );
         }
         this.changes = this.changes.filter((change) => !written.includes(change));
-        void client.invalidateQueries({ queryKey: collectionKey(uuid), predicate: isOutdated });
+        if (tagged) void outdateTags(client, undefined, (query) => keepsItsCards(query, uuid, retagged));
+        else void client.invalidateQueries({ queryKey: collectionKey(uuid), predicate: isOutdated });
         void outdateSourcing(client);
-        if (this.tagged) void outdateTags(client);
-        this.tagged = false;
         this.outdateLists();
     }
 

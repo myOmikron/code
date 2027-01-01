@@ -2,8 +2,8 @@
 
 import type { ListCardsResponse, ListedEntryResponse } from "src/api/generated";
 import type { EntryEdit } from "src/utils/use-entry-mutations";
+import type { CardsQuery } from "src/workspace/collection/collection-source";
 import { hasChosenTag } from "src/workspace/tag-filter";
-import type { TagFilter } from "src/workspace/tag-filter";
 
 /**
  * Changes how many copies a page counts, in all and in the group of a stack
@@ -86,32 +86,86 @@ export function keepCopies(page: ListCardsResponse, uuid: string, quantity: numb
     return quantity < 1 ? dropEntry(page, uuid) : editEntry(page, uuid, { quantity });
 }
 
+/** Which tags come onto a card and go from it */
+export type TagChange = {
+    /** The one that comes */
+    on?: string;
+    /** The one that goes */
+    off?: string;
+};
+
 /**
- * Puts a tag on every stack of a card or takes it off, and takes the stacks off a page that is
- * narrowed to other tags
+ * Whether the place of a card on a page follows from its name and its tags alone
+ *
+ * @param query which stacks the page holds
+ *
+ * @returns whether nothing else decides it
+ */
+function goesByName(query: CardsQuery): boolean {
+    const { limit: _limit, offset: _offset, tags = [], sort, descending = false, ...narrowing } = query;
+    const plain = Object.values(narrowing).every((value) => value === undefined || value === "none");
+    return tags.length > 0 && sort === "name" && !descending && plain;
+}
+
+/**
+ * Puts a stack where it belongs on a page by its name
  *
  * @param page the page
- * @param name the card's name
- * @param tag the tag
- * @param on whether the card carries it afterwards
- * @param filter the tags the page is narrowed to
+ * @param stack the stack
+ * @param query which stacks the page holds
+ *
+ * @returns the page, the same one where the stack is on it already or may belong on another one
+ */
+function insertByName(page: ListCardsResponse, stack: ListedEntryResponse, query: CardsQuery): ListCardsResponse {
+    const { offset = 0, limit = Infinity } = query;
+    const { entries } = page;
+    const name = stack.card?.name;
+    if (name === undefined || entries.some((entry) => entry.uuid === stack.uuid)) return page;
+    const next = entries.findIndex((entry) => (entry.card?.name ?? "").localeCompare(name) > 0);
+    const at = next === -1 ? entries.length : next;
+    const before = at === 0 && offset > 0;
+    const behind = at >= limit || (at === entries.length && offset + entries.length < page.listed);
+    if (before || behind) return page;
+    return {
+        ...page,
+        entries: [...entries.slice(0, at), stack, ...entries.slice(at)].slice(0, limit),
+        total: page.total + 1,
+        listed: page.listed + 1,
+        total_copies: page.total_copies + stack.quantity,
+    };
+}
+
+/**
+ * Changes the tags on every stack of a card. On a page that is narrowed to tags, the stacks go that
+ * no longer match, and the one the change was made on comes where its place is certain.
+ *
+ * @param page the page
+ * @param card the stack the change is made on
+ * @param change which tags come and go
+ * @param query which stacks the page holds
  *
  * @returns the page
  */
 export function tagCard(
     page: ListCardsResponse,
-    name: string,
-    tag: string,
-    on: boolean,
-    filter: TagFilter,
+    card: ListedEntryResponse,
+    change: TagChange,
+    query: CardsQuery,
 ): ListCardsResponse {
-    const entries = page.entries.map((entry) => {
-        if (entry.card?.name !== name || entry.tags.includes(tag) === on) return entry;
-        return { ...entry, tags: on ? [...entry.tags, tag] : entry.tags.filter((one) => one !== tag) };
-    });
-    return entries
+    const name = card.card?.name;
+    if (name === undefined) return page;
+    const { tags: filter = [] } = query;
+    const changed = (entry: ListedEntryResponse): ListedEntryResponse => {
+        const kept = entry.tags.filter((tag) => tag !== change.off);
+        const tags = change.on === undefined || kept.includes(change.on) ? kept : [...kept, change.on];
+        return { ...entry, tags };
+    };
+    const entries = page.entries.map((entry) => (entry.card?.name === name ? changed(entry) : entry));
+    const left = entries
         .filter((entry) => entry.card?.name === name && !hasChosenTag(entry.tags, filter))
         .reduce((rest, entry) => dropEntry(rest, entry.uuid), { ...page, entries });
+    const tagged = changed(card);
+    return goesByName(query) && hasChosenTag(tagged.tags, filter) ? insertByName(left, tagged, query) : left;
 }
 
 /** The shape of a stack: copies of the same shape lie in one stack */

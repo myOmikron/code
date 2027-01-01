@@ -83,15 +83,16 @@ export type CollectionPage = {
  *
  * @param store the collection
  * @param query which stacks the page holds
+ * @param wanted whether it is needed right now; what was read before stays, and is not read again
  *
  * @returns the page
  */
-export function useCollectionPage(store: CollectionStore, query: CardsQuery): CollectionPage {
+export function useCollectionPage(store: CollectionStore, query: CardsQuery, wanted = true): CollectionPage {
     const shown = useTabShown();
     const gone = useTabGone();
     const { data, isError, isPlaceholderData, refetch } = useQuery({
         ...store.pageQuery(query),
-        enabled: shown,
+        enabled: shown && wanted,
         placeholderData: keepPreviousData,
     });
     const changes = useSyncExternalStore(store.subscribe, store.getChanges);
