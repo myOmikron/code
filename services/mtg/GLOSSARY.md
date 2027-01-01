@@ -322,6 +322,14 @@ _Avoid_: pinned tab, locked tab
 Tabs sharing one place in the Workspace, of which one is visible at a time.
 _Avoid_: split, pane, editor group
 
+**Card preview**:
+The Tab that shows the card the pointer touched last, whichever Tab that card is in. It is there to look at a card, never to change it. There is one at most, and it is neither a Following Tab nor a Bound Tab; the Active deck only decides whose commander it shows until a card is touched.
+_Avoid_: hover card, hover tab, card corner
+
+**Card details**:
+The Tab that shows the card picked last by a click, in full and with what can be changed about it.
+_Avoid_: card preview, inspector
+
 ## Relationships
 
 - An **Account** has exactly one **Role**, and at most one **Lock** at a time

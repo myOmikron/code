@@ -9,6 +9,8 @@ import type { MeResponse } from "src/api/generated";
 import { ClassicCover } from "src/components/workspace/classic-cover";
 import { WorkspaceFrame } from "src/components/workspace/workspace-frame";
 import { useAccount } from "src/context/account";
+import { CardTouchProvider } from "src/context/card-touch-context";
+import type { TouchPrinting } from "src/context/card-touch-context";
 import type { ShortcutRow } from "src/context/shortcut-help-context";
 import { WorkspaceProvider } from "src/context/workspace-context";
 import type { AppRouter } from "src/router";
@@ -16,6 +18,7 @@ import { guardSurface } from "src/utils/surface";
 import { deckCombos } from "src/utils/use-deck-combos";
 import { searchPrintings, resolvePrintings } from "src/utils/scryfall";
 import { blockById, BLOCKS } from "src/workspace/blocks";
+import { CardPreviewStore } from "src/workspace/card-preview";
 import { ownCollectionSource } from "src/workspace/collection/collection-source";
 import { CollectionStore, CollectionStores } from "src/workspace/collection/collection-store";
 import { claimBrackets } from "src/workspace/deck/bracket-claim";
@@ -112,6 +115,7 @@ export function WorkspaceSurface({ account, formFactor, onReady, suspended, hist
         });
     });
     const [goldfish] = useState(() => new GoldfishGames(store, `${formFactor}.${account.uuid}`));
+    const [preview] = useState(() => new CardPreviewStore());
     const [decks] = useState(
         () =>
             new DeckStores((ref) => {
@@ -149,6 +153,11 @@ export function WorkspaceSurface({ account, formFactor, onReady, suspended, hist
     const cover = useSyncExternalStore(store.subscribe, () => store.getState().cover);
 
     useLayoutEffect(() => goldfish.connect(), [goldfish]);
+    useLayoutEffect(() => preview.connect(store), [preview, store]);
+    const touchPrinting = useCallback<TouchPrinting>(
+        (printing, flipped = false) => preview.touch({ from: "printing", printing, flipped }),
+        [preview],
+    );
 
     useLayoutEffect(() => {
         const url = connectUrl(store, history, (block) => !store.phone && (blockById(block)?.browses ?? false));
@@ -243,6 +252,7 @@ export function WorkspaceSurface({ account, formFactor, onReady, suspended, hist
                       collections,
                       advisors,
                       goldfish,
+                      preview,
                       account,
                       shortcuts,
                       listShortcuts,
@@ -253,13 +263,28 @@ export function WorkspaceSurface({ account, formFactor, onReady, suspended, hist
                               history.push("/");
                           }),
                   },
-        [store, connection, decks, collections, advisors, goldfish, account, shortcuts, listShortcuts, logout, history],
+        [
+            store,
+            connection,
+            decks,
+            collections,
+            advisors,
+            goldfish,
+            preview,
+            account,
+            shortcuts,
+            listShortcuts,
+            logout,
+            history,
+        ],
     );
 
     if (connection === null || workspace === null) return null;
     return (
         <WorkspaceProvider value={workspace}>
-            <RouterProvider router={connection.frame} />
+            <CardTouchProvider value={touchPrinting}>
+                <RouterProvider router={connection.frame} />
+            </CardTouchProvider>
             {covered && <ClassicCover history={connection.url.coverHistory} suspended={suspended} />}
         </WorkspaceProvider>
     );

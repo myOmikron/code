@@ -7,6 +7,7 @@ import type { ReadyDeck } from "src/components/workspace/deck/use-open-deck";
 import { usePhysicalDeck } from "src/components/workspace/deck/use-physical-deck";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { TabUnreadable } from "src/components/workspace/tab-unreadable";
+import { useEntryTouch } from "src/components/workspace/use-entry-touch";
 import { useTabShown } from "src/context/workspace-context";
 import { deviationCount } from "src/utils/deck-deviation";
 import { deckDeviationQuery, deckSourcingQuery } from "src/workspace/deck/deck-queries";
@@ -31,6 +32,12 @@ export function DeckPhysicalView({ open }: DeckPhysicalViewProps) {
     const deviations = physical.deviation === null ? 0 : deviationCount(physical.deviation);
     const known = physical.deviation !== null && (!rights.owner || physical.sourcing !== null);
     const shown = useTabShown();
+    const touch = useEntryTouch(ref, (key) => {
+        const found = [...cards, ...(physical.sourcing?.filed ?? [])].find(({ uuid }) => uuid === key);
+        if (found !== undefined) return found;
+        const off = physical.deviation?.not_on_list.find(({ printing }) => printing === key);
+        return off === undefined ? null : { uuid: key, printing: off.printing };
+    });
     const deviation = useQuery({ ...deckDeviationQuery(ref), enabled: shown });
     const sourcing = useQuery({ ...deckSourcingQuery(ref), enabled: rights.owner && shown });
 
@@ -43,7 +50,7 @@ export function DeckPhysicalView({ open }: DeckPhysicalViewProps) {
     }
     return (
         <TabScroll>
-            <div className={"flex flex-col gap-5 p-4"}>
+            <div {...touch.handlers} className={"flex flex-col gap-5 p-4"}>
                 <div className={"flex flex-col items-start gap-2"}>
                     {deviations > 0 && <Badge color={"amber"}>{t("label.deviation", { count: deviations })}</Badge>}
                     {physical.exists && deviations === 0 && <Badge color={"lime"}>{t("label.no-deviation")}</Badge>}

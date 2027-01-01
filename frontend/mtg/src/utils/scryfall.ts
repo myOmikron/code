@@ -93,6 +93,8 @@ export type Printing = {
     keywords: string[];
     /** Whether the card is on the reserved list */
     reserved: boolean;
+    /** Whether the card is a Game Changer, absent where that was not read */
+    gameChanger?: boolean;
     /**
      * The card's faces, empty for an ordinary one-sided card.
      *
@@ -201,6 +203,7 @@ type ScryfallCard = {
     legalities?: Record<string, string>;
     keywords?: string[];
     reserved?: boolean;
+    game_changer?: boolean;
     image_uris?: { small?: string; normal?: string; large?: string };
     card_faces?: Array<{
         oracle_id?: string;
@@ -533,6 +536,7 @@ function toPrinting(card: ScryfallCard): Printing {
         legalities: card.legalities ?? {},
         keywords: card.keywords ?? [],
         reserved: card.reserved ?? false,
+        gameChanger: card.game_changer ?? false,
         priceEur: card.prices?.eur !== null && card.prices?.eur !== undefined ? Number(card.prices.eur) : null,
         priceEurFoil:
             card.prices?.eur_foil !== null && card.prices?.eur_foil !== undefined ? Number(card.prices.eur_foil) : null,

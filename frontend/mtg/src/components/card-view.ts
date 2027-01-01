@@ -22,6 +22,10 @@ export type CardViewProps = {
     entries: ListedEntryResponse[];
     /** Opens a stack's dialog */
     onInspect: (entry: ListedEntryResponse) => void;
+    /** Whether a card shows its back, left out where the view keeps that itself */
+    isFlipped?: (entry: ListedEntryResponse) => boolean;
+    /** Turns a card over, left out where the view keeps that itself */
+    onFlip?: (entry: ListedEntryResponse) => void;
     /** Records a new count, or asks to delete when it would drop below one. Left out for a read-only view */
     onChangeQuantity?: (entry: ListedEntryResponse, quantity: number) => void;
     /** Asks to remove a stack. Left out for a read-only view */

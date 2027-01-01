@@ -69,12 +69,16 @@ export function useTabMenu(id: string | null, onPlaces?: (id: string) => void): 
                   },
               ]
             : []),
-        {
-            key: "duplicate",
-            label: t("button.duplicate-tab"),
-            icon: <DocumentDuplicateIcon />,
-            onSelect: () => void store.duplicate(tab.id),
-        },
+        ...(block?.single === true
+            ? []
+            : [
+                  {
+                      key: "duplicate",
+                      label: t("button.duplicate-tab"),
+                      icon: <DocumentDuplicateIcon />,
+                      onSelect: () => void store.duplicate(tab.id),
+                  },
+              ]),
         ...(binding === "following"
             ? [
                   tab.subject === null

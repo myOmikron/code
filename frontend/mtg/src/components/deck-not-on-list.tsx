@@ -3,6 +3,7 @@ import { Strong, Text } from "components";
 import { useTranslation } from "react-i18next";
 import type { DeviationCopiesResponse } from "src/api/generated";
 import { copiesLabel } from "src/components/deck-line-deviation";
+import { pointerCard } from "src/utils/use-pointer-card";
 
 /**
  * The properties for {@link DeckNotOnList}
@@ -42,6 +43,7 @@ export function DeckNotOnList({ copies }: DeckNotOnListProps) {
                 {copies.map((entry) => (
                     <li
                         key={`${entry.printing}-${entry.finish}-${entry.proxy}`}
+                        {...pointerCard(entry.printing)}
                         className={"text-sm text-zinc-700 dark:text-zinc-300"}
                     >
                         {`${entry.quantity}× ${entry.card?.name ?? t("label.unknown-printing")} (${copiesLabel(entry, t)})`}

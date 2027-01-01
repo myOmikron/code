@@ -10,6 +10,7 @@ import { CardThumbnail } from "src/components/card-thumbnail";
 import { DeckAdvisorImpactBadges } from "src/components/deck-advisor-impact-badges";
 import { GameChangerMarker } from "src/components/game-changer-marker";
 import { ManaCost } from "src/components/mana-cost";
+import { useCardTouch } from "src/context/card-touch-context";
 import type { Move } from "src/utils/advisor-moves";
 import type { BracketRuleCheck } from "src/utils/deck-rules";
 import { formatCurrency } from "src/utils/format";
@@ -76,6 +77,7 @@ export const DeckAdvisorMoveTile = memo(function DeckAdvisorMoveTile({
     ref,
 }: DeckAdvisorMoveTileProps) {
     const [t] = useTranslation("advisor");
+    const { touching } = useCardTouch();
     const adding = move.kind === "add";
     const price = adding ? printing?.priceEur : null;
 
@@ -83,6 +85,7 @@ export const DeckAdvisorMoveTile = memo(function DeckAdvisorMoveTile({
         <motion.li
             ref={ref}
             {...pointerCard(move.oracle_id)}
+            {...touching(printing)}
             layout
             layoutId={move.oracle_id}
             initial={{ opacity: 0, scale: 0.95 }}

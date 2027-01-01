@@ -7,6 +7,7 @@ import { isShown } from "src/workspace/arrangement";
 import type { Tab } from "src/workspace/arrangement";
 import { blockById } from "src/workspace/blocks";
 import type { BuildingBlock } from "src/workspace/building-block";
+import type { CardPreviewStore } from "src/workspace/card-preview";
 import type { CollectionStores } from "src/workspace/collection/collection-store";
 import type { AdvisorSessions } from "src/workspace/deck/advisor-session";
 import type { GoldfishGames } from "src/workspace/deck/goldfish-games";
@@ -32,6 +33,8 @@ export type Workspace = {
     advisors: AdvisorSessions;
     /** The test games of its goldfish Tabs */
     goldfish: GoldfishGames;
+    /** The card the Card preview shows */
+    preview: CardPreviewStore;
     /** The Account it belongs to */
     account: MeResponse;
     /** The shortcuts each Tab lists, by Tab */

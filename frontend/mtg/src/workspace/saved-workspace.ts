@@ -51,6 +51,8 @@ export type SavedWorkspace = {
     actives: Actives;
     /** Whether the right and bottom edges have opened by themselves, which they do once */
     edgesOpened: boolean;
+    /** The building blocks that joined the arrangement by themselves, which each does once */
+    joined: Array<string>;
     /** What is known about the decks and collections of the Tabs, by {@link "src/workspace/subjects".subjectKey} */
     subjects: Record<string, SubjectInfo>;
     /** The view state of the Tabs, by Tab */
@@ -65,6 +67,8 @@ export type StartingBlock = BlockAddress & {
     start?: Side | "middle";
     /** Its rank among the blocks that start in the same place, where that is not its rank among all; the first is in front */
     startOrder?: number;
+    /** Whether it is put in front of the edge it starts in once, in an arrangement stored before there was the block */
+    joins?: boolean;
 };
 
 const STORAGE_PREFIX = "mtg.workspace.v1";
@@ -116,6 +120,50 @@ export function firstArrangement(
     }
     const [middle] = groupsOf(result)[0].tabs;
     return middle === undefined ? result : focusTab(result, middle);
+}
+
+/**
+ * Puts the building blocks that are new since an arrangement was stored in front of the edge they start
+ * in. That opens the edge, unless the edges are still to open with the first deck or collection, or the
+ * other side edge takes the only room there is. What the user works in stays the same.
+ *
+ * @param saved the Workspace as it was stored
+ * @param saved.arrangement where its Tabs lie
+ * @param saved.edgesOpened whether its edges have opened by themselves
+ * @param saved.joined the building blocks that joined it before
+ * @param blocks the building blocks there are
+ * @param newId names the Tab of a block
+ * @param cramped whether there is only room for one side edge
+ *
+ * @returns the arrangement, the same one where nothing is new
+ */
+export function withJoining(
+    { arrangement, edgesOpened, joined }: SavedWorkspace,
+    blocks: Array<StartingBlock>,
+    newId: () => string,
+    cramped: boolean,
+): Arrangement {
+    return blocks.reduce((result, { id: block, start, joins }) => {
+        if (joins !== true || start === undefined || start === "middle" || joined.includes(block)) return result;
+        if (Object.values(result.tabs).some((tab) => tab.block === block)) return result;
+        const id = newId();
+        const edge = result.edges[start];
+        const other = start === "left" ? "right" : "left";
+        const room = !cramped || start === "bottom" || result.edges[other].selected === null;
+        return settleFocus({
+            ...result,
+            tabs: { ...result.tabs, [id]: { id, block, subject: null, params: {}, tail: "", preview: false } },
+            edges: {
+                ...result.edges,
+                [start]: {
+                    ...edge,
+                    tabs: [id, ...edge.tabs],
+                    selected: edgesOpened && room ? id : edge.selected,
+                    recent: id,
+                },
+            },
+        });
+    }, arrangement);
 }
 
 /**
@@ -306,6 +354,7 @@ export function parseWorkspace(raw: string | null, blocks: Array<BlockAddress>):
                 last: actives.last === "deck" || actives.last === "collection" ? actives.last : null,
             },
             edgesOpened: stored.edgesOpened !== false,
+            joined: Array.isArray(stored.joined) ? stored.joined.filter((id) => typeof id === "string") : [],
             subjects,
             views,
         };

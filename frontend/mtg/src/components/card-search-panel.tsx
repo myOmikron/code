@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { CardFlipButton } from "src/components/card-flip-button";
 import { CONTEXT_MENU_TARGET, contextMenuTrigger } from "src/components/context-menu";
 import type { MenuAt } from "src/components/context-menu";
+import { useCardTouch } from "src/context/card-touch-context";
 import { formatCurrency } from "src/utils/format";
 import { GraphFilterDialog } from "src/components/graph-filter-dialog";
 import {
@@ -195,6 +196,7 @@ export function CardSearchPanel({
 }: CardSearchPanelProps) {
     const [t] = useTranslation("collection");
     const { isFlipped, toggle } = useFlippedCards();
+    const { touch, touching } = useCardTouch();
     const [query, setQuery] = useState(initialQuery);
     const [off, setOff] = useState<Array<string>>(initialOff);
     const [filters, setFilters] = useState<GraphFilters>(EMPTY_GRAPH_FILTERS);
@@ -642,6 +644,7 @@ export function CardSearchPanel({
                                     "group/hit flex flex-col gap-1",
                                     onHitMenu !== undefined && CONTEXT_MENU_TARGET,
                                 )}
+                                {...touching(printing, showBack)}
                                 {...(onHitMenu === undefined
                                     ? {}
                                     : contextMenuTrigger((at) => onHitMenu(printing, at)))}
@@ -708,7 +711,10 @@ export function CardSearchPanel({
                                     {back !== null && (
                                         <CardFlipButton
                                             flipped={showBack}
-                                            onFlip={() => toggle(printing.id)}
+                                            onFlip={() => {
+                                                toggle(printing.id);
+                                                touch(printing, !showBack);
+                                            }}
                                             position={"top-right"}
                                         />
                                     )}

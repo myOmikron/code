@@ -1,13 +1,11 @@
 import clsx from "clsx";
 import { EmptyState, notify } from "components";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DeckCardResponse, DeckTagResponse, DeckZone } from "src/api/generated";
 import { ContextMenu } from "src/components/context-menu";
 import type { MenuAt } from "src/components/context-menu";
 import { DeckCardMenu } from "src/components/deck-card-menu";
-import { DeckCardPreview } from "src/components/deck-card-preview";
 import { useDeckLabels } from "src/components/deck-labels";
 import { DeckReplaceDialog } from "src/components/deck-replace-dialog";
 import { DeckRuleZeroDialog } from "src/components/deck-rule-zero-dialog";
@@ -35,6 +33,7 @@ import { useOpenAddCards } from "src/components/workspace/use-open-add-cards";
 import { useOpenBlockFor } from "src/components/workspace/use-open-block-for";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { useCardTarget } from "src/components/workspace/use-card-drop";
+import { useEntryTouch } from "src/components/workspace/use-entry-touch";
 import { usePointedCard } from "src/components/workspace/use-pointed-card";
 import { usePrinting } from "src/components/workspace/use-printing";
 import { useAccount } from "src/context/account";
@@ -130,9 +129,7 @@ export function DeckCards({ open }: DeckCardsProps) {
     const [menu, setMenu] = useState<{ card: string; at: MenuAt } | null>(null);
     const [printingOf, setPrintingOf] = useState<string | null>(null);
     const [replacing, setReplacing] = useState<DeckCardResponse | null>(null);
-    const [barHeight, setBarHeight] = useState(0);
     const root = useRef<HTMLDivElement>(null);
-    const bar = useRef<HTMLDivElement>(null);
     const field = useRef<HTMLInputElement>(null);
 
     const arrange: Arrange = {
@@ -157,20 +154,18 @@ export function DeckCards({ open }: DeckCardsProps) {
 
     const entryOf = (uuid: string | null | undefined) =>
         uuid == null ? null : (cards.find((entry) => entry.uuid === uuid) ?? null);
-    const hovered = entryOf(pointer.shown);
+    const touch = useEntryTouch(ref, entryOf, flipped.isFlipped);
     const atPointer = (act: (card: DeckCardResponse) => void) => () => {
         const card = entryOf(pointer.read());
         if (card !== null) act(card);
     };
     const menued = entryOf(menu?.card);
     const inspected = entryOf(view.card);
-    const leader = cards.find((entry) => entry.zone === "Commander") ?? null;
     const menuPrinting = usePrinting(menued?.printing ?? null, menued?.card) ?? null;
     const menuZones = entryZones(zones, menued?.zone, menuPrinting);
     const send = useDeckSendMenu(open, menuZones);
     const quiet =
         overlay === null && !helpOpen && printingOf === null && replacing === null && inspected === null && !send.open;
-    const previewed = menued ?? (quiet ? (hovered ?? leader) : null);
 
     const go = (next: Partial<DeckTabView>) => setTail(deckTail({ ...view, ...next }));
     const rearrange = (next: Partial<Arrange>) => {
@@ -182,14 +177,10 @@ export function DeckCards({ open }: DeckCardsProps) {
         physical.setOn?.(true);
         openBlock("deck-physical");
     };
-    const pick = (card: DeckCardResponse) =>
-        pickCard({ printing: card.printing, name: card.card?.name ?? null, entry: card.uuid });
     const inspect = (card: DeckCardResponse) => {
-        pick(card);
+        pickCard({ printing: card.printing, name: card.card?.name ?? null, entry: card.uuid });
         if (!store.showsPick(id, "card-details")) go({ card: card.uuid });
     };
-    const clickCard = (card: DeckCardResponse) =>
-        store.pickWaitsBehind(id, "card-details", "tags") ? pick(card) : inspect(card);
     const manageTags = () => setOverlay("tags");
     const addCards = () => {
         const adding = openAddCards();
@@ -197,14 +188,6 @@ export function DeckCards({ open }: DeckCardsProps) {
     };
 
     usePointerCard(pointer.point, root);
-
-    useLayoutEffect(() => {
-        const element = bar.current;
-        if (element === null) return;
-        const observer = new ResizeObserver(() => setBarHeight(element.offsetHeight));
-        observer.observe(element);
-        return () => observer.disconnect();
-    }, []);
 
     const openSearch = () => {
         setFinding({ ...finding, open: true });
@@ -296,14 +279,17 @@ export function DeckCards({ open }: DeckCardsProps) {
     const context: CardContext = {
         violations: legality.slots,
         tags,
-        onInspect: clickCard,
+        onInspect: inspect,
         onChangeQuantity: actions?.setQuantity,
         onDelete: actions?.remove,
         onToggleTag: actions?.toggleTag,
         onManageTags: actions === null ? undefined : manageTags,
         onActivate: (card) => pointer.point(card?.uuid ?? null),
         isFlipped: (card) => flipped.isFlipped(card.uuid),
-        onFlip: (card) => flipped.toggle(card.uuid),
+        onFlip: (card) => {
+            flipped.toggle(card.uuid);
+            touch.touch(card, !flipped.isFlipped(card.uuid));
+        },
         onMenu: (card, at) => setMenu({ card: card.uuid, at }),
     };
     const writable = useCallback((tag: DeckTagResponse) => tagWritable(rights, tag), [rights]);
@@ -333,7 +319,6 @@ export function DeckCards({ open }: DeckCardsProps) {
                             onOpenPhysical={openPhysical}
                         />
                         <DeckBar
-                            ref={bar}
                             open={open}
                             reading={reading}
                             actions={actions}
@@ -363,23 +348,10 @@ export function DeckCards({ open }: DeckCardsProps) {
                             onManageTags={manageTags}
                         />
 
-                        <div
-                            className={"flex items-start gap-6 p-3 @xl:p-4"}
-                            style={{ "--deck-bar": `${barHeight}px` } as CSSProperties}
-                        >
-                            <aside
-                                className={"sticky hidden w-72 shrink-0 @6xl:block"}
-                                style={{ top: "calc(var(--deck-bar) + 1rem)" }}
-                            >
-                                <DeckCardPreview
-                                    card={menued ?? (quiet ? hovered : null)}
-                                    commander={quiet ? leader : null}
-                                    tags={tags}
-                                    flipped={previewed !== null && flipped.isFlipped(previewed.uuid)}
-                                />
-                            </aside>
+                        <div className={"flex items-start gap-6 p-3 @xl:p-4"}>
                             <div
                                 {...source}
+                                {...touch.handlers}
                                 className={clsx(
                                     "min-h-40 min-w-0 flex-1 rounded-lg",
                                     target.over !== null &&

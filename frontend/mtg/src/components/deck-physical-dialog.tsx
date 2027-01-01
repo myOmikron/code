@@ -38,6 +38,7 @@ import { linesByEntry } from "src/utils/deck-deviation";
 import { shortEntries, stacksOffTheList, unitPrice } from "src/utils/deck-sourcing";
 import type { ShortEntry, ShortSummary } from "src/utils/deck-sourcing";
 import { formatCurrency } from "src/utils/format";
+import { pointerCard } from "src/utils/use-pointer-card";
 import { readShelfCollections } from "src/utils/shelf-collections";
 import type { DeckPhysical } from "src/utils/use-deck-physical";
 
@@ -498,7 +499,7 @@ function MissingRow({ row }: MissingRowProps) {
     const price = unitPrice(card, entry.foil);
 
     return (
-        <StackedListFlexRow className={"flex-wrap items-center gap-x-3 gap-y-2"}>
+        <StackedListFlexRow {...pointerCard(entry.uuid)} className={"flex-wrap items-center gap-x-3 gap-y-2"}>
             <CardThumbnail
                 name={card?.name ?? ""}
                 image={card?.image_small ?? null}

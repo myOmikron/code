@@ -1,12 +1,16 @@
 {
     "accessibility": {
+        "search-same-tag": "Ähnliche Karten suchen: {{label}}",
         "show-card": "{{name}} in den Kartendetails zeigen"
     },
     "button": {
+        "more-oracle-tags_one": "{{count}} weiterer",
+        "more-oracle-tags_other": "{{count}} weitere",
         "show-printings": "Printings ansehen"
     },
     "description": {
         "add-read-only": "Du darfst dieses Deck ansehen, aber keine Karten hinzufügen. Klicke in ein anderes Deck, um dort Karten hinzuzufügen.",
+        "card-preview-empty": "Fahre mit der Maus über eine Karte, um sie hier groß zu sehen.",
         "deck-count-of": "{{count}} von {{target}} Karten",
         "deck-count_one": "1 Karte",
         "deck-count_other": "{{count}} Karten",
@@ -17,9 +21,11 @@
     "heading": {
         "deck-read-only": "Nur zum Ansehen",
         "no-add-target": "Noch kein Ziel für die Karten",
+        "no-preview": "Noch keine Karte",
         "unknown-card": "Karte nicht gefunden"
     },
     "label": {
+        "card-does": "Was die Karte macht",
         "cards-go-to": "Karten gehen in"
     }
 }

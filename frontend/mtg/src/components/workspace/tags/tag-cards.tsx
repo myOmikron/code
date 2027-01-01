@@ -8,11 +8,13 @@ import { CardThumbnail } from "src/components/card-thumbnail";
 import { cardDragSource } from "src/components/workspace/card-drag-source";
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { TagMarkers } from "src/components/workspace/tags/tag-markers";
+import { useEntryTouch } from "src/components/workspace/use-entry-touch";
 import { usePickCard, usePickedCard } from "src/context/workspace-context";
 import { artworkOf } from "src/utils/card-artwork";
 import type { ScannedCard } from "src/utils/card-artwork";
 import { pointerCard } from "src/utils/use-pointer-card";
 import type { HeldCard } from "src/workspace/card-drop";
+import type { SubjectRef } from "src/workspace/subjects";
 
 /** A card in the column of a tag: a Deck entry or a stack */
 export type TaggedCard = {
@@ -34,6 +36,8 @@ export type TaggedCard = {
 
 /** The properties for {@link TagCards} */
 export type TagCardsProps = {
+    /** The deck or collection */
+    subject: SubjectRef;
     /** What the Tab remembers the scroll position of the column under */
     name: string;
     /** The cards, in the order they are listed */
@@ -54,17 +58,18 @@ export type TagCardsProps = {
  *
  * @returns the cards, which fill the column and scroll by themselves
  */
-export function TagCards({ name, cards, tags, tag, heldOf, foot }: TagCardsProps) {
+export function TagCards({ subject, name, cards, tags, tag, heldOf, foot }: TagCardsProps) {
     const [tg] = useTranslation();
     const pick = usePickCard();
     const picked = usePickedCard()?.entry;
+    const touch = useEntryTouch(subject, (uuid) => cards.find((card) => card.uuid === uuid) ?? null);
     return (
         <>
             <TabScroll name={`column:${name}`} className={"flex-1"}>
                 {cards.length === 0 ? (
                     <Text className={"px-2 py-3 text-xs/5!"}>{tg("label.tag-without-cards")}</Text>
                 ) : (
-                    <ul {...cardDragSource(heldOf)} className={"flex flex-col gap-0.5 py-1"}>
+                    <ul {...cardDragSource(heldOf)} {...touch.handlers} className={"flex flex-col gap-0.5 py-1"}>
                         {cards.map((card) => (
                             <TagCard
                                 key={card.uuid}

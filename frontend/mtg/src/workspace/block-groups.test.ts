@@ -54,7 +54,16 @@ describe("the groups of the menus", () => {
             },
             {
                 group: "general",
-                blocks: ["home", "deck-tree", "collections", "card-search", "watch-lists", "tournaments", "whats-new"],
+                blocks: [
+                    "home",
+                    "deck-tree",
+                    "collections",
+                    "card-search",
+                    "card-preview",
+                    "watch-lists",
+                    "tournaments",
+                    "whats-new",
+                ],
             },
         ]);
     });

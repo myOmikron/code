@@ -20,6 +20,7 @@ import { CardThumbnail } from "src/components/card-thumbnail";
 import { DeckAdvisorNotes } from "src/components/deck-advisor-notes";
 import { ManaCost } from "src/components/mana-cost";
 import { SplitToggle } from "src/components/charts/split-toggle";
+import { useCardTouch } from "src/context/card-touch-context";
 import { DiagramFamily, layoutLineDiagram } from "src/utils/line-diagram";
 import { LineFamily, NearMissGroup, lineFamilies, nearMissGroups } from "src/utils/line-families";
 import { Printing } from "src/utils/scryfall";
@@ -155,6 +156,7 @@ function LinePiece({
     large?: boolean;
 }) {
     const [t] = useTranslation("advisor");
+    const { touching } = useCardTouch();
     const zoneNames = piece.zones
         .map((zone) => t(`accessibility.zone-${zone.toLowerCase()}`, { defaultValue: zone }))
         .join("/");
@@ -165,6 +167,7 @@ function LinePiece({
         // inert until the catalog has placed the name.
         <button
             type={"button"}
+            {...touching(printing)}
             disabled={printing === undefined}
             onClick={() => printing !== undefined && onOpen(printing)}
             aria-label={t("accessibility.open-card", { name: piece.name })}
