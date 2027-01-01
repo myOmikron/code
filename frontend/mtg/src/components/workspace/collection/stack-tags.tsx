@@ -1,10 +1,9 @@
 import { Strong } from "components";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DeckTagResponse, ListedEntryResponse } from "src/api/generated";
 import { DeckTagBadge, DeckTagPicker } from "src/components/deck-tag-picker";
-import { DeckTagsDialog } from "src/components/deck-tags-dialog";
 import { useCardTags } from "src/components/workspace/collection/use-card-tags";
+import { useManageTags } from "src/components/workspace/tags/use-manage-tags";
 
 /** The properties for {@link StackTags} */
 export type StackTagsProps = {
@@ -21,8 +20,8 @@ export type StackTagsProps = {
  */
 export function StackTags({ entry, onToggle }: StackTagsProps) {
     const [t] = useTranslation("collection");
-    const { tags, ...actions } = useCardTags();
-    const [managing, setManaging] = useState(false);
+    const { tags } = useCardTags();
+    const manageTags = useManageTags();
     return (
         <div data-card-tags={true} className={"flex flex-col gap-2"}>
             <Strong className={"text-xs"}>{t("label.tags")}</Strong>
@@ -32,20 +31,8 @@ export function StackTags({ entry, onToggle }: StackTagsProps) {
                     .map((tag) => (
                         <DeckTagBadge key={tag.uuid} tag={tag} />
                     ))}
-                <DeckTagPicker
-                    tags={tags}
-                    assigned={entry.tags}
-                    onToggle={onToggle}
-                    onManage={() => setManaging(true)}
-                />
+                <DeckTagPicker tags={tags} assigned={entry.tags} onToggle={onToggle} onManage={manageTags} />
             </div>
-            <DeckTagsDialog
-                open={managing}
-                tags={tags}
-                scope={"global"}
-                {...actions}
-                onClose={() => setManaging(false)}
-            />
         </div>
     );
 }

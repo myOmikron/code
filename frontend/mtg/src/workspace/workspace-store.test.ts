@@ -964,6 +964,52 @@ describe("whether a picked card can be seen", () => {
     });
 });
 
+describe("bringing a picked card into view", () => {
+    const add = { block: "add", subject: null, params: {}, tail: "" };
+    const shownTabs = (store: WorkspaceStore) =>
+        Object.values(store.getState().arrangement.tabs).filter((tab) => tab.block === "add");
+
+    it("opens a Tab where there is none, and stays in the one the card is picked in", () => {
+        const store = makeStore();
+        const a = store.open(cards("a"));
+        store.revealPick(a, "add");
+        expect(store.showsPick(a, "add")).toBe(true);
+        expect(store.getState().arrangement.focused).toBe(a);
+    });
+
+    it("brings the Tab there is out of a collapsed edge", () => {
+        const store = makeStore();
+        const a = store.open(cards("a"));
+        store.open(add);
+        store.focus(a);
+        store.toggle("right");
+        store.revealPick(a, "add");
+        expect(store.showsPick(a, "add")).toBe(true);
+        expect(shownTabs(store)).toHaveLength(1);
+        expect(store.getState().arrangement.focused).toBe(a);
+    });
+
+    it("opens another Tab where the one there is belongs to another deck", () => {
+        const store = makeStore();
+        store.open(cards("a"));
+        store.bind(store.open(add));
+        const b = store.open(cards("b"));
+        store.revealPick(b, "add");
+        expect(store.showsPick(b, "add")).toBe(true);
+        expect(shownTabs(store)).toHaveLength(2);
+    });
+
+    it("works in the other Tab where it lies over the one the card is picked in", () => {
+        const store = makeStore();
+        const a = store.open(cards("a"));
+        const details = store.open(add);
+        store.move(details, store.containerOf(a) as { group: string });
+        store.focus(a);
+        store.revealPick(a, "add");
+        expect(store.getState().arrangement.focused).toBe(details);
+    });
+});
+
 describe("a deck that is read through another door", () => {
     it("moves its Tabs there, with what is known about it", () => {
         const store = makeStore();

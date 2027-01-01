@@ -38,8 +38,10 @@ export type DeckTagsManagerProps = {
     onDelete: (tag: DeckTagResponse) => void;
     /** Which scopes the reader makes and changes tags in, `"both"` when left out */
     scope?: DeckTagScope;
-    /** Told whether a tag is being changed right now */
+    /** Told whether a tag is being changed or a new one named right now */
     onEditing?: (editing: boolean) => void;
+    /** Whether the field for a new tag takes the cursor at first, as it does when left out */
+    autoFocus?: boolean;
 };
 
 /**
@@ -77,6 +79,7 @@ export function DeckTagsManager({
     onDelete,
     scope = "both",
     onEditing,
+    autoFocus = true,
 }: DeckTagsManagerProps) {
     const [t] = useTranslation("deck");
     const [tg] = useTranslation();
@@ -88,7 +91,7 @@ export function DeckTagsManager({
     const [editing, setEditing] = useState<string | null>(null);
     const [removing, setRemoving] = useState<string | null>(null);
 
-    const changing = editing !== null && tags.some((tag) => tag.uuid === editing);
+    const changing = name.trim() !== "" || (editing !== null && tags.some((tag) => tag.uuid === editing));
     useEffect(() => {
         onEditing?.(changing);
         return () => onEditing?.(false);
@@ -231,7 +234,7 @@ export function DeckTagsManager({
             <div className={"flex flex-col gap-3"}>
                 <div className={"flex items-center gap-2"}>
                     <Input
-                        autoFocus={true}
+                        autoFocus={autoFocus}
                         value={name}
                         placeholder={t("label.tag-name")}
                         aria-label={t("label.tag-name")}
