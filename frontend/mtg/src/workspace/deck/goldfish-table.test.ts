@@ -47,15 +47,15 @@ describe("a test game", () => {
         expect(table.getState().undoable).toBe(false);
 
         table.look(3);
-        table.apply((game) => draw(game, 1), 2);
+        table.apply((game) => draw(game, 1), { count: 2, reason: "look" });
         table.apply((game) => changeLife(game, -1));
-        expect(table.getState().looking).toBe(2);
+        expect(table.getState().looking).toEqual({ count: 2, reason: "look" });
 
         table.undo();
         expect(table.getState().game?.life).toBe(40);
         table.undo();
         expect(inZone(table.getState().game!, "hand")).toHaveLength(7);
-        expect(table.getState().looking).toBe(3);
+        expect(table.getState().looking).toEqual({ count: 3, reason: "look" });
         expect(table.getState().undoable).toBe(false);
     });
 
@@ -70,7 +70,7 @@ describe("a test game", () => {
         const table = new GoldfishTable(shelf());
         table.reset(deal());
         table.look(99);
-        expect(table.getState().looking).toBe(13);
+        expect(table.getState().looking).toEqual({ count: 13, reason: "look" });
     });
 
     it("starts over without a way back into the game before", () => {

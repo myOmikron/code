@@ -4,10 +4,12 @@ import {
     ArrowUturnLeftIcon,
     ArrowUturnUpIcon,
     ArrowsRightLeftIcon,
+    ArrowsUpDownIcon,
     DocumentPlusIcon,
     EyeIcon,
     FireIcon,
     ForwardIcon,
+    FunnelIcon,
     HandRaisedIcon,
     MagnifyingGlassIcon,
     QueueListIcon,
@@ -42,22 +44,28 @@ import { GoldfishTokenDialog } from "src/components/goldfish-token-dialog";
 import { GoldfishZoneOverlay } from "src/components/goldfish-zone-overlay";
 import { QuietButton } from "src/components/quiet-button";
 import type {
-    GoldfishCard as GoldfishCard,
     DeckToken,
+    FaceUpTop,
+    GoldfishCard as GoldfishCard,
     GoldfishGame,
     GoldfishZone,
     LibraryEnd,
     TokenSource,
+    TopLook,
 } from "src/utils/goldfish";
 import {
+    PUT_AWAY,
+    TOP_LOOKS,
     attachCard,
     attachmentsOf,
+    cardToSend,
     changeCounter,
     detachCard,
     changeLife,
     copyCard,
     createToken,
     draw,
+    faceUpAfterMove,
     inZone,
     isLand,
     loadGame,
@@ -103,12 +111,12 @@ const TABLE_CARD: Record<CardSize, string> = {
 /** How many moves can be taken back */
 const HISTORY_LIMIT = 100;
 
-/** What a move takes back: the game, and how many top cards were being looked at */
+/** What a move takes back: the game, and the top cards lying face up */
 type Snapshot = {
     /** The game before the move */
     game: GoldfishGame;
-    /** How many top cards of the library lay face up, `null` for none */
-    looking: number | null;
+    /** The top cards of the library that lay face up, `null` for none */
+    looking: FaceUpTop | null;
 };
 
 /** How wide a card in hand is drawn, per size */
@@ -196,8 +204,8 @@ function RouteComponent() {
     const [libraryMenuAt, setLibraryMenuAt] = useState<MenuAt | null>(null);
     const [graveyardMenuAt, setGraveyardMenuAt] = useState<MenuAt | null>(null);
     const [drawing, setDrawing] = useState(false);
-    const [choosingLook, setChoosingLook] = useState(false);
-    const [looking, setLooking] = useState<number | null>(null);
+    const [choosingLook, setChoosingLook] = useState<TopLook | null>(null);
+    const [looking, setLooking] = useState<FaceUpTop | null>(null);
     const [over, setOver] = useState<GoldfishZone | null>(null);
     const [shakes, setShakes] = useState(0);
     const [history, setHistory] = useState<Array<Snapshot>>([]);
@@ -315,13 +323,21 @@ function RouteComponent() {
      * @param end which end of the library
      */
     function move(card: GoldfishCard, zone: GoldfishZone, end?: LibraryEnd) {
-        const position =
-            latest.current === null ? -1 : inZone(latest.current, "library").findIndex((entry) => entry.id === card.id);
-        const lookedAt = looking !== null && position !== -1 && position < looking;
-        const backOnTop = zone === "library" && end !== "bottom";
+        const before = latest.current;
+        if (before === null) return;
         apply((current) => moveCard(current, card.id, zone, end));
         if (zoneOpen === "hand") setZoneOpen(null);
-        if (lookedAt && !backOnTop) setLooking(looking - 1);
+        setLooking(faceUpAfterMove(before, looking, card.id, zone, end));
+    }
+
+    /**
+     * Puts a face-up top card where scry or surveil puts what does not stay on top
+     *
+     * @param card the card
+     */
+    function putAway(card: GoldfishCard) {
+        const away = looking === null ? null : PUT_AWAY[looking.reason];
+        if (away !== null) move(card, away.zone, away.end);
     }
 
     /**
@@ -337,12 +353,13 @@ function RouteComponent() {
      * Turns the top cards of the library face up, to be put back in any order
      *
      * @param count how many
+     * @param reason what for
      */
-    function lookAtTop(count: number) {
+    function lookAtTop(count: number, reason: TopLook) {
         const current = latest.current;
         if (current === null) return;
         setZoneOpen(null);
-        setLooking(Math.min(count, inZone(current, "library").length));
+        setLooking({ count: Math.min(count, inZone(current, "library").length), reason });
     }
 
     /**
@@ -433,7 +450,7 @@ function RouteComponent() {
     const focused = hovered === null ? null : (game?.cards.find((card) => card.id === hovered) ?? null);
 
     /**
-     * Sends the card under the pointer somewhere
+     * Sends the card a key means somewhere, mostly the one under the pointer
      *
      * @param zone where to
      * @param end which end of the library
@@ -442,7 +459,9 @@ function RouteComponent() {
      */
     function focusedTo(zone: GoldfishZone, end?: LibraryEnd): () => void {
         return () => {
-            if (focused !== null) move(focused, zone, end);
+            if (game === null) return;
+            const target = cardToSend(game, looking, focused, zone, end);
+            if (target !== null) move(target, zone, end);
         };
     }
 
@@ -454,11 +473,12 @@ function RouteComponent() {
             s: shuffle,
             t: () => setTokensOpen(true),
             M: () => apply((current) => (current.turn === 1 ? mulligan(current) : current)),
-            m: () =>
-                apply((current) => {
-                    const top = inZone(current, "library")[0];
-                    return top === undefined ? current : moveCard(current, top.id, "graveyard");
-                }),
+            m: () => {
+                const top = game === null ? undefined : inZone(game, "library")[0];
+                if (top !== undefined) move(top, "graveyard");
+            },
+            y: () => setChoosingLook("scry"),
+            Y: () => setChoosingLook("surveil"),
             Z: () => setZoomed(game === null ? null : (inZone(game, "library")[0] ?? null)),
             l: () => setZoneOpen("library"),
             D: () => setDrawing(true),
@@ -520,6 +540,8 @@ function RouteComponent() {
         { keys: "T", description: t("button.token") },
         { keys: "M", description: t("button.mill-top") },
         { keys: "⇧ Z", description: t("button.peek-top") },
+        { keys: "Y", description: t("button.scry") },
+        { keys: "⇧ Y", description: t("button.surveil") },
         { keys: "⇧ M", description: t("button.mulligan") },
         { keys: "L", description: t("button.look-library") },
         { keys: "⇧ G", description: t("description.shortcut-open", { zone: zoneLabel("graveyard") }) },
@@ -674,7 +696,7 @@ function RouteComponent() {
         );
     }
 
-    const lookedAt = looking === null ? [] : library.slice(0, looking);
+    const lookedAt = looking === null ? [] : library.slice(0, looking.count);
 
     const zoneCards =
         zoneOpen === null
@@ -968,6 +990,8 @@ function RouteComponent() {
                                             onHover={(card) => setHovered(card?.id ?? null)}
                                             onShuffle={shuffle}
                                             onReorder={(ids) => apply((current) => reorderLibraryTop(current, ids))}
+                                            reason={looking.reason}
+                                            onPutAway={putAway}
                                             onClose={() => setLooking(null)}
                                         />
                                     )}
@@ -1146,7 +1170,29 @@ function RouteComponent() {
                                         icon: <QueueListIcon />,
                                         disabled: library.length === 0,
                                         onSelect: () => {
-                                            setChoosingLook(true);
+                                            setChoosingLook("look");
+                                            setLibraryMenuAt(null);
+                                        },
+                                    },
+                                    {
+                                        key: "scry",
+                                        label: t("button.scry"),
+                                        icon: <ArrowsUpDownIcon />,
+                                        shortcut: "Y",
+                                        disabled: library.length === 0,
+                                        onSelect: () => {
+                                            setChoosingLook("scry");
+                                            setLibraryMenuAt(null);
+                                        },
+                                    },
+                                    {
+                                        key: "surveil",
+                                        label: t("button.surveil"),
+                                        icon: <FunnelIcon />,
+                                        shortcut: "⇧ Y",
+                                        disabled: library.length === 0,
+                                        onSelect: () => {
+                                            setChoosingLook("surveil");
                                             setLibraryMenuAt(null);
                                         },
                                     },
@@ -1284,13 +1330,16 @@ function RouteComponent() {
                         onChoose={(count) => apply((current) => draw(current, count))}
                         onClose={() => setDrawing(false)}
                     />
-                    <GoldfishDrawDialog
-                        open={choosingLook}
-                        purpose={"look"}
-                        available={library.length}
-                        onChoose={lookAtTop}
-                        onClose={() => setChoosingLook(false)}
-                    />
+                    {TOP_LOOKS.map((reason) => (
+                        <GoldfishDrawDialog
+                            key={reason}
+                            open={choosingLook === reason}
+                            purpose={reason}
+                            available={library.length}
+                            onChoose={(count) => lookAtTop(count, reason)}
+                            onClose={() => setChoosingLook(null)}
+                        />
+                    ))}
                 </div>
             </LayoutGroup>
         </MotionConfig>

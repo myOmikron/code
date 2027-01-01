@@ -46,6 +46,8 @@ import { useShortcutHelpOpen } from "src/context/shortcut-help-context";
 import { useKeepTab, useTabActive, useTabId } from "src/context/workspace-context";
 import type { CardRecord } from "src/types";
 import {
+    PUT_AWAY,
+    TOP_LOOKS,
     attachCard,
     attachmentsOf,
     changeCounter,
@@ -54,6 +56,7 @@ import {
     createToken,
     detachCard,
     draw,
+    faceUpAfterMove,
     inZone,
     moveCard,
     moveZone,
@@ -66,7 +69,7 @@ import {
     toggleTapped,
     untapAll,
 } from "src/utils/goldfish";
-import type { GoldfishCard, GoldfishGame, GoldfishZone, LibraryEnd } from "src/utils/goldfish";
+import type { FaceUpTop, GoldfishCard, GoldfishGame, GoldfishZone, LibraryEnd, TopLook } from "src/utils/goldfish";
 import { relatedTokens } from "src/utils/scryfall";
 import { usePointerCard } from "src/utils/use-pointer-card";
 import { useWakeLock } from "src/utils/use-wake-lock";
@@ -77,7 +80,7 @@ import { WORKSPACE_KEY } from "src/workspace/workspace-key";
 const ZONE_COLUMNS = "grid-cols-3 @lg:grid-cols-4 @3xl:grid-cols-5 @5xl:grid-cols-6 @7xl:grid-cols-7";
 
 /** What asks for an answer before the game goes on */
-type Asking = "restart" | "end" | "tokens" | "draw" | "look";
+type Asking = "restart" | "end" | "tokens" | "draw" | TopLook;
 
 /**
  * A table card as the zoom viewer wants it
@@ -119,8 +122,8 @@ export type GoldfishGameViewProps = {
     table: GoldfishTable;
     /** The running game */
     game: GoldfishGame;
-    /** How many top cards of the library lie face up, `null` for none */
-    looking: number | null;
+    /** The top cards of the library lying face up, `null` for none */
+    looking: FaceUpTop | null;
     /** Whether there is a move to take back */
     undoable: boolean;
     /** Whether the Tab stayed with the deck because of the game */
@@ -197,9 +200,9 @@ export function GoldfishGameView({
      * Makes a move
      *
      * @param step the move
-     * @param face how many top cards of the library lie face up afterwards
+     * @param face the top cards of the library lying face up afterwards
      */
-    function apply(step: (game: GoldfishGame) => GoldfishGame, face?: number | null) {
+    function apply(step: (game: GoldfishGame) => GoldfishGame, face?: FaceUpTop | null) {
         keep();
         table.apply(step, face);
     }
@@ -230,10 +233,17 @@ export function GoldfishGameView({
             cast(card);
             return;
         }
-        const position = library.findIndex((entry) => entry.id === card.id);
-        const wasFaceUp = looking !== null && position !== -1 && position < looking;
-        const staysOnTop = zone === "library" && end !== "bottom";
-        apply((current) => moveCard(current, card.id, zone, end), wasFaceUp && !staysOnTop ? looking - 1 : looking);
+        apply((current) => moveCard(current, card.id, zone, end), faceUpAfterMove(game, looking, card.id, zone, end));
+    }
+
+    /**
+     * Puts a face-up top card where scry or surveil puts what does not stay on top
+     *
+     * @param card the card
+     */
+    function putAway(card: GoldfishCard) {
+        const away = looking === null ? null : PUT_AWAY[looking.reason];
+        if (away !== null) move(card, away.zone, away.end);
     }
 
     /**
@@ -334,6 +344,7 @@ export function GoldfishGameView({
     useGoldfishShortcuts(
         {
             game,
+            looking,
             pointed,
             apply,
             move,
@@ -543,7 +554,7 @@ export function GoldfishGameView({
                                                 <GoldfishZoneOverlay
                                                     key={looking === null ? zoneOpen : "look"}
                                                     zone={looking === null ? (zoneOpen ?? "library") : "library"}
-                                                    cards={looking === null ? spread : library.slice(0, looking)}
+                                                    cards={looking === null ? spread : library.slice(0, looking.count)}
                                                     menued={menu.open?.item.id ?? null}
                                                     onZoom={setZoomed}
                                                     onOpenMenu={menu.openAt}
@@ -555,6 +566,8 @@ export function GoldfishGameView({
                                                             : (ids) =>
                                                                   apply((current) => reorderLibraryTop(current, ids))
                                                     }
+                                                    reason={looking?.reason}
+                                                    onPutAway={putAway}
                                                     onClose={() => {
                                                         setZoneOpen(null);
                                                         table.look(null);
@@ -719,7 +732,7 @@ export function GoldfishGameView({
                     onDraw={() => apply((current) => draw(current, 1))}
                     onDrawMany={() => setAsking("draw")}
                     onPeek={() => setZoomed(library[0] ?? null)}
-                    onLook={() => setAsking("look")}
+                    onLook={setAsking}
                     onMill={() => moveTop("graveyard")}
                     onExile={() => moveTop("exile")}
                     onSearch={() => {
@@ -785,16 +798,19 @@ export function GoldfishGameView({
                     onChoose={(count) => apply((current) => draw(current, count))}
                     onClose={() => setAsking(null)}
                 />
-                <GoldfishDrawDialog
-                    open={asking === "look"}
-                    purpose={"look"}
-                    available={library.length}
-                    onChoose={(count) => {
-                        setZoneOpen(null);
-                        table.look(count);
-                    }}
-                    onClose={() => setAsking(null)}
-                />
+                {TOP_LOOKS.map((reason) => (
+                    <GoldfishDrawDialog
+                        key={reason}
+                        open={asking === reason}
+                        purpose={reason}
+                        available={library.length}
+                        onChoose={(count) => {
+                            setZoneOpen(null);
+                            table.look(count, reason);
+                        }}
+                        onClose={() => setAsking(null)}
+                    />
+                ))}
             </LayoutGroup>
         </MotionConfig>
     );

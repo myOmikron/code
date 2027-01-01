@@ -3,6 +3,7 @@ import { useGoldfishZoneLabel } from "src/components/goldfish-labels";
 import { usePageShortcuts } from "src/context/shortcut-help-context";
 import { useTabShortcuts } from "src/context/workspace-context";
 import {
+    cardToSend,
     changeCounter,
     changeLife,
     copyCard,
@@ -14,12 +15,14 @@ import {
     toggleTapped,
     untapAll,
 } from "src/utils/goldfish";
-import type { GoldfishCard, GoldfishGame, GoldfishZone, LibraryEnd } from "src/utils/goldfish";
+import type { FaceUpTop, GoldfishCard, GoldfishGame, GoldfishZone, LibraryEnd, TopLook } from "src/utils/goldfish";
 
 /** What the keys act on */
 export type GoldfishKeys = {
     /** The running game */
     game: GoldfishGame;
+    /** The top cards of the library lying face up, `null` for none */
+    looking: FaceUpTop | null;
     /** The card under the pointer, `null` for none */
     pointed: GoldfishCard | null;
     /** Makes a move */
@@ -35,7 +38,7 @@ export type GoldfishKeys = {
     /** Shows a card large, `null` for none */
     zoom: (card: GoldfishCard | null) => void;
     /** Opens a dialog */
-    ask: (dialog: "tokens" | "draw") => void;
+    ask: (dialog: "tokens" | "draw" | TopLook) => void;
     /** Starts attaching a permanent to another */
     attach: (card: GoldfishCard) => void;
     /** Opens the counters of a permanent */
@@ -51,13 +54,16 @@ export type GoldfishKeys = {
  * @param enabled whether they are live, e.g. `false` while a dialog is open
  */
 export function useGoldfishShortcuts(keys: GoldfishKeys, enabled: boolean): void {
-    const { game, pointed, apply, move } = keys;
+    const { game, looking, pointed, apply, move } = keys;
     const [t] = useTranslation("goldfish");
     const zoneLabel = useGoldfishZoneLabel();
     const permanent = pointed?.zone === "battlefield" ? pointed : null;
     const top = inZone(game, "library")[0];
 
-    const send = (zone: GoldfishZone, end?: LibraryEnd) => () => pointed !== null && move(pointed, zone, end);
+    const send = (zone: GoldfishZone, end?: LibraryEnd) => () => {
+        const target = cardToSend(game, looking, pointed, zone, end);
+        if (target !== null) move(target, zone, end);
+    };
     const onPermanent = (act: (card: GoldfishCard) => void) => () => permanent !== null && act(permanent);
     const count = (amount: number) =>
         onPermanent((card) => apply((current) => changeCounter(current, card.id, "+1/+1", amount)));
@@ -74,6 +80,8 @@ export function useGoldfishShortcuts(keys: GoldfishKeys, enabled: boolean): void
             m: () => top !== undefined && move(top, "graveyard"),
             M: () => game.turn === 1 && apply((current) => mulligan(current)),
             Z: () => keys.zoom(top ?? null),
+            y: () => keys.ask("scry"),
+            Y: () => keys.ask("surveil"),
             l: () => keys.showZone("library"),
             G: () => keys.showZone("graveyard"),
             X: () => keys.showZone("exile"),
@@ -112,6 +120,8 @@ export function useGoldfishShortcuts(keys: GoldfishKeys, enabled: boolean): void
         { keys: "T", description: t("button.token") },
         { keys: "M", description: t("button.mill-top") },
         { keys: "⇧ Z", description: t("button.peek-top") },
+        { keys: "Y", description: t("button.scry") },
+        { keys: "⇧ Y", description: t("button.surveil") },
         { keys: "⇧ M", description: t("button.mulligan") },
         { keys: "L", description: t("button.look-library") },
         { keys: "⇧ G", description: zone("graveyard") },

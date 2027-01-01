@@ -3,7 +3,7 @@
  */
 
 import { inZone } from "src/utils/goldfish";
-import type { GoldfishGame } from "src/utils/goldfish";
+import type { FaceUpTop, GoldfishGame, TopLook } from "src/utils/goldfish";
 
 /** How many moves can be taken back */
 const UNDO_LIMIT = 100;
@@ -20,8 +20,8 @@ export type GameShelf = {
 type Snapshot = {
     /** The game */
     game: GoldfishGame | null;
-    /** How many top cards of the library lie face up, `null` for none */
-    looking: number | null;
+    /** The top cards of the library lying face up, `null` for none */
+    looking: FaceUpTop | null;
 };
 
 /** What lies on the table */
@@ -65,9 +65,9 @@ export class GoldfishTable {
      * Makes a move in the running game
      *
      * @param step the move, which returns the same game when there is nothing to do
-     * @param looking how many top cards lie face up afterwards, left out for as many as before
+     * @param looking the top cards lying face up afterwards, left out for the same as before
      */
-    apply = (step: (game: GoldfishGame) => GoldfishGame, looking: number | null = this.state.looking) => {
+    apply = (step: (game: GoldfishGame) => GoldfishGame, looking: FaceUpTop | null = this.state.looking) => {
         const { game } = this.state;
         if (game === null) return;
         const next = step(game);
@@ -86,11 +86,13 @@ export class GoldfishTable {
      * Turns the top cards of the library face up
      *
      * @param count how many, `null` puts them back
+     * @param reason what for
      */
-    look = (count: number | null) => {
+    look = (count: number | null, reason: TopLook = "look") => {
         const { game } = this.state;
-        if (game === null || count === this.state.looking) return;
-        this.put({ game, looking: count === null ? null : Math.min(count, inZone(game, "library").length) });
+        if (game === null || (count === null && this.state.looking === null)) return;
+        const available = inZone(game, "library").length;
+        this.put({ game, looking: count === null ? null : { count: Math.min(count, available), reason } });
     };
 
     /**

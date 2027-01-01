@@ -351,6 +351,80 @@ export function reorderLibraryTop(game: GoldfishGame, ids: Array<string>): Goldf
     return { ...game, cards };
 }
 
+/** Why the top cards of the library lie face up: just to look at them, to scry or to surveil */
+export const TOP_LOOKS = ["look", "scry", "surveil"] as const;
+
+/** One of the reasons to turn top cards face up */
+export type TopLook = (typeof TOP_LOOKS)[number];
+
+/** The top cards of the library that lie face up */
+export type FaceUpTop = {
+    /** How many */
+    count: number;
+    /** What for */
+    reason: TopLook;
+};
+
+/** Where scry and surveil put the cards that do not stay on top */
+export const PUT_AWAY: Record<TopLook, { zone: GoldfishZone; end?: LibraryEnd } | null> = {
+    look: null,
+    scry: { zone: "library", end: "bottom" },
+    surveil: { zone: "graveyard" },
+};
+
+/**
+ * Which top cards still lie face up after a card went somewhere. Scry and surveil are over with
+ * their last card, a plain look stays open until it is closed.
+ *
+ * @param game the game before the card goes
+ * @param faceUp the top cards lying face up, `null` for none
+ * @param id the card
+ * @param zone where it goes
+ * @param end which end of the library, for that zone
+ *
+ * @returns the top cards lying face up afterwards, `null` for none
+ */
+export function faceUpAfterMove(
+    game: GoldfishGame,
+    faceUp: FaceUpTop | null,
+    id: string,
+    zone: GoldfishZone,
+    end: LibraryEnd = "top",
+): FaceUpTop | null {
+    if (faceUp === null || (zone === "library" && end === "top")) return faceUp;
+    const wasFaceUp = library(game)
+        .slice(0, faceUp.count)
+        .some((card) => card.id === id);
+    if (!wasFaceUp) return faceUp;
+    if (faceUp.count === 1 && faceUp.reason !== "look") return null;
+    return { ...faceUp, count: faceUp.count - 1 };
+}
+
+/**
+ * The card a key sends to a zone: the one under the pointer. While scrying or surveilling, the key
+ * that puts a card away takes the topmost face-up card unless the pointer is on another of them.
+ *
+ * @param game the game
+ * @param faceUp the top cards lying face up, `null` for none
+ * @param pointed the card under the pointer, `null` for none
+ * @param zone where the key sends it
+ * @param end which end of the library, for that zone
+ *
+ * @returns the card, `null` for none
+ */
+export function cardToSend(
+    game: GoldfishGame,
+    faceUp: FaceUpTop | null,
+    pointed: GoldfishCard | null,
+    zone: GoldfishZone,
+    end?: LibraryEnd,
+): GoldfishCard | null {
+    const away = faceUp === null ? null : PUT_AWAY[faceUp.reason];
+    if (faceUp === null || away === null || away.zone !== zone || away.end !== end) return pointed;
+    const top = library(game).slice(0, faceUp.count);
+    return top.find((card) => card.id === pointed?.id) ?? top[0] ?? null;
+}
+
 /**
  * Sends the hand back, shuffles and draws seven again.
  *
