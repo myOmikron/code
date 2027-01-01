@@ -1,0 +1,12 @@
+[Migration]
+Hash = "12036236278642998194"
+Initial = false
+Dependency = 85
+Replaces = []
+
+[[Migration.Operations]]
+Type = "CreateIndex"
+Model = "deck_tag"
+
+[Migration.Operations.Index]
+Columns = ["owner"]
