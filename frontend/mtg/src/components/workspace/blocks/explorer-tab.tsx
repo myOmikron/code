@@ -106,11 +106,9 @@ export function ExplorerTab() {
         { keys: "Entf", description: t("button.delete-row") },
     ]);
 
-    const openElsewhere = (event: KeyboardEvent) => {
-        const marked = mark.get();
-        if (event.key !== "Enter" || marked === null || !(event.target instanceof Element)) return;
-        const focused = event.target.closest<HTMLElement>("[data-row]");
-        if (focused === null || focused.dataset.row === marked.row) return;
+    const openFromRow = (event: KeyboardEvent) => {
+        if (event.key !== "Enter" || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (!(event.target instanceof Element) || event.target.closest("a") === null) return;
         event.preventDefault();
         event.stopPropagation();
         openMarked();
@@ -128,7 +126,7 @@ export function ExplorerTab() {
                 />
             </div>
             <TabScroll className={"flex-1"} goal={goal} onGoalLeft={() => setArrival(null)}>
-                <div ref={list} onKeyDownCapture={openElsewhere}>
+                <div ref={list} onKeyDownCapture={openFromRow}>
                     <ExplorerProvider value={explorer}>
                         {SECTIONS.map(({ id, component: Section }) => (
                             <Suspense key={id}>
