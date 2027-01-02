@@ -192,10 +192,13 @@ fn a_snapshot_counts_what_the_accounts_own() {
                 icon: text("box"),
                 deck: None,
                 visibility: Visibility::Private,
+                folder: None,
             },
         )
         .await
-        .expect("create the collection");
+        .expect("create the collection")
+        .granted()
+        .expect("no folder to be denied");
         add_cards(&mut tx, shelf.uuid, &[3, 2]).await;
 
         let public = create_deck(&mut tx, owner, Visibility::Public).await;

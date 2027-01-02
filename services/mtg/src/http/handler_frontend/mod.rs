@@ -9,6 +9,7 @@ pub mod accounts;
 pub mod admin;
 pub mod auth;
 pub mod bug_reports;
+pub mod collection_folders;
 pub mod collections;
 pub mod dating;
 pub mod decks;
@@ -34,6 +35,10 @@ pub fn initialize_routes() -> GalvynRouter {
         .nest("/auth", auth::initialize_routes())
         .nest("/auth/oidc", oidc::initialize_routes())
         .nest("/bug-reports", bug_reports::initialize_routes())
+        .nest(
+            "/collection-folders",
+            collection_folders::initialize_routes(),
+        )
         .nest("/collections", collections::initialize_routes())
         .nest("/dating", dating::initialize_routes())
         .nest("/decks", decks::initialize_routes())

@@ -6,6 +6,7 @@ mod admin_rename;
 mod bracket_flags;
 mod bug_reports;
 mod collaborators;
+mod collection_folders;
 mod collection_grouping;
 mod collection_tags;
 mod dating;

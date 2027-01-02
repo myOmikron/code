@@ -8,6 +8,7 @@ pub mod catalog;
 pub mod collection;
 pub mod dating;
 pub mod deck;
+mod folder_tree;
 pub mod format;
 pub mod mpcfill;
 pub mod oracle_tag;

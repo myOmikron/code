@@ -30,6 +30,7 @@ use crate::http::handler_frontend::collections::schema::ListedEntryResponse;
 use crate::http::handler_frontend::collections::schema::MergeCollectionEntriesRequest;
 use crate::http::handler_frontend::collections::schema::OnLoanResponse;
 use crate::http::handler_frontend::collections::schema::RotateShareTokenResponse;
+use crate::http::handler_frontend::collections::schema::SetCollectionFolderRequest;
 use crate::http::handler_frontend::collections::schema::SetCollectionVisibilityRequest;
 use crate::http::handler_frontend::collections::schema::SplitCollectionEntryRequest;
 use crate::http::handler_frontend::collections::schema::SplitCollectionEntryResponse;
@@ -73,7 +74,7 @@ pub async fn get_all_collections(
         .into_iter()
         .map(|collection| {
             let summary = summaries.remove(&collection.uuid);
-            CollectionOverviewResponse::new(collection, summary)
+            CollectionOverviewResponse::new(collection, account.uuid, summary)
         })
         .collect();
 
@@ -111,11 +112,12 @@ pub async fn create_collection(
         color,
         icon,
         visibility,
+        folder,
     }): ApiJson<CreateCollectionRequest>,
 ) -> ApiResult<ApiJson<CollectionResponse>> {
     let mut tx = Database::global().start_transaction().await?;
 
-    let collection = Collection::create(
+    let collection = match Collection::create(
         &mut tx,
         account.uuid,
         CollectionInsert {
@@ -127,13 +129,21 @@ pub async fn create_collection(
             // made by the deck, over in `Deck::attach_collection`.
             deck: None,
             visibility,
+            folder,
         },
     )
-    .await?;
+    .await?
+    {
+        CollectionAccess::Granted(collection) => collection,
+        CollectionAccess::Denied => return Err(ApiError::bad_request("Request was denied")),
+    };
 
     tx.commit().await?;
 
-    Ok(ApiJson(CollectionResponse::from(collection)))
+    Ok(ApiJson(CollectionResponse::seen_by(
+        collection,
+        account.uuid,
+    )))
 }
 
 /// Fetch a single collection
@@ -153,7 +163,10 @@ pub async fn get_collection(
 
     tx.commit().await?;
 
-    Ok(ApiJson(CollectionResponse::from(collection)))
+    Ok(ApiJson(CollectionResponse::seen_by(
+        collection,
+        account.uuid,
+    )))
 }
 
 /// Change who may see a collection
@@ -183,6 +196,7 @@ pub async fn update_collection(
         description,
         color,
         icon,
+        folder,
     }): ApiJson<UpdateCollectionRequest>,
 ) -> ApiResult<ApiJson<()>> {
     let mut tx = Database::global().start_transaction().await?;
@@ -192,10 +206,32 @@ pub async fn update_collection(
         description,
         color,
         icon,
+        folder,
     };
 
     match Collection::update(&mut tx, account.uuid, collection_uuid, update).await? {
         CollectionAccess::Granted(_) => {}
+        CollectionAccess::Denied => return Err(ApiError::bad_request("Request was denied")),
+    }
+
+    tx.commit().await?;
+
+    Ok(ApiJson(()))
+}
+
+/// File a collection into one of the account's folders
+///
+/// `null` takes it out of its folder.
+#[post("/{collection}/folder")]
+pub async fn set_collection_folder(
+    account: Account,
+    Path(collection_uuid): Path<CollectionUuid>,
+    ApiJson(SetCollectionFolderRequest { folder }): ApiJson<SetCollectionFolderRequest>,
+) -> ApiResult<ApiJson<()>> {
+    let mut tx = Database::global().start_transaction().await?;
+
+    match Collection::set_folder(&mut tx, account.uuid, collection_uuid, folder).await? {
+        CollectionAccess::Granted(()) => {}
         CollectionAccess::Denied => return Err(ApiError::bad_request("Request was denied")),
     }
 

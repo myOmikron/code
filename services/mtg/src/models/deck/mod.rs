@@ -27,6 +27,7 @@ use uuid::Uuid;
 
 use crate::models::account::AccountUuid;
 use crate::models::collection::Collection;
+use crate::models::collection::CollectionAccess;
 use crate::models::collection::CollectionEntry;
 use crate::models::collection::CollectionInsert;
 use crate::models::collection::CollectionUuid;
@@ -504,11 +505,15 @@ impl Deck {
                 // Never shared: what is shared about a deck is its list, and
                 // that has a link of its own.
                 visibility: Visibility::Private,
+                folder: None,
             },
         )
         .await?;
 
-        Ok(DeckAccess::Granted(collection))
+        Ok(match collection {
+            CollectionAccess::Granted(collection) => DeckAccess::Granted(collection),
+            CollectionAccess::Denied => DeckAccess::Denied,
+        })
     }
 
     /// Take the deck's Physical deck apart

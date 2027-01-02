@@ -2992,6 +2992,316 @@
                 }
             }
         },
+        "/api/frontend/v1/collection-folders": {
+            "get": {
+                "summary": "List every folder the account keeps for its collections",
+                "description": "List every folder the account keeps for its collections",
+                "operationId": "get_all_collection_folders",
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ListCollectionFoldersResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "summary": "Make a folder, at the top or inside another one",
+                "description": "Make a folder, at the top or inside another one",
+                "operationId": "create_collection_folder",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateCollectionFolderRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CollectionFolderResponse"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/frontend/v1/collection-folders/{folder}": {
+            "put": {
+                "summary": "Rename a folder",
+                "description": "Rename a folder",
+                "operationId": "update_collection_folder",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "folder",
+                        "required": true,
+                        "schema": {
+                            "description": "Wrapper for the primary key of the [`CollectionFolder`] model. To have better distinguishable types.",
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "style": "simple"
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCollectionFolderRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "nullable": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Throw a folder away",
+                "description": "Throw a folder away\n\nThe folders and collections in it move one level up, into the folder it lay\nin. From a folder at the top, the collections end up in no folder.",
+                "operationId": "delete_collection_folder",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "folder",
+                        "required": true,
+                        "schema": {
+                            "description": "Wrapper for the primary key of the [`CollectionFolder`] model. To have better distinguishable types.",
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "style": "simple"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "nullable": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/frontend/v1/collection-folders/{folder}/parent": {
+            "post": {
+                "summary": "Put a folder, with everything in it, into another one or at the top",
+                "description": "Put a folder, with everything in it, into another one or at the top\n\nRefused for a folder that would end up inside itself.",
+                "operationId": "set_collection_folder_parent",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "folder",
+                        "required": true,
+                        "schema": {
+                            "description": "Wrapper for the primary key of the [`CollectionFolder`] model. To have better distinguishable types.",
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "style": "simple"
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SetCollectionFolderParentRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "nullable": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/frontend/v1/collections": {
             "get": {
                 "operationId": "get_all_collections",
@@ -3360,6 +3670,78 @@
                         "style": "simple"
                     }
                 ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "nullable": true
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiErrorResponse"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/frontend/v1/collections/{collection}/folder": {
+            "post": {
+                "summary": "File a collection into one of the account's folders",
+                "description": "File a collection into one of the account's folders\n\n`null` takes it out of its folder.",
+                "operationId": "set_collection_folder",
+                "parameters": [
+                    {
+                        "in": "path",
+                        "name": "collection",
+                        "required": true,
+                        "schema": {
+                            "description": "Wrapper for the primary key of the [`Collection`] model. To have better distinguishable types.",
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "style": "simple"
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SetCollectionFolderRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
                 "responses": {
                     "200": {
                         "description": "",
@@ -19665,6 +20047,55 @@
                 "type": "string",
                 "format": "uuid"
             },
+            "CollectionFolderResponse": {
+                "description": "A shelf an account files its collections on",
+                "type": "object",
+                "properties": {
+                    "created_at": {
+                        "description": "When the folder was made",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/SchemaDateTime"
+                            }
+                        ]
+                    },
+                    "name": {
+                        "description": "What the folder is called",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/MaxStr_64"
+                            }
+                        ]
+                    },
+                    "parent": {
+                        "nullable": true,
+                        "description": "The folder this one lies in, `null` at the top",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CollectionFolderUuid"
+                            }
+                        ]
+                    },
+                    "uuid": {
+                        "description": "Primary key",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CollectionFolderUuid"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "created_at",
+                    "name",
+                    "uuid"
+                ]
+            },
+            "CollectionFolderUuid": {
+                "description": "Wrapper for the primary key of the [`CollectionFolder`] model. To have better distinguishable types.",
+                "type": "string",
+                "format": "uuid"
+            },
             "CollectionOverviewResponse": {
                 "description": "A collection with what is inside it, for the overview",
                 "type": "object",
@@ -19717,6 +20148,7 @@
                 ]
             },
             "CollectionResponse": {
+                "description": "A collection\n\nAnybody but its owner gets it without the folder it lies in.",
                 "type": "object",
                 "properties": {
                     "color": {
@@ -19741,6 +20173,15 @@
                     },
                     "description": {
                         "$ref": "#/components/schemas/MaxStr_1024"
+                    },
+                    "folder": {
+                        "nullable": true,
+                        "description": "The folder the collection is filed in, `null` while it is in none",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CollectionFolderUuid"
+                            }
+                        ]
                     },
                     "icon": {
                         "description": "The pictogram drawn on the collection",
@@ -20112,6 +20553,32 @@
                     "low"
                 ]
             },
+            "CreateCollectionFolderRequest": {
+                "description": "Request to make a folder",
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "description": "What it is called",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/MaxStr_64"
+                            }
+                        ]
+                    },
+                    "parent": {
+                        "nullable": true,
+                        "description": "The folder to make it in, `null` for the top",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CollectionFolderUuid"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            },
             "CreateCollectionRequest": {
                 "type": "object",
                 "properties": {
@@ -20125,6 +20592,15 @@
                     },
                     "description": {
                         "$ref": "#/components/schemas/MaxStr_1024"
+                    },
+                    "folder": {
+                        "nullable": true,
+                        "description": "The folder to file it in, `null` for none",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CollectionFolderUuid"
+                            }
+                        ]
                     },
                     "icon": {
                         "description": "The pictogram drawn on the collection",
@@ -24533,6 +25009,22 @@
                 },
                 "required": [
                     "entries"
+                ]
+            },
+            "ListCollectionFoldersResponse": {
+                "description": "Every folder an account keeps for its collections",
+                "type": "object",
+                "properties": {
+                    "folders": {
+                        "description": "The folders, alphabetically",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CollectionFolderResponse"
+                        }
+                    }
+                },
+                "required": [
+                    "folders"
                 ]
             },
             "ListDeckCardsResponse": {
@@ -29266,6 +29758,36 @@
                     "checked_in"
                 ]
             },
+            "SetCollectionFolderParentRequest": {
+                "description": "Request to put a folder into another one",
+                "type": "object",
+                "properties": {
+                    "parent": {
+                        "nullable": true,
+                        "description": "The folder to put it into, `null` for the top",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CollectionFolderUuid"
+                            }
+                        ]
+                    }
+                }
+            },
+            "SetCollectionFolderRequest": {
+                "description": "Request to file a collection into a folder, or into none",
+                "type": "object",
+                "properties": {
+                    "folder": {
+                        "nullable": true,
+                        "description": "The folder to file it in, `null` to take it out of its folder",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CollectionFolderUuid"
+                            }
+                        ]
+                    }
+                }
+            },
             "SetCollectionVisibilityRequest": {
                 "description": "Request to change who may see a collection",
                 "type": "object",
@@ -32105,6 +32627,23 @@
                     }
                 }
             },
+            "UpdateCollectionFolderRequest": {
+                "description": "Request to rename a folder",
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "description": "What it is called now",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/MaxStr_64"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "name"
+                ]
+            },
             "UpdateCollectionRequest": {
                 "type": "object",
                 "properties": {
@@ -32118,6 +32657,15 @@
                     },
                     "description": {
                         "$ref": "#/components/schemas/MaxStr_1024"
+                    },
+                    "folder": {
+                        "nullable": true,
+                        "description": "The folder to file it in; left where it is when omitted, `null` takes it out",
+                        "allOf": [
+                            {
+                                "$ref": "#/components/schemas/CollectionFolderUuid"
+                            }
+                        ]
                     },
                     "icon": {
                         "description": "The pictogram drawn on the collection",

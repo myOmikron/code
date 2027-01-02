@@ -1724,6 +1724,29 @@ export interface CollectionEntryResponse {
 
 
 /**
+ * A shelf an account files its collections on
+ * @export
+ * @interface CollectionFolderResponse
+ */
+export interface CollectionFolderResponse {
+    /**
+     * When the folder was made
+     */
+    created_at: string;
+    /**
+     * What the folder is called
+     */
+    name: string;
+    /**
+     * The folder this one lies in, `null` at the top
+     */
+    parent?: string | null;
+    /**
+     * Primary key
+     */
+    uuid: string;
+}
+/**
  * A collection with what is inside it, for the overview
  * @export
  * @interface CollectionOverviewResponse
@@ -1755,7 +1778,9 @@ export interface CollectionOverviewResponse {
     rarities: RarityCountsResponse;
 }
 /**
+ * A collection
  * 
+ * Anybody but its owner gets it without the folder it lies in.
  * @export
  * @interface CollectionResponse
  */
@@ -1776,6 +1801,10 @@ export interface CollectionResponse {
      * 
      */
     description: string;
+    /**
+     * The folder the collection is filed in, `null` while it is in none
+     */
+    folder?: string | null;
     /**
      * The pictogram drawn on the collection
      */
@@ -2032,6 +2061,21 @@ export interface Corridor {
     low: number;
 }
 /**
+ * Request to make a folder
+ * @export
+ * @interface CreateCollectionFolderRequest
+ */
+export interface CreateCollectionFolderRequest {
+    /**
+     * What it is called
+     */
+    name: string;
+    /**
+     * The folder to make it in, `null` for the top
+     */
+    parent?: string | null;
+}
+/**
  * 
  * @export
  * @interface CreateCollectionRequest
@@ -2045,6 +2089,10 @@ export interface CreateCollectionRequest {
      * 
      */
     description: string;
+    /**
+     * The folder to file it in, `null` for none
+     */
+    folder?: string | null;
     /**
      * The pictogram drawn on the collection
      */
@@ -5134,6 +5182,17 @@ export interface ListCollectionEntriesResponse {
      * One entry per stack
      */
     entries: Array<CollectionEntryResponse>;
+}
+/**
+ * Every folder an account keeps for its collections
+ * @export
+ * @interface ListCollectionFoldersResponse
+ */
+export interface ListCollectionFoldersResponse {
+    /**
+     * The folders, alphabetically
+     */
+    folders: Array<CollectionFolderResponse>;
 }
 /**
  * Everything a deck's card list draws
@@ -8420,6 +8479,28 @@ export interface SetCheckedInRequest {
     checked_in: boolean;
 }
 /**
+ * Request to put a folder into another one
+ * @export
+ * @interface SetCollectionFolderParentRequest
+ */
+export interface SetCollectionFolderParentRequest {
+    /**
+     * The folder to put it into, `null` for the top
+     */
+    parent?: string | null;
+}
+/**
+ * Request to file a collection into a folder, or into none
+ * @export
+ * @interface SetCollectionFolderRequest
+ */
+export interface SetCollectionFolderRequest {
+    /**
+     * The folder to file it in, `null` to take it out of its folder
+     */
+    folder?: string | null;
+}
+/**
  * Request to change who may see a collection
  * @export
  * @interface SetCollectionVisibilityRequest
@@ -10618,6 +10699,17 @@ export interface UpdateCollectionEntryRequest {
 
 
 /**
+ * Request to rename a folder
+ * @export
+ * @interface UpdateCollectionFolderRequest
+ */
+export interface UpdateCollectionFolderRequest {
+    /**
+     * What it is called now
+     */
+    name: string;
+}
+/**
  * 
  * @export
  * @interface UpdateCollectionRequest
@@ -10631,6 +10723,10 @@ export interface UpdateCollectionRequest {
      * 
      */
     description: string;
+    /**
+     * The folder to file it in; left where it is when omitted, `null` takes it out
+     */
+    folder?: string | null;
     /**
      * The pictogram drawn on the collection
      */

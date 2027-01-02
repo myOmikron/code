@@ -9,6 +9,7 @@ use serde::Deserialize;
 use serde::Serialize;
 use uuid::Uuid;
 
+use crate::models::account::AccountUuid;
 use crate::models::card_attributes::CardCondition;
 use crate::models::card_attributes::CardFinish;
 use crate::models::card_attributes::CardRarity;
@@ -16,6 +17,7 @@ use crate::models::collection::Collection;
 use crate::models::collection::CollectionEntry;
 use crate::models::collection::CollectionEntryUuid;
 use crate::models::collection::CollectionUuid;
+use crate::models::collection::folder::CollectionFolderUuid;
 use crate::models::collection::listing::CollectionSummary;
 use crate::models::collection::listing::EntryGrouping;
 use crate::models::collection::listing::EntrySort;
@@ -35,6 +37,9 @@ use crate::models::deck::DeckUuid;
 use crate::models::deck::tag::DeckTagUuid;
 use crate::models::visibility::Visibility;
 
+/// A collection
+///
+/// Anybody but its owner gets it without the folder it lies in.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct CollectionResponse {
     pub uuid: CollectionUuid,
@@ -48,6 +53,8 @@ pub struct CollectionResponse {
     pub deck: Option<DeckUuid>,
     pub visibility: Visibility,
     pub share_token: Option<MaxStr<64>>,
+    /// The folder the collection is filed in, `null` while it is in none
+    pub folder: Option<CollectionFolderUuid>,
     pub created_at: SchemaDateTime,
 }
 
@@ -101,6 +108,15 @@ pub struct CreateCollectionRequest {
     /// The pictogram drawn on the collection
     pub icon: MaxStr<32>,
     pub visibility: Visibility,
+    /// The folder to file it in, `null` for none
+    pub folder: Option<CollectionFolderUuid>,
+}
+
+/// Request to file a collection into a folder, or into none
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SetCollectionFolderRequest {
+    /// The folder to file it in, `null` to take it out of its folder
+    pub folder: Option<CollectionFolderUuid>,
 }
 
 /// Request to change who may see a collection
@@ -118,6 +134,9 @@ pub struct UpdateCollectionRequest {
     pub color: MaxStr<16>,
     /// The pictogram drawn on the collection
     pub icon: MaxStr<32>,
+    /// The folder to file it in; left where it is when omitted, `null` takes it out
+    #[serde(default, deserialize_with = "double_option")]
+    pub folder: Option<Option<CollectionFolderUuid>>,
 }
 
 /// The freshly minted secret of a collection's share link
@@ -285,9 +304,13 @@ impl From<CollectionEntry> for CollectionEntryResponse {
     }
 }
 
-impl From<Collection> for CollectionResponse {
-    fn from(collection: Collection) -> Self {
+impl CollectionResponse {
+    /// The collection as `viewer` sees it
+    ///
+    /// Only the owner sees the folder it filed the collection in.
+    pub fn seen_by(collection: Collection, viewer: AccountUuid) -> Self {
         Self {
+            folder: collection.folder.filter(|_| collection.owner == viewer),
             uuid: collection.uuid,
             name: collection.name,
             color: collection.color,
@@ -302,14 +325,18 @@ impl From<Collection> for CollectionResponse {
 }
 
 impl CollectionOverviewResponse {
-    /// Pairs a collection with what was counted in it
+    /// Pairs a collection, as `viewer` sees it, with what was counted in it
     ///
     /// A collection nobody has filed anything into has no row in the summary, which
     /// reads as the zeroes it is.
-    pub fn new(collection: Collection, summary: Option<CollectionSummary>) -> Self {
+    pub fn new(
+        collection: Collection,
+        viewer: AccountUuid,
+        summary: Option<CollectionSummary>,
+    ) -> Self {
         let summary = summary.unwrap_or_default();
         Self {
-            collection: CollectionResponse::from(collection),
+            collection: CollectionResponse::seen_by(collection, viewer),
             cards: summary.cards,
             price_eur_cents: summary.price_eur,
             rarities: RarityCountsResponse {

@@ -14,14 +14,10 @@
 //! its name, because a name is the account's to change and must not be what
 //! decides whether a folder may be deleted.
 
-use std::collections::HashMap;
-
 use galvyn::core::re_exports::schemars;
 use galvyn::core::re_exports::schemars::JsonSchema;
 use galvyn::core::re_exports::time::OffsetDateTime;
 use galvyn::rorm;
-use galvyn::rorm::db::Executor;
-use galvyn::rorm::db::sql::value::Value;
 use galvyn::rorm::db::transaction::Transaction;
 use galvyn::rorm::fields::types::ForeignModelByField;
 use galvyn::rorm::fields::types::MaxStr;
@@ -36,6 +32,8 @@ use crate::models::deck::DeckAccess;
 use crate::models::deck::db::DeckFolderInsertPatch;
 use crate::models::deck::db::DeckFolderModel;
 use crate::models::deck::db::DeckModel;
+use crate::models::folder_tree;
+use crate::models::folder_tree::Parents;
 
 /// The name the archive is created under
 ///
@@ -43,9 +41,6 @@ use crate::models::deck::db::DeckModel;
 /// [`DeckFolderKind::Archive`] in the language it is running in. This is what
 /// somebody reading the table sees.
 const ARCHIVE_NAME: &str = "Archived";
-
-/// Locks an account's row, so changes to its folder tree happen one after the other
-const LOCK_OWNER: &str = "SELECT 1 FROM account WHERE uuid = $1 FOR UPDATE";
 
 /// Which of an account's folders a folder is
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -167,7 +162,7 @@ impl DeckFolder {
         name: MaxStr<64>,
         parent: Option<DeckFolderUuid>,
     ) -> Result<DeckAccess<DeckFolder>, rorm::Error> {
-        lock_tree(&mut *tx, owner).await?;
+        folder_tree::lock(&mut *tx, owner).await?;
         if let Some(parent) = parent
             && !custom_parents(&mut *tx, owner)
                 .await?
@@ -199,14 +194,15 @@ impl DeckFolder {
         uuid: DeckFolderUuid,
         parent: Option<DeckFolderUuid>,
     ) -> Result<DeckAccess, rorm::Error> {
-        lock_tree(&mut *tx, owner).await?;
+        folder_tree::lock(&mut *tx, owner).await?;
         let parents = custom_parents(&mut *tx, owner).await?;
 
         if !parents.contains_key(&uuid.0) {
             return Ok(DeckAccess::Denied);
         }
         if let Some(parent) = parent
-            && (!parents.contains_key(&parent.0) || lies_within(&parents, parent.0, uuid.0))
+            && (!parents.contains_key(&parent.0)
+                || folder_tree::lies_within(&parents, parent.0, uuid.0))
         {
             return Ok(DeckAccess::Denied);
         }
@@ -256,7 +252,7 @@ impl DeckFolder {
         owner: AccountUuid,
         uuid: DeckFolderUuid,
     ) -> Result<DeckAccess, rorm::Error> {
-        lock_tree(&mut *tx, owner).await?;
+        folder_tree::lock(&mut *tx, owner).await?;
         let parents = custom_parents(&mut *tx, owner).await?;
         let Some(parent) = parents.get(&uuid.0).copied() else {
             return Ok(DeckAccess::Denied);
@@ -307,24 +303,8 @@ impl From<DeckFolderModel> for DeckFolder {
     }
 }
 
-/// Lock the owner's row until the transaction ends
-///
-/// Two moves checked side by side could each be fine and together form a loop.
-async fn lock_tree(tx: &mut Transaction, owner: AccountUuid) -> Result<(), rorm::Error> {
-    (&mut *tx)
-        .fetch_all(
-            LOCK_OWNER.to_string(),
-            vec![Value::Uuid(owner.into_inner())],
-        )
-        .await?;
-    Ok(())
-}
-
 /// Every folder the account made, with the folder it lies in
-async fn custom_parents(
-    tx: &mut Transaction,
-    owner: AccountUuid,
-) -> Result<HashMap<Uuid, Option<Uuid>>, rorm::Error> {
+async fn custom_parents(tx: &mut Transaction, owner: AccountUuid) -> Result<Parents, rorm::Error> {
     let folders = rorm::query(&mut *tx, (DeckFolderModel.uuid, DeckFolderModel.parent))
         .condition(rorm::and![
             DeckFolderModel.owner.equals(owner.into_inner()),
@@ -336,18 +316,6 @@ async fn custom_parents(
         .into_iter()
         .map(|(uuid, parent)| (uuid, parent.map(|parent| parent.0)))
         .collect())
-}
-
-/// Whether `folder` is `ancestor` or lies in it, at any depth
-fn lies_within(parents: &HashMap<Uuid, Option<Uuid>>, folder: Uuid, ancestor: Uuid) -> bool {
-    let mut current = Some(folder);
-    while let Some(uuid) = current {
-        if uuid == ancestor {
-            return true;
-        }
-        current = parents.get(&uuid).copied().flatten();
-    }
-    false
 }
 
 /// Turn a statement's affected-row count into a [`DeckAccess`]

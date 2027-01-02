@@ -85,6 +85,7 @@ docs/CollaboratorCandidateResponse.md
 docs/CollaboratorCandidatesResponse.md
 docs/CollaboratorLevel.md
 docs/CollectionEntryResponse.md
+docs/CollectionFolderResponse.md
 docs/CollectionOverviewResponse.md
 docs/CollectionResponse.md
 docs/CollectionStatisticsResponse.md
@@ -94,6 +95,7 @@ docs/CommanderRule.md
 docs/CommanderRuleOneOf.md
 docs/CommanderRuleOneOf1.md
 docs/Corridor.md
+docs/CreateCollectionFolderRequest.md
 docs/CreateCollectionRequest.md
 docs/CreateDeckFolderRequest.md
 docs/CreateDeckRequest.md
@@ -232,6 +234,7 @@ docs/LeanDirection.md
 docs/LineDeviationResponse.md
 docs/ListCardsResponse.md
 docs/ListCollectionEntriesResponse.md
+docs/ListCollectionFoldersResponse.md
 docs/ListDeckCardsResponse.md
 docs/ListDeckCollaboratorsResponse.md
 docs/ListDeckFoldersResponse.md
@@ -385,6 +388,8 @@ docs/SetAdvisorSettingsRequest.md
 docs/SetBucketResponse.md
 docs/SetCheckedInErrors.md
 docs/SetCheckedInRequest.md
+docs/SetCollectionFolderParentRequest.md
+docs/SetCollectionFolderRequest.md
 docs/SetCollectionVisibilityRequest.md
 docs/SetDeckBracketRequest.md
 docs/SetDeckCheckpointRequest.md
@@ -488,6 +493,7 @@ docs/TournamentStateResponse.md
 docs/TournamentSummaryResponse.md
 docs/TurnBy.md
 docs/UpdateCollectionEntryRequest.md
+docs/UpdateCollectionFolderRequest.md
 docs/UpdateCollectionRequest.md
 docs/UpdateDeckCardRequest.md
 docs/UpdateDeckFolderRequest.md

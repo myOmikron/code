@@ -1,0 +1,142 @@
+[Migration]
+Hash = "18350566276743772806"
+Initial = false
+Dependency = 86
+Replaces = []
+
+[[Migration.Operations]]
+Type = "CreateModel"
+Name = "collection_folder"
+
+[[Migration.Operations.Fields]]
+Name = "uuid"
+Type = "uuid"
+
+[[Migration.Operations.Fields.Annotations]]
+Type = "primary_key"
+
+[Migration.Operations.Fields.SourceDefinedAt]
+File = "services/mtg/src/models/collection/db.rs"
+Line = 87
+Column = 9
+
+[[Migration.Operations.Fields]]
+Name = "name"
+Type = "text"
+
+[[Migration.Operations.Fields.Annotations]]
+Type = "max_length"
+Value = 64
+
+[[Migration.Operations.Fields.Annotations]]
+Type = "not_null"
+
+[Migration.Operations.Fields.SourceDefinedAt]
+File = "services/mtg/src/models/collection/db.rs"
+Line = 97
+Column = 9
+
+[[Migration.Operations.Fields]]
+Name = "created_at"
+Type = "datetime"
+
+[[Migration.Operations.Fields.Annotations]]
+Type = "auto_create_time"
+
+[[Migration.Operations.Fields.Annotations]]
+Type = "not_null"
+
+[Migration.Operations.Fields.SourceDefinedAt]
+File = "services/mtg/src/models/collection/db.rs"
+Line = 107
+Column = 9
+
+[[Migration.Operations]]
+Type = "CreateField"
+Model = "collection_folder"
+
+[Migration.Operations.Field]
+Name = "owner"
+Type = "uuid"
+
+[[Migration.Operations.Field.Annotations]]
+Type = "foreign_key"
+
+[Migration.Operations.Field.Annotations.Value]
+TableName = "account"
+ColumnName = "uuid"
+OnDelete = "Cascade"
+OnUpdate = "Cascade"
+
+[[Migration.Operations.Field.Annotations]]
+Type = "not_null"
+
+[Migration.Operations.Field.SourceDefinedAt]
+File = "services/mtg/src/models/collection/db.rs"
+Line = 94
+Column = 9
+
+[[Migration.Operations]]
+Type = "CreateField"
+Model = "collection_folder"
+
+[Migration.Operations.Field]
+Name = "parent"
+Type = "uuid"
+
+[[Migration.Operations.Field.Annotations]]
+Type = "foreign_key"
+
+[Migration.Operations.Field.Annotations.Value]
+TableName = "collection_folder"
+ColumnName = "uuid"
+OnDelete = "SetNull"
+OnUpdate = "Cascade"
+
+[Migration.Operations.Field.SourceDefinedAt]
+File = "services/mtg/src/models/collection/db.rs"
+Line = 103
+Column = 9
+
+[[Migration.Operations]]
+Type = "CreateField"
+Model = "collection"
+
+[Migration.Operations.Field]
+Name = "folder"
+Type = "uuid"
+
+[[Migration.Operations.Field.Annotations]]
+Type = "foreign_key"
+
+[Migration.Operations.Field.Annotations.Value]
+TableName = "collection_folder"
+ColumnName = "uuid"
+OnDelete = "SetNull"
+OnUpdate = "Cascade"
+
+[Migration.Operations.Field.SourceDefinedAt]
+File = "services/mtg/src/models/collection/db.rs"
+Line = 74
+Column = 9
+
+[[Migration.Operations]]
+Type = "CreateIndex"
+Model = "collection"
+
+[Migration.Operations.Index]
+Columns = ["folder"]
+
+[[Migration.Operations]]
+Type = "CreateIndex"
+Model = "collection_folder"
+
+[Migration.Operations.Index]
+Columns = ["owner"]
+
+[[Migration.Operations]]
+Type = "CreateIndex"
+Model = "collection_folder"
+
+[Migration.Operations.Index]
+Columns = ["parent"]

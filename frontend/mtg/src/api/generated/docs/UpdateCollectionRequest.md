@@ -8,6 +8,7 @@ Name | Type
 ------------ | -------------
 `color` | string
 `description` | string
+`folder` | string
 `icon` | string
 `name` | string
 
