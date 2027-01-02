@@ -1,3 +1,5 @@
+//! Handlers for the folders an account files its collections in
+
 use galvyn::core::Module;
 use galvyn::core::re_exports::axum::extract::Path;
 use galvyn::core::stuff::api_error::ApiError;
