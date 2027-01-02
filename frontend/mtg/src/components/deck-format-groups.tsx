@@ -3,7 +3,7 @@ import type { DeckOverviewResponse, FormatRulesResponse } from "src/api/generate
 import type { MenuAt } from "src/components/context-menu";
 import { useDeckLabels } from "src/components/deck-labels";
 import { DeckTile } from "src/components/deck-tile";
-import type { FolderDrag } from "src/utils/deck-folder-drag";
+import type { FiledDrag } from "src/utils/folder-drag";
 
 /**
  * The properties for {@link DeckFormatGroups}
@@ -22,7 +22,7 @@ export type DeckFormatGroupsProps = {
     /** Opens the page's menu on a deck, at a point */
     onMenu: (deck: DeckOverviewResponse, at: MenuAt) => void;
     /** Dragging decks into folders */
-    drag: FolderDrag;
+    drag: FiledDrag<"deck">;
 };
 
 /**

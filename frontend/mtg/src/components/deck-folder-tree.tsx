@@ -14,8 +14,8 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CONTEXT_MENU_TARGET, contextMenuTrigger } from "src/components/context-menu";
 import type { MenuAt } from "src/components/context-menu";
-import { useFolderCollapse } from "src/utils/deck-folder-collapse";
-import type { FolderDrag } from "src/utils/deck-folder-drag";
+import { useFolding } from "src/utils/folding";
+import type { FiledDrag } from "src/utils/folder-drag";
 import { UNFILED, flattenTree, folderLabel } from "src/utils/deck-folders";
 import type { FolderNode } from "src/utils/deck-folders";
 
@@ -64,7 +64,7 @@ export type DeckFolderTreeProps = {
     /** Opens the page's folder menu, at a point */
     onMenu: (node: FolderNode, at: MenuAt) => void;
     /** Dragging decks and folders into folders */
-    drag: FolderDrag;
+    drag: FiledDrag<"deck">;
 };
 
 /**
@@ -88,7 +88,7 @@ export function DeckFolderTree({
 }: DeckFolderTreeProps) {
     const [t] = useTranslation("deck");
     const [tg] = useTranslation();
-    const { collapsed, toggle, reveal } = useFolderCollapse(accountUuid);
+    const { collapsed, toggle, reveal } = useFolding(accountUuid);
 
     const above = currentPath.slice(0, -1).join(",");
     useEffect(() => {

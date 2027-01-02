@@ -1,11 +1,12 @@
 import { FolderMinusIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
 import { useTranslation } from "react-i18next";
+import type { FiledKind } from "src/workspace/explorer/hold-open";
 
 /** The properties for {@link FolderTop} */
 export type FolderTopProps = {
-    /** What is being dragged: `folder`, or the kind of thing that is filed in them */
-    kind: string;
+    /** What is being dragged */
+    kind: FiledKind | "folder";
     /** Whether letting go takes it out of its folder */
     over: boolean;
 };

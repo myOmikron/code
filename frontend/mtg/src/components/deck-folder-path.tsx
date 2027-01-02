@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import clsx from "clsx";
 import { useTranslation } from "react-i18next";
 import type { MenuAt } from "src/components/context-menu";
-import type { FolderDrag } from "src/utils/deck-folder-drag";
+import type { FiledDrag } from "src/utils/folder-drag";
 import { folderLabel } from "src/utils/deck-folders";
 import type { FolderNode } from "src/utils/deck-folders";
 
@@ -16,7 +16,7 @@ export type DeckFolderPathProps = {
     /** Opens the page's folder menu, at a point */
     onMenu: (node: FolderNode, at: MenuAt) => void;
     /** Dragging decks and folders into folders */
-    drag: FolderDrag;
+    drag: FiledDrag<"deck">;
 };
 
 /**

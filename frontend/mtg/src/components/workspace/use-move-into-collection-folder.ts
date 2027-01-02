@@ -3,7 +3,7 @@ import { notify } from "components";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Api } from "src/api/api";
-import type { MoveIntoFolder } from "src/components/workspace/use-move-into-folder";
+import type { MoveIntoFolder } from "src/utils/folders";
 import { outdateCollectionFolders, outdateCollectionHead } from "src/workspace/outdated";
 
 /** @returns moves a collection or a Collection folder and says so in a toast */

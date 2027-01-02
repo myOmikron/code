@@ -7,7 +7,7 @@ import type { Explorer, RowActions, SectionKeys } from "src/components/workspace
 import { TabScroll } from "src/components/workspace/tab-scroll";
 import { usePageShortcuts, useShortcutHelpOpen } from "src/context/shortcut-help-context";
 import { useTabShortcuts, useTabView, useWorkspace } from "src/context/workspace-context";
-import { useFolderCollapse } from "src/utils/deck-folder-collapse";
+import { useFolding } from "src/utils/folding";
 import { createRowMark } from "src/workspace/explorer/row-mark";
 import { nothingFound, searchFor } from "src/workspace/explorer/search";
 import type { SectionHits } from "src/workspace/explorer/search";
@@ -30,7 +30,7 @@ export function ExplorerTab() {
     const [t] = useTranslation("workspace-explorer");
     const { account } = useWorkspace();
     const helpOpen = useShortcutHelpOpen();
-    const { collapsed, toggle, reveal } = useFolderCollapse(account.uuid);
+    const { collapsed, toggle, reveal } = useFolding(account.uuid);
     const [query, setQuery] = useTabView("query", "");
     const [arrival, setArrival] = useTabView<Arrival | null>(ARRIVAL, null);
     const [hits, setHits] = useState<SectionHits>({});

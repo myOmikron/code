@@ -216,6 +216,12 @@ export type Dragged<Thing extends string> = {
     from: string | null;
 };
 
+/** Puts a thing of one kind or one of its folders into a folder, `null` for none */
+export type MoveIntoFolder<Thing extends string> = (
+    item: Pick<Dragged<Thing>, "kind" | "uuid">,
+    into: string | null,
+) => Promise<void>;
+
 /**
  * Whether dropping something in a place of one kind's tree would move it there
  *

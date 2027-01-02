@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { useTranslation } from "react-i18next";
 import { CONTEXT_MENU_TARGET, contextMenuTrigger } from "src/components/context-menu";
 import type { MenuAt } from "src/components/context-menu";
-import type { FolderDrag } from "src/utils/deck-folder-drag";
+import type { FiledDrag } from "src/utils/folder-drag";
 import { folderLabel } from "src/utils/deck-folders";
 import type { FolderNode } from "src/utils/deck-folders";
 
@@ -20,7 +20,7 @@ export type DeckFolderTileProps = {
     /** Opens the page's folder menu, at a point */
     onMenu: (node: FolderNode, at: MenuAt) => void;
     /** Dragging decks and folders into folders */
-    drag: FolderDrag;
+    drag: FiledDrag<"deck">;
 };
 
 /**

@@ -20,7 +20,7 @@ import { ShareDialog } from "src/components/share-dialog";
 import { useMoveToFolder } from "src/components/use-folder-menu";
 import { FolderMenus, useFolderDialogs } from "src/components/workspace/explorer/folder-menus";
 import type { FolderDialogs } from "src/components/workspace/explorer/folder-menus";
-import { useMoveIntoFolder } from "src/components/workspace/use-move-into-folder";
+import { useMoveIntoDeckFolder } from "src/components/workspace/use-move-into-deck-folder";
 import { useOpenPlace, useWorkspace } from "src/context/workspace-context";
 import { deckRights } from "src/utils/deck-rights";
 import { deckPlace } from "src/workspace/deck-place";
@@ -91,7 +91,7 @@ export function DeckMenus({ decks, folders, deckMenu, folderMenu, dialogs }: Dec
     const openPlace = useOpenPlace();
     const { store } = useWorkspace();
     const formats = useQuery(formatsQuery).data;
-    const moveInto = useMoveIntoFolder();
+    const moveInto = useMoveIntoDeckFolder();
     const { dialog, subject, ask, close } = dialogs;
 
     const deck = decks.find(({ uuid }) => uuid === subject) ?? null;

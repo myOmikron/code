@@ -37,7 +37,7 @@ import { RequireAccount } from "src/components/require-account";
 import { useAccount } from "src/context/account";
 import { ShareDialog } from "src/components/share-dialog";
 import { useFolderMenu, useMoveToFolder } from "src/components/use-folder-menu";
-import { useFolderDrag } from "src/utils/deck-folder-drag";
+import { useFiledDrag } from "src/utils/folder-drag";
 import { UNFILED, byFolder, flattenTree, folderTree, pathLabel } from "src/utils/deck-folders";
 import type { Dragged, FolderNode } from "src/utils/deck-folders";
 import { deckCardsRoute } from "src/utils/deck-rights";
@@ -183,7 +183,7 @@ function RouteComponent() {
         await refresh();
     }
 
-    const drag = useFolderDrag(folders, (item, into) => void drop(item, into));
+    const drag = useFiledDrag("deck", folders, (item, into) => void drop(item, into));
 
     /**
      * Steps out of a folder that was just deleted and re-reads the list

@@ -39,6 +39,7 @@ const box = folder("box", "shelf");
 const row = folder("row", "box");
 const binder = folder("binder");
 const folders = [row, box, shelf, binder];
+const archive = { ...folder("archive"), kind: "Archive" };
 
 describe("buildTree", () => {
     it("nests folders and counts what lies below them", () => {
@@ -57,6 +58,10 @@ describe("parentOptions", () => {
     it("offers no place inside the folder being moved", () => {
         expect(parentOptions(folders, box).map((option) => option.folder.uuid)).toEqual(["shelf", "binder"]);
         expect(parentOptions(folders, null)).toHaveLength(4);
+    });
+
+    it("does not offer the archive", () => {
+        expect(parentOptions([binder, archive], null).map((option) => option.folder.uuid)).toEqual(["binder"]);
     });
 });
 
@@ -80,6 +85,17 @@ describe("canDrop", () => {
             expect(canDrop("collection", filed, place, folders)).toBe(true);
         }
         expect(canDrop("collection", filed, "box", folders)).toBe(false);
+    });
+
+    it("leaves a thing in no folder where it is", () => {
+        for (const place of [UNFILED, null]) {
+            expect(canDrop("collection", { ...filed, from: null }, place, folders)).toBe(false);
+        }
+    });
+
+    it("takes things into the archive, but no folders", () => {
+        expect(canDrop("collection", filed, "archive", [...folders, archive])).toBe(true);
+        expect(canDrop("collection", moving, "archive", [...folders, archive])).toBe(false);
     });
 
     it("keeps a folder out of itself and what lies below it", () => {
