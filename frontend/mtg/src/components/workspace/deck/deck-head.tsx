@@ -107,6 +107,7 @@ export type DeckHeadProps = {
  */
 export function DeckHead({ open, reading, actions, physical, onEditRuleZero, onOpenPhysical }: DeckHeadProps) {
     const [t] = useTranslation("deck");
+    const [tg] = useTranslation();
     const labels = useDeckLabels();
     const { url } = useWorkspace();
     const { deck, member, rights, own, ref } = open;
@@ -206,8 +207,8 @@ export function DeckHead({ open, reading, actions, physical, onEditRuleZero, onO
                                 />
                                 <DropdownDivider />
                                 <DropdownSection>
-                                    <DropdownHeading>{t("label.move-to-folder")}</DropdownHeading>
-                                    {folderOptions(folders, t("label.folder-archive"))
+                                    <DropdownHeading>{tg("label.move-to-folder")}</DropdownHeading>
+                                    {folderOptions(folders, tg("label.folder-archive"))
                                         .filter(({ folder }) => folder.uuid !== member?.folder)
                                         .map(({ folder, label }) => (
                                             <MenuEntry
@@ -220,7 +221,7 @@ export function DeckHead({ open, reading, actions, physical, onEditRuleZero, onO
                                     {member?.folder != null && (
                                         <MenuEntry
                                             icon={FolderMinusIcon}
-                                            label={t("label.folder-none")}
+                                            label={tg("label.folder-none")}
                                             onClick={() => void move(null)}
                                         />
                                     )}

@@ -17,30 +17,31 @@ import {
 import { FolderIcon, RectangleStackIcon } from "@heroicons/react/20/solid";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Api } from "src/api/api";
-import type { DeckFolderResponse } from "src/api/generated";
 import { PrimaryButton } from "src/components/primary-button";
-import { parentOptions } from "src/utils/deck-folders";
+import { parentOptions } from "src/utils/folders";
+import type { FiledFolder, FolderWrites } from "src/utils/folders";
 
 /** What the field holds for a folder at the top */
 const TOP = "";
 
 /** What the dialog is open on */
-export type DeckFolderFormTarget = {
+export type FolderFormTarget<F extends FiledFolder> = {
     /** The folder to change, `null` to make a new one */
-    folder: DeckFolderResponse | null;
+    folder: F | null;
     /** The folder it lies in to begin with, `null` for the top */
     parent: string | null;
 };
 
 /**
- * The properties for {@link DeckFolderFormDialog}
+ * The properties for {@link FolderFormDialog}
  */
-export type DeckFolderFormDialogProps = {
+export type FolderFormDialogProps<F extends FiledFolder> = {
     /** What to make or change, `null` to keep the dialog closed */
-    target: DeckFolderFormTarget | null;
-    /** Every folder the account keeps */
-    folders: Array<DeckFolderResponse>;
+    target: FolderFormTarget<F> | null;
+    /** Every folder of its kind */
+    folders: Array<F>;
+    /** Writes them */
+    writes: FolderWrites;
     /** Called when the dialog should close */
     onClose: () => void;
     /** Called after the folder was saved */
@@ -52,8 +53,13 @@ export type DeckFolderFormDialogProps = {
  *
  * @returns the dialog
  */
-export function DeckFolderFormDialog({ target, folders, onClose, onSaved }: DeckFolderFormDialogProps) {
-    const [t] = useTranslation("deck");
+export function FolderFormDialog<F extends FiledFolder>({
+    target,
+    folders,
+    writes,
+    onClose,
+    onSaved,
+}: FolderFormDialogProps<F>) {
     const [tg] = useTranslation();
     const [name, setName] = useState("");
     const [parent, setParent] = useState(TOP);
@@ -77,12 +83,12 @@ export function DeckFolderFormDialog({ target, folders, onClose, onSaved }: Deck
         setBusy(true);
         try {
             if (folder === null) {
-                await Api.folders.create(wanted, into);
-                notify.success(t("toast.folder-created"));
+                await writes.create(wanted, into);
+                notify.success(tg("toast.folder-created"));
             } else {
-                if (wanted !== folder.name) await Api.folders.rename(folder.uuid, wanted);
-                if (into !== (folder.parent ?? null)) await Api.folders.setParent(folder.uuid, into);
-                notify.success(t("toast.folder-updated"));
+                if (wanted !== folder.name) await writes.rename(folder.uuid, wanted);
+                if (into !== (folder.parent ?? null)) await writes.setParent(folder.uuid, into);
+                notify.success(tg("toast.folder-updated"));
             }
             onClose();
             await onSaved();
@@ -93,11 +99,11 @@ export function DeckFolderFormDialog({ target, folders, onClose, onSaved }: Deck
 
     return (
         <Dialog open={target !== null} onClose={onClose} size={"lg"}>
-            <DialogTitle>{folder === null ? t("heading.create-folder") : t("heading.edit-folder")}</DialogTitle>
+            <DialogTitle>{folder === null ? tg("heading.create-folder") : tg("heading.edit-folder")}</DialogTitle>
             <DialogBody>
                 <FieldGroup>
                     <Field>
-                        <RequiredLabel>{t("label.folder-name")}</RequiredLabel>
+                        <RequiredLabel>{tg("label.folder-name")}</RequiredLabel>
                         <Input
                             autoFocus={true}
                             required={true}
@@ -112,11 +118,11 @@ export function DeckFolderFormDialog({ target, folders, onClose, onSaved }: Deck
                         />
                     </Field>
                     <Field>
-                        <Label>{t("label.folder-parent")}</Label>
+                        <Label>{tg("label.folder-parent")}</Label>
                         <Listbox value={parent} onChange={setParent}>
                             <ListboxOption value={TOP}>
                                 <RectangleStackIcon />
-                                <ListboxLabel>{t("label.folder-top")}</ListboxLabel>
+                                <ListboxLabel>{tg("label.folder-top")}</ListboxLabel>
                             </ListboxOption>
                             {parentOptions(folders, folder).map((option) => (
                                 <ListboxOption key={option.folder.uuid} value={option.folder.uuid}>
@@ -133,7 +139,7 @@ export function DeckFolderFormDialog({ target, folders, onClose, onSaved }: Deck
                     {tg("button.cancel")}
                 </Button>
                 <PrimaryButton disabled={wanted === "" || busy} onClick={() => void save()}>
-                    {folder === null ? t("button.create-folder") : t("button.save-folder")}
+                    {folder === null ? tg("button.create-folder") : tg("button.save-folder")}
                 </PrimaryButton>
             </DialogActions>
         </Dialog>

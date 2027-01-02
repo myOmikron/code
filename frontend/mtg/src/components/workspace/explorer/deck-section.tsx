@@ -56,6 +56,7 @@ function placeAt(event: DragEvent<HTMLElement>): FolderPlace | undefined {
  */
 export function DeckSection() {
     const [t] = useTranslation("deck");
+    const [tg] = useTranslation();
     const { search, isOpen, toggle, reveal } = useExplorer();
     const openPlace = useOpenPlace();
     const ownRead = useQuery(ownDecksQuery);
@@ -89,8 +90,8 @@ export function DeckSection() {
             if (folder === undefined || folder.kind === "Archive") return { open };
             return {
                 open,
-                edit: () => dialogs.askFolder({ folder, parent: folder.parent ?? null }),
-                remove: () => dialogs.askDeleteFolder(folder),
+                edit: () => dialogs.folders.edit(folder),
+                remove: () => dialogs.folders.remove(folder),
             };
         }
         const { uuid, name, role } = deck;
@@ -124,7 +125,7 @@ export function DeckSection() {
             <ExplorerFolder
                 key={uuid}
                 id={uuid}
-                label={archive ? t("label.folder-archive") : name}
+                label={archive ? tg("label.folder-archive") : name}
                 icon={archive ? ArchiveBoxIcon : FolderIcon}
                 count={node.allEntries.length}
                 depth={depth}
@@ -154,8 +155,8 @@ export function DeckSection() {
                 buttons={
                     <SectionButton
                         icon={FolderPlusIcon}
-                        label={t("button.create-folder")}
-                        onClick={() => dialogs.askFolder({ folder: null, parent: null })}
+                        label={tg("button.create-folder")}
+                        onClick={() => dialogs.folders.create(null)}
                     />
                 }
                 reads={[ownRead, sharedRead, folderRead]}

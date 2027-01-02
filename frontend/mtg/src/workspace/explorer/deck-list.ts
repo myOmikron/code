@@ -1,6 +1,6 @@
 import type { DeckFolderResponse } from "src/api/generated";
-import { buildTree, searchedTree } from "src/utils/folders";
 import type { TreeNode } from "src/utils/folders";
+import { filedList } from "src/workspace/explorer/filed-list";
 import type { ExplorerSearch } from "src/workspace/explorer/search";
 import type { KnownDeck } from "src/workspace/known-decks";
 
@@ -37,15 +37,10 @@ export function deckList(
 ): DeckList {
     const found = decks.filter(({ name }) => search.finds(name));
     const own = found.filter(({ owner }) => owner === null);
-    const known = new Set(folders.map(({ uuid }) => uuid));
-    const folderOf = ({ overview }: KnownDeck) => {
-        const folder = overview.deck.folder ?? null;
-        return folder !== null && known.has(folder) ? folder : null;
-    };
-    const tree = searchedTree(buildTree(folders, own, folderOf), search.active);
+    const { tree, loose } = filedList(folders, own, ({ overview }) => overview.deck.folder ?? null, search);
     return {
         folders: tree.filter(({ folder }) => folder.kind !== "Archive"),
-        loose: own.filter((deck) => folderOf(deck) === null),
+        loose,
         shared: found.filter(({ owner }) => owner !== null),
         archive: tree.filter(({ folder }) => folder.kind === "Archive"),
         hits: found.length,

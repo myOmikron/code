@@ -26,7 +26,8 @@ export type DeckFolderPathProps = {
  */
 export function DeckFolderPath({ node, onMenu, drag }: DeckFolderPathProps) {
     const [t] = useTranslation("deck");
-    const archive = t("label.folder-archive");
+    const [tg] = useTranslation();
+    const archive = tg("label.folder-archive");
     const above = node?.path.slice(0, -1) ?? [];
 
     return (
@@ -53,14 +54,14 @@ export function DeckFolderPath({ node, onMenu, drag }: DeckFolderPathProps) {
                 ))}
                 <li className={"min-w-0"}>
                     <h2 aria-current={"page"} className={"truncate font-semibold text-zinc-950 dark:text-white"}>
-                        {node === null ? t("label.folder-none") : folderLabel(node.folder, archive)}
+                        {node === null ? tg("label.folder-none") : folderLabel(node.folder, archive)}
                     </h2>
                 </li>
             </ol>
             {node !== null && node.folder.kind !== "Archive" && (
                 <button
                     type={"button"}
-                    aria-label={t("button.folder-actions")}
+                    aria-label={tg("button.folder-actions")}
                     onClick={(event) => {
                         const box = event.currentTarget.getBoundingClientRect();
                         onMenu(node, { x: box.left, y: box.bottom + 4 });

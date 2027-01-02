@@ -30,6 +30,7 @@ export type DeckFolderTileProps = {
  */
 export function DeckFolderTile({ node, onMenu, drag }: DeckFolderTileProps) {
     const [t] = useTranslation("deck");
+    const [tg] = useTranslation();
     const archive = node.folder.kind === "Archive";
     const faces = node.allDecks
         .map((overview) => ({
@@ -74,7 +75,7 @@ export function DeckFolderTile({ node, onMenu, drag }: DeckFolderTileProps) {
                 </span>
                 <span className={"flex min-w-0 flex-1 flex-col"}>
                     <span className={"truncate text-sm/6 font-semibold text-zinc-950 dark:text-white"}>
-                        {folderLabel(node.folder, t("label.folder-archive"))}
+                        {folderLabel(node.folder, tg("label.folder-archive"))}
                     </span>
                     <span className={"truncate text-xs text-zinc-500 tabular-nums dark:text-zinc-400"}>
                         {t("label.deck-count", { count: node.allDecks.length })}
@@ -104,7 +105,7 @@ export function DeckFolderTile({ node, onMenu, drag }: DeckFolderTileProps) {
             {!archive && (
                 <button
                     type={"button"}
-                    aria-label={t("button.folder-actions")}
+                    aria-label={tg("button.folder-actions")}
                     onClick={(event) => {
                         const box = event.currentTarget.getBoundingClientRect();
                         onMenu(node, { x: box.left, y: box.bottom + 4 });

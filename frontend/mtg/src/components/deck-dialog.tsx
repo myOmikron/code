@@ -226,13 +226,13 @@ export function DeckDialog({ open, deck, formats, folders, startFolder = null, o
                             <form.Field name={"folder"}>
                                 {(fieldApi) => (
                                     <Field>
-                                        <Label>{t("label.folder")}</Label>
+                                        <Label>{tg("label.folder")}</Label>
                                         <Listbox value={fieldApi.state.value} onChange={fieldApi.handleChange}>
                                             <ListboxOption value={UNFILED}>
                                                 <FolderMinusIcon />
-                                                <ListboxLabel>{t("label.folder-none")}</ListboxLabel>
+                                                <ListboxLabel>{tg("label.folder-none")}</ListboxLabel>
                                             </ListboxOption>
-                                            {folderOptions(folders, t("label.folder-archive")).map(
+                                            {folderOptions(folders, tg("label.folder-archive")).map(
                                                 ({ folder, label }) => (
                                                     <ListboxOption key={folder.uuid} value={folder.uuid}>
                                                         <FolderIcon />

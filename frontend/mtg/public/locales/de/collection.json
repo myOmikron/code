@@ -120,7 +120,8 @@
         "wants-list": "Alles, was dem Deck noch fehlt, als Textliste. Bei Cardmarket unter „Wantsliste“ einfügen, ohne Edition, damit du das günstigste Exemplar bekommst.",
         "wants-with-available": "Nimmt Karten mit, die du zwar hast, aber noch nicht ins Deck gebucht sind. Damit wird die Liste zum Zettel fürs Regal.",
         "years": "Nach Erscheinungsdatum des Printings, nicht der Karte.",
-        "physical-deck-nothing": "Im Physischen Deck liegt noch keine Karte."
+        "physical-deck-nothing": "Im Physischen Deck liegt noch keine Karte.",
+        "delete-folder": "„{{name}}“ verschwindet. Was darin liegt, rutscht eine Ebene nach oben. Es wird keine Sammlung gelöscht."
     },
     "heading": {
         "add-cards": "Karten einräumen",
@@ -342,6 +343,7 @@
         "cards-returned": "{{count}} Karten zurücksortiert",
         "collection-created": "Sammlung angelegt",
         "collection-deleted": "Sammlung gelöscht",
+        "collection-moved": "Sammlung verschoben",
         "collection-updated": "Sammlung gespeichert",
         "deck-filled": "{{count}} Karten als im Deck liegend erfasst",
         "entries-merged": "Stapel zusammengelegt",

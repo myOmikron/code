@@ -1,19 +1,22 @@
 import { Alert, AlertActions, AlertDescription, AlertTitle, Button, notify } from "components";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Api } from "src/api/api";
-import type { DeckFolderResponse } from "src/api/generated";
+import type { FiledFolder, FolderWrites } from "src/utils/folders";
 
 /**
- * The properties for {@link DeckFolderDeleteDialog}
+ * The properties for {@link FolderDeleteDialog}
  */
-export type DeckFolderDeleteDialogProps = {
+export type FolderDeleteDialogProps<F extends FiledFolder> = {
     /** The folder to throw away, `null` to keep the dialog closed */
-    folder: DeckFolderResponse | null;
+    folder: F | null;
+    /** Writes the folders of its kind */
+    writes: FolderWrites;
+    /** Says what deleting the folder of this name does */
+    describe: (name: string) => string;
     /** Called when the dialog should close */
     onClose: () => void;
     /** Called after the folder was deleted */
-    onDeleted: (folder: DeckFolderResponse) => void | Promise<void>;
+    onDeleted: (folder: F) => void | Promise<void>;
 };
 
 /**
@@ -21,8 +24,13 @@ export type DeckFolderDeleteDialogProps = {
  *
  * @returns the dialog
  */
-export function DeckFolderDeleteDialog({ folder, onClose, onDeleted }: DeckFolderDeleteDialogProps) {
-    const [t] = useTranslation("deck");
+export function FolderDeleteDialog<F extends FiledFolder>({
+    folder,
+    writes,
+    describe,
+    onClose,
+    onDeleted,
+}: FolderDeleteDialogProps<F>) {
     const [tg] = useTranslation();
     const [busy, setBusy] = useState(false);
 
@@ -33,8 +41,8 @@ export function DeckFolderDeleteDialog({ folder, onClose, onDeleted }: DeckFolde
         if (folder === null) return;
         setBusy(true);
         try {
-            await Api.folders.delete(folder.uuid);
-            notify.success(t("toast.folder-deleted"));
+            await writes.delete(folder.uuid);
+            notify.success(tg("toast.folder-deleted"));
             onClose();
             await onDeleted(folder);
         } finally {
@@ -44,14 +52,14 @@ export function DeckFolderDeleteDialog({ folder, onClose, onDeleted }: DeckFolde
 
     return (
         <Alert open={folder !== null} onClose={onClose}>
-            <AlertTitle>{t("heading.delete-folder")}</AlertTitle>
-            <AlertDescription>{t("description.delete-folder", { name: folder?.name ?? "" })}</AlertDescription>
+            <AlertTitle>{tg("heading.delete-folder")}</AlertTitle>
+            <AlertDescription>{describe(folder?.name ?? "")}</AlertDescription>
             <AlertActions>
                 <Button plain={true} onClick={onClose}>
                     {tg("button.cancel")}
                 </Button>
                 <Button color={"red"} disabled={busy} onClick={() => void remove()}>
-                    {t("button.delete-folder")}
+                    {tg("button.delete-folder")}
                 </Button>
             </AlertActions>
         </Alert>

@@ -4,7 +4,13 @@
  */
 
 import type { Query, QueryClient } from "@tanstack/react-query";
-import { COLLECTIONS_KEY, COLLECTION_KEY, TAGS_KEY } from "src/workspace/collection/collection-key";
+import {
+    COLLECTIONS_KEY,
+    COLLECTION_FOLDERS_KEY,
+    COLLECTION_KEY,
+    TAGS_KEY,
+    collectionKey,
+} from "src/workspace/collection/collection-key";
 import { DECK_KEY, readDeckQueryKey } from "src/workspace/deck/deck-key";
 import type { DeckPart } from "src/workspace/deck/deck-key";
 import { WORKSPACE_KEY } from "src/workspace/workspace-key";
@@ -45,6 +51,39 @@ export async function outdateCollections(client: QueryClient, except?: string): 
         client.invalidateQueries({ queryKey: COLLECTION_KEY }),
         client.invalidateQueries({ queryKey: COLLECTIONS_KEY }),
         outdateDecks(client, ABOUT_COLLECTIONS, except),
+    ]);
+}
+
+/**
+ * Outdates what a collection is, apart from its cards: after it was renamed, shared or filed elsewhere
+ *
+ * @param client keeps what was read
+ * @param uuid the collection
+ *
+ * @returns resolves once what is on screen was read again
+ */
+export async function outdateCollectionHead(client: QueryClient, uuid: string): Promise<void> {
+    await Promise.all([
+        client.invalidateQueries({ queryKey: collectionKey(uuid, "head") }),
+        client.invalidateQueries({ queryKey: COLLECTIONS_KEY }),
+    ]);
+}
+
+/**
+ * Outdates the folders of the collections, and what says which of them a collection lies in
+ *
+ * @param client keeps what was read
+ *
+ * @returns resolves once what is on screen was read again
+ */
+export async function outdateCollectionFolders(client: QueryClient): Promise<void> {
+    await Promise.all([
+        client.invalidateQueries({ queryKey: COLLECTION_FOLDERS_KEY }),
+        client.invalidateQueries({ queryKey: COLLECTIONS_KEY }),
+        client.invalidateQueries({
+            queryKey: COLLECTION_KEY,
+            predicate: ({ queryKey }) => queryKey[COLLECTION_KEY.length + 1] === "head",
+        }),
     ]);
 }
 

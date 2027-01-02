@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, AlertActions, AlertDescription, AlertTitle, Button, notify } from "components";
 import { useTranslation } from "react-i18next";
 import { Api } from "src/api/api";
@@ -6,7 +6,9 @@ import type { CollectionResponse } from "src/api/generated";
 import { CollectionDialog } from "src/components/collection-dialog";
 import { ShareDialog } from "src/components/share-dialog";
 import { useWorkspace } from "src/context/workspace-context";
-import { COLLECTIONS_KEY, collectionKey } from "src/workspace/collection/collection-key";
+import { COLLECTIONS_KEY } from "src/workspace/collection/collection-key";
+import { collectionFoldersQuery } from "src/workspace/collection/collection-queries";
+import { outdateCollectionHead } from "src/workspace/outdated";
 
 /** What can be done with a collection as a whole */
 export type CollectionDialogKind = "edit" | "share" | "delete";
@@ -32,14 +34,11 @@ export function CollectionDialogs({ collection, dialog, onChangeDialog }: Collec
     const [tg] = useTranslation();
     const { store, collections } = useWorkspace();
     const client = useQueryClient();
+    const folders = useQuery(collectionFoldersQuery).data;
     const close = () => onChangeDialog(null);
 
     const refresh = async () => {
-        if (collection === null) return;
-        await Promise.all([
-            client.invalidateQueries({ queryKey: collectionKey(collection.uuid, "head") }),
-            client.invalidateQueries({ queryKey: COLLECTIONS_KEY }),
-        ]);
+        if (collection !== null) await outdateCollectionHead(client, collection.uuid);
     };
     const remove = async ({ uuid }: CollectionResponse) => {
         close();
@@ -54,6 +53,7 @@ export function CollectionDialogs({ collection, dialog, onChangeDialog }: Collec
             <CollectionDialog
                 open={dialog === "edit" && collection !== null}
                 collection={collection}
+                folders={folders}
                 onClose={close}
                 onSaved={() => {
                     close();

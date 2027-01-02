@@ -16,7 +16,7 @@ export type FolderTopProps = {
  * @returns the place, the section around it takes the drop
  */
 export function FolderTop({ kind, over }: FolderTopProps) {
-    const [t] = useTranslation("deck");
+    const [tg] = useTranslation();
     return (
         <p
             className={clsx(
@@ -27,7 +27,7 @@ export function FolderTop({ kind, over }: FolderTopProps) {
             )}
         >
             <FolderMinusIcon className={"size-4 shrink-0"} />
-            {kind === "folder" ? t("label.folder-top") : t("label.folder-none")}
+            {kind === "folder" ? tg("label.folder-top") : tg("label.folder-none")}
         </p>
     );
 }
