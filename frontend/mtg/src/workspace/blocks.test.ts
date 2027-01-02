@@ -106,13 +106,11 @@ describe("the building blocks", () => {
         expect(tabs[focused!].block).toBe("home");
     });
 
-    it("keep watch lists and tournaments in the navigation, though not open at first", () => {
+    it("keep tournaments in the navigation, though not open at first", () => {
         const navigation = navigationBlocks().map((block) => block.id);
         const open = Object.values(firstArrangement(BLOCKS).tabs).map((tab) => tab.block);
-        for (const id of ["watch-lists", "tournaments"]) {
-            expect(navigation).toContain(id);
-            expect(open).not.toContain(id);
-        }
+        expect(navigation).toContain("tournaments");
+        expect(open).not.toContain("tournaments");
     });
 
     it("have no place for the Tabs of blocks that were merged, which leave a saved arrangement", () => {

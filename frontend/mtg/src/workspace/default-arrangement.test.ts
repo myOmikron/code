@@ -211,9 +211,9 @@ describe("an arrangement saved by v0.79.0", () => {
         return edges[side].tabs.map((id) => tabs[id].block);
     };
 
-    it("comes back as it was, with the Explorer for decks and collections and the card preview in front on the right", () => {
+    it("comes back as it was, with the Explorer for the three lists and the card preview in front on the right", () => {
         const store = load();
-        expect(blocks(store, "left")).toEqual(["explorer", ...left.slice(2)]);
+        expect(blocks(store, "left")).toEqual(["explorer", "tournaments", "card-search"]);
         expect(blocks(store, "right")).toEqual(["card-preview", "card-details"]);
         expect(shown(store)).toEqual({ ...COLLAPSED, right: "card-preview" });
         expect(store.getState().arrangement.focused).toBe("deck-cards");

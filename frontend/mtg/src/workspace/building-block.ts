@@ -43,7 +43,7 @@ export type BuildingBlock = StoreBlock & {
     /** Whether it is there to open other Tabs from, so that going back passes over it */
     browses?: boolean;
     /** The Classic page that stands in while the area is missing in the Workspace */
-    classic?: "/watch-lists" | "/tournaments";
+    classic?: "/tournaments";
     /** Whether the Account may use it, asked before it is offered in a menu */
     offered?: (context: BlockContext) => boolean;
 };

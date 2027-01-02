@@ -8,6 +8,8 @@
         "resize-navigation": "Breite der Navigation",
         "statistics-info": "Was hier gezählt wird",
         "tab-menu": "Menü des Tabs",
+        "unread-alarms_one": "{{count}} ungelesener Preisalarm",
+        "unread-alarms_other": "{{count}} ungelesene Preisalarme",
         "unread-release-notes": "Es gibt Neuigkeiten"
     },
     "button": {
