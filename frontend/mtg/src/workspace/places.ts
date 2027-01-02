@@ -21,8 +21,11 @@ export type BlockSubject = {
 export type BlockAddress = {
     /** The block's id */
     id: string;
-    /** Its path where it belongs to no deck or collection, `$name` marks a parameter */
-    path?: string;
+    /**
+     * Its path where it belongs to no deck or collection, `$name` marks a parameter. With several plain
+     * ones its Tab answers to each, and has the first until it was opened by another.
+     */
+    path?: string | Array<string>;
     /** How it belongs to decks or collections */
     subject?: BlockSubject;
 };
@@ -37,6 +40,8 @@ export type Place = {
     params: Record<string, string>;
     /** What the URL carries behind the block's path: a deeper path, the search, or both */
     tail: string;
+    /** Which of several paths of the block it was opened by, left out for a block with just one */
+    path?: string;
 };
 
 /**
@@ -91,7 +96,10 @@ export function resolveHref(blocks: Array<BlockAddress>, href: string): Place | 
     const { pathname, search } = split(href);
     const deepestFirst = [...blocks].sort((a, b) => (b.subject?.view?.length ?? 0) - (a.subject?.view?.length ?? 0));
     for (const block of deepestFirst) {
-        if (block.path !== undefined) {
+        if (Array.isArray(block.path)) {
+            const path = block.path.find((entry) => entry === pathname);
+            if (path !== undefined) return { block: block.id, subject: null, params: {}, tail: search, path };
+        } else if (block.path !== undefined) {
             const params = matchPath(block.path, pathname);
             if (params !== null) return { block: block.id, subject: null, params, tail: search };
         }
@@ -112,14 +120,14 @@ export function resolveHref(blocks: Array<BlockAddress>, href: string): Place | 
  * The URL of a place
  *
  * @param block the building block
- * @param place its parameters and what follows its path
+ * @param place its parameters, what follows its path, and which of several paths it was opened by
  * @param subject the deck or collection it shows right now, which for a following Tab is the active one
  *
  * @returns the URL below the origin, `null` for a place without one
  */
 export function hrefOf(
     block: BlockAddress,
-    place: Pick<Place, "params" | "tail">,
+    place: Pick<Place, "params" | "tail" | "path">,
     subject: SubjectRef | null,
 ): string | null {
     if (block.subject?.view !== undefined) {
@@ -128,6 +136,10 @@ export function hrefOf(
         return base === null ? null : `${base}/${block.subject.view}${place.tail}`;
     }
     if (block.path === undefined) return null;
+    if (Array.isArray(block.path)) {
+        const path = block.path.find((entry) => entry === place.path) ?? block.path[0];
+        return path === undefined ? null : `${path}${place.tail}`;
+    }
     const path = block.path.replace(/\$([^/]+)/g, (_, name: string) => encodeURIComponent(place.params[name] ?? ""));
     return `${path}${place.tail}`;
 }

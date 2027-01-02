@@ -104,18 +104,14 @@
         "no-card": "No card selected",
         "no-tabs": "No Tab is open here",
         "open-block": "Open a Tab",
-        "shared-decks": "Shared with me",
         "switcher": "Open Tabs",
         "unsaved-input": "Discard unsaved input?"
     },
     "label": {
         "add-query": "Tab, deck or collection",
-        "archive": "Archive",
         "command-query": "Search decks, building blocks and actions",
         "nameless": "A Tab",
-        "no-commands": "Nothing found",
-        "no-decks": "No deck yet",
-        "search-decks": "Search decks"
+        "no-commands": "Nothing found"
     },
     "toast": {
         "gone_one": "“{{names}}” no longer exists or you cannot access it. The Tab was closed.",

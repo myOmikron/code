@@ -28,12 +28,56 @@ import type { KnownDeck } from "src/workspace/known-decks";
 import { outdateCollections } from "src/workspace/outdated";
 import { formatsQuery, refreshWorkspace } from "src/workspace/queries";
 
-/** The dialogs a deck's menu opens */
-type DeckTreeDialog = "edit" | "share" | "delete" | "leave";
+/** The dialogs about a deck, `create` for one that does not exist yet */
+export type DeckDialogKind = "create" | "edit" | "share" | "delete" | "leave";
 
-/** The properties for {@link DeckTreeMenus} */
-export type DeckTreeMenusProps = {
-    /** Every deck of the tree */
+/** Which of the dialogs is open, and the ways to open them */
+export type DeckDialogs = {
+    /** Whether any of them is */
+    open: boolean;
+    /** The one about a deck, `null` for none */
+    dialog: DeckDialogKind | null;
+    /** The deck it is about, which stays known while the dialog closes */
+    subject: string | null;
+    /** Opens one, for an existing deck with its id */
+    ask: (dialog: DeckDialogKind, deck?: string) => void;
+    /** Closes the one about a deck */
+    close: () => void;
+    /** What the dialog for making or changing a folder is open on, `null` while it is closed */
+    folderForm: DeckFolderFormTarget | null;
+    /** Opens or closes it */
+    askFolder: (target: DeckFolderFormTarget | null) => void;
+    /** The folder the reader is asked about before it is deleted, `null` for none */
+    deletingFolder: DeckFolderResponse | null;
+    /** Asks about one, or stops asking */
+    askDeleteFolder: (folder: DeckFolderResponse | null) => void;
+};
+
+/** @returns the dialogs of the deck section, all closed at first */
+export function useDeckDialogs(): DeckDialogs {
+    const [dialog, setDialog] = useState<DeckDialogKind | null>(null);
+    const [subject, setSubject] = useState<string | null>(null);
+    const [folderForm, setFolderForm] = useState<DeckFolderFormTarget | null>(null);
+    const [deletingFolder, setDeletingFolder] = useState<DeckFolderResponse | null>(null);
+    return {
+        open: dialog !== null || folderForm !== null || deletingFolder !== null,
+        dialog,
+        subject,
+        ask: (next, deck = undefined) => {
+            if (deck !== undefined) setSubject(deck);
+            setDialog(next);
+        },
+        close: () => setDialog(null),
+        folderForm,
+        askFolder: setFolderForm,
+        deletingFolder,
+        askDeleteFolder: setDeletingFolder,
+    };
+}
+
+/** The properties for {@link DeckMenus} */
+export type DeckMenusProps = {
+    /** Every deck of the section */
     decks: Array<KnownDeck>;
     /** The reader's folders */
     folders: Array<DeckFolderResponse>;
@@ -41,14 +85,16 @@ export type DeckTreeMenusProps = {
     deckMenu: ContextMenuControl<KnownDeck>;
     /** The menu of a folder */
     folderMenu: ContextMenuControl<DeckFolderResponse>;
+    /** The dialogs, which the keys open as well */
+    dialogs: DeckDialogs;
 };
 
 /**
- * The menus of the decks and folders in the tree, with the dialogs they open
+ * The menus of the decks and folders in the Explorer, with every dialog of the section
  *
  * @returns the menus and dialogs
  */
-export function DeckTreeMenus({ decks, folders, deckMenu, folderMenu }: DeckTreeMenusProps) {
+export function DeckMenus({ decks, folders, deckMenu, folderMenu, dialogs }: DeckMenusProps) {
     const [t] = useTranslation("deck");
     const [tg] = useTranslation();
     const client = useQueryClient();
@@ -56,30 +102,22 @@ export function DeckTreeMenus({ decks, folders, deckMenu, folderMenu }: DeckTree
     const { store } = useWorkspace();
     const formats = useQuery(formatsQuery).data;
     const moveInto = useMoveIntoFolder();
-    const [dialog, setDialog] = useState<DeckTreeDialog | null>(null);
-    const [subject, setSubject] = useState<string | null>(null);
-    const [folderForm, setFolderForm] = useState<DeckFolderFormTarget | null>(null);
-    const [deletingFolder, setDeletingFolder] = useState<DeckFolderResponse | null>(null);
+    const { dialog, subject, ask, close, folderForm, askFolder, deletingFolder, askDeleteFolder } = dialogs;
 
     const deck = decks.find(({ uuid }) => uuid === subject) ?? null;
-    const named = (which: DeckTreeDialog) =>
+    const named = (which: DeckDialogKind) =>
         dialog === which && deck !== null ? { uuid: deck.uuid, name: deck.name } : null;
-    const close = () => setDialog(null);
     const refresh = () => refreshWorkspace(client);
     const drop = () => {
         if (deck !== null) store.dropSubjects([deckPlace(deck.uuid, deck.role).subject!], true);
         return refresh();
     };
-    const ask = (which: DeckTreeDialog, { uuid }: KnownDeck) => {
-        setSubject(uuid);
-        setDialog(which);
-    };
 
     const moveSection = useMoveToFolder(folders);
     const folderSections = useFolderMenu({
-        onCreate: (folder) => setFolderForm({ folder: null, parent: folder.uuid }),
-        onEdit: (folder) => setFolderForm({ folder, parent: folder.parent ?? null }),
-        onDelete: setDeletingFolder,
+        onCreate: (folder) => askFolder({ folder: null, parent: folder.uuid }),
+        onEdit: (folder) => askFolder({ folder, parent: folder.parent ?? null }),
+        onDelete: askDeleteFolder,
     });
     const deckSections = (on: KnownDeck): Array<ContextMenuSection> => {
         const { edit, owner } = deckRights(on.role);
@@ -100,7 +138,7 @@ export function DeckTreeMenus({ decks, folders, deckMenu, folderMenu }: DeckTree
                                   key: "share",
                                   label: tg("button.share-ellipsis"),
                                   icon: <ShareIcon />,
-                                  onSelect: () => ask("share", on),
+                                  onSelect: () => ask("share", uuid),
                               },
                           ]
                         : []),
@@ -111,7 +149,7 @@ export function DeckTreeMenus({ decks, folders, deckMenu, folderMenu }: DeckTree
                                   label: t("button.edit-deck"),
                                   icon: <PencilSquareIcon />,
                                   disabled: formats === undefined,
-                                  onSelect: () => ask("edit", on),
+                                  onSelect: () => ask("edit", uuid),
                               },
                           ]
                         : []),
@@ -129,14 +167,14 @@ export function DeckTreeMenus({ decks, folders, deckMenu, folderMenu }: DeckTree
                               label: t("button.delete-deck"),
                               icon: <TrashIcon />,
                               tone: "danger",
-                              onSelect: () => ask("delete", on),
+                              onSelect: () => ask("delete", uuid),
                           }
                         : {
                               key: "leave",
                               label: t("button.leave-deck"),
                               icon: <ArrowRightStartOnRectangleIcon />,
                               tone: "danger",
-                              onSelect: () => ask("leave", on),
+                              onSelect: () => ask("leave", uuid),
                           },
                 ],
             },
@@ -156,6 +194,21 @@ export function DeckTreeMenus({ decks, folders, deckMenu, folderMenu }: DeckTree
                 at={folderMenu.open?.at ?? null}
                 sections={folderMenu.open === null ? [] : folderSections(folderMenu.open.item)}
                 onClose={folderMenu.close}
+            />
+            <DeckDialog
+                open={dialog === "create"}
+                deck={null}
+                formats={formats ?? []}
+                folders={folders}
+                onClose={close}
+                onSaved={(created) => {
+                    close();
+                    notify.success(t("toast.deck-created"));
+                    void refresh();
+                    if (created === null) return;
+                    const { uuid, name } = created;
+                    openPlace(deckPlace(uuid, "Owner"), { info: { name, role: "Owner" } });
+                }}
             />
             <DeckDialog
                 open={dialog === "edit" && deck !== null}
@@ -195,14 +248,10 @@ export function DeckTreeMenus({ decks, folders, deckMenu, folderMenu }: DeckTree
             <DeckFolderFormDialog
                 target={folderForm}
                 folders={folders}
-                onClose={() => setFolderForm(null)}
+                onClose={() => askFolder(null)}
                 onSaved={refresh}
             />
-            <DeckFolderDeleteDialog
-                folder={deletingFolder}
-                onClose={() => setDeletingFolder(null)}
-                onDeleted={refresh}
-            />
+            <DeckFolderDeleteDialog folder={deletingFolder} onClose={() => askDeleteFolder(null)} onDeleted={refresh} />
         </>
     );
 }

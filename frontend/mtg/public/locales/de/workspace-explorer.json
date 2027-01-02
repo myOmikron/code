@@ -1,0 +1,16 @@
+{
+    "button": {
+        "create-here": "Neu in diesem Abschnitt",
+        "delete-row": "Löschen",
+        "edit-row": "Bearbeiten",
+        "open-row": "Öffnen oder aufklappen",
+        "share-row": "Teilen"
+    },
+    "description": {
+        "section-unreadable": "Das lässt sich gerade nicht laden. Versuch es gleich noch einmal."
+    },
+    "label": {
+        "nothing-found": "Nichts gefunden",
+        "search": "Explorer durchsuchen"
+    }
+}

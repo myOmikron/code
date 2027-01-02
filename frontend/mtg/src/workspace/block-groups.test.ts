@@ -56,7 +56,7 @@ describe("the groups of the menus", () => {
                 group: "general",
                 blocks: [
                     "home",
-                    "deck-tree",
+                    "explorer",
                     "collections",
                     "card-search",
                     "card-preview",

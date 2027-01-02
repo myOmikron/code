@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { groupsOf } from "src/workspace/arrangement";
+import { parseWorkspace } from "src/workspace/saved-workspace";
 import type { SavedWorkspace } from "src/workspace/saved-workspace";
-import { WorkspaceStore } from "src/workspace/workspace-store";
+import { ARRIVAL, WorkspaceStore } from "src/workspace/workspace-store";
 import type { Notice } from "src/workspace/workspace-store";
 
 const BLOCKS = [
@@ -49,6 +50,7 @@ const BLOCKS = [
         subject: { kinds: ["collection" as const], areas: ["own" as const], binding: "bound" as const, view: "cards" },
         firstPage: (tail: string) => tail.replace("page=3", "page=1"),
     },
+    { id: "explorer", path: ["/boxes", "/wants"], order: 8, dock: "left" as const },
 ];
 
 const deck = (id: string) => ({ kind: "deck" as const, area: "own" as const, id });
@@ -147,6 +149,45 @@ describe("opening", () => {
         expect(store.hrefOf(id)).toBe("/decks/a/cards?q=elf");
         store.open({ ...cards("a"), tail: "?q=orc" });
         expect(store.hrefOf(id)).toBe("/decks/a/cards?q=orc");
+    });
+});
+
+describe("a block with several paths", () => {
+    it("has one Tab for all of them, with the URL that opened it last", () => {
+        const store = makeStore();
+        const id = store.open(store.resolve("/boxes?x=1")!);
+        expect(store.hrefOf(id)).toBe("/boxes?x=1");
+        expect(store.open(store.resolve("/wants")!)).toBe(id);
+        expect(store.hrefOf(id)).toBe("/wants");
+        store.openBlock("home");
+        expect(store.openBlock("explorer")).toBe(id);
+        expect(store.hrefOf(id)).toBe("/wants");
+    });
+
+    it("tells the Tab each time a path leads to it, but not when it is opened by itself", () => {
+        const store = makeStore();
+        const id = store.openBlock("explorer");
+        expect(store.view(id, ARRIVAL)).toBeUndefined();
+        store.open(store.resolve("/wants")!);
+        const first = store.view(id, ARRIVAL);
+        expect(first).toEqual({ path: "/wants" });
+        const heard = vi.fn();
+        store.subscribe(heard);
+        store.open(store.resolve("/wants")!);
+        expect(store.view(id, ARRIVAL)).not.toBe(first);
+        expect(heard).toHaveBeenCalled();
+    });
+
+    it("comes back with its path after a reload and when going back to it", () => {
+        const store = makeStore();
+        const id = store.open(store.resolve("/wants")!);
+        store.flush();
+        const reloaded = makeStore(parseWorkspace(JSON.stringify(written.at(-1)), BLOCKS));
+        expect(reloaded.hrefOf(id)).toBe("/wants");
+        store.setView(id, ARRIVAL, null);
+        store.restore(id, "/boxes");
+        expect(store.hrefOf(id)).toBe("/boxes");
+        expect(store.view(id, ARRIVAL)).toBeNull();
     });
 });
 

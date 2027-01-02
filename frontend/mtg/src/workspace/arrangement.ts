@@ -449,6 +449,31 @@ export function closeTabs(arrangement: Arrangement, ids: Array<string>): Arrange
 }
 
 /**
+ * Closes Tabs in favour of another one, which takes over where one of them was on show beside it
+ *
+ * @param arrangement the arrangement
+ * @param into the Tab that stays
+ * @param ids the Tabs that close
+ *
+ * @returns the arrangement without them, with the Tab that stays where it was
+ */
+export function mergeTabs(arrangement: Arrangement, into: string, ids: Array<string>): Arrangement {
+    const container = containerOf(arrangement, into);
+    if (container === null) return arrangement;
+    const beside = tabsIn(arrangement, container).filter((id) => ids.includes(id));
+    const taken = (id: string | null) => (id !== null && beside.includes(id) ? into : id);
+    let result = { ...arrangement, focused: taken(arrangement.focused) };
+    if ("side" in container) {
+        const edge = result.edges[container.side];
+        const over = { ...edge, selected: taken(edge.selected), recent: taken(edge.recent) };
+        result = { ...result, edges: { ...result.edges, [container.side]: over } };
+    } else {
+        result = withGroup(result, container.group, (group) => ({ ...group, selected: taken(group.selected) }));
+    }
+    return closeTabs(result, ids);
+}
+
+/**
  * Turns a preview Tab into an ordinary one
  *
  * @param arrangement the arrangement

@@ -104,18 +104,14 @@
         "no-card": "Keine Karte ausgewählt",
         "no-tabs": "Hier ist noch kein Tab offen",
         "open-block": "Tab öffnen",
-        "shared-decks": "Mit mir geteilt",
         "switcher": "Offene Tabs",
         "unsaved-input": "Ungespeicherte Eingabe verwerfen?"
     },
     "label": {
         "add-query": "Tab, Deck oder Sammlung",
-        "archive": "Archiv",
         "command-query": "Decks, Bausteine und Aktionen suchen",
         "nameless": "Ein Tab",
-        "no-commands": "Nichts gefunden",
-        "no-decks": "Noch kein Deck",
-        "search-decks": "Deck suchen"
+        "no-commands": "Nichts gefunden"
     },
     "toast": {
         "gone_one": "„{{names}}“ gibt es nicht mehr oder du hast keinen Zugriff darauf. Der Tab wurde geschlossen.",

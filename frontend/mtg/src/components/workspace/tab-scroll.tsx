@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import clsx from "clsx";
 import { useTabId, useWorkspace } from "src/context/workspace-context";
@@ -34,6 +34,12 @@ function scrollsWithin(target: EventTarget | null, area: HTMLElement): boolean {
     return false;
 }
 
+/** What a {@link TabScroll} moves into view in place of the position it kept, a new object each time */
+export type ScrollGoal = {
+    /** The CSS selector that finds it, also once it is there only later */
+    selector: string;
+};
+
 /** The properties for {@link TabScroll} */
 export type TabScrollProps = {
     /** Tells the scrolling areas of one Tab apart, where it has several */
@@ -42,6 +48,10 @@ export type TabScrollProps = {
     className?: string;
     /** Whether the content is one row that fills the height, which the mouse wheel then moves along */
     sideways?: boolean;
+    /** What to keep at the top while the content around it loads, `null` or left out for nothing */
+    goal?: ScrollGoal | null;
+    /** Called when the user scrolls away from the goal by hand */
+    onGoalLeft?: () => void;
     /** What scrolls */
     children: ReactNode;
 };
@@ -55,12 +65,25 @@ export type TabScrollProps = {
  *
  * @returns the area
  */
-export function TabScroll({ name = "main", className, sideways = false, children }: TabScrollProps) {
+export function TabScroll({
+    name = "main",
+    className,
+    sideways = false,
+    goal = null,
+    onGoalLeft,
+    children,
+}: TabScrollProps) {
     const { store } = useWorkspace();
     const id = useTabId();
     const area = useRef<HTMLDivElement>(null);
     const content = useRef<HTMLDivElement>(null);
     const key = `scroll:${name}`;
+    const aim = useRef({ goal, onGoalLeft });
+    const settle = useRef<() => void>(undefined);
+
+    useLayoutEffect(() => {
+        aim.current = { goal, onGoalLeft };
+    });
 
     useEffect(() => {
         const element = area.current;
@@ -70,6 +93,13 @@ export function TabScroll({ name = "main", className, sideways = false, children
         const restore = () => {
             if (element.clientHeight === 0) {
                 pending = store.view(id, key) as Position | undefined;
+                return;
+            }
+            if (aim.current.goal !== null) {
+                const wanted = element.querySelector(aim.current.goal.selector);
+                if (wanted === null) return;
+                pending = undefined;
+                element.scrollTop += wanted.getBoundingClientRect().top - element.getBoundingClientRect().top;
                 return;
             }
             if (pending === undefined) return;
@@ -83,8 +113,13 @@ export function TabScroll({ name = "main", className, sideways = false, children
         };
         const takeOver = () => {
             pending = undefined;
+            const { goal: left, onGoalLeft: tell } = aim.current;
+            if (left === null) return;
+            aim.current = { goal: null, onGoalLeft: tell };
+            tell?.();
         };
 
+        settle.current = restore;
         restore();
         const observer = new ResizeObserver(restore);
         observer.observe(element);
@@ -97,6 +132,10 @@ export function TabScroll({ name = "main", className, sideways = false, children
             for (const event of TAKEN_OVER) element.removeEventListener(event, takeOver);
         };
     }, [store, id, key]);
+
+    useEffect(() => {
+        if (goal !== null) settle.current?.();
+    }, [goal]);
 
     useEffect(() => {
         const element = area.current;

@@ -18,6 +18,8 @@ const BLOCKS: Array<BlockAddress> = [
     { id: "collections" },
 ];
 
+const LISTS: Array<BlockAddress> = [{ id: "explorer", path: ["/decks", "/collections"] }];
+
 const ATRAXA = { kind: "deck", area: "own", id: "atraxa" } as const;
 
 describe("resolveHref", () => {
@@ -63,6 +65,25 @@ describe("resolveHref", () => {
 
     it("does not take a similar path for a view", () => {
         expect(resolveHref(BLOCKS, "/decks/atraxa/cardsharp")).toBeNull();
+    });
+});
+
+describe("a building block with several paths", () => {
+    it("answers to each of them and says which one it was", () => {
+        expect(resolveHref(LISTS, "/decks?folder=f1")).toMatchObject({
+            block: "explorer",
+            path: "/decks",
+            tail: "?folder=f1",
+        });
+        expect(resolveHref(LISTS, "/collections/")).toMatchObject({ block: "explorer", path: "/collections" });
+        expect(resolveHref(LISTS, "/watch-lists")).toBeNull();
+    });
+
+    it("keeps the path it was opened by, and has the first one otherwise", () => {
+        const at = (path?: string) => hrefOf(LISTS[0], { params: {}, tail: "", path }, null);
+        expect(at("/collections")).toBe("/collections");
+        expect(at()).toBe("/decks");
+        expect(at("/gone")).toBe("/decks");
     });
 });
 
