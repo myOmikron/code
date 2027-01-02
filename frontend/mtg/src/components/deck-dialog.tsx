@@ -25,7 +25,7 @@ import {
     Textarea,
 } from "components";
 import { PrimaryButton } from "src/components/primary-button";
-import { FolderIcon, FolderMinusIcon, GlobeAltIcon, LinkIcon, LockClosedIcon } from "@heroicons/react/20/solid";
+import { GlobeAltIcon, LinkIcon, LockClosedIcon } from "@heroicons/react/20/solid";
 import { useForm } from "@tanstack/react-form";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,11 +35,8 @@ import { importRows } from "src/utils/deck-import";
 import { Visibility } from "src/api/generated";
 import type { DeckFolderResponse, DeckResponse, FormatRulesResponse } from "src/api/generated";
 import { useDeckLabels } from "src/components/deck-labels";
-import { folderOptions } from "src/utils/deck-folders";
+import { FolderField } from "src/components/folder-field";
 import { deckRights } from "src/utils/deck-rights";
-
-/** What the field holds while the deck is on no shelf */
-const UNFILED = "";
 
 /**
  * The properties for {@link DeckDialog}
@@ -83,7 +80,7 @@ export function DeckDialog({ open, deck, formats, folders, startFolder = null, o
             name: deck?.name ?? "",
             description: deck?.description ?? "",
             format: deck?.format ?? fallbackFormat,
-            folder: (deck === null ? startFolder : deck.folder) ?? UNFILED,
+            folder: (deck === null ? startFolder : deck.folder) ?? null,
             visibility: deck?.visibility ?? Visibility.Public,
             url: "",
             intoCollection: false,
@@ -93,10 +90,9 @@ export function DeckDialog({ open, deck, formats, folders, startFolder = null, o
                 value: { name, description, format, folder, visibility, url, intoCollection },
             }) => {
                 const text = description === "" ? null : description;
-                const filed = folder === UNFILED ? null : folder;
                 if (deck === null) {
                     const created = await Api.decks.create({ name, description: text, format, visibility });
-                    if (filed !== null) await Api.decks.setFolder(created.uuid, filed);
+                    if (folder !== null) await Api.decks.setFolder(created.uuid, folder);
                     await fill(created.uuid, url, intoCollection);
                     form.reset();
                     onSaved(created);
@@ -104,8 +100,8 @@ export function DeckDialog({ open, deck, formats, folders, startFolder = null, o
                 }
 
                 await Api.decks.update(deck.uuid, { name, description: text, format });
-                if (ownsShelf && filed !== (deck.folder ?? null)) {
-                    await Api.decks.setFolder(deck.uuid, filed);
+                if (ownsShelf && folder !== (deck.folder ?? null)) {
+                    await Api.decks.setFolder(deck.uuid, folder);
                 }
                 form.reset();
                 onSaved(null);
@@ -157,7 +153,7 @@ export function DeckDialog({ open, deck, formats, folders, startFolder = null, o
             name: deck?.name ?? "",
             description: deck?.description ?? "",
             format: deck?.format ?? fallbackFormat,
-            folder: (deck === null ? startFolder : deck.folder) ?? UNFILED,
+            folder: (deck === null ? startFolder : deck.folder) ?? null,
             visibility: deck?.visibility ?? Visibility.Public,
             url: "",
             intoCollection: false,
@@ -225,23 +221,11 @@ export function DeckDialog({ open, deck, formats, folders, startFolder = null, o
                         {ownsShelf && folders.length > 0 && (
                             <form.Field name={"folder"}>
                                 {(fieldApi) => (
-                                    <Field>
-                                        <Label>{tg("label.folder")}</Label>
-                                        <Listbox value={fieldApi.state.value} onChange={fieldApi.handleChange}>
-                                            <ListboxOption value={UNFILED}>
-                                                <FolderMinusIcon />
-                                                <ListboxLabel>{tg("label.folder-none")}</ListboxLabel>
-                                            </ListboxOption>
-                                            {folderOptions(folders, tg("label.folder-archive")).map(
-                                                ({ folder, label }) => (
-                                                    <ListboxOption key={folder.uuid} value={folder.uuid}>
-                                                        <FolderIcon />
-                                                        <ListboxLabel>{label}</ListboxLabel>
-                                                    </ListboxOption>
-                                                ),
-                                            )}
-                                        </Listbox>
-                                    </Field>
+                                    <FolderField
+                                        folders={folders}
+                                        value={fieldApi.state.value}
+                                        onChange={fieldApi.handleChange}
+                                    />
                                 )}
                             </form.Field>
                         )}

@@ -20,7 +20,7 @@ import {
 } from "components";
 import { PrimaryButton } from "src/components/primary-button";
 import { Input } from "components";
-import { FolderIcon, FolderMinusIcon, GlobeAltIcon, LinkIcon, LockClosedIcon } from "@heroicons/react/20/solid";
+import { GlobeAltIcon, LinkIcon, LockClosedIcon } from "@heroicons/react/20/solid";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useForm } from "@tanstack/react-form";
@@ -28,6 +28,7 @@ import { Api } from "src/api/api";
 import { Visibility } from "src/api/generated";
 import type { CollectionFolderResponse, CollectionResponse } from "src/api/generated";
 import { CollectionMarker } from "src/components/collection-marker";
+import { FolderField } from "src/components/folder-field";
 import { MarkerButton } from "src/components/marker-button";
 import {
     COLLECTION_COLORS,
@@ -35,7 +36,6 @@ import {
     COLLECTION_ICONS,
     COLLECTION_ICON_FALLBACK,
 } from "src/utils/collection-style";
-import { UNFILED, folderOptions } from "src/utils/folders";
 
 /**
  * The properties for {@link CollectionDialog}
@@ -78,11 +78,10 @@ export function CollectionDialog({ open, collection, folders = [], onClose, onSa
             color: collection?.color ?? COLLECTION_COLOR_FALLBACK,
             icon: collection?.icon ?? COLLECTION_ICON_FALLBACK,
             visibility: collection?.visibility ?? Visibility.Private,
-            folder: collection?.folder ?? UNFILED,
+            folder: collection?.folder ?? null,
         },
         validators: {
             onSubmitAsync: async ({ value: { name, description, color, icon, visibility, folder } }) => {
-                const filed = folder === UNFILED ? null : folder;
                 if (collection === null) {
                     const created = await Api.collections.create({
                         name,
@@ -90,7 +89,7 @@ export function CollectionDialog({ open, collection, folders = [], onClose, onSa
                         color,
                         icon,
                         visibility,
-                        folder: filed,
+                        folder,
                     });
                     form.reset();
                     onSaved(created);
@@ -102,7 +101,7 @@ export function CollectionDialog({ open, collection, folders = [], onClose, onSa
                     description,
                     color,
                     icon,
-                    ...(filed === (collection.folder ?? null) ? {} : { folder: filed }),
+                    ...(folder === (collection.folder ?? null) ? {} : { folder }),
                 });
                 form.reset();
                 onSaved(null);
@@ -119,7 +118,7 @@ export function CollectionDialog({ open, collection, folders = [], onClose, onSa
             color: collection?.color ?? COLLECTION_COLOR_FALLBACK,
             icon: collection?.icon ?? COLLECTION_ICON_FALLBACK,
             visibility: collection?.visibility ?? Visibility.Private,
-            folder: collection?.folder ?? UNFILED,
+            folder: collection?.folder ?? null,
         });
         // Deliberately not keyed on `form`, which is rebuilt on every render.
     }, [collection, open]);
@@ -155,21 +154,11 @@ export function CollectionDialog({ open, collection, folders = [], onClose, onSa
                         {folders.length > 0 && (
                             <form.Field name={"folder"}>
                                 {(fieldApi) => (
-                                    <Field>
-                                        <Label>{tg("label.folder")}</Label>
-                                        <Listbox value={fieldApi.state.value} onChange={fieldApi.handleChange}>
-                                            <ListboxOption value={UNFILED}>
-                                                <FolderMinusIcon />
-                                                <ListboxLabel>{tg("label.folder-none")}</ListboxLabel>
-                                            </ListboxOption>
-                                            {folderOptions(folders, "").map(({ folder, label }) => (
-                                                <ListboxOption key={folder.uuid} value={folder.uuid}>
-                                                    <FolderIcon />
-                                                    <ListboxLabel>{label}</ListboxLabel>
-                                                </ListboxOption>
-                                            ))}
-                                        </Listbox>
-                                    </Field>
+                                    <FolderField
+                                        folders={folders}
+                                        value={fieldApi.state.value}
+                                        onChange={fieldApi.handleChange}
+                                    />
                                 )}
                             </form.Field>
                         )}
