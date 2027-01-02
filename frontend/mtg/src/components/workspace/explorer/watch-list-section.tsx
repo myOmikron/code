@@ -119,14 +119,7 @@ export function WatchListSection() {
                             id={list.uuid}
                             name={list.name}
                             title={list.name}
-                            icon={
-                                <CollectionMarker
-                                    color={list.color}
-                                    icon={list.icon}
-                                    size={"sm"}
-                                    className={"-mx-0.5"}
-                                />
-                            }
+                            icon={<CollectionMarker color={list.color} icon={list.icon} size={"sm"} />}
                             href={pageOf(list.uuid)}
                             onOpen={() => open(list.uuid)}
                             onMenu={(at) => menu.openAt(overview, at)}
