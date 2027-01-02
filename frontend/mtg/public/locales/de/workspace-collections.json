@@ -4,7 +4,6 @@
     },
     "heading": {
         "collection-unreadable": "Die Sammlung lässt sich gerade nicht laden",
-        "collections-unreadable": "Deine Sammlungen lassen sich gerade nicht laden",
         "no-active-collection": "Keine aktive Sammlung",
         "tags-unreadable": "Die Tags lassen sich gerade nicht laden"
     }

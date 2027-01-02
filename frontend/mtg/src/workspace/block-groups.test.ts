@@ -54,16 +54,7 @@ describe("the groups of the menus", () => {
             },
             {
                 group: "general",
-                blocks: [
-                    "home",
-                    "explorer",
-                    "collections",
-                    "card-search",
-                    "card-preview",
-                    "watch-lists",
-                    "tournaments",
-                    "whats-new",
-                ],
+                blocks: ["home", "explorer", "card-search", "card-preview", "watch-lists", "tournaments", "whats-new"],
             },
         ]);
     });

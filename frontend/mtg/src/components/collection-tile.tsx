@@ -1,7 +1,7 @@
 import { EllipsisHorizontalIcon, GlobeAltIcon, LinkIcon, LockClosedIcon } from "@heroicons/react/20/solid";
 import { Link } from "@tanstack/react-router";
 import clsx from "clsx";
-import type { ComponentType, HTMLAttributes, MouseEvent } from "react";
+import type { ComponentType } from "react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Visibility } from "src/api/generated";
@@ -46,10 +46,6 @@ export type CollectionTileProps = {
     selected?: boolean;
     /** Records pointer or focus arriving on this collection */
     onActivate?: () => void;
-    /** Handles a click on the link itself, `keep` on a double click; left out, the link leads to the cards */
-    onOpen?: (event: MouseEvent, keep: boolean) => void;
-    /** What the tile needs to take cards that are dragged onto it, left out where it takes none */
-    drop?: HTMLAttributes<HTMLElement>;
 };
 
 /**
@@ -64,7 +60,7 @@ export type CollectionTileProps = {
  *
  * @returns the tile
  */
-export function CollectionTile({ overview, onMenu, selected = false, onActivate, onOpen, drop }: CollectionTileProps) {
+export function CollectionTile({ overview, onMenu, selected = false, onActivate }: CollectionTileProps) {
     const [t] = useTranslation("collection");
     const collection = overview.collection;
     const arts = overview.arts;
@@ -88,7 +84,6 @@ export function CollectionTile({ overview, onMenu, selected = false, onActivate,
             ref={tile}
             onMouseEnter={onActivate}
             {...trigger}
-            {...drop}
             className={clsx(
                 selected
                     ? "group/collection relative flex flex-col overflow-hidden rounded-(--radius-card) bg-(--surface-card) ring-2 ring-(--color-brand-500) transition"
@@ -105,9 +100,6 @@ export function CollectionTile({ overview, onMenu, selected = false, onActivate,
                 className={"block focus:outline-none"}
                 aria-label={collection.name}
                 onFocus={onActivate}
-                draggable={onOpen === undefined}
-                onClick={(event) => onOpen?.(event, false)}
-                onDoubleClick={(event) => onOpen?.(event, true)}
             >
                 <div className={clsx("relative h-32 overflow-hidden sm:h-36", fill)}>
                     {arts.length > 1 ? (
