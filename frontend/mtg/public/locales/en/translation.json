@@ -182,7 +182,6 @@
         "impersonation": "You are acting as {{username}}, at the latest until {{time}}.",
         "tab-home": "Home",
         "tab-explorer": "Explorer",
-        "tab-collections": "Collections",
         "tab-collection-cards": "Cards",
         "tab-collection-on-loan": "Sleeved up in decks",
         "tab-watch-lists": "Watch lists",
