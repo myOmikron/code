@@ -20,6 +20,7 @@ import { useFolderCollapse } from "src/utils/deck-folder-collapse";
 import { useFolderDrag } from "src/utils/deck-folder-drag";
 import { folderTree } from "src/utils/deck-folders";
 import type { FolderNode, FolderPlace } from "src/utils/deck-folders";
+import { searchedTree } from "src/utils/folders";
 import { deckFoldersQuery } from "src/workspace/queries";
 import type { KnownDeck } from "src/workspace/known-decks";
 
@@ -77,11 +78,14 @@ export function DeckTreeTab() {
     const shared = shown.filter((deck) => deck.owner !== null);
     const tree = useMemo(
         () =>
-            folderTree(
-                folders ?? [],
-                shown.filter((deck) => deck.owner === null).map((deck) => deck.overview),
+            searchedTree(
+                folderTree(
+                    folders ?? [],
+                    shown.filter((deck) => deck.owner === null).map((deck) => deck.overview),
+                ),
+                wanted !== "",
             ),
-        [folders, shown],
+        [folders, shown, wanted],
     );
 
     if (decks === null || folders === undefined) {
@@ -114,7 +118,6 @@ export function DeckTreeTab() {
     );
     const folder = (node: FolderNode, depth: number) => {
         const { uuid, kind, name } = node.folder;
-        if (wanted !== "" && node.allDecks.length === 0) return null;
         const archive = kind === "Archive";
         return (
             <DeckTreeFolder
