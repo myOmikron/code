@@ -8,6 +8,8 @@
         "resize-navigation": "Width of the navigation",
         "statistics-info": "What is counted here",
         "tab-menu": "Tab menu",
+        "unread-alarms_one": "{{count}} unread price alarm",
+        "unread-alarms_other": "{{count}} unread price alarms",
         "unread-release-notes": "There is news"
     },
     "button": {

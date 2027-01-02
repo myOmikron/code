@@ -10,6 +10,8 @@ import { layersOf } from "src/workspace/phone";
 
 const ENTRIES = navigationBlocks().filter((block) => block.navigation.bar === true);
 
+const IN_BAR = new Set(ENTRIES.map((block) => block.id));
+
 /**
  * The bar at the bottom of a phone: the areas used most, everything else behind one entry, and the
  * Tab switcher with the number of open Tabs
@@ -55,7 +57,12 @@ export function PhoneBar() {
                 entry(
                     block.id,
                     block.id === "card-search" ? t("button.bar-search") : block.title(tg),
-                    <block.icon className={"size-5"} />,
+                    <span className={"relative"}>
+                        <block.icon className={"size-5"} />
+                        {badges[block.id] !== undefined && (
+                            <span className={"absolute -top-1 left-3 flex"}>{badges[block.id]}</span>
+                        )}
+                    </span>,
                     shown === block.id && overlay === null,
                     () => {
                         store.setOverlay(null);
@@ -81,7 +88,7 @@ export function PhoneBar() {
                 t("button.bar-more"),
                 <span className={"relative"}>
                     <EllipsisHorizontalIcon className={"size-5"} />
-                    {Object.keys(badges).length > 0 && (
+                    {Object.keys(badges).some((block) => !IN_BAR.has(block)) && (
                         <span className={"absolute -top-1 -right-2"}>
                             <UnreadDot label={t("accessibility.more-news")} />
                         </span>

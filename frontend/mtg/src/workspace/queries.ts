@@ -35,6 +35,18 @@ export const formatsQuery = queryOptions({
     select: ({ formats }) => formats,
 });
 
+/** The reader's Watch lists, with what is on them */
+export const watchListsQuery = queryOptions({
+    queryKey: [WORKSPACE_KEY, "watch-lists"],
+    queryFn: async () => (await Api.watchLists.list()).lists,
+});
+
+/** How many price alarms the reader has not seen yet, for the navigation */
+export const unreadAlarmsQuery = queryOptions({
+    queryKey: [WORKSPACE_KEY, "unread-alarms"],
+    queryFn: async () => (await Api.watchLists.alarmsForNavigation()).unread,
+});
+
 /**
  * Reads everything the Workspace shows again, e.g. after something was changed on a Classic page
  *

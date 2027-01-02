@@ -1,16 +1,6 @@
 import { ArrowTopRightOnSquareIcon, PencilSquareIcon, PlusIcon, TrashIcon } from "@heroicons/react/20/solid";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import {
-    Alert,
-    AlertActions,
-    AlertDescription,
-    AlertTitle,
-    Button,
-    EmptyState,
-    Heading,
-    Text,
-    notify,
-} from "components";
+import { EmptyState, Heading, Text, notify } from "components";
 import { PrimaryButton } from "src/components/primary-button";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +9,7 @@ import type { WatchListOverviewResponse } from "src/api/generated";
 import { ContextMenu, useContextMenu } from "src/components/context-menu";
 import type { ContextMenuSection } from "src/components/context-menu";
 import { RequireAccount } from "src/components/require-account";
+import { WatchListDeleteDialog } from "src/components/watch-list-delete-dialog";
 import { WatchListDialog } from "src/components/watch-list-dialog";
 import { WatchListTile } from "src/components/watch-list-tile";
 import { useShortcutHelpOpen } from "src/context/shortcut-help-context";
@@ -92,18 +83,6 @@ function RouteComponent() {
      * @returns a promise resolving once the loader has finished
      */
     const refresh = () => router.invalidate();
-
-    /**
-     * Deletes a watch list after the confirmation was accepted
-     *
-     * @param overview the list to delete
-     */
-    async function remove(overview: WatchListOverviewResponse) {
-        setConfirming(null);
-        await Api.watchLists.delete(overview.list.uuid);
-        notify.success(t("toast.list-deleted"));
-        await refresh();
-    }
 
     const sections: Array<ContextMenuSection> = [
         {
@@ -195,23 +174,11 @@ function RouteComponent() {
                 onClose={menu.close}
             />
 
-            <Alert open={confirming !== null} onClose={() => setConfirming(null)}>
-                <AlertTitle>{confirming?.list.name}</AlertTitle>
-                <AlertDescription>{t("description.delete-list")}</AlertDescription>
-                <AlertActions>
-                    <Button plain onClick={() => setConfirming(null)}>
-                        {tg("button.cancel")}
-                    </Button>
-                    <Button
-                        color={"red"}
-                        onClick={() => {
-                            if (confirming !== null) void remove(confirming);
-                        }}
-                    >
-                        {tg("button.delete-watch-list")}
-                    </Button>
-                </AlertActions>
-            </Alert>
+            <WatchListDeleteDialog
+                list={confirming?.list ?? null}
+                onClose={() => setConfirming(null)}
+                onDeleted={refresh}
+            />
         </RequireAccount>
     );
 }
