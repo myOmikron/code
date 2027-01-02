@@ -6,7 +6,7 @@ import { SECTIONS } from "src/workspace/explorer/sections";
 export default defineBlock({
     id: "explorer",
     order: 20,
-    path: SECTIONS.map((section) => section.path),
+    paths: SECTIONS.map((section) => section.path),
     replaces: SECTIONS.flatMap((section) => section.replaces),
     icon: FolderOpenIcon,
     title: (tg) => tg("label.tab-explorer"),

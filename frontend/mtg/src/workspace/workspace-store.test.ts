@@ -6,9 +6,9 @@ import { ARRIVAL, WorkspaceStore } from "src/workspace/workspace-store";
 import type { Notice } from "src/workspace/workspace-store";
 
 const BLOCKS = [
-    { id: "home", path: "/home", order: 0, dock: "middle" as const, start: "middle" as const },
-    { id: "tree", path: "/decks", order: 1, dock: "left" as const, start: "left" as const },
-    { id: "list", path: "/watch-lists/$list", order: 2, dock: "middle" as const },
+    { id: "home", paths: ["/home"], order: 0, dock: "middle" as const, start: "middle" as const },
+    { id: "tree", paths: ["/decks"], order: 1, dock: "left" as const, start: "left" as const },
+    { id: "list", paths: ["/watch-lists/$list"], order: 2, dock: "middle" as const },
     {
         id: "cards",
         order: 3,
@@ -50,7 +50,7 @@ const BLOCKS = [
         subject: { kinds: ["collection" as const], areas: ["own" as const], binding: "bound" as const, view: "cards" },
         firstPage: (tail: string) => tail.replace("page=3", "page=1"),
     },
-    { id: "explorer", path: ["/boxes", "/wants"], order: 8, dock: "left" as const },
+    { id: "explorer", paths: ["/boxes", "/wants"], order: 8, dock: "left" as const },
 ];
 
 const deck = (id: string) => ({ kind: "deck" as const, area: "own" as const, id });

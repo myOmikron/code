@@ -12,8 +12,8 @@ const deckBlock = (id: string, dock: "middle" | "right" | "bottom", binding: "bo
 });
 
 const BLOCKS = [
-    { id: "home", path: "/home", order: 0, dock: "middle" as const, start: "middle" as const },
-    { id: "tree", path: "/decks", order: 1, dock: "left" as const, start: "left" as const },
+    { id: "home", paths: ["/home"], order: 0, dock: "middle" as const, start: "middle" as const },
+    { id: "tree", paths: ["/decks"], order: 1, dock: "left" as const, start: "left" as const },
     { id: "details", order: 2, dock: "right" as const, start: "right" as const },
     deckBlock("cards", "middle", "bound"),
     deckBlock("statistics", "bottom", "following"),
