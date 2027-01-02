@@ -1,7 +1,6 @@
 import { ArrowTopRightOnSquareIcon, PencilSquareIcon, ShareIcon, TrashIcon } from "@heroicons/react/20/solid";
 import { useQueryClient } from "@tanstack/react-query";
 import { notify } from "components";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Api } from "src/api/api";
 import type { CollectionFolderResponse, CollectionOverviewResponse } from "src/api/generated";
@@ -11,50 +10,19 @@ import type { ContextMenuControl, ContextMenuSection } from "src/components/cont
 import { useMoveToFolder } from "src/components/use-folder-menu";
 import { CollectionDialogs } from "src/components/workspace/collection/collection-dialogs";
 import type { CollectionDialogKind } from "src/components/workspace/collection/collection-dialogs";
-import { FolderMenus, useFolderDialogs } from "src/components/workspace/explorer/folder-menus";
-import type { FolderDialogs } from "src/components/workspace/explorer/folder-menus";
+import { FolderMenus } from "src/components/workspace/explorer/folder-menus";
+import type { SectionDialogs } from "src/components/workspace/explorer/use-section-dialogs";
 import { useMoveIntoCollectionFolder } from "src/components/workspace/use-move-into-collection-folder";
 import { useOpenPlace } from "src/context/workspace-context";
 import { COLLECTIONS_KEY } from "src/workspace/collection/collection-key";
 import { collectionPlace } from "src/workspace/collection/collection-place";
 import { outdateCollectionFolders } from "src/workspace/outdated";
 
-/** Which of the dialogs of the section is open, and the ways to open them */
-export type CollectionSectionDialogs = {
-    /** Whether any of them is */
-    open: boolean;
-    /** The one on screen, `create` for a collection that does not exist yet, `null` for none */
-    dialog: "create" | CollectionDialogKind | null;
-    /** The collection it is about, which stays known while the dialog closes */
-    subject: string | null;
-    /** Opens one about a collection */
-    ask: (dialog: CollectionDialogKind, collection: string) => void;
-    /** Opens the one for a new collection */
-    create: () => void;
-    /** Closes the one about a collection */
-    close: () => void;
-    /** Those about a folder */
-    folders: FolderDialogs<CollectionFolderResponse>;
-};
+/** The dialogs about a collection, `create` for one that does not exist yet */
+export type CollectionSectionDialogKind = "create" | CollectionDialogKind;
 
-/** @returns the dialogs of the collection section, all closed at first */
-export function useCollectionSectionDialogs(): CollectionSectionDialogs {
-    const [dialog, setDialog] = useState<CollectionSectionDialogs["dialog"]>(null);
-    const [subject, setSubject] = useState<string | null>(null);
-    const folders = useFolderDialogs<CollectionFolderResponse>();
-    return {
-        open: dialog !== null || folders.open,
-        dialog,
-        subject,
-        ask: (next, collection) => {
-            setSubject(collection);
-            setDialog(next);
-        },
-        create: () => setDialog("create"),
-        close: () => setDialog(null),
-        folders,
-    };
-}
+/** The dialogs of the collection section */
+export type CollectionSectionDialogs = SectionDialogs<CollectionSectionDialogKind, CollectionFolderResponse>;
 
 /** The properties for {@link CollectionMenus} */
 export type CollectionMenusProps = {

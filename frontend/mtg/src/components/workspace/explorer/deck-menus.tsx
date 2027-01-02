@@ -7,7 +7,6 @@ import {
 } from "@heroicons/react/20/solid";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notify } from "components";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Api } from "src/api/api";
 import type { DeckFolderResponse } from "src/api/generated";
@@ -18,8 +17,8 @@ import { DeckDialog } from "src/components/deck-dialog";
 import { DeckLeaveDialog } from "src/components/deck-leave-dialog";
 import { ShareDialog } from "src/components/share-dialog";
 import { useMoveToFolder } from "src/components/use-folder-menu";
-import { FolderMenus, useFolderDialogs } from "src/components/workspace/explorer/folder-menus";
-import type { FolderDialogs } from "src/components/workspace/explorer/folder-menus";
+import { FolderMenus } from "src/components/workspace/explorer/folder-menus";
+import type { SectionDialogs } from "src/components/workspace/explorer/use-section-dialogs";
 import { useMoveIntoDeckFolder } from "src/components/workspace/use-move-into-deck-folder";
 import { useOpenPlace, useWorkspace } from "src/context/workspace-context";
 import { deckRights } from "src/utils/deck-rights";
@@ -31,39 +30,8 @@ import { formatsQuery, refreshWorkspace } from "src/workspace/queries";
 /** The dialogs about a deck, `create` for one that does not exist yet */
 export type DeckDialogKind = "create" | "edit" | "share" | "delete" | "leave";
 
-/** Which of the dialogs is open, and the ways to open them */
-export type DeckDialogs = {
-    /** Whether any of them is */
-    open: boolean;
-    /** The one about a deck, `null` for none */
-    dialog: DeckDialogKind | null;
-    /** The deck it is about, which stays known while the dialog closes */
-    subject: string | null;
-    /** Opens one, for an existing deck with its id */
-    ask: (dialog: DeckDialogKind, deck?: string) => void;
-    /** Closes the one about a deck */
-    close: () => void;
-    /** Those about a folder */
-    folders: FolderDialogs<DeckFolderResponse>;
-};
-
-/** @returns the dialogs of the deck section, all closed at first */
-export function useDeckDialogs(): DeckDialogs {
-    const [dialog, setDialog] = useState<DeckDialogKind | null>(null);
-    const [subject, setSubject] = useState<string | null>(null);
-    const folders = useFolderDialogs<DeckFolderResponse>();
-    return {
-        open: dialog !== null || folders.open,
-        dialog,
-        subject,
-        ask: (next, deck = undefined) => {
-            if (deck !== undefined) setSubject(deck);
-            setDialog(next);
-        },
-        close: () => setDialog(null),
-        folders,
-    };
-}
+/** The dialogs of the deck section */
+export type DeckDialogs = SectionDialogs<DeckDialogKind, DeckFolderResponse>;
 
 /** The properties for {@link DeckMenus} */
 export type DeckMenusProps = {

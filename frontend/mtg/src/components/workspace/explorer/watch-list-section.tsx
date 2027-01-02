@@ -1,7 +1,7 @@
 import { ArrowTopRightOnSquareIcon, PencilSquareIcon, TrashIcon } from "@heroicons/react/20/solid";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notify } from "components";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { WatchListOverviewResponse } from "src/api/generated";
 import { CollectionMarker } from "src/components/collection-marker";
@@ -13,6 +13,7 @@ import { AlarmBadge } from "src/components/workspace/alarm-badge";
 import { useExplorer } from "src/components/workspace/explorer/explorer-context";
 import { ExplorerRow } from "src/components/workspace/explorer/explorer-row";
 import { SectionFrame } from "src/components/workspace/explorer/section-frame";
+import { useSubjectDialog } from "src/components/workspace/explorer/use-section-dialogs";
 import { useWorkspace } from "src/context/workspace-context";
 import { foundWatchLists } from "src/workspace/explorer/watch-lists";
 import { refreshWorkspace, watchListsQuery } from "src/workspace/queries";
@@ -49,17 +50,11 @@ export function WatchListSection() {
     const lists = read.data ?? NONE;
     const found = useMemo(() => foundWatchLists(lists, search), [lists, search]);
 
-    const [dialog, setDialog] = useState<WatchListDialogKind | null>(null);
-    const [subject, setSubject] = useState<string | null>(null);
+    const { dialog, subject, ask, close } = useSubjectDialog<WatchListDialogKind>();
     const menu = useContextMenu<WatchListOverviewResponse>();
     const chosen = lists.find(({ list }) => list.uuid === subject)?.list ?? null;
 
     const open = (uuid: string) => url.openClassic(pageOf(uuid));
-    const close = () => setDialog(null);
-    const ask = (kind: WatchListDialogKind, uuid: string | null) => {
-        setSubject(uuid);
-        setDialog(kind);
-    };
     const refresh = () => refreshWorkspace(client);
 
     const actionsOf = (uuid: string) => ({
@@ -104,7 +99,7 @@ export function WatchListSection() {
             <SectionFrame
                 id={"watch-lists"}
                 label={t("heading.watch-lists")}
-                create={{ label: tg("button.create-watch-list"), run: () => ask("create", null) }}
+                create={{ label: tg("button.create-watch-list"), run: () => ask("create") }}
                 reads={[read]}
                 hits={found.length}
                 hint={t("heading.no-lists")}

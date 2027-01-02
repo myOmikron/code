@@ -1,17 +1,18 @@
-import { FolderIcon } from "@heroicons/react/16/solid";
 import { FolderPlusIcon } from "@heroicons/react/20/solid";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { CollectionFolderResponse, CollectionOverviewResponse } from "src/api/generated";
 import { useContextMenu } from "src/components/context-menu";
-import { CollectionMenus, useCollectionSectionDialogs } from "src/components/workspace/explorer/collection-menus";
+import { CollectionMenus } from "src/components/workspace/explorer/collection-menus";
+import type { CollectionSectionDialogKind } from "src/components/workspace/explorer/collection-menus";
 import { CollectionRow } from "src/components/workspace/explorer/collection-row";
 import { useExplorer } from "src/components/workspace/explorer/explorer-context";
 import type { RowActions } from "src/components/workspace/explorer/explorer-context";
-import { ExplorerFolder } from "src/components/workspace/explorer/explorer-folder";
+import { FiledRows, folderActions } from "src/components/workspace/explorer/filed-rows";
 import { SectionButton } from "src/components/workspace/explorer/section-button";
 import { SectionFrame } from "src/components/workspace/explorer/section-frame";
+import { useSectionDialogs } from "src/components/workspace/explorer/use-section-dialogs";
 import { useSectionDrag } from "src/components/workspace/explorer/use-section-drag";
 import { useMoveIntoCollectionFolder } from "src/components/workspace/use-move-into-collection-folder";
 import { useOpenPlace } from "src/context/workspace-context";
@@ -23,7 +24,6 @@ import {
     collectionsQuery,
 } from "src/workspace/collection/collection-queries";
 import { collectionList } from "src/workspace/explorer/collection-list";
-import type { CollectionNode } from "src/workspace/explorer/collection-list";
 
 /** What stands in for a list that is not read yet */
 const NONE: Array<never> = [];
@@ -38,7 +38,7 @@ const NONE: Array<never> = [];
 export function CollectionSection() {
     const [t] = useTranslation("collection");
     const [tg] = useTranslation();
-    const { search, isOpen, toggle } = useExplorer();
+    const { search, toggle } = useExplorer();
     const openPlace = useOpenPlace();
     const read = useQuery(collectionsQuery);
     const folderRead = useQuery(collectionFoldersQuery);
@@ -47,7 +47,7 @@ export function CollectionSection() {
     const folders: Array<CollectionFolderResponse> = folderRead.data ?? NONE;
     const list = useMemo(() => collectionList(collections, folders, search), [collections, folders, search]);
 
-    const dialogs = useCollectionSectionDialogs();
+    const dialogs = useSectionDialogs<CollectionSectionDialogKind, CollectionFolderResponse>();
     const menu = useContextMenu<CollectionOverviewResponse>();
     const folderMenu = useContextMenu<CollectionFolderResponse>();
     const moveInto = useMoveIntoCollectionFolder();
@@ -55,15 +55,7 @@ export function CollectionSection() {
 
     const actionsOf = (row: string): RowActions => {
         const found = collections.find(({ collection }) => collection.uuid === row);
-        if (found === undefined) {
-            const folder = folders.find(({ uuid }) => uuid === row);
-            if (folder === undefined) return {};
-            return {
-                open: () => toggle(row),
-                edit: () => dialogs.folders.edit(folder),
-                remove: () => dialogs.folders.remove(folder),
-            };
-        }
+        if (found === undefined) return folderActions(row, folders, dialogs.folders, toggle);
         const { uuid, name } = found.collection;
         return {
             open: () => openPlace(collectionPlace(uuid), { info: { name } }),
@@ -86,28 +78,6 @@ export function CollectionSection() {
             />
         );
     };
-    const folder = (node: CollectionNode, depth: number) => {
-        const { uuid, name, parent = null } = node.folder;
-        return (
-            <ExplorerFolder
-                key={uuid}
-                id={uuid}
-                label={name}
-                icon={FolderIcon}
-                count={node.allEntries.length}
-                depth={depth}
-                open={isOpen(uuid)}
-                onToggle={() => toggle(uuid)}
-                onMenu={(at) => folderMenu.openAt(node.folder, at)}
-                drag={drag.source({ kind: "folder", uuid, from: parent }, name)}
-                dragged={drag.isDragged(uuid)}
-                over={drag.isOver(uuid)}
-            >
-                {node.children.map((child) => folder(child, depth + 1))}
-                {node.entries.map((overview) => row(overview, depth + 1))}
-            </ExplorerFolder>
-        );
-    };
 
     return (
         <>
@@ -115,7 +85,7 @@ export function CollectionSection() {
                 id={"collections"}
                 label={t("heading.section-collections")}
                 info={value > 0 && collections.length > 0 ? formatCurrency(value / 100) : undefined}
-                create={{ label: t("button.create-collection"), run: dialogs.create }}
+                create={{ label: t("button.create-collection"), run: () => dialogs.ask("create") }}
                 buttons={
                     <SectionButton
                         icon={FolderPlusIcon}
@@ -131,7 +101,7 @@ export function CollectionSection() {
                 target={drag.target}
                 footer={drag.footer}
             >
-                {list.folders.map((node) => folder(node, 0))}
+                <FiledRows nodes={list.folders} row={row} drag={drag} onMenu={folderMenu.openAt} />
                 {list.loose.map((overview) => row(overview, 0))}
             </SectionFrame>
             <CollectionMenus
