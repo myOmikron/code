@@ -13,8 +13,8 @@ import { firstArrangement, parseWorkspace, storageKey } from "src/workspace/save
 import type { SavedWorkspace } from "src/workspace/saved-workspace";
 
 const BLOCKS = [
-    { id: "home", path: "/home", order: 1, start: "middle" as const },
-    { id: "tree", path: "/decks", order: 0, start: "left" as const },
+    { id: "home", paths: ["/home"], order: 1, start: "middle" as const },
+    { id: "tree", paths: ["/decks"], order: 0, start: "left" as const },
     { id: "lists", order: 2, start: "left" as const },
     { id: "details", order: 3, start: "right" as const },
     { id: "cards", order: 4 },
@@ -112,9 +112,9 @@ describe("the stored Workspace", () => {
 
 describe("Tabs of blocks that became one", () => {
     const EXPLORING = [
-        { id: "home", path: "/home" },
+        { id: "home", paths: ["/home"] },
         { id: "search" },
-        { id: "explorer", path: ["/decks", "/boxes"], replaces: ["tree", "boxes"] },
+        { id: "explorer", paths: ["/decks", "/boxes"], replaces: ["tree", "boxes"] },
     ];
     const LEFT = { side: "left" } as const;
 

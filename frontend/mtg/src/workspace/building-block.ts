@@ -68,7 +68,7 @@ export function defineBlock(block: BuildingBlock): BuildingBlock {
  * @returns whether it belongs into the group and can be opened from it
  */
 export function isOffered(block: BuildingBlock, context: BlockContext): boolean {
-    if (block.path?.includes("$") === true) return false;
+    if (block.paths?.some((path) => path.includes("$")) === true) return false;
     const about = block.general === true ? undefined : block.subject;
     const { subject } = context;
     const belongs =

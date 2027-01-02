@@ -3,9 +3,9 @@ import type { BlockAddress } from "src/workspace/places";
 import { hrefOf, resolveHref } from "src/workspace/places";
 
 const BLOCKS: Array<BlockAddress> = [
-    { id: "home", path: "/home" },
-    { id: "deck-tree", path: "/decks" },
-    { id: "watch-list", path: "/watch-lists/$watchListUuid" },
+    { id: "home", paths: ["/home"] },
+    { id: "deck-tree", paths: ["/decks"] },
+    { id: "watch-list", paths: ["/watch-lists/$watchListUuid"] },
     {
         id: "deck-cards",
         subject: { kinds: ["deck"], areas: ["own", "collaborating"], binding: "bound", view: "cards", index: true },
@@ -18,7 +18,7 @@ const BLOCKS: Array<BlockAddress> = [
     { id: "collections" },
 ];
 
-const LISTS: Array<BlockAddress> = [{ id: "explorer", path: ["/decks", "/collections"] }];
+const LISTS: Array<BlockAddress> = [{ id: "explorer", paths: ["/decks", "/collections"] }];
 
 const ATRAXA = { kind: "deck", area: "own", id: "atraxa" } as const;
 

@@ -5,7 +5,7 @@ import { defineBlock } from "src/workspace/building-block";
 export default defineBlock({
     id: "whats-new",
     order: 900,
-    path: "/whats-new",
+    paths: ["/whats-new"],
     icon: SparklesIcon,
     title: (tg) => tg("label.tab-whats-new"),
     component: lazy(async () => ({

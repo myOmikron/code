@@ -19,11 +19,11 @@ const nobody = { account, subject: null, role: null };
 
 describe("the + menu", () => {
     it("offers a block that stands on its own", () => {
-        expect(isOffered(block({ path: "/home" }), nobody)).toBe(true);
+        expect(isOffered(block({ paths: ["/home"] }), nobody)).toBe(true);
     });
 
     it("leaves out a block that only a link can open", () => {
-        expect(isOffered(block({ path: "/watch-lists/$id" }), nobody)).toBe(false);
+        expect(isOffered(block({ paths: ["/watch-lists/$id"] }), nobody)).toBe(false);
     });
 
     it("offers a block only for a deck or collection it can show", () => {
@@ -40,7 +40,7 @@ describe("the + menu", () => {
     });
 
     it("leaves a block without a deck out of a deck's group", () => {
-        expect(isOffered(block({ path: "/home" }), { ...nobody, subject: own })).toBe(false);
+        expect(isOffered(block({ paths: ["/home"] }), { ...nobody, subject: own })).toBe(false);
     });
 
     it("leaves out a block its own permission check refuses", () => {

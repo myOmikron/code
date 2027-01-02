@@ -22,10 +22,10 @@ export type BlockAddress = {
     /** The block's id */
     id: string;
     /**
-     * Its path where it belongs to no deck or collection, `$name` marks a parameter. With several plain
-     * ones its Tab answers to each, and has the first until it was opened by another.
+     * Its paths where it belongs to no deck or collection, `$name` marks a parameter. With several its
+     * Tab answers to each, and has the first until it was opened by another.
      */
-    path?: string | Array<string>;
+    paths?: Array<string>;
     /** How it belongs to decks or collections */
     subject?: BlockSubject;
 };
@@ -60,9 +60,9 @@ function split(href: string): { pathname: string; search: string } {
 }
 
 /**
- * Compares a path with a block's own one
+ * Compares a path with one of a block
  *
- * @param pattern the block's path
+ * @param pattern the path of the block
  * @param pathname the path that was opened
  *
  * @returns the parameters, `null` when it is another path
@@ -96,12 +96,11 @@ export function resolveHref(blocks: Array<BlockAddress>, href: string): Place | 
     const { pathname, search } = split(href);
     const deepestFirst = [...blocks].sort((a, b) => (b.subject?.view?.length ?? 0) - (a.subject?.view?.length ?? 0));
     for (const block of deepestFirst) {
-        if (Array.isArray(block.path)) {
-            const path = block.path.find((entry) => entry === pathname);
-            if (path !== undefined) return { block: block.id, subject: null, params: {}, tail: search, path };
-        } else if (block.path !== undefined) {
-            const params = matchPath(block.path, pathname);
-            if (params !== null) return { block: block.id, subject: null, params, tail: search };
+        const { paths = [] } = block;
+        for (const path of paths) {
+            const params = matchPath(path, pathname);
+            if (params === null) continue;
+            return { block: block.id, subject: null, params, tail: search, ...(paths.length > 1 && { path }) };
         }
         if (block.subject?.view === undefined) continue;
         const { kinds, areas, view, index } = block.subject;
@@ -135,11 +134,8 @@ export function hrefOf(
         const base = subjectPath(subject);
         return base === null ? null : `${base}/${block.subject.view}${place.tail}`;
     }
-    if (block.path === undefined) return null;
-    if (Array.isArray(block.path)) {
-        const path = block.path.find((entry) => entry === place.path) ?? block.path[0];
-        return path === undefined ? null : `${path}${place.tail}`;
-    }
-    const path = block.path.replace(/\$([^/]+)/g, (_, name: string) => encodeURIComponent(place.params[name] ?? ""));
+    const pattern = block.paths?.find((entry) => entry === place.path) ?? block.paths?.[0];
+    if (pattern === undefined) return null;
+    const path = pattern.replace(/\$([^/]+)/g, (_, name: string) => encodeURIComponent(place.params[name] ?? ""));
     return `${path}${place.tail}`;
 }
