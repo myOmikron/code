@@ -124,6 +124,10 @@ _Avoid_: directory, category
 The one Deck folder every Account has without making it, for decks that were put away. Cannot be renamed, moved or deleted, and holds decks but no Deck folders.
 _Avoid_: trash, archived decks
 
+**Collection folder**:
+A shelf an Account files its own collections on, named by the Account. It nests and is deleted like a Deck folder, but holds only collections and Collection folders, as a Deck folder holds only decks and Deck folders.
+_Avoid_: folder (alone), directory, category, binder
+
 **Global tag**:
 A tag an Account puts on a card, not on one copy of it: the card carries it in every deck and collection of that Account. The only kind of tag a collection shows.
 _Avoid_: card-wide tag, account tag, collection tag
@@ -305,6 +309,10 @@ _Avoid_: old layout, legacy UI
 **Tab**:
 One movable building block of the Workspace showing one thing, e.g. a deck's cards, a deck's statistics or adding cards to a deck. One deck is therefore several Tabs, which can be open at the same time and always show the same state of the deck.
 _Avoid_: page, panel, window, editor
+
+**Explorer**:
+The Tab that lists what an Account has and what others share with it, in one section per kind: decks, collections and Watch lists, each with its own folders where the kind has them. What is public but neither its own nor shared with it is not in there, and neither are Tournaments.
+_Avoid_: explore tab, deck tree, library
 
 **Active deck**:
 The deck the Workspace is about right now: the one of the last focused Tab that belongs to a deck. A Tab without a deck, such as home or a collection, leaves it as it was. Collections have an **active collection** by the same rule.
