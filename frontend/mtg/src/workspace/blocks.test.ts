@@ -22,7 +22,7 @@ describe("the building blocks", () => {
     it("map today's paths to their Tabs", () => {
         const blockAt = (href: string) => resolveHref(BLOCKS, href)?.block;
         expect(blockAt("/home")).toBe("home");
-        expect(blockAt("/decks?folder=x")).toBe("deck-tree");
+        expect(blockAt("/decks?folder=x")).toBe("explorer");
         expect(blockAt("/decks/d1/cards")).toBe("deck-cards");
         expect(blockAt("/collaborating/d1")).toBe("deck-cards");
         expect(blockAt("/whats-new")).toBe("whats-new");
@@ -97,11 +97,11 @@ describe("the building blocks", () => {
     it("start with what decks and collections need, the right and bottom edges collapsed", () => {
         const { edges, tabs, focused, ...rest } = firstArrangement(BLOCKS);
         const blocks = (ids: Array<string>) => ids.map((id) => tabs[id].block);
-        expect(blocks(edges.left.tabs)).toEqual(["deck-tree", "collections", "card-search"]);
+        expect(blocks(edges.left.tabs)).toEqual(["explorer", "collections", "card-search"]);
         expect(blocks(groupsOf({ ...rest, edges, tabs, focused })[0].tabs)).toEqual(["home"]);
         expect(blocks(edges.right.tabs)).toEqual(["card-preview", "tags", "card-details", "add-cards"]);
         expect(blocks(edges.bottom.tabs)).toEqual(["statistics"]);
-        expect(tabs[edges.left.selected!].block).toBe("deck-tree");
+        expect(tabs[edges.left.selected!].block).toBe("explorer");
         expect([edges.right.selected, edges.bottom.selected]).toEqual([null, null]);
         expect(tabs[focused!].block).toBe("home");
     });

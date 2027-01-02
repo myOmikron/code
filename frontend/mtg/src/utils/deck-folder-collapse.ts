@@ -1,5 +1,5 @@
 /**
- * Which folders of the deck tree are folded shut.
+ * Which folders, and which sections of the Explorer, are folded shut.
  *
  * In localStorage rather than on the account: how much of the tree somebody
  * wants to see at once is about the screen they are looking at it on, not about

@@ -60,8 +60,8 @@ function reload(store: WorkspaceStore) {
     return makeStore({ saved: parseWorkspace(JSON.stringify(written.at(-1)), BLOCKS) });
 }
 
-const COLLAPSED = { left: "deck-tree", right: null, bottom: null };
-const OPEN = { left: "deck-tree", right: "card-preview", bottom: "statistics" };
+const COLLAPSED = { left: "explorer", right: null, bottom: null };
+const OPEN = { left: "explorer", right: "card-preview", bottom: "statistics" };
 
 beforeEach(() => {
     vi.useFakeTimers();
@@ -72,7 +72,7 @@ describe("the right and bottom edges", () => {
     it("open with the first deck, which stays the one worked in", () => {
         const store = makeStore();
         store.openBlock("collections");
-        store.openBlock("deck-tree");
+        store.openBlock("explorer");
         expect(shown(store)).toEqual(COLLAPSED);
         const id = store.open(cards("a"));
         expect(shown(store)).toEqual(OPEN);
@@ -106,7 +106,7 @@ describe("the right and bottom edges", () => {
 
     it("still open with the first deck after a reload before it", () => {
         const store = makeStore();
-        store.openBlock("deck-tree");
+        store.openBlock("explorer");
         const reloaded = reload(store);
         reloaded.open(cards("a"));
         expect(shown(reloaded)).toEqual(OPEN);
@@ -211,9 +211,9 @@ describe("an arrangement saved by v0.79.0", () => {
         return edges[side].tabs.map((id) => tabs[id].block);
     };
 
-    it("comes back as it was, with the card preview in front of an open right edge", () => {
+    it("comes back as it was, with the Explorer for the deck tree and the card preview in front on the right", () => {
         const store = load();
-        expect(blocks(store, "left")).toEqual(left);
+        expect(blocks(store, "left")).toEqual(["explorer", ...left.slice(1)]);
         expect(blocks(store, "right")).toEqual(["card-preview", "card-details"]);
         expect(shown(store)).toEqual({ ...COLLAPSED, right: "card-preview" });
         expect(store.getState().arrangement.focused).toBe("deck-cards");

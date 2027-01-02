@@ -9,6 +9,7 @@ import {
     emptyArrangement,
     focusTab,
     groupsOf,
+    mergeTabs,
     selectedIn,
     settleFocus,
     SIDES,
@@ -59,8 +60,14 @@ export type SavedWorkspace = {
     views: Record<string, TabView>;
 };
 
+/** The part of a building block stored Tabs are read with */
+export type StoredBlock = BlockAddress & {
+    /** The building blocks of before that it took the place of: their stored Tabs become one of its own */
+    replaces?: Array<string>;
+};
+
 /** The part of a building block the first arrangement is made of */
-export type StartingBlock = BlockAddress & {
+export type StartingBlock = StoredBlock & {
     /** Its rank among the blocks */
     order: number;
     /** Where it lies on the first start, left out for a block that is not open then */
@@ -264,6 +271,7 @@ function readArrangement(value: unknown): Arrangement {
             preview: tab.preview === true,
         };
         if (Number.isInteger(tab.number)) tabs[id].number = tab.number as number;
+        if (typeof tab.path === "string") tabs[id].path = tab.path;
     }
 
     const placed = new Set<string>();
@@ -319,20 +327,42 @@ function readArrangement(value: unknown): Arrangement {
 }
 
 /**
+ * Turns the Tabs of blocks that were replaced into one of the block that took their place. The first
+ * in reading order stays where it is, the others close, as do further Tabs of the new block.
+ *
+ * @param arrangement the arrangement as it was stored
+ * @param blocks the building blocks there are
+ *
+ * @returns the arrangement, the same one where nothing was replaced
+ */
+function withReplaced(arrangement: Arrangement, blocks: Array<StoredBlock>): Arrangement {
+    return blocks.reduce((result, { id: block, replaces = [] }) => {
+        const { left, right, bottom } = result.edges;
+        const order = [left, ...groupsOf(result), right, bottom].flatMap(({ tabs }) => tabs);
+        if (!order.some((id) => replaces.includes(result.tabs[id].block))) return result;
+        const [first, ...others] = order.filter((id) => [block, ...replaces].includes(result.tabs[id].block));
+        const merged = mergeTabs(result, first, others);
+        if (result.tabs[first].block === block) return merged;
+        const tab: Tab = { id: first, block, subject: null, params: {}, tail: "", preview: false };
+        return { ...merged, tabs: { ...merged.tabs, [first]: tab } };
+    }, arrangement);
+}
+
+/**
  * Reads what was stored. One from before the edges opened by themselves counts as if they had: its
  * edges are as the reader left them.
  *
  * @param raw the stored text, `null` where there is none
  * @param blocks the building blocks there are
  *
- * @returns the Workspace without Tabs of unknown building blocks, `null` where nothing usable is stored
+ * @returns the Workspace with Tabs of replaced blocks as those of the new one and without Tabs of unknown blocks, `null` where nothing usable is stored
  */
-export function parseWorkspace(raw: string | null, blocks: Array<BlockAddress>): SavedWorkspace | null {
+export function parseWorkspace(raw: string | null, blocks: Array<StoredBlock>): SavedWorkspace | null {
     if (raw === null) return null;
     try {
         const stored = record(JSON.parse(raw));
         if (stored.version !== 1) return null;
-        const arrangement = readArrangement(stored.arrangement);
+        const arrangement = withReplaced(readArrangement(stored.arrangement), blocks);
         const unknown = Object.values(arrangement.tabs)
             .filter((tab) => !blocks.some((block) => block.id === tab.block))
             .map((tab) => tab.id);
@@ -371,7 +401,7 @@ export function parseWorkspace(raw: string | null, blocks: Array<BlockAddress>):
  *
  * @returns the Workspace, `null` on a first start
  */
-export function loadWorkspace(key: string, blocks: Array<BlockAddress>): SavedWorkspace | null {
+export function loadWorkspace(key: string, blocks: Array<StoredBlock>): SavedWorkspace | null {
     try {
         return parseWorkspace(localStorage.getItem(key), blocks);
     } catch {

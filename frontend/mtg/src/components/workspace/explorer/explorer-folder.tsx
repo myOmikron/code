@@ -4,21 +4,22 @@ import type { ComponentType, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CONTEXT_MENU_TARGET, contextMenuTrigger } from "src/components/context-menu";
 import type { MenuAt } from "src/components/context-menu";
+import { useRowMark } from "src/components/workspace/explorer/explorer-context";
 import { ROW_COUNT, RowActions } from "src/components/workspace/row-actions";
-import type { DragSource } from "src/utils/deck-folder-drag";
+import type { DragSource } from "src/utils/folder-drag";
 
 /** How far each level of a tree is set in, in rem */
 export const TREE_INDENT = 0.875;
 
-/** The properties for {@link DeckTreeFolder} */
-export type DeckTreeFolderProps = {
+/** The properties for {@link ExplorerFolder} */
+export type ExplorerFolderProps = {
     /** Which folder it is, found again in `data-folder` on everything that lies in it */
     id: string;
     /** What it is called */
     label: string;
     /** The mark in front of the label */
     icon: ComponentType<{ className?: string }>;
-    /** How many decks lie in it and below it */
+    /** How many things lie in it and in the folders below it */
     count: number;
     /** How deep it lies */
     depth: number;
@@ -39,11 +40,11 @@ export type DeckTreeFolderProps = {
 };
 
 /**
- * One folder of the deck tree with what lies in it
+ * One folder in a section of the Explorer with what lies in it
  *
  * @returns the folder
  */
-export function DeckTreeFolder({
+export function ExplorerFolder({
     id,
     label,
     icon: Icon,
@@ -56,8 +57,9 @@ export function DeckTreeFolder({
     dragged = false,
     over = false,
     children,
-}: DeckTreeFolderProps) {
+}: ExplorerFolderProps) {
     const [t] = useTranslation("deck");
+    const { marked, handlers } = useRowMark(id);
     return (
         <li
             data-folder={id}
@@ -69,6 +71,7 @@ export function DeckTreeFolder({
         >
             <div
                 {...(onMenu === undefined ? {} : contextMenuTrigger(onMenu))}
+                {...handlers}
                 className={clsx("group/row relative", onMenu !== undefined && CONTEXT_MENU_TARGET)}
             >
                 <div
@@ -84,9 +87,10 @@ export function DeckTreeFolder({
                         onToggle();
                     }}
                     style={{ paddingLeft: `${0.25 + depth * TREE_INDENT}rem` }}
-                    className={
-                        "flex w-full cursor-default items-center gap-1.5 rounded-(--radius-control) py-1 pr-2 text-left text-sm text-zinc-700 select-none hover:bg-lime-400/15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--color-brand-500) dark:text-zinc-300"
-                    }
+                    className={clsx(
+                        "flex w-full cursor-default items-center gap-1.5 rounded-(--radius-control) py-1 pr-2 text-left text-sm text-zinc-700 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--color-brand-500) dark:text-zinc-300",
+                        marked && "bg-lime-400/15",
+                    )}
                 >
                     <ChevronRightIcon className={clsx("size-4 shrink-0 transition-transform", open && "rotate-90")} />
                     <Icon className={"size-4 shrink-0 text-zinc-500 dark:text-zinc-400"} />

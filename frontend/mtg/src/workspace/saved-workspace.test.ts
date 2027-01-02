@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { addTab, emptyArrangement, groupsOf, toggleMaximized } from "src/workspace/arrangement";
+import {
+    addTab,
+    collapseEdge,
+    emptyArrangement,
+    focusTab,
+    groupsOf,
+    moveTab,
+    toggleMaximized,
+} from "src/workspace/arrangement";
+import type { Arrangement } from "src/workspace/arrangement";
 import { firstArrangement, parseWorkspace, storageKey } from "src/workspace/saved-workspace";
 import type { SavedWorkspace } from "src/workspace/saved-workspace";
 
@@ -98,5 +107,81 @@ describe("the stored Workspace", () => {
         old.arrangement.edges.left = { ...old.arrangement.edges.left, tabs: ["tree", "ghost"], selected: "ghost" };
         const result = parseWorkspace(JSON.stringify(old), BLOCKS)!;
         expect(result.arrangement.edges.left).toMatchObject({ tabs: ["tree"], selected: null });
+    });
+});
+
+describe("Tabs of blocks that became one", () => {
+    const EXPLORING = [
+        { id: "home", path: "/home" },
+        { id: "search" },
+        { id: "explorer", path: ["/decks", "/boxes"], replaces: ["tree", "boxes"] },
+    ];
+    const LEFT = { side: "left" } as const;
+
+    /**
+     * An arrangement as it was stored, read again
+     *
+     * @param arrangement the arrangement
+     *
+     * @returns the block of every Tab, by edge and for each group of the middle, with what is on show
+     */
+    function read(arrangement: Arrangement) {
+        const result = parseWorkspace(JSON.stringify({ ...saved(), arrangement }), EXPLORING)!.arrangement;
+        const blocks = (ids: Array<string>) => ids.map((id) => result.tabs[id].block);
+        return {
+            result,
+            left: blocks(result.edges.left.tabs),
+            right: blocks(result.edges.right.tabs),
+            middle: groupsOf(result).map((group) => blocks(group.tabs)),
+        };
+    }
+    const lying = (...tabs: Array<[string, Parameters<typeof addTab>[2]]>) =>
+        tabs.reduce((before, [block, at]) => addTab(before, tab(block), at), emptyArrangement());
+
+    it("leave the new one in the same place of an edge, with what the Tab kept", () => {
+        const before = lying(["search", LEFT], ["tree", LEFT], ["home", "middle"]);
+        before.tabs.tree.tail = "?folder=f1";
+        const { left, middle, result } = read(before);
+        expect(left).toEqual(["search", "explorer"]);
+        expect(middle).toEqual([["home"]]);
+        expect(result.tabs.tree).toMatchObject({ block: "explorer", tail: "" });
+        expect(result.edges).toEqual(before.edges);
+        expect(result.focused).toBe("home");
+    });
+
+    it("leave the new one in the same place of the middle", () => {
+        const before = moveTab(
+            lying(["home", "middle"], ["tree", "middle"]),
+            "tree",
+            { group: "main", split: "right" },
+            "beside",
+        );
+        expect(read(before).middle).toEqual([["home"], ["explorer"]]);
+    });
+
+    it("become one where the first of them was, the others close", () => {
+        const both = lying(["tree", LEFT], ["search", LEFT], ["boxes", LEFT], ["home", "middle"]);
+        expect(read(both).left).toEqual(["explorer", "search"]);
+        const apart = lying(["boxes", { side: "right" }], ["home", "middle"], ["tree", "middle"]);
+        expect(read(apart)).toMatchObject({ right: [], middle: [["home", "explorer"]] });
+        const joined = { ...lying(["explorer", LEFT], ["home", "middle"], ["boxes", "middle"]) };
+        expect(read(joined)).toMatchObject({ left: ["explorer"], middle: [["home"]] });
+    });
+
+    it("show the new one where one that closes was on show beside it", () => {
+        const before = lying(["tree", LEFT], ["search", LEFT], ["home", "middle"], ["boxes", LEFT]);
+        const { result } = read(before);
+        expect(result.edges.left.selected).toBe("tree");
+        expect(result.focused).toBe("tree");
+        const shut = collapseEdge(focusTab(before, "home"), "left");
+        expect(shut.edges.left).toMatchObject({ selected: null, recent: "boxes" });
+        expect(read(shut).result.edges.left).toMatchObject({ selected: null, recent: "tree" });
+    });
+
+    it("leave several of the new one alone where there is nothing to replace", () => {
+        const before = lying(["home", "middle"], ["explorer", LEFT]);
+        before.tabs.other = { ...tab("other", "explorer") };
+        before.edges.left.tabs.push("other");
+        expect(read(before).left).toEqual(["explorer", "explorer"]);
     });
 });

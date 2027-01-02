@@ -87,6 +87,18 @@ type Run = "watched" | "kept";
 const RUN = "run";
 
 /**
+ * Where a Tab of a block with several paths keeps the {@link Arrival} it has yet to show, which it
+ * takes away once it has
+ */
+export const ARRIVAL = "arrival";
+
+/** That a path led to a Tab, a new object each time */
+export type Arrival = {
+    /** Which of the paths of its block */
+    path: string;
+};
+
+/**
  * What lies over the Tabs of a phone until it is closed: the Tab switcher, the areas without a
  * place in the bar, the command palette, the menu that opens another Tab, the menu of a Tab, or
  * something a Tab lays over itself
@@ -559,7 +571,9 @@ export class WorkspaceStore {
         if (found !== undefined) {
             let { arrangement } = this.state;
             if (!preview) arrangement = keepTab(arrangement, found.id);
-            if (place.tail !== "" && place.tail !== found.tail) {
+            if (place.path !== undefined && place.path !== found.path) {
+                arrangement = changeTab(arrangement, found.id, { path: place.path, tail: place.tail });
+            } else if (place.tail !== "" && place.tail !== found.tail) {
                 arrangement = changeTab(arrangement, found.id, { tail: place.tail });
             }
             if (at !== undefined) {
@@ -568,6 +582,7 @@ export class WorkspaceStore {
                 arrangement = moved;
             }
             this.commit({ arrangement: this.shown(focusTab(arrangement, found.id), alone) }, about);
+            this.arrive(found.id, place);
             return found.id;
         }
         const id = this.newId();
@@ -579,8 +594,20 @@ export class WorkspaceStore {
         };
         const target = at ?? (block.dock === "middle" ? "middle" : { side: block.dock });
         this.commit({ arrangement: this.shown(addTab(this.state.arrangement, tab, target), alone) }, about);
+        this.arrive(id, place);
         this.pruneViews();
         return id;
+    }
+
+    /**
+     * Has a Tab show what the path stands for that led to it, where its block has several
+     *
+     * @param id the Tab
+     * @param place where the path leads
+     * @param place.path the path, if any
+     */
+    private arrive(id: string, { path }: Place) {
+        if (path !== undefined) this.setView(id, ARRIVAL, { path } satisfies Arrival);
     }
 
     /**
@@ -996,7 +1023,7 @@ export class WorkspaceStore {
             this.isRunning(id) &&
             !sameThing(place.subject, this.subjectOf(id));
         if (place !== null && place.block === tab.block && !leaves) {
-            arrangement = changeTab(arrangement, id, { params: place.params, tail: place.tail });
+            arrangement = changeTab(arrangement, id, { params: place.params, tail: place.tail, path: place.path });
             if (this.follows(id)) about = place.subject;
         }
         this.commit({ arrangement: focusTab(arrangement, id) }, about);

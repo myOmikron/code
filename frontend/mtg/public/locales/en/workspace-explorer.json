@@ -1,0 +1,16 @@
+{
+    "button": {
+        "create-here": "New in this section",
+        "delete-row": "Delete",
+        "edit-row": "Edit",
+        "open-row": "Open or unfold",
+        "share-row": "Share"
+    },
+    "description": {
+        "section-unreadable": "This cannot be loaded right now. Try again in a moment."
+    },
+    "label": {
+        "nothing-found": "Nothing found",
+        "search": "Search the Explorer"
+    }
+}
