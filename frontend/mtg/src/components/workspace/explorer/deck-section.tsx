@@ -1,24 +1,26 @@
-import { ArchiveBoxIcon, FolderIcon, UserGroupIcon } from "@heroicons/react/16/solid";
+import { UserGroupIcon } from "@heroicons/react/16/solid";
 import { FolderPlusIcon } from "@heroicons/react/20/solid";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { DeckFolderResponse } from "src/api/generated";
 import { useContextMenu } from "src/components/context-menu";
-import { DeckMenus, useDeckDialogs } from "src/components/workspace/explorer/deck-menus";
+import { DeckMenus } from "src/components/workspace/explorer/deck-menus";
+import type { DeckDialogKind } from "src/components/workspace/explorer/deck-menus";
 import { DeckRow } from "src/components/workspace/explorer/deck-row";
 import { useExplorer } from "src/components/workspace/explorer/explorer-context";
 import type { RowActions } from "src/components/workspace/explorer/explorer-context";
 import { ExplorerFolder } from "src/components/workspace/explorer/explorer-folder";
+import { FiledRows, folderActions } from "src/components/workspace/explorer/filed-rows";
 import { SectionButton } from "src/components/workspace/explorer/section-button";
 import { SectionFrame } from "src/components/workspace/explorer/section-frame";
+import { useSectionDialogs } from "src/components/workspace/explorer/use-section-dialogs";
 import { useSectionDrag } from "src/components/workspace/explorer/use-section-drag";
 import { useMoveIntoDeckFolder } from "src/components/workspace/use-move-into-deck-folder";
 import { useOpenPlace } from "src/context/workspace-context";
 import { deckRights } from "src/utils/deck-rights";
 import { deckPlace } from "src/workspace/deck-place";
 import { deckList } from "src/workspace/explorer/deck-list";
-import type { DeckNode } from "src/workspace/explorer/deck-list";
 import { knownDecks } from "src/workspace/known-decks";
 import type { KnownDeck } from "src/workspace/known-decks";
 import { deckFoldersQuery, formatsQuery, ownDecksQuery, sharedDecksQuery } from "src/workspace/queries";
@@ -50,7 +52,7 @@ export function DeckSection() {
     const decks = useMemo(() => knownDecks(own, shared), [own, shared]);
     const list = useMemo(() => deckList(decks, folders, search), [decks, folders, search]);
 
-    const dialogs = useDeckDialogs();
+    const dialogs = useSectionDialogs<DeckDialogKind, DeckFolderResponse>();
     const deckMenu = useContextMenu<KnownDeck>();
     const folderMenu = useContextMenu<DeckFolderResponse>();
     const moveInto = useMoveIntoDeckFolder();
@@ -58,16 +60,7 @@ export function DeckSection() {
 
     const actionsOf = (row: string): RowActions => {
         const deck = decks.find(({ uuid }) => uuid === row);
-        if (deck === undefined) {
-            const folder = folders.find(({ uuid }) => uuid === row);
-            const open = () => toggle(row);
-            if (folder === undefined || folder.kind === "Archive") return { open };
-            return {
-                open,
-                edit: () => dialogs.folders.edit(folder),
-                remove: () => dialogs.folders.remove(folder),
-            };
-        }
+        if (deck === undefined) return folderActions(row, folders, dialogs.folders, toggle);
         const { uuid, name, role } = deck;
         const { edit, owner } = deckRights(role);
         return {
@@ -92,29 +85,7 @@ export function DeckSection() {
             dragged={drag.isDragged(deck.uuid)}
         />
     );
-    const folder = (node: DeckNode, depth: number) => {
-        const { uuid, kind, name, parent = null } = node.folder;
-        const archive = kind === "Archive";
-        return (
-            <ExplorerFolder
-                key={uuid}
-                id={uuid}
-                label={archive ? tg("label.folder-archive") : name}
-                icon={archive ? ArchiveBoxIcon : FolderIcon}
-                count={node.allEntries.length}
-                depth={depth}
-                open={isOpen(uuid)}
-                onToggle={() => toggle(uuid)}
-                onMenu={archive ? undefined : (at) => folderMenu.openAt(node.folder, at)}
-                drag={archive ? undefined : drag.source({ kind: "folder", uuid, from: parent }, name)}
-                dragged={drag.isDragged(uuid)}
-                over={drag.isOver(uuid)}
-            >
-                {node.children.map((child) => folder(child, depth + 1))}
-                {node.entries.map((deck) => row(deck, depth + 1))}
-            </ExplorerFolder>
-        );
-    };
+    const filed = { row, drag, onMenu: folderMenu.openAt };
 
     return (
         <>
@@ -141,7 +112,7 @@ export function DeckSection() {
                 target={drag.target}
                 footer={drag.footer}
             >
-                {list.folders.map((node) => folder(node, 0))}
+                <FiledRows nodes={list.folders} {...filed} />
                 {list.loose.map((deck) => row(deck, 0))}
                 {list.shared.length > 0 && (
                     <ExplorerFolder
@@ -156,7 +127,7 @@ export function DeckSection() {
                         {list.shared.map((deck) => row(deck, 1))}
                     </ExplorerFolder>
                 )}
-                {list.archive.map((node) => folder(node, 0))}
+                <FiledRows nodes={list.archive} {...filed} />
             </SectionFrame>
             <DeckMenus decks={decks} folders={folders} deckMenu={deckMenu} folderMenu={folderMenu} dialogs={dialogs} />
         </>
