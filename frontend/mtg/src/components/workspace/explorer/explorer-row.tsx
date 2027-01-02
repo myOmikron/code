@@ -17,7 +17,7 @@ export type ExplorerRowProps = {
     name: string;
     /** What the tooltip says */
     title: string;
-    /** The mark in front of the name */
+    /** The mark in front of the name, centred on the same spot in every row whatever its size */
     icon: ReactNode;
     /** Where it leads, for a new browser window */
     href: string;
@@ -102,7 +102,7 @@ export function ExplorerRow({
                     (refuses || dragged) && "opacity-40",
                 )}
             >
-                {icon}
+                <span className={"flex size-4 shrink-0 items-center justify-center"}>{icon}</span>
                 <span className={"min-w-0 flex-1 truncate"}>{name}</span>
                 {marks}
                 {refuses ? (
