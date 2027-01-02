@@ -44,6 +44,7 @@ All URIs are relative to *http://localhost*
 | [**comeBackDate**](DefaultApi.md#comebackdate) | **POST** /api/frontend/v1/dating/dates/{commander}/come-back | \&quot;No, come back\&quot;: a rejection or unmatch becomes a match |
 | [**comeBackToDate**](DefaultApi.md#comebacktodate) | **POST** /api/frontend/v1/dating/date/{deck}/come-back | \&quot;No, come back\&quot;: the Commander returns to a date it left |
 | [**createCollection**](DefaultApi.md#createcollectionoperation) | **POST** /api/frontend/v1/collections |  |
+| [**createCollectionFolder**](DefaultApi.md#createcollectionfolderoperation) | **POST** /api/frontend/v1/collection-folders | Make a folder, at the top or inside another one |
 | [**createDeck**](DefaultApi.md#createdeckoperation) | **POST** /api/frontend/v1/decks | Create a deck |
 | [**createDeckFolder**](DefaultApi.md#createdeckfolderoperation) | **POST** /api/frontend/v1/folders | Make a folder, at the top or inside another one |
 | [**createDeckTag**](DefaultApi.md#createdecktagoperation) | **POST** /api/frontend/v1/decks/{deck}/tags | Create a tag on a deck |
@@ -56,6 +57,7 @@ All URIs are relative to *http://localhost*
 | [**deleteAccount**](DefaultApi.md#deleteaccountoperation) | **DELETE** /api/frontend/v1/accounts/me | Delete the logged-in account |
 | [**deleteCollection**](DefaultApi.md#deletecollection) | **DELETE** /api/frontend/v1/collections/{collection} |  |
 | [**deleteCollectionEntry**](DefaultApi.md#deletecollectionentry) | **DELETE** /api/frontend/v1/collections/{collection}/entries/{entry} | Remove a stack from a collection |
+| [**deleteCollectionFolder**](DefaultApi.md#deletecollectionfolder) | **DELETE** /api/frontend/v1/collection-folders/{folder} | Throw a folder away |
 | [**deleteDeck**](DefaultApi.md#deletedeck) | **DELETE** /api/frontend/v1/decks/{deck} | Delete a deck, its list and its Physical deck |
 | [**deleteDeckCard**](DefaultApi.md#deletedeckcard) | **DELETE** /api/frontend/v1/decks/{deck}/cards/{card} | Take a card out of a deck |
 | [**deleteDeckFolder**](DefaultApi.md#deletedeckfolder) | **DELETE** /api/frontend/v1/folders/{folder} | Throw a folder away |
@@ -82,6 +84,7 @@ All URIs are relative to *http://localhost*
 | [**finishRegistration**](DefaultApi.md#finishregistrationoperation) | **POST** /api/frontend/v1/auth/register/finish | Finish a passkey registration |
 | [**followSharedTournament**](DefaultApi.md#followsharedtournament) | **GET** /api/frontend/v1/shared/tournaments/{token}/events | Follow what changes in the Tournament a share link points at, as Server-Sent Events |
 | [**followTournament**](DefaultApi.md#followtournament) | **GET** /api/frontend/v1/tournaments/{tournament}/events | Follow what changes in a Tournament the reader may see, as Server-Sent Events |
+| [**getAllCollectionFolders**](DefaultApi.md#getallcollectionfolders) | **GET** /api/frontend/v1/collection-folders | List every folder the account keeps for its collections |
 | [**getAllCollections**](DefaultApi.md#getallcollections) | **GET** /api/frontend/v1/collections |  |
 | [**getAllDeckFolders**](DefaultApi.md#getalldeckfolders) | **GET** /api/frontend/v1/folders | List every folder the account keeps |
 | [**getAllDecks**](DefaultApi.md#getalldecks) | **GET** /api/frontend/v1/decks | The decks an account owns |
@@ -199,6 +202,8 @@ All URIs are relative to *http://localhost*
 | [**searchMpcfillArt**](DefaultApi.md#searchmpcfillart) | **POST** /api/frontend/v1/mpcfill/search | The art MPCFill has for these cards |
 | [**searchPublicDecks**](DefaultApi.md#searchpublicdecks) | **GET** /api/frontend/v1/explore/decks | Search the decks their owners put on show |
 | [**sendBugReport**](DefaultApi.md#sendbugreportoperation) | **POST** /api/frontend/v1/bug-reports | Send a Bug report |
+| [**setCollectionFolder**](DefaultApi.md#setcollectionfolderoperation) | **POST** /api/frontend/v1/collections/{collection}/folder | File a collection into one of the account\&#39;s folders |
+| [**setCollectionFolderParent**](DefaultApi.md#setcollectionfolderparentoperation) | **POST** /api/frontend/v1/collection-folders/{folder}/parent | Put a folder, with everything in it, into another one or at the top |
 | [**setDeckAdvisorSettings**](DefaultApi.md#setdeckadvisorsettings) | **PUT** /api/frontend/v1/decks/{deck}/advisor-settings | Replace this deck\&#39;s advisor settings |
 | [**setDeckBracket**](DefaultApi.md#setdeckbracketoperation) | **PUT** /api/frontend/v1/decks/{deck}/bracket | Say which Commander bracket the deck is built to |
 | [**setDeckCheckpoint**](DefaultApi.md#setdeckcheckpointoperation) | **PUT** /api/frontend/v1/decks/{deck}/history/{change}/checkpoint | Name one of the deck\&#39;s Deck changes with a Deck checkpoint, or rename its |
@@ -243,6 +248,7 @@ All URIs are relative to *http://localhost*
 | [**unsubscribePushDevice**](DefaultApi.md#unsubscribepushdevice) | **POST** /api/frontend/v1/accounts/me/push/devices/unsubscribe | Unsubscribe one of the logged-in account\&#39;s devices; a device that is none of its is left alone |
 | [**updateCollection**](DefaultApi.md#updatecollectionoperation) | **PUT** /api/frontend/v1/collections/{collection} |  |
 | [**updateCollectionEntry**](DefaultApi.md#updatecollectionentryoperation) | **PATCH** /api/frontend/v1/collections/{collection}/entries/{entry} | Change a stack: its count, condition, finish, signature, price, date or printing |
+| [**updateCollectionFolder**](DefaultApi.md#updatecollectionfolderoperation) | **PUT** /api/frontend/v1/collection-folders/{folder} | Rename a folder |
 | [**updateDatingProfile**](DefaultApi.md#updatedatingprofile) | **PUT** /api/frontend/v1/dating/profile | Answer the dating-profile questions |
 | [**updateDeck**](DefaultApi.md#updatedeckoperation) | **PUT** /api/frontend/v1/decks/{deck} | Rename a deck, change its description or the format it is built for |
 | [**updateDeckCard**](DefaultApi.md#updatedeckcardoperation) | **PATCH** /api/frontend/v1/decks/{deck}/cards/{card} | Change a Deck entry: its count, its zone or the print it sleeves |
@@ -3149,6 +3155,76 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
 
+## createCollectionFolder
+
+> CollectionFolderResponse createCollectionFolder(CreateCollectionFolderRequest)
+
+Make a folder, at the top or inside another one
+
+Make a folder, at the top or inside another one
+
+### Example
+
+```ts
+import {
+  Configuration,
+  DefaultApi,
+} from '';
+import type { CreateCollectionFolderOperationRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const api = new DefaultApi();
+
+  const body = {
+    // CreateCollectionFolderRequest
+    CreateCollectionFolderRequest: ...,
+  } satisfies CreateCollectionFolderOperationRequest;
+
+  try {
+    const data = await api.createCollectionFolder(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **CreateCollectionFolderRequest** | [CreateCollectionFolderRequest](CreateCollectionFolderRequest.md) |  | |
+
+### Return type
+
+[**CollectionFolderResponse**](CollectionFolderResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: `application/json`
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** |  |  -  |
+| **400** |  |  -  |
+| **500** |  |  -  |
+| **401** |  |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
 ## createDeck
 
 > DeckResponse createDeck(CreateDeckRequest)
@@ -3967,6 +4043,76 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **collection** | `string` |  | [Defaults to `undefined`] |
 | **entry** | `string` |  | [Defaults to `undefined`] |
+
+### Return type
+
+**any**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** |  |  -  |
+| **400** |  |  -  |
+| **500** |  |  -  |
+| **401** |  |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## deleteCollectionFolder
+
+> any deleteCollectionFolder(folder)
+
+Throw a folder away
+
+Throw a folder away  The folders and collections in it move one level up, into the folder it lay in. From a folder at the top, the collections end up in no folder.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  DefaultApi,
+} from '';
+import type { DeleteCollectionFolderRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const api = new DefaultApi();
+
+  const body = {
+    // string
+    folder: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+  } satisfies DeleteCollectionFolderRequest;
+
+  try {
+    const data = await api.deleteCollectionFolder(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **folder** | `string` |  | [Defaults to `undefined`] |
 
 ### Return type
 
@@ -5833,6 +5979,68 @@ No authorization required
 
 - **Content-Type**: Not defined
 - **Accept**: `text/event-stream`, `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** |  |  -  |
+| **400** |  |  -  |
+| **500** |  |  -  |
+| **401** |  |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## getAllCollectionFolders
+
+> ListCollectionFoldersResponse getAllCollectionFolders()
+
+List every folder the account keeps for its collections
+
+List every folder the account keeps for its collections
+
+### Example
+
+```ts
+import {
+  Configuration,
+  DefaultApi,
+} from '';
+import type { GetAllCollectionFoldersRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const api = new DefaultApi();
+
+  try {
+    const data = await api.getAllCollectionFolders();
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+This endpoint does not need any parameter.
+
+### Return type
+
+[**ListCollectionFoldersResponse**](ListCollectionFoldersResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
 
 
 ### HTTP response details
@@ -14079,6 +14287,152 @@ No authorization required
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
 
+## setCollectionFolder
+
+> any setCollectionFolder(collection, SetCollectionFolderRequest)
+
+File a collection into one of the account\&#39;s folders
+
+File a collection into one of the account\&#39;s folders  &#x60;null&#x60; takes it out of its folder.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  DefaultApi,
+} from '';
+import type { SetCollectionFolderOperationRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const api = new DefaultApi();
+
+  const body = {
+    // string
+    collection: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+    // SetCollectionFolderRequest
+    SetCollectionFolderRequest: ...,
+  } satisfies SetCollectionFolderOperationRequest;
+
+  try {
+    const data = await api.setCollectionFolder(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **collection** | `string` |  | [Defaults to `undefined`] |
+| **SetCollectionFolderRequest** | [SetCollectionFolderRequest](SetCollectionFolderRequest.md) |  | |
+
+### Return type
+
+**any**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: `application/json`
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** |  |  -  |
+| **400** |  |  -  |
+| **500** |  |  -  |
+| **401** |  |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## setCollectionFolderParent
+
+> any setCollectionFolderParent(folder, SetCollectionFolderParentRequest)
+
+Put a folder, with everything in it, into another one or at the top
+
+Put a folder, with everything in it, into another one or at the top  Refused for a folder that would end up inside itself.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  DefaultApi,
+} from '';
+import type { SetCollectionFolderParentOperationRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const api = new DefaultApi();
+
+  const body = {
+    // string
+    folder: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+    // SetCollectionFolderParentRequest
+    SetCollectionFolderParentRequest: ...,
+  } satisfies SetCollectionFolderParentOperationRequest;
+
+  try {
+    const data = await api.setCollectionFolderParent(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **folder** | `string` |  | [Defaults to `undefined`] |
+| **SetCollectionFolderParentRequest** | [SetCollectionFolderParentRequest](SetCollectionFolderParentRequest.md) |  | |
+
+### Return type
+
+**any**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: `application/json`
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** |  |  -  |
+| **400** |  |  -  |
+| **500** |  |  -  |
+| **401** |  |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
 ## setDeckAdvisorSettings
 
 > any setDeckAdvisorSettings(deck, SetAdvisorSettingsRequest)
@@ -17241,6 +17595,79 @@ example().catch(console.error);
 ### Return type
 
 [**CollectionEntryResponse**](CollectionEntryResponse.md)
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+- **Content-Type**: `application/json`
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** |  |  -  |
+| **400** |  |  -  |
+| **500** |  |  -  |
+| **401** |  |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## updateCollectionFolder
+
+> any updateCollectionFolder(folder, UpdateCollectionFolderRequest)
+
+Rename a folder
+
+Rename a folder
+
+### Example
+
+```ts
+import {
+  Configuration,
+  DefaultApi,
+} from '';
+import type { UpdateCollectionFolderOperationRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const api = new DefaultApi();
+
+  const body = {
+    // string
+    folder: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+    // UpdateCollectionFolderRequest
+    UpdateCollectionFolderRequest: ...,
+  } satisfies UpdateCollectionFolderOperationRequest;
+
+  try {
+    const data = await api.updateCollectionFolder(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **folder** | `string` |  | [Defaults to `undefined`] |
+| **UpdateCollectionFolderRequest** | [UpdateCollectionFolderRequest](UpdateCollectionFolderRequest.md) |  | |
+
+### Return type
+
+**any**
 
 ### Authorization
 

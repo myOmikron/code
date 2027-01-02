@@ -55,10 +55,12 @@ import type {
     ClaimMatchLifeRequest,
     CollaboratorCandidatesResponse,
     CollectionEntryResponse,
+    CollectionFolderResponse,
     CollectionOverviewResponse,
     CollectionResponse,
     CollectionStatisticsResponse,
     CollectionTotalsResponse,
+    CreateCollectionFolderRequest,
     CreateCollectionRequest,
     CreateDeckFolderRequest,
     CreateDeckRequest,
@@ -129,6 +131,7 @@ import type {
     ImportDeckCardsResponse,
     ListCardsResponse,
     ListCollectionEntriesResponse,
+    ListCollectionFoldersResponse,
     ListDeckCardsResponse,
     ListDeckCollaboratorsResponse,
     ListDeckFoldersResponse,
@@ -209,6 +212,8 @@ import type {
     SendBugReportRequest,
     SetAdvisorSettingsRequest,
     SetCheckedInRequest,
+    SetCollectionFolderParentRequest,
+    SetCollectionFolderRequest,
     SetCollectionVisibilityRequest,
     SetDeckBracketRequest,
     SetDeckCheckpointRequest,
@@ -256,6 +261,7 @@ import type {
     TournamentResponse,
     TournamentSettingsRequest,
     UpdateCollectionEntryRequest,
+    UpdateCollectionFolderRequest,
     UpdateCollectionRequest,
     UpdateDeckCardRequest,
     UpdateDeckFolderRequest,
@@ -679,6 +685,13 @@ export interface CreateCollectionOperationRequest {
     CreateCollectionRequest: CreateCollectionRequest;
 }
 
+export interface CreateCollectionFolderOperationRequest {
+    /**
+     * 
+     */
+    CreateCollectionFolderRequest: CreateCollectionFolderRequest;
+}
+
 export interface CreateDeckOperationRequest {
     /**
      * 
@@ -769,6 +782,13 @@ export interface DeleteCollectionEntryRequest {
      * 
      */
     entry: string;
+}
+
+export interface DeleteCollectionFolderRequest {
+    /**
+     * 
+     */
+    folder: string;
 }
 
 export interface DeleteDeckRequest {
@@ -1979,6 +1999,28 @@ export interface SendBugReportOperationRequest {
     images?: Array<Blob> | null;
 }
 
+export interface SetCollectionFolderOperationRequest {
+    /**
+     * 
+     */
+    collection: string;
+    /**
+     * 
+     */
+    SetCollectionFolderRequest: SetCollectionFolderRequest;
+}
+
+export interface SetCollectionFolderParentOperationRequest {
+    /**
+     * 
+     */
+    folder: string;
+    /**
+     * 
+     */
+    SetCollectionFolderParentRequest: SetCollectionFolderParentRequest;
+}
+
 export interface SetDeckAdvisorSettingsRequest {
     /**
      * 
@@ -2430,6 +2472,17 @@ export interface UpdateCollectionEntryOperationRequest {
      * 
      */
     UpdateCollectionEntryRequest: UpdateCollectionEntryRequest;
+}
+
+export interface UpdateCollectionFolderOperationRequest {
+    /**
+     * 
+     */
+    folder: string;
+    /**
+     * 
+     */
+    UpdateCollectionFolderRequest: UpdateCollectionFolderRequest;
 }
 
 export interface UpdateDatingProfileRequest {
@@ -4768,6 +4821,55 @@ export class DefaultApi extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for createCollectionFolder without sending the request
+     */
+    async createCollectionFolderRequestOpts(requestParameters: CreateCollectionFolderOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['CreateCollectionFolderRequest'] == null) {
+            throw new runtime.RequiredError(
+                'CreateCollectionFolderRequest',
+                'Required parameter "CreateCollectionFolderRequest" was null or undefined when calling createCollectionFolder().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/api/frontend/v1/collection-folders`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: requestParameters['CreateCollectionFolderRequest'],
+        };
+    }
+
+    /**
+     * Make a folder, at the top or inside another one
+     * Make a folder, at the top or inside another one
+     */
+    async createCollectionFolderRaw(requestParameters: CreateCollectionFolderOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<CollectionFolderResponse>> {
+        const requestOptions = await this.createCollectionFolderRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response);
+    }
+
+    /**
+     * Make a folder, at the top or inside another one
+     * Make a folder, at the top or inside another one
+     */
+    async createCollectionFolder(requestParameters: CreateCollectionFolderOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CollectionFolderResponse> {
+        const response = await this.createCollectionFolderRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
      * Creates request options for createDeck without sending the request
      */
     async createDeckRequestOpts(requestParameters: CreateDeckOperationRequest): Promise<runtime.RequestOpts> {
@@ -5368,6 +5470,57 @@ export class DefaultApi extends runtime.BaseAPI {
      */
     async deleteCollectionEntry(requestParameters: DeleteCollectionEntryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
         const response = await this.deleteCollectionEntryRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for deleteCollectionFolder without sending the request
+     */
+    async deleteCollectionFolderRequestOpts(requestParameters: DeleteCollectionFolderRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['folder'] == null) {
+            throw new runtime.RequiredError(
+                'folder',
+                'Required parameter "folder" was null or undefined when calling deleteCollectionFolder().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/api/frontend/v1/collection-folders/{folder}`;
+        urlPath = urlPath.replace('{folder}', encodeURIComponent(String(requestParameters['folder'])));
+
+        return {
+            path: urlPath,
+            method: 'DELETE',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Throw a folder away  The folders and collections in it move one level up, into the folder it lay in. From a folder at the top, the collections end up in no folder.
+     * Throw a folder away
+     */
+    async deleteCollectionFolderRaw(requestParameters: DeleteCollectionFolderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<any>> {
+        const requestOptions = await this.deleteCollectionFolderRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        if (this.isJsonMime(response.headers.get('content-type'))) {
+            return new runtime.JSONApiResponse<any>(response);
+        } else {
+            return new runtime.TextApiResponse(response) as any;
+        }
+    }
+
+    /**
+     * Throw a folder away  The folders and collections in it move one level up, into the folder it lay in. From a folder at the top, the collections end up in no folder.
+     * Throw a folder away
+     */
+    async deleteCollectionFolder(requestParameters: DeleteCollectionFolderRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
+        const response = await this.deleteCollectionFolderRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -6729,6 +6882,45 @@ export class DefaultApi extends runtime.BaseAPI {
      */
     async followTournament(requestParameters: FollowTournamentRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TournamentEvent> {
         const response = await this.followTournamentRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for getAllCollectionFolders without sending the request
+     */
+    async getAllCollectionFoldersRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/api/frontend/v1/collection-folders`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * List every folder the account keeps for its collections
+     * List every folder the account keeps for its collections
+     */
+    async getAllCollectionFoldersRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ListCollectionFoldersResponse>> {
+        const requestOptions = await this.getAllCollectionFoldersRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response);
+    }
+
+    /**
+     * List every folder the account keeps for its collections
+     * List every folder the account keeps for its collections
+     */
+    async getAllCollectionFolders(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ListCollectionFoldersResponse> {
+        const response = await this.getAllCollectionFoldersRaw(initOverrides);
         return await response.value();
     }
 
@@ -12598,6 +12790,128 @@ export class DefaultApi extends runtime.BaseAPI {
     }
 
     /**
+     * Creates request options for setCollectionFolder without sending the request
+     */
+    async setCollectionFolderRequestOpts(requestParameters: SetCollectionFolderOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['collection'] == null) {
+            throw new runtime.RequiredError(
+                'collection',
+                'Required parameter "collection" was null or undefined when calling setCollectionFolder().'
+            );
+        }
+
+        if (requestParameters['SetCollectionFolderRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetCollectionFolderRequest',
+                'Required parameter "SetCollectionFolderRequest" was null or undefined when calling setCollectionFolder().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/api/frontend/v1/collections/{collection}/folder`;
+        urlPath = urlPath.replace('{collection}', encodeURIComponent(String(requestParameters['collection'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: requestParameters['SetCollectionFolderRequest'],
+        };
+    }
+
+    /**
+     * File a collection into one of the account\'s folders  `null` takes it out of its folder.
+     * File a collection into one of the account\'s folders
+     */
+    async setCollectionFolderRaw(requestParameters: SetCollectionFolderOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<any>> {
+        const requestOptions = await this.setCollectionFolderRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        if (this.isJsonMime(response.headers.get('content-type'))) {
+            return new runtime.JSONApiResponse<any>(response);
+        } else {
+            return new runtime.TextApiResponse(response) as any;
+        }
+    }
+
+    /**
+     * File a collection into one of the account\'s folders  `null` takes it out of its folder.
+     * File a collection into one of the account\'s folders
+     */
+    async setCollectionFolder(requestParameters: SetCollectionFolderOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
+        const response = await this.setCollectionFolderRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for setCollectionFolderParent without sending the request
+     */
+    async setCollectionFolderParentRequestOpts(requestParameters: SetCollectionFolderParentOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['folder'] == null) {
+            throw new runtime.RequiredError(
+                'folder',
+                'Required parameter "folder" was null or undefined when calling setCollectionFolderParent().'
+            );
+        }
+
+        if (requestParameters['SetCollectionFolderParentRequest'] == null) {
+            throw new runtime.RequiredError(
+                'SetCollectionFolderParentRequest',
+                'Required parameter "SetCollectionFolderParentRequest" was null or undefined when calling setCollectionFolderParent().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/api/frontend/v1/collection-folders/{folder}/parent`;
+        urlPath = urlPath.replace('{folder}', encodeURIComponent(String(requestParameters['folder'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: requestParameters['SetCollectionFolderParentRequest'],
+        };
+    }
+
+    /**
+     * Put a folder, with everything in it, into another one or at the top  Refused for a folder that would end up inside itself.
+     * Put a folder, with everything in it, into another one or at the top
+     */
+    async setCollectionFolderParentRaw(requestParameters: SetCollectionFolderParentOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<any>> {
+        const requestOptions = await this.setCollectionFolderParentRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        if (this.isJsonMime(response.headers.get('content-type'))) {
+            return new runtime.JSONApiResponse<any>(response);
+        } else {
+            return new runtime.TextApiResponse(response) as any;
+        }
+    }
+
+    /**
+     * Put a folder, with everything in it, into another one or at the top  Refused for a folder that would end up inside itself.
+     * Put a folder, with everything in it, into another one or at the top
+     */
+    async setCollectionFolderParent(requestParameters: SetCollectionFolderParentOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
+        const response = await this.setCollectionFolderParentRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
      * Creates request options for setDeckAdvisorSettings without sending the request
      */
     async setDeckAdvisorSettingsRequestOpts(requestParameters: SetDeckAdvisorSettingsRequest): Promise<runtime.RequestOpts> {
@@ -15094,6 +15408,67 @@ export class DefaultApi extends runtime.BaseAPI {
      */
     async updateCollectionEntry(requestParameters: UpdateCollectionEntryOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<CollectionEntryResponse> {
         const response = await this.updateCollectionEntryRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for updateCollectionFolder without sending the request
+     */
+    async updateCollectionFolderRequestOpts(requestParameters: UpdateCollectionFolderOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['folder'] == null) {
+            throw new runtime.RequiredError(
+                'folder',
+                'Required parameter "folder" was null or undefined when calling updateCollectionFolder().'
+            );
+        }
+
+        if (requestParameters['UpdateCollectionFolderRequest'] == null) {
+            throw new runtime.RequiredError(
+                'UpdateCollectionFolderRequest',
+                'Required parameter "UpdateCollectionFolderRequest" was null or undefined when calling updateCollectionFolder().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/api/frontend/v1/collection-folders/{folder}`;
+        urlPath = urlPath.replace('{folder}', encodeURIComponent(String(requestParameters['folder'])));
+
+        return {
+            path: urlPath,
+            method: 'PUT',
+            headers: headerParameters,
+            query: queryParameters,
+            body: requestParameters['UpdateCollectionFolderRequest'],
+        };
+    }
+
+    /**
+     * Rename a folder
+     * Rename a folder
+     */
+    async updateCollectionFolderRaw(requestParameters: UpdateCollectionFolderOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<any>> {
+        const requestOptions = await this.updateCollectionFolderRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        if (this.isJsonMime(response.headers.get('content-type'))) {
+            return new runtime.JSONApiResponse<any>(response);
+        } else {
+            return new runtime.TextApiResponse(response) as any;
+        }
+    }
+
+    /**
+     * Rename a folder
+     * Rename a folder
+     */
+    async updateCollectionFolder(requestParameters: UpdateCollectionFolderOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<any> {
+        const response = await this.updateCollectionFolderRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

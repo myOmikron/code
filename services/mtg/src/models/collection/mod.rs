@@ -25,11 +25,14 @@ use crate::models::collection::db::CollectionEntryInsertPatch;
 use crate::models::collection::db::CollectionEntryModel;
 use crate::models::collection::db::CollectionInsertPatch;
 use crate::models::collection::db::CollectionModel;
+use crate::models::collection::folder::CollectionFolder;
+use crate::models::collection::folder::CollectionFolderUuid;
 use crate::models::deck::DeckUuid;
 use crate::models::share::generate_share_token;
 use crate::models::visibility::Visibility;
 
 pub(in crate::models) mod db;
+pub mod folder;
 pub mod listing;
 pub mod statistics;
 pub mod stock;
@@ -99,6 +102,11 @@ pub struct Collection {
     /// Secret of the share link, `None` once the link is revoked
     pub share_token: Option<MaxStr<64>>,
 
+    /// The folder the collection is filed in, `None` while it is in none
+    ///
+    /// The owner's business alone: nobody else is told.
+    pub folder: Option<CollectionFolderUuid>,
+
     /// The point in time the collection was created
     pub created_at: OffsetDateTime,
 }
@@ -143,6 +151,8 @@ pub struct CollectionInsert {
     pub deck: Option<DeckUuid>,
     /// Who may see the collection
     pub visibility: Visibility,
+    /// The folder to file it in, `None` for none
+    pub folder: Option<CollectionFolderUuid>,
 }
 
 /// The fields of a [`Collection`] its owner may edit
@@ -159,6 +169,10 @@ pub struct CollectionUpdate {
     pub color: MaxStr<16>,
     /// The pictogram drawn on the collection
     pub icon: MaxStr<32>,
+    /// The folder to file it in, `Some(None)` for none
+    ///
+    /// `None` leaves it where it is.
+    pub folder: Option<Option<CollectionFolderUuid>>,
 }
 
 impl Collection {
@@ -300,12 +314,20 @@ impl Collection {
     }
 
     /// Create a new collection
+    ///
+    /// Denied when the folder it is to lie in is not one of `owner`'s.
     #[instrument(name = "Collection::create", skip(tx))]
     pub async fn create(
         tx: &mut Transaction,
         owner: AccountUuid,
         insert: CollectionInsert,
-    ) -> Result<Collection, rorm::Error> {
+    ) -> Result<CollectionAccess<Collection>, rorm::Error> {
+        if let Some(folder) = insert.folder
+            && !CollectionFolder::belongs_to(&mut *tx, owner, folder).await?
+        {
+            return Ok(CollectionAccess::Denied);
+        }
+
         let collection = rorm::insert(&mut *tx, CollectionModel)
             .single(&CollectionInsertPatch {
                 uuid: Uuid::now_v7(),
@@ -319,15 +341,18 @@ impl Collection {
                 owner: ForeignModelByField(owner.into_inner()),
                 visibility: insert.visibility,
                 share_token: None,
+                folder: insert
+                    .folder
+                    .map(|folder| ForeignModelByField(folder.into_inner())),
             })
             .await?;
-        Ok(Self::from(collection))
+        Ok(CollectionAccess::Granted(Self::from(collection)))
     }
 
     /// Rename a collection and update everything else its owner may edit
     ///
-    /// Returns `false` if the collection does not exist or `owner` does not
-    /// own it — callers must not tell the two apart.
+    /// Denied if the collection or the folder it is to lie in does not exist or
+    /// is not `owner`'s; callers must not tell these apart, nor commit.
     #[instrument(name = "Collection::update", skip(tx))]
     pub async fn update(
         tx: &mut Transaction,
@@ -335,11 +360,46 @@ impl Collection {
         uuid: CollectionUuid,
         update: CollectionUpdate,
     ) -> Result<CollectionAccess, rorm::Error> {
+        if let Some(folder) = update.folder
+            && !Self::set_folder(&mut *tx, owner, uuid, folder)
+                .await?
+                .is_granted()
+        {
+            return Ok(CollectionAccess::Denied);
+        }
+
         let affected = rorm::update(&mut *tx, CollectionModel)
             .set(CollectionModel.name, update.name)
             .set(CollectionModel.description, update.description)
             .set(CollectionModel.color, update.color)
             .set(CollectionModel.icon, update.icon)
+            .condition(owned_standalone_by(uuid, owner))
+            .await?;
+        Ok(access(affected, ()))
+    }
+
+    /// File a collection into one of the account's folders, or into none
+    ///
+    /// Denied for a folder that is not `owner`'s, and for the collection that
+    /// stands for a deck.
+    #[instrument(name = "Collection::set_folder", skip(tx))]
+    pub async fn set_folder(
+        tx: &mut Transaction,
+        owner: AccountUuid,
+        uuid: CollectionUuid,
+        folder: Option<CollectionFolderUuid>,
+    ) -> Result<CollectionAccess, rorm::Error> {
+        if let Some(folder) = folder
+            && !CollectionFolder::belongs_to(&mut *tx, owner, folder).await?
+        {
+            return Ok(CollectionAccess::Denied);
+        }
+
+        let affected = rorm::update(&mut *tx, CollectionModel)
+            .set(
+                CollectionModel.folder,
+                folder.map(|folder| ForeignModelByField(folder.into_inner())),
+            )
             .condition(owned_standalone_by(uuid, owner))
             .await?;
         Ok(access(affected, ()))
@@ -441,6 +501,7 @@ impl From<CollectionModel> for Collection {
             owner: AccountUuid::new_from_field(value.owner),
             visibility: value.visibility,
             share_token: value.share_token,
+            folder: value.folder.map(CollectionFolderUuid::new_from_field),
             created_at: value.created_at,
         }
     }

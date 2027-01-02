@@ -65,9 +65,60 @@ pub struct CollectionModel {
     #[rorm(unique)]
     pub share_token: Option<MaxStr<64>>,
 
+    /// The folder the collection is filed in, `None` while it is in none
+    ///
+    /// Always one of the same account, and never set on the collection that
+    /// stands for a deck: that one is on no shelf. The folder going away does
+    /// not take the collection with it.
+    #[rorm(index, on_update = "Cascade", on_delete = "SetNull")]
+    pub folder: Option<ForeignModel<CollectionFolderModel>>,
+
     /// The point in time the collection was created
     #[rorm(auto_create_time)]
     pub created_at: OffsetDateTime,
+}
+
+/// A shelf an account files its collections on
+#[derive(Model, Debug)]
+#[rorm(rename = "collection_folder")]
+pub struct CollectionFolderModel {
+    /// Primary key
+    #[rorm(primary_key)]
+    pub uuid: Uuid,
+
+    /// The account whose folder this is
+    ///
+    /// Indexed for the same reason as a collection's owner: every read of the
+    /// list filters on it, and a foreign key carries no index of its own.
+    #[rorm(index, on_update = "Cascade", on_delete = "Cascade")]
+    pub owner: ForeignModel<AccountModel>,
+
+    /// What the folder is called
+    pub name: MaxStr<64>,
+
+    /// The folder this one lies in, `None` at the top
+    ///
+    /// Always one of the same account.
+    #[rorm(index, on_update = "Cascade", on_delete = "SetNull")]
+    pub parent: Option<ForeignModel<CollectionFolderModel>>,
+
+    /// The point in time the folder was made
+    #[rorm(auto_create_time)]
+    pub created_at: OffsetDateTime,
+}
+
+/// Insert patch for [`CollectionFolderModel`]
+#[derive(Patch)]
+#[rorm(model = "CollectionFolderModel")]
+pub struct CollectionFolderInsertPatch {
+    /// Primary key
+    pub uuid: Uuid,
+    /// The account whose folder this is
+    pub owner: ForeignModel<AccountModel>,
+    /// What the folder is called
+    pub name: MaxStr<64>,
+    /// The folder this one lies in
+    pub parent: Option<ForeignModel<CollectionFolderModel>>,
 }
 
 /// Insert patch for [`CollectionModel`]
@@ -92,6 +143,8 @@ pub struct CollectionInsertPatch {
     pub visibility: Visibility,
     /// Secret of the share link
     pub share_token: Option<MaxStr<64>>,
+    /// The folder the collection is filed in
+    pub folder: Option<ForeignModel<CollectionFolderModel>>,
 }
 
 /// A stack of identical physical cards inside a [`CollectionModel`]

@@ -1,6 +1,7 @@
 
 # CollectionResponse
 
+A collection  Anybody but its owner gets it without the folder it lies in.
 
 ## Properties
 
@@ -10,6 +11,7 @@ Name | Type
 `created_at` | string
 `deck` | string
 `description` | string
+`folder` | string
 `icon` | string
 `name` | string
 `share_token` | string

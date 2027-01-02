@@ -15,6 +15,7 @@ pub fn initialize_routes() -> GalvynRouter {
                 .handler(handler::get_collection)
                 .handler(handler::set_visibility_collection)
                 .handler(handler::update_collection)
+                .handler(handler::set_collection_folder)
                 .handler(handler::delete_collection)
                 .handler(handler::rotate_share_token)
                 .handler(handler::list_collection_cards)
