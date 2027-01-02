@@ -1,3 +1,5 @@
+//! Schemas for the folders an account files its collections in
+
 use galvyn::core::re_exports::schemars;
 use galvyn::core::re_exports::schemars::JsonSchema;
 use galvyn::core::stuff::schema::SchemaDateTime;
