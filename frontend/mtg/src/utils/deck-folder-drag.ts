@@ -1,71 +1,15 @@
-/**
- * Dragging decks and folders into folders.
- *
- * Mouse only: on a touch screen the same gesture opens the menu, which offers
- * the move there.
- */
+/** {@link "src/utils/folder-drag"} for decks and deck folders */
 
-import { useState } from "react";
-import type { DragEvent } from "react";
 import type { DeckFolderResponse } from "src/api/generated";
-import { UNFILED, canDrop } from "src/utils/deck-folders";
-import type { Dragged, FolderPlace } from "src/utils/deck-folders";
+import type { Dragged } from "src/utils/deck-folders";
+import { useFiledDrag } from "src/utils/folder-drag";
+import type { FiledDrag } from "src/utils/folder-drag";
 
-/** What marks a drag as one of these, so files and foreign links are left alone */
-const DRAG_TYPE = "application/x-planarium-deck-folder";
-
-/** The handlers of something that can be dragged */
-export type DragSource = {
-    /** Whether the browser lets it be picked up */
-    draggable: boolean;
-    /** Picks it up */
-    onDragStart?: (event: DragEvent<HTMLElement>) => void;
-    /** Lets go of it, wherever that was */
-    onDragEnd?: () => void;
-};
-
-/** The handlers of a place something can be dropped */
-export type DropTarget = {
-    /** Accepts what is held over it */
-    onDragOver: (event: DragEvent<HTMLElement>) => void;
-    /** Notices that it moved on */
-    onDragLeave: (event: DragEvent<HTMLElement>) => void;
-    /** Takes what was dropped */
-    onDrop: (event: DragEvent<HTMLElement>) => void;
-};
-
-/** Finds the place under the pointer, `undefined` where nothing can be dropped */
-export type PlaceFinder = (event: DragEvent<HTMLElement>) => FolderPlace | undefined;
+export { showLabel } from "src/utils/folder-drag";
+export type { DragSource, DropTarget, PlaceFinder } from "src/utils/folder-drag";
 
 /** What {@link useFolderDrag} hands back */
-export type FolderDrag = {
-    /** What is being dragged, `null` for nothing */
-    dragged: Dragged | null;
-    /** Makes an element draggable, under the name shown at the pointer */
-    source: (item: Dragged, name: string) => DragSource;
-    /** Makes an element take what is dropped on it, for one place or for the several within it */
-    target: (place: FolderPlace | PlaceFinder) => DropTarget;
-    /** Whether something that fits is held over this place */
-    isOver: (place: FolderPlace) => boolean;
-    /** Whether this deck or folder is being dragged */
-    isDragged: (uuid: string) => boolean;
-};
-
-/**
- * Puts a small label at the pointer in place of a picture of the whole tile
- *
- * @param event the drag that starts
- * @param name what the label says
- */
-export function showLabel(event: DragEvent<HTMLElement>, name: string) {
-    const label = document.createElement("div");
-    label.textContent = name;
-    label.className =
-        "fixed -top-96 left-0 max-w-64 truncate rounded-lg bg-lime-400 px-3 py-1.5 text-sm font-medium text-zinc-950";
-    document.body.append(label);
-    event.dataTransfer.setDragImage(label, -12, -8);
-    window.setTimeout(() => label.remove());
-}
+export type FolderDrag = FiledDrag<"deck">;
 
 /**
  * Keeps track of the one deck or folder being dragged on a page.
@@ -79,68 +23,5 @@ export function useFolderDrag(
     folders: Array<DeckFolderResponse>,
     onMove: (item: Dragged, into: string | null) => void,
 ): FolderDrag {
-    const [dragged, setDragged] = useState<Dragged | null>(null);
-    const [over, setOver] = useState<FolderPlace | undefined>(undefined);
-
-    /** Forgets the drag */
-    function end() {
-        setDragged(null);
-        setOver(undefined);
-    }
-
-    /**
-     * Where what is being dragged would land
-     *
-     * @param event the drag over a target
-     * @param place the target's place, or what finds it
-     *
-     * @returns the place, `undefined` where it does not fit
-     */
-    function landing(event: DragEvent<HTMLElement>, place: FolderPlace | PlaceFinder): FolderPlace | undefined {
-        const found = typeof place === "function" ? place(event) : place;
-        if (dragged === null || found === undefined) return undefined;
-        return canDrop(dragged, found, folders) ? found : undefined;
-    }
-
-    return {
-        dragged,
-        source: (item, name) => {
-            if (!window.matchMedia("(pointer: fine)").matches) return { draggable: false };
-            return {
-                draggable: true,
-                onDragStart: (event) => {
-                    event.dataTransfer.clearData();
-                    event.dataTransfer.setData(DRAG_TYPE, item.uuid);
-                    event.dataTransfer.effectAllowed = "move";
-                    showLabel(event, name);
-                    setDragged(item);
-                },
-                onDragEnd: end,
-            };
-        },
-        target: (place) => ({
-            onDragOver: (event) => {
-                const found = landing(event, place);
-                setOver(found);
-                if (found === undefined) return;
-                event.preventDefault();
-                event.dataTransfer.dropEffect = "move";
-            },
-            onDragLeave: (event) => {
-                const next = event.relatedTarget;
-                if (next instanceof Node && event.currentTarget.contains(next)) return;
-                const left = typeof place === "function" ? place(event) : place;
-                setOver((current) => (current === left ? undefined : current));
-            },
-            onDrop: (event) => {
-                const found = landing(event, place);
-                if (dragged === null || found === undefined) return;
-                event.preventDefault();
-                end();
-                onMove(dragged, found === UNFILED ? null : found);
-            },
-        }),
-        isOver: (place) => dragged !== null && over === place,
-        isDragged: (uuid) => dragged?.uuid === uuid,
-    };
+    return useFiledDrag("deck", folders, onMove);
 }
