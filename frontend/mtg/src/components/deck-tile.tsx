@@ -10,7 +10,7 @@ import type { DeckOverviewResponse, FormatRulesResponse } from "src/api/generate
 import { useDeckLabels } from "src/components/deck-labels";
 import { DeckProxyMarker } from "src/components/deck-proxy-marker";
 import { ManaCost } from "src/components/mana-cost";
-import type { DragSource } from "src/utils/deck-folder-drag";
+import type { DragSource } from "src/utils/folder-drag";
 import { deckCardsRoute } from "src/utils/deck-rights";
 import { deckRuleZero, letters } from "src/utils/deck-rules";
 import { formatCurrency } from "src/utils/format";

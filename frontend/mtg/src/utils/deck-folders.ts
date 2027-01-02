@@ -5,10 +5,9 @@
 
 import type { DeckFolderResponse, DeckOverviewResponse } from "src/api/generated";
 import * as shared from "src/utils/folders";
-import type { FolderPlace, TreeNode } from "src/utils/folders";
+import type { TreeNode } from "src/utils/folders";
 
-export { UNFILED, flattenTree, folderLabel, folderOptions, parentOptions, pathLabel } from "src/utils/folders";
-export type { FolderPlace } from "src/utils/folders";
+export { UNFILED, flattenTree, folderLabel, folderOptions, pathLabel } from "src/utils/folders";
 
 /** A folder and everything below it */
 export type FolderNode = Omit<TreeNode<DeckFolderResponse, DeckOverviewResponse>, "children"> & {
@@ -63,19 +62,6 @@ function withDecks(node: TreeNode<DeckFolderResponse, DeckOverviewResponse>): Fo
  */
 export function folderTree(folders: Array<DeckFolderResponse>, decks: Array<DeckOverviewResponse>): Array<FolderNode> {
     return shared.buildTree(folders, decks, folderOf).map(withDecks);
-}
-
-/**
- * Whether dropping a deck or a deck folder in a place would move it there
- *
- * @param dragged what is being dragged
- * @param place where it would land
- * @param folders the account's folders
- *
- * @returns whether the place takes it
- */
-export function canDrop(dragged: Dragged, place: FolderPlace, folders: Array<DeckFolderResponse>): boolean {
-    return shared.canDrop("deck", dragged, place, folders);
 }
 
 /**

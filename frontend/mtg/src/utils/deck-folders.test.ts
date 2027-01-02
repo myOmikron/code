@@ -1,15 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DeckFolderResponse, DeckOverviewResponse } from "src/api/generated";
-import {
-    UNFILED,
-    byFolder,
-    canDrop,
-    flattenTree,
-    folderLabel,
-    folderOptions,
-    folderTree,
-    parentOptions,
-} from "src/utils/deck-folders";
+import { byFolder, flattenTree, folderLabel, folderOptions, folderTree } from "src/utils/deck-folders";
 
 /**
  * A folder, with only what the sorting reads
@@ -84,34 +75,6 @@ describe("folderOptions", () => {
             "Modern",
             "Archiv",
         ]);
-    });
-});
-
-describe("parentOptions", () => {
-    it("offers neither the archive nor a place inside the folder being moved", () => {
-        expect(parentOptions(folders, casual).map((option) => option.folder.uuid)).toEqual(["commander", "modern"]);
-        expect(parentOptions(folders, null)).toHaveLength(4);
-    });
-});
-
-describe("canDrop", () => {
-    it("takes a deck anywhere but where it already lies", () => {
-        const filed = { kind: "deck", uuid: "a", from: "casual" } as const;
-        for (const place of ["commander", "archive-id", UNFILED, null]) {
-            expect(canDrop(filed, place, folders)).toBe(true);
-        }
-        expect(canDrop(filed, "casual", folders)).toBe(false);
-        expect(canDrop({ ...filed, from: null }, UNFILED, folders)).toBe(false);
-        expect(canDrop({ ...filed, from: null }, null, folders)).toBe(false);
-    });
-
-    it("keeps a folder out of itself, the archive and the unfiled decks", () => {
-        const moving = { kind: "folder", uuid: "casual", from: "commander" } as const;
-        expect(canDrop(moving, "modern", folders)).toBe(true);
-        expect(canDrop(moving, null, folders)).toBe(true);
-        for (const place of ["casual", "budget", "commander", "archive-id", UNFILED]) {
-            expect(canDrop(moving, place, folders)).toBe(false);
-        }
     });
 });
 

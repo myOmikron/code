@@ -1,5 +1,5 @@
 import type { DragEvent, PointerEvent } from "react";
-import { showLabel } from "src/utils/deck-folder-drag";
+import { showLabel } from "src/utils/folder-drag";
 import { pointerCard, pointerCardOf } from "src/utils/use-pointer-card";
 import { cardDrag } from "src/workspace/card-drag";
 import { heldCopies, heldName } from "src/workspace/card-drop";

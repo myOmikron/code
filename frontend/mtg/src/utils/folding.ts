@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+/** Still named after the Deck folders it held at first, so that what is folded on a device stays so */
 const STORAGE_PREFIX = "cardlens.deck-folders.v1";
 
 /**
@@ -56,8 +57,8 @@ function saveCollapsed(accountUuid: string | null, collapsed: Array<string>): vo
     }
 }
 
-/** What {@link useFolderCollapse} hands back */
-export type FolderCollapse = {
+/** What {@link useFolding} hands back */
+export type Folding = {
     /** Whether a folder is folded shut */
     collapsed: (key: string) => boolean;
     /** Folds a folder shut, or opens it again */
@@ -73,7 +74,7 @@ export type FolderCollapse = {
  *
  * @returns the reader and the ways to change it
  */
-export function useFolderCollapse(accountUuid: string | null): FolderCollapse {
+export function useFolding(accountUuid: string | null): Folding {
     const [folded, setFolded] = useState(() => loadCollapsed(accountUuid));
 
     useEffect(() => setFolded(loadCollapsed(accountUuid)), [accountUuid]);

@@ -13,7 +13,7 @@ import { ExplorerFolder } from "src/components/workspace/explorer/explorer-folde
 import { SectionButton } from "src/components/workspace/explorer/section-button";
 import { SectionFrame } from "src/components/workspace/explorer/section-frame";
 import { useSectionDrag } from "src/components/workspace/explorer/use-section-drag";
-import { useMoveIntoFolder } from "src/components/workspace/use-move-into-folder";
+import { useMoveIntoDeckFolder } from "src/components/workspace/use-move-into-deck-folder";
 import { useOpenPlace } from "src/context/workspace-context";
 import { deckRights } from "src/utils/deck-rights";
 import { deckPlace } from "src/workspace/deck-place";
@@ -53,7 +53,7 @@ export function DeckSection() {
     const dialogs = useDeckDialogs();
     const deckMenu = useContextMenu<KnownDeck>();
     const folderMenu = useContextMenu<DeckFolderResponse>();
-    const moveInto = useMoveIntoFolder();
+    const moveInto = useMoveIntoDeckFolder();
     const drag = useSectionDrag("decks", "deck", folders, (item, into) => void moveInto(item, into));
 
     const actionsOf = (row: string): RowActions => {
