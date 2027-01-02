@@ -12,6 +12,8 @@ import type { RowActions } from "src/components/workspace/explorer/explorer-cont
 import { ExplorerFolder } from "src/components/workspace/explorer/explorer-folder";
 import { SectionButton } from "src/components/workspace/explorer/section-button";
 import { SectionFrame } from "src/components/workspace/explorer/section-frame";
+import { useSectionDrag } from "src/components/workspace/explorer/use-section-drag";
+import { useMoveIntoCollectionFolder } from "src/components/workspace/use-move-into-collection-folder";
 import { useOpenPlace } from "src/context/workspace-context";
 import { formatCurrency } from "src/utils/format";
 import { collectionPlace } from "src/workspace/collection/collection-place";
@@ -27,9 +29,9 @@ import type { CollectionNode } from "src/workspace/explorer/collection-list";
 const NONE: Array<never> = [];
 
 /**
- * The reader's collections in the Explorer, in their folders. Each has a menu, and cards can be
- * dropped on a collection. The heading says what all of them are worth, and does without that where
- * it could not be read.
+ * The reader's collections in the Explorer, in their folders. Collections and folders can be dragged
+ * into folders, each has a menu, and cards can be dropped on a collection. The heading says what all
+ * of them are worth, and does without that where it could not be read.
  *
  * @returns the section
  */
@@ -48,6 +50,8 @@ export function CollectionSection() {
     const dialogs = useCollectionSectionDialogs();
     const menu = useContextMenu<CollectionOverviewResponse>();
     const folderMenu = useContextMenu<CollectionFolderResponse>();
+    const moveInto = useMoveIntoCollectionFolder();
+    const drag = useSectionDrag("collections", "collection", folders, (item, into) => void moveInto(item, into));
 
     const actionsOf = (row: string): RowActions => {
         const found = collections.find(({ collection }) => collection.uuid === row);
@@ -69,11 +73,21 @@ export function CollectionSection() {
         };
     };
 
-    const row = (overview: CollectionOverviewResponse, depth: number) => (
-        <CollectionRow key={overview.collection.uuid} overview={overview} depth={depth} onMenu={menu.openAt} />
-    );
+    const row = (overview: CollectionOverviewResponse, depth: number) => {
+        const { uuid, name, folder: from = null } = overview.collection;
+        return (
+            <CollectionRow
+                key={uuid}
+                overview={overview}
+                depth={depth}
+                onMenu={menu.openAt}
+                drag={drag.source({ kind: "collection", uuid, from }, name)}
+                dragged={drag.isDragged(uuid)}
+            />
+        );
+    };
     const folder = (node: CollectionNode, depth: number) => {
-        const { uuid, name } = node.folder;
+        const { uuid, name, parent = null } = node.folder;
         return (
             <ExplorerFolder
                 key={uuid}
@@ -85,6 +99,9 @@ export function CollectionSection() {
                 open={isOpen(uuid)}
                 onToggle={() => toggle(uuid)}
                 onMenu={(at) => folderMenu.openAt(node.folder, at)}
+                drag={drag.source({ kind: "folder", uuid, from: parent }, name)}
+                dragged={drag.isDragged(uuid)}
+                over={drag.isOver(uuid)}
             >
                 {node.children.map((child) => folder(child, depth + 1))}
                 {node.entries.map((overview) => row(overview, depth + 1))}
@@ -111,6 +128,8 @@ export function CollectionSection() {
                 hint={t("description.no-collections")}
                 actionsOf={actionsOf}
                 busy={dialogs.open || menu.open !== null || folderMenu.open !== null}
+                target={drag.target}
+                footer={drag.footer}
             >
                 {list.folders.map((node) => folder(node, 0))}
                 {list.loose.map((overview) => row(overview, 0))}

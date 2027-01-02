@@ -13,10 +13,11 @@ import { CollectionDialogs } from "src/components/workspace/collection/collectio
 import type { CollectionDialogKind } from "src/components/workspace/collection/collection-dialogs";
 import { FolderMenus, useFolderDialogs } from "src/components/workspace/explorer/folder-menus";
 import type { FolderDialogs } from "src/components/workspace/explorer/folder-menus";
+import { useMoveIntoCollectionFolder } from "src/components/workspace/use-move-into-collection-folder";
 import { useOpenPlace } from "src/context/workspace-context";
 import { COLLECTIONS_KEY } from "src/workspace/collection/collection-key";
 import { collectionPlace } from "src/workspace/collection/collection-place";
-import { outdateCollectionFolders, outdateCollectionHead } from "src/workspace/outdated";
+import { outdateCollectionFolders } from "src/workspace/outdated";
 
 /** Which of the dialogs of the section is open, and the ways to open them */
 export type CollectionSectionDialogs = {
@@ -81,12 +82,8 @@ export function CollectionMenus({ collections, folders, menu, folderMenu, dialog
     const openPlace = useOpenPlace();
     const { dialog, subject, ask, close } = dialogs;
 
+    const moveInto = useMoveIntoCollectionFolder();
     const moveSection = useMoveToFolder(folders);
-    const move = async (uuid: string, into: string | null) => {
-        await Api.collections.setFolder(uuid, into);
-        notify.success(t("toast.collection-moved"));
-        await outdateCollectionHead(client, uuid);
-    };
     const sectionsFor = ({
         collection: { uuid, name, folder = null },
     }: CollectionOverviewResponse): Array<ContextMenuSection> => [
@@ -113,7 +110,7 @@ export function CollectionMenus({ collections, folders, menu, folderMenu, dialog
                 },
             ],
         },
-        moveSection(folder, (into) => void move(uuid, into)),
+        moveSection(folder, (into) => void moveInto({ kind: "collection", uuid }, into)),
         {
             key: "end",
             items: [
