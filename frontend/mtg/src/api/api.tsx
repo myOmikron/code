@@ -224,6 +224,9 @@ export const Api = {
             handleError(defaultApi.createCollection({ CreateCollectionRequest: req })),
         update: async (uuid: UUID, req: UpdateCollectionRequest) =>
             handleError(defaultApi.updateCollection({ collection: uuid, UpdateCollectionRequest: req })),
+        // `null` takes it out of its folder, see `collectionFolders` below.
+        setFolder: async (uuid: UUID, folder: UUID | null) =>
+            handleError(defaultApi.setCollectionFolder({ collection: uuid, SetCollectionFolderRequest: { folder } })),
         // Cascades to every entry in the collection.
         delete: async (uuid: UUID) => handleError(defaultApi.deleteCollection({ collection: uuid })),
         // One page of a collection, sorted and filtered by the database and
@@ -498,6 +501,20 @@ export const Api = {
             handleError(defaultApi.setDeckFolderParent({ folder: uuid, SetDeckFolderParentRequest: { parent } })),
         // Its folders and decks are not touched; they move one level up.
         delete: async (uuid: UUID) => handleError(defaultApi.deleteDeckFolder({ folder: uuid })),
+    },
+    // The shelves collections are filed on, like `folders` but without an archive.
+    collectionFolders: {
+        list: async () => handleError(defaultApi.getAllCollectionFolders()),
+        create: async (name: string, parent: UUID | null) =>
+            handleError(defaultApi.createCollectionFolder({ CreateCollectionFolderRequest: { name, parent } })),
+        rename: async (uuid: UUID, name: string) =>
+            handleError(defaultApi.updateCollectionFolder({ folder: uuid, UpdateCollectionFolderRequest: { name } })),
+        setParent: async (uuid: UUID, parent: UUID | null) =>
+            handleError(
+                defaultApi.setCollectionFolderParent({ folder: uuid, SetCollectionFolderParentRequest: { parent } }),
+            ),
+        // Its folders and collections are not touched; they move one level up.
+        delete: async (uuid: UUID) => handleError(defaultApi.deleteCollectionFolder({ folder: uuid })),
     },
     // The scanner's staging areas, kept server-side so a box sorted on a phone
     // can be corrected and filed from a desk. Everything here is per account.

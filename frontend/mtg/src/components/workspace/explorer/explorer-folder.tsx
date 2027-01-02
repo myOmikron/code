@@ -58,7 +58,7 @@ export function ExplorerFolder({
     over = false,
     children,
 }: ExplorerFolderProps) {
-    const [t] = useTranslation("deck");
+    const [tg] = useTranslation();
     const { marked, handlers } = useRowMark(id);
     return (
         <li
@@ -104,7 +104,7 @@ export function ExplorerFolder({
                         {count}
                     </span>
                 </div>
-                {onMenu !== undefined && <RowActions label={t("button.folder-actions")} onMenu={onMenu} />}
+                {onMenu !== undefined && <RowActions label={tg("button.folder-actions")} onMenu={onMenu} />}
             </div>
             {open && <ul>{children}</ul>}
         </li>

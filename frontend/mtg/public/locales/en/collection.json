@@ -120,7 +120,8 @@
         "wants-list": "Everything the deck is still short of, as plain text. Paste it into Cardmarket's wants list import, without editions, so you get the cheapest copy.",
         "wants-with-available": "Takes in cards you own but have not sleeved into the deck yet, which turns the list into a note for the shelf.",
         "years": "By the release date of the printing, not of the card.",
-        "physical-deck-nothing": "There is no card in the Physical deck yet."
+        "physical-deck-nothing": "There is no card in the Physical deck yet.",
+        "delete-folder": "“{{name}}” goes away. What is in it moves one level up. No collection is deleted."
     },
     "heading": {
         "add-cards": "File cards",
@@ -342,6 +343,7 @@
         "cards-returned": "{{count}} cards sorted back",
         "collection-created": "Collection created",
         "collection-deleted": "Collection deleted",
+        "collection-moved": "Collection moved",
         "collection-updated": "Collection saved",
         "deck-filled": "{{count}} cards recorded as being in the deck",
         "entries-merged": "Stacks merged",

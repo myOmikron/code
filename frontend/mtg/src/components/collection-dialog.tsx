@@ -20,13 +20,13 @@ import {
 } from "components";
 import { PrimaryButton } from "src/components/primary-button";
 import { Input } from "components";
-import { GlobeAltIcon, LinkIcon, LockClosedIcon } from "@heroicons/react/20/solid";
+import { FolderIcon, FolderMinusIcon, GlobeAltIcon, LinkIcon, LockClosedIcon } from "@heroicons/react/20/solid";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useForm } from "@tanstack/react-form";
 import { Api } from "src/api/api";
 import { Visibility } from "src/api/generated";
-import type { CollectionResponse } from "src/api/generated";
+import type { CollectionFolderResponse, CollectionResponse } from "src/api/generated";
 import { CollectionMarker } from "src/components/collection-marker";
 import { MarkerButton } from "src/components/marker-button";
 import {
@@ -35,6 +35,7 @@ import {
     COLLECTION_ICONS,
     COLLECTION_ICON_FALLBACK,
 } from "src/utils/collection-style";
+import { UNFILED, folderOptions } from "src/utils/folders";
 
 /**
  * The properties for {@link CollectionDialog}
@@ -44,6 +45,8 @@ export type CollectionDialogProps = {
     open: boolean;
     /** The collection to edit, or `null` to create a new one */
     collection: CollectionResponse | null;
+    /** The folders to choose from, left out where none are shown: a collection then stays in its folder */
+    folders?: Array<CollectionFolderResponse>;
     /** Called when the dialog should close without having saved anything */
     onClose: () => void;
     /**
@@ -64,7 +67,7 @@ export type CollectionDialogProps = {
  *
  * @returns the dialog
  */
-export function CollectionDialog({ open, collection, onClose, onSaved }: CollectionDialogProps) {
+export function CollectionDialog({ open, collection, folders = [], onClose, onSaved }: CollectionDialogProps) {
     const [t] = useTranslation("collection");
     const [tg] = useTranslation();
 
@@ -75,17 +78,32 @@ export function CollectionDialog({ open, collection, onClose, onSaved }: Collect
             color: collection?.color ?? COLLECTION_COLOR_FALLBACK,
             icon: collection?.icon ?? COLLECTION_ICON_FALLBACK,
             visibility: collection?.visibility ?? Visibility.Private,
+            folder: collection?.folder ?? UNFILED,
         },
         validators: {
-            onSubmitAsync: async ({ value: { name, description, color, icon, visibility } }) => {
+            onSubmitAsync: async ({ value: { name, description, color, icon, visibility, folder } }) => {
+                const filed = folder === UNFILED ? null : folder;
                 if (collection === null) {
-                    const created = await Api.collections.create({ name, description, color, icon, visibility });
+                    const created = await Api.collections.create({
+                        name,
+                        description,
+                        color,
+                        icon,
+                        visibility,
+                        folder: filed,
+                    });
                     form.reset();
                     onSaved(created);
                     return;
                 }
 
-                await Api.collections.update(collection.uuid, { name, description, color, icon });
+                await Api.collections.update(collection.uuid, {
+                    name,
+                    description,
+                    color,
+                    icon,
+                    ...(filed === (collection.folder ?? null) ? {} : { folder: filed }),
+                });
                 form.reset();
                 onSaved(null);
             },
@@ -101,6 +119,7 @@ export function CollectionDialog({ open, collection, onClose, onSaved }: Collect
             color: collection?.color ?? COLLECTION_COLOR_FALLBACK,
             icon: collection?.icon ?? COLLECTION_ICON_FALLBACK,
             visibility: collection?.visibility ?? Visibility.Private,
+            folder: collection?.folder ?? UNFILED,
         });
         // Deliberately not keyed on `form`, which is rebuilt on every render.
     }, [collection, open]);
@@ -132,6 +151,28 @@ export function CollectionDialog({ open, collection, onClose, onSaved }: Collect
                                 </Field>
                             )}
                         </form.Field>
+
+                        {folders.length > 0 && (
+                            <form.Field name={"folder"}>
+                                {(fieldApi) => (
+                                    <Field>
+                                        <Label>{tg("label.folder")}</Label>
+                                        <Listbox value={fieldApi.state.value} onChange={fieldApi.handleChange}>
+                                            <ListboxOption value={UNFILED}>
+                                                <FolderMinusIcon />
+                                                <ListboxLabel>{tg("label.folder-none")}</ListboxLabel>
+                                            </ListboxOption>
+                                            {folderOptions(folders, "").map(({ folder, label }) => (
+                                                <ListboxOption key={folder.uuid} value={folder.uuid}>
+                                                    <FolderIcon />
+                                                    <ListboxLabel>{label}</ListboxLabel>
+                                                </ListboxOption>
+                                            ))}
+                                        </Listbox>
+                                    </Field>
+                                )}
+                            </form.Field>
+                        )}
 
                         <form.Field name={"description"}>
                             {(fieldApi) => (

@@ -18,6 +18,18 @@ export type FiledFolder = {
     kind?: string;
 };
 
+/** Writes the folders of one kind */
+export type FolderWrites = {
+    /** Makes a folder in another one, `null` for the top */
+    create: (name: string, parent: string | null) => Promise<unknown>;
+    /** Calls a folder something else */
+    rename: (uuid: string, name: string) => Promise<unknown>;
+    /** Puts a folder with everything in it into another one, `null` for the top */
+    setParent: (uuid: string, parent: string | null) => Promise<unknown>;
+    /** Deletes a folder; what lies in it moves one level up */
+    delete: (uuid: string) => Promise<unknown>;
+};
+
 /** Names the folder an entry lies in, `null` for none */
 export type FolderOf<T> = (entry: T) => string | null;
 

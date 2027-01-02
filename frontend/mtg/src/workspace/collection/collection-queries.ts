@@ -2,7 +2,12 @@
 
 import { queryOptions } from "@tanstack/react-query";
 import { Api } from "src/api/api";
-import { COLLECTIONS_KEY, TAGS_KEY, collectionKey } from "src/workspace/collection/collection-key";
+import {
+    COLLECTIONS_KEY,
+    COLLECTION_FOLDERS_KEY,
+    TAGS_KEY,
+    collectionKey,
+} from "src/workspace/collection/collection-key";
 
 /** The reader's collections, each with its count and its value */
 export const collectionsQuery = queryOptions({
@@ -14,6 +19,12 @@ export const collectionsQuery = queryOptions({
 export const collectionTotalsQuery = queryOptions({
     queryKey: [...COLLECTIONS_KEY, "totals"],
     queryFn: async () => Api.collections.totals(),
+});
+
+/** The folders the reader files collections in */
+export const collectionFoldersQuery = queryOptions({
+    queryKey: COLLECTION_FOLDERS_KEY,
+    queryFn: async () => (await Api.collectionFolders.list()).folders,
 });
 
 /** The card-wide tags */

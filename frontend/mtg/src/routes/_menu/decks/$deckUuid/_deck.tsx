@@ -107,6 +107,7 @@ function RouteComponent() {
     const { deck, formats, brackets, folders, deviation, values } = Route.useLoaderData();
     const bare = useChromeBare();
     const [t] = useTranslation("deck");
+    const [tg] = useTranslation();
     const labels = useDeckLabels();
     const router = useRouter();
     const navigate = useNavigate();
@@ -389,8 +390,8 @@ function RouteComponent() {
                                 {rights.owner && <DropdownDivider />}
                                 {rights.owner && (
                                     <DropdownSection>
-                                        <DropdownHeading>{t("label.move-to-folder")}</DropdownHeading>
-                                        {folderOptions(folders, t("label.folder-archive"))
+                                        <DropdownHeading>{tg("label.move-to-folder")}</DropdownHeading>
+                                        {folderOptions(folders, tg("label.folder-archive"))
                                             .filter(({ folder }) => folder.uuid !== deck.folder)
                                             .map(({ folder, label }) => (
                                                 <DropdownItem key={folder.uuid} onClick={() => void move(folder.uuid)}>
@@ -401,7 +402,7 @@ function RouteComponent() {
                                         {deck.folder != null && (
                                             <DropdownItem onClick={() => void move(null)}>
                                                 <FolderMinusIcon />
-                                                <DropdownLabel>{t("label.folder-none")}</DropdownLabel>
+                                                <DropdownLabel>{tg("label.folder-none")}</DropdownLabel>
                                             </DropdownItem>
                                         )}
                                     </DropdownSection>

@@ -50,7 +50,13 @@
         "replace": "Replace",
         "submit": "Submit",
         "end-impersonation": "End",
-        "to-home": "Go to home"
+        "to-home": "Go to home",
+        "create-folder": "Create folder",
+        "create-subfolder": "Create subfolder",
+        "delete-folder": "Delete folder",
+        "edit-folder": "Edit folder",
+        "save-folder": "Save",
+        "folder-actions": "Folder actions"
     },
     "description": {
         "access-ends-link": "The current link stops working for good.",
@@ -113,7 +119,10 @@
         "review": "Review your entries",
         "wizard-invalid": "Broken assistant",
         "page-not-found": "This page does not exist",
-        "key-figures": "Key figures"
+        "key-figures": "Key figures",
+        "create-folder": "Create folder",
+        "edit-folder": "Edit folder",
+        "delete-folder": "Delete folder"
     },
     "label": {
         "access-private": "Private",
@@ -198,11 +207,22 @@
         "tab-deck-physical": "Physical deck",
         "tab-statistics": "Statistics",
         "tab-deck-suggestions": "Suggestions",
-        "tab-whats-new": "What's new"
+        "tab-whats-new": "What's new",
+        "folder": "Folder",
+        "folder-archive": "Archive",
+        "folder-name": "Folder name",
+        "folder-none": "No folder",
+        "folder-parent": "Located in",
+        "folder-top": "Top level",
+        "move-to-folder": "Move to"
     },
     "toast": {
         "account-locked": "Your account is locked.",
         "bracket-detected": "Bracket {{number}} claimed from the cards",
+        "folder-created": "Folder created",
+        "folder-deleted": "Folder deleted",
+        "folder-moved": "Folder moved",
+        "folder-updated": "Folder saved",
         "joins-commander": "{{name}} joins {{commander}} in the command zone",
         "logged-out": "Signed out",
         "made-commander": "{{name}} is your Commander",

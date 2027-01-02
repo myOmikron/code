@@ -13,6 +13,9 @@ export type CollectionPart = "head" | "cards" | "statistics" | "on-loan";
 /** The lists of collections and their totals start with this */
 export const COLLECTIONS_KEY = [WORKSPACE_KEY, "collections"];
 
+/** The folders the collections lie in */
+export const COLLECTION_FOLDERS_KEY = [WORKSPACE_KEY, "collection-folders"];
+
 /** The card-wide tags of the Account */
 export const TAGS_KEY = [WORKSPACE_KEY, "tags"];
 

@@ -50,7 +50,13 @@
         "replace": "Ersetzen",
         "submit": "Absenden",
         "end-impersonation": "Beenden",
-        "to-home": "Zum Start"
+        "to-home": "Zum Start",
+        "create-folder": "Ordner anlegen",
+        "create-subfolder": "Unterordner anlegen",
+        "delete-folder": "Ordner löschen",
+        "edit-folder": "Ordner bearbeiten",
+        "save-folder": "Speichern",
+        "folder-actions": "Ordneraktionen"
     },
     "description": {
         "access-ends-link": "Der aktuelle Link funktioniert dann endgültig nicht mehr.",
@@ -113,7 +119,10 @@
         "review": "Eingaben überprüfen",
         "wizard-invalid": "Fehlerhafter Assistent",
         "page-not-found": "Diese Seite gibt es nicht",
-        "key-figures": "Kennzahlen"
+        "key-figures": "Kennzahlen",
+        "create-folder": "Ordner anlegen",
+        "edit-folder": "Ordner bearbeiten",
+        "delete-folder": "Ordner löschen"
     },
     "label": {
         "access-private": "Privat",
@@ -198,11 +207,22 @@
         "tab-deck-physical": "Physisches Deck",
         "tab-statistics": "Statistik",
         "tab-deck-suggestions": "Vorschläge",
-        "tab-whats-new": "Neuigkeiten"
+        "tab-whats-new": "Neuigkeiten",
+        "folder": "Ordner",
+        "folder-archive": "Archiv",
+        "folder-name": "Name des Ordners",
+        "folder-none": "Ohne Ordner",
+        "folder-parent": "Liegt in",
+        "folder-top": "Oberste Ebene",
+        "move-to-folder": "Verschieben nach"
     },
     "toast": {
         "account-locked": "Dein Konto ist gesperrt.",
         "bracket-detected": "Bracket {{number}} aus den Karten übernommen",
+        "folder-created": "Ordner angelegt",
+        "folder-deleted": "Ordner gelöscht",
+        "folder-moved": "Ordner verschoben",
+        "folder-updated": "Ordner gespeichert",
         "joins-commander": "{{name}} kommt zu {{commander}} in die Kommandozone",
         "logged-out": "Abgemeldet",
         "made-commander": "{{name}} ist dein Commander",

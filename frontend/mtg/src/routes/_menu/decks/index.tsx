@@ -19,9 +19,9 @@ import { useTranslation } from "react-i18next";
 import { Api } from "src/api/api";
 import type { DeckFolderResponse, DeckOverviewResponse, SharedWithMeDeckResponse } from "src/api/generated";
 import { DeckDeleteDialog } from "src/components/deck-delete-dialog";
-import { DeckFolderDeleteDialog } from "src/components/deck-folder-delete-dialog";
-import { DeckFolderFormDialog } from "src/components/deck-folder-form-dialog";
-import type { DeckFolderFormTarget } from "src/components/deck-folder-form-dialog";
+import { FolderDeleteDialog } from "src/components/folder-delete-dialog";
+import { FolderFormDialog } from "src/components/folder-form-dialog";
+import type { FolderFormTarget } from "src/components/folder-form-dialog";
 import { DeckFolderPath } from "src/components/deck-folder-path";
 import { DeckFolderTile } from "src/components/deck-folder-tile";
 import { DeckFolderTree } from "src/components/deck-folder-tree";
@@ -93,7 +93,7 @@ function RouteComponent() {
     const [confirming, setConfirming] = useState<DeckOverviewResponse | null>(null);
     const [dissolving, setDissolving] = useState<DeckOverviewResponse | null>(null);
     const [leaving, setLeaving] = useState<DeckOverviewResponse | null>(null);
-    const [folderForm, setFolderForm] = useState<DeckFolderFormTarget | null>(null);
+    const [folderForm, setFolderForm] = useState<FolderFormTarget<DeckFolderResponse> | null>(null);
     const [deletingFolder, setDeletingFolder] = useState<DeckFolderResponse | null>(null);
     const { account } = useAccount();
     const [selected, setSelected] = useState<string | null>(null);
@@ -175,7 +175,7 @@ function RouteComponent() {
     async function drop(item: Dragged, into: string | null) {
         if (item.kind === "folder") {
             await Api.folders.setParent(item.uuid, into);
-            notify.success(t("toast.folder-moved"));
+            notify.success(tg("toast.folder-moved"));
         } else {
             await Api.decks.setFolder(item.uuid, into);
             notify.success(t("toast.deck-moved"));
@@ -197,7 +197,7 @@ function RouteComponent() {
         await refresh();
     }
 
-    const folderSections = useFolderMenu({
+    const folderSections = useFolderMenu<DeckFolderResponse>({
         onCreate: (folder) => setFolderForm({ folder: null, parent: folder.uuid }),
         onEdit: (folder) => setFolderForm({ folder, parent: folder.parent ?? null }),
         onDelete: setDeletingFolder,
@@ -366,7 +366,7 @@ function RouteComponent() {
                     <div className={"flex flex-wrap items-center gap-2"}>
                         <Button outline={true} onClick={() => setFolderForm({ folder: null, parent: customFolder })}>
                             <FolderPlusIcon />
-                            {t("button.create-folder")}
+                            {tg("button.create-folder")}
                         </Button>
                         <Button outline={true} href={"/dating"}>
                             <FireIcon />
@@ -435,7 +435,7 @@ function RouteComponent() {
                                             title={
                                                 section.node === null
                                                     ? t("heading.unfiled-decks")
-                                                    : pathLabel(section.node, t("label.folder-archive"))
+                                                    : pathLabel(section.node, tg("label.folder-archive"))
                                             }
                                             count={section.decks.length}
                                         />
@@ -552,15 +552,18 @@ function RouteComponent() {
                     onDeleted={refresh}
                 />
 
-                <DeckFolderFormDialog
+                <FolderFormDialog
                     target={folderForm}
                     folders={folders}
+                    writes={Api.folders}
                     onClose={() => setFolderForm(null)}
                     onSaved={refresh}
                 />
 
-                <DeckFolderDeleteDialog
+                <FolderDeleteDialog
                     folder={deletingFolder}
+                    writes={Api.folders}
+                    describe={(name) => t("description.delete-folder", { name })}
                     onClose={() => setDeletingFolder(null)}
                     onDeleted={leaveDeleted}
                 />

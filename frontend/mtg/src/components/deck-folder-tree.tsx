@@ -87,6 +87,7 @@ export function DeckFolderTree({
     drag,
 }: DeckFolderTreeProps) {
     const [t] = useTranslation("deck");
+    const [tg] = useTranslation();
     const { collapsed, toggle, reveal } = useFolderCollapse(accountUuid);
 
     const above = currentPath.slice(0, -1).join(",");
@@ -192,7 +193,7 @@ export function DeckFolderTree({
                     {menu !== null && (
                         <button
                             type={"button"}
-                            aria-label={t("button.folder-actions")}
+                            aria-label={tg("button.folder-actions")}
                             onClick={(event) => {
                                 const box = event.currentTarget.getBoundingClientRect();
                                 onMenu(menu, { x: box.left, y: box.bottom + 4 });
@@ -227,7 +228,7 @@ export function DeckFolderTree({
                         <li key={node.folder.uuid} className={"flex flex-col gap-0.5"}>
                             {row({
                                 target: node.folder.uuid,
-                                label: folderLabel(node.folder, t("label.folder-archive")),
+                                label: folderLabel(node.folder, tg("label.folder-archive")),
                                 count: node.allDecks.length,
                                 icon: archive ? <ArchiveBoxIcon /> : open ? <FolderOpenIcon /> : <FolderIcon />,
                                 depth,
@@ -258,7 +259,7 @@ export function DeckFolderTree({
             <span className={"my-1 h-px bg-zinc-950/5 dark:bg-white/10"} />
             {row({
                 target: UNFILED,
-                label: t("label.folder-none"),
+                label: tg("label.folder-none"),
                 count: unfiled,
                 icon: <FolderMinusIcon />,
                 depth: 0,
