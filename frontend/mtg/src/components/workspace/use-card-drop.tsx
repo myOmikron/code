@@ -90,6 +90,17 @@ export function useSendCard(): (card: HeldCard, place: DropPlace, all: boolean) 
 /** What takes a card away from where it was picked up */
 const MOVES: Array<DropEffect> = ["move", "replace-tag", "take-off-tag"];
 
+/**
+ * Whether what is dragged is a link from outside, which may lead to a card
+ *
+ * @param event the drag
+ *
+ * @returns whether it is one
+ */
+export function holdsCardLink(event: DragEvent<HTMLElement>): boolean {
+    return event.dataTransfer.types.includes("text/uri-list");
+}
+
 /** A card, or the link to one, held over a place that takes it */
 export type HoveringCard = {
     /** The place */
@@ -134,7 +145,7 @@ export function useCardTarget(
         const place = placeOf(event);
         if (place === null) return null;
         if (card === null) {
-            const effect = event.dataTransfer.types.includes("text/uri-list") ? effectOfHit(place) : null;
+            const effect = holdsCardLink(event) ? effectOfHit(place) : null;
             return effect === null ? null : { card, place, effect, all: false };
         }
         const effect = effectOf(card, place);

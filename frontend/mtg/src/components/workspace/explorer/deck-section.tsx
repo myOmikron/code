@@ -1,8 +1,7 @@
 import { ArchiveBoxIcon, FolderIcon, UserGroupIcon } from "@heroicons/react/16/solid";
 import { FolderPlusIcon } from "@heroicons/react/20/solid";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
-import type { DragEvent } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { DeckFolderResponse } from "src/api/generated";
 import { useContextMenu } from "src/components/context-menu";
@@ -11,14 +10,12 @@ import { DeckRow } from "src/components/workspace/explorer/deck-row";
 import { useExplorer } from "src/components/workspace/explorer/explorer-context";
 import type { RowActions } from "src/components/workspace/explorer/explorer-context";
 import { ExplorerFolder } from "src/components/workspace/explorer/explorer-folder";
-import { FolderTop } from "src/components/workspace/explorer/folder-top";
 import { SectionButton } from "src/components/workspace/explorer/section-button";
 import { SectionFrame } from "src/components/workspace/explorer/section-frame";
+import { useSectionDrag } from "src/components/workspace/explorer/use-section-drag";
 import { useMoveIntoFolder } from "src/components/workspace/use-move-into-folder";
 import { useOpenPlace } from "src/context/workspace-context";
-import { useFolderDrag } from "src/utils/deck-folder-drag";
 import { deckRights } from "src/utils/deck-rights";
-import type { FolderPlace } from "src/utils/folders";
 import { deckPlace } from "src/workspace/deck-place";
 import { deckList } from "src/workspace/explorer/deck-list";
 import type { DeckNode } from "src/workspace/explorer/deck-list";
@@ -29,24 +26,8 @@ import { deckFoldersQuery, formatsQuery, ownDecksQuery, sharedDecksQuery } from 
 /** What folds the decks others share */
 const SHARED = "workspace:shared";
 
-/** How long something is held over a folded folder before it opens, in ms */
-const OPEN_DELAY = 600;
-
 /** What stands in for a list that is not read yet */
 const NONE: Array<never> = [];
-
-/**
- * Where among the folders something is held
- *
- * @param event the drag over the section
- *
- * @returns the innermost folder there, `null` outside of all, `undefined` among the decks of others
- */
-function placeAt(event: DragEvent<HTMLElement>): FolderPlace | undefined {
-    if (!(event.target instanceof Element)) return undefined;
-    const folder = event.target.closest<HTMLElement>("[data-folder]")?.dataset.folder ?? null;
-    return folder === SHARED ? undefined : folder;
-}
 
 /**
  * The decks in the Explorer: the reader's own in their folders, those others share with them, and the
@@ -57,7 +38,7 @@ function placeAt(event: DragEvent<HTMLElement>): FolderPlace | undefined {
 export function DeckSection() {
     const [t] = useTranslation("deck");
     const [tg] = useTranslation();
-    const { search, isOpen, toggle, reveal } = useExplorer();
+    const { search, isOpen, toggle } = useExplorer();
     const openPlace = useOpenPlace();
     const ownRead = useQuery(ownDecksQuery);
     const sharedRead = useQuery(sharedDecksQuery);
@@ -73,14 +54,7 @@ export function DeckSection() {
     const deckMenu = useContextMenu<KnownDeck>();
     const folderMenu = useContextMenu<DeckFolderResponse>();
     const moveInto = useMoveIntoFolder();
-    const drag = useFolderDrag(folders, (item, into) => void moveInto(item, into));
-
-    const hovered = folders.find(({ uuid }) => drag.isOver(uuid) && !isOpen(uuid))?.uuid;
-    useEffect(() => {
-        if (hovered === undefined) return;
-        const timer = setTimeout(() => reveal([hovered]), OPEN_DELAY);
-        return () => clearTimeout(timer);
-    }, [hovered, reveal]);
+    const drag = useSectionDrag("decks", "deck", folders, (item, into) => void moveInto(item, into));
 
     const actionsOf = (row: string): RowActions => {
         const deck = decks.find(({ uuid }) => uuid === row);
@@ -164,11 +138,8 @@ export function DeckSection() {
                 hint={t("heading.no-decks")}
                 actionsOf={actionsOf}
                 busy={dialogs.open || deckMenu.open !== null || folderMenu.open !== null}
-                target={drag.target(placeAt)}
-                footer={
-                    drag.dragged !== null &&
-                    drag.dragged.from !== null && <FolderTop kind={drag.dragged.kind} over={drag.isOver(null)} />
-                }
+                target={drag.target}
+                footer={drag.footer}
             >
                 {list.folders.map((node) => folder(node, 0))}
                 {list.loose.map((deck) => row(deck, 0))}

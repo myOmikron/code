@@ -167,6 +167,17 @@ function effectOnTag(card: SubjectCard, place: Extract<DropPlace, { to: "tag" }>
 }
 
 /**
+ * Whether collections take a card at all, which they do not for a Deck entry or a card out of a Physical deck
+ *
+ * @param card the card
+ *
+ * @returns whether there can be a collection to drop it on
+ */
+export function fitsCollections(card: HeldCard): boolean {
+    return card.from === "search" || (card.from === "collection" && !card.physicalDeck);
+}
+
+/**
  * What dropping a card at a place would do
  *
  * @param card the card
@@ -182,7 +193,7 @@ export function effectOf(card: HeldCard, place: DropPlace): DropEffect | null {
         if (card.from === "collection" || deckKey(card.deck) !== deckKey(place.deck)) return "copy";
         return !place.aimed || card.entry.zone === place.zone ? null : "move";
     }
-    if (place.physicalDeck || card.from === "deck" || card.physicalDeck) return null;
+    if (place.physicalDeck || card.from === "deck" || !fitsCollections(card)) return null;
     return card.collection === place.collection ? null : "move";
 }
 

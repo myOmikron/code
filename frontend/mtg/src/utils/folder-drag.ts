@@ -5,7 +5,7 @@
  * the move there.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DragEvent } from "react";
 import { UNFILED, canDrop } from "src/utils/folders";
 import type { Dragged, FiledFolder, FolderPlace } from "src/utils/folders";
@@ -83,9 +83,23 @@ export function useFiledDrag<Thing extends string>(
 ): FiledDrag<Thing> {
     const [dragged, setDragged] = useState<Dragged<Thing> | null>(null);
     const [over, setOver] = useState<FolderPlace | undefined>(undefined);
+    const starting = useRef<number>(undefined);
+    useEffect(() => () => window.clearTimeout(starting.current), []);
+
+    /**
+     * Remembers what was picked up, a moment later: a page that changes while the drag starts makes
+     * Chromium give the drag up
+     *
+     * @param item what was picked up
+     */
+    function begin(item: Dragged<Thing>) {
+        window.clearTimeout(starting.current);
+        starting.current = window.setTimeout(() => setDragged(item));
+    }
 
     /** Forgets the drag */
     function end() {
+        window.clearTimeout(starting.current);
         setDragged(null);
         setOver(undefined);
     }
@@ -115,7 +129,7 @@ export function useFiledDrag<Thing extends string>(
                     event.dataTransfer.setData(DRAG_TYPE, item.uuid);
                     event.dataTransfer.effectAllowed = "move";
                     showLabel(event, name);
-                    setDragged(item);
+                    begin(item);
                 },
                 onDragEnd: end,
             };
